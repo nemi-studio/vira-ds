@@ -10,7 +10,7 @@ export function DashboardClient({ session, rules }: { session: any; rules: any[]
     <main className="p-8 max-w-4xl mx-auto bg-white min-h-screen text-black">
       {/* 1. Header Section */}
       <header className="flex justify-between items-center mb-16">
-        <h1 className="text-2xl font-bold tracking-tight text-black">Vira Dashboard</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-black tracking-tighter">Vira Dashboard</h1>
         <button
           onClick={() => signOut()}
           className="text-xs font-bold text-gray-400 hover:text-red-500 uppercase tracking-widest transition"
@@ -23,23 +23,23 @@ export function DashboardClient({ session, rules }: { session: any; rules: any[]
       <section className="mb-12">
         <div className="flex flex-col md:flex-row gap-8 items-start">
           <div className="md:w-1/3">
-            <h2 className="text-sm font-black uppercase tracking-widest text-gray-400 mb-2">System Health</h2>
-            <p className="text-4xl font-black">{rules.length}</p>
+            <h2 className="text-sm font-black uppercase tracking-widest text-gray-400 mb-2 font-mono">System Health</h2>
+            <p className="text-5xl font-black">{rules.length}</p>
             <p className="text-gray-400 text-[10px] uppercase font-bold tracking-wider">Active Truths defined</p>
           </div>
 
           <form action={createRule} className="md:w-2/3 grid grid-cols-2 gap-3 bg-gray-50 p-6 rounded-2xl border border-gray-100 shadow-sm">
-            <input name="name" placeholder="Component" className="p-3 rounded-lg border border-gray-200 outline-none focus:border-black transition text-sm bg-white" required />
-            <select name="category" className="p-3 rounded-lg border border-gray-200 outline-none focus:border-black transition text-sm bg-white cursor-pointer">
-              <option value="General">General</option>
+            <input name="name" placeholder="Component Name" className="p-3 rounded-lg border border-gray-200 outline-none focus:border-black transition text-sm bg-white" required />
+            <select name="category" className="p-3 rounded-lg border border-gray-200 outline-none focus:border-black transition text-sm bg-white cursor-pointer font-bold">
+              <option value="General text-gray-400">Select Category</option>
               <option value="Color">Color</option>
               <option value="Spacing">Spacing</option>
               <option value="Typography">Typography</option>
             </select>
-            <input name="property" placeholder="Property" className="p-3 rounded-lg border border-gray-200 outline-none focus:border-black transition text-sm bg-white" required />
-            <input name="value" placeholder="Value" className="p-3 rounded-lg border border-gray-200 outline-none focus:border-black transition text-sm bg-white" required />
-            <button type="submit" className="col-span-2 bg-black text-white p-3 rounded-lg font-bold hover:bg-gray-800 transition text-sm shadow-md active:scale-95">
-              Add Spec
+            <input name="property" placeholder="CSS Property" className="p-3 rounded-lg border border-gray-200 outline-none focus:border-black transition text-sm bg-white font-mono" required />
+            <input name="value" placeholder="Required Value" className="p-3 rounded-lg border border-gray-200 outline-none focus:border-black transition text-sm bg-white font-mono" required />
+            <button type="submit" className="col-span-2 bg-black text-white p-4 rounded-xl font-bold hover:bg-gray-800 transition text-sm shadow-md active:scale-95 uppercase tracking-widest">
+              Add To Design System
             </button>
           </form>
         </div>
@@ -80,24 +80,34 @@ export function DashboardClient({ session, rules }: { session: any; rules: any[]
                       <span className="text-[8px] px-2 py-0.5 bg-gray-100 text-gray-500 rounded-full font-bold uppercase tracking-widest">
                         {rule.category || "General"}
                       </span>
+                      {/* Safety check for the date */}
+                      {rule.updatedAt && (
+                        <span className="text-[8px] text-gray-300 font-medium italic">
+                          • {new Date(rule.updatedAt).toLocaleDateString()}
+                        </span>
+                      )}
                     </div>
-                    <p className="font-mono text-lg font-medium">{rule.property}</p>
-                  </div>
-                  <div className="bg-gray-100 px-4 py-2 rounded-lg font-mono font-bold text-sm">
-                    {rule.value}
+                    <p className="font-mono text-lg font-black text-black tracking-tight italic">
+                      {rule.property}
+                    </p>
                   </div>
                 </div>
 
-                <button
-                  onClick={async () => {
-                    if (confirm("Delete this spec?")) {
-                      await deleteRule(rule._id);
-                    }
-                  }}
-                  className="opacity-0 group-hover:opacity-100 text-[10px] font-black text-red-400 hover:text-red-600 uppercase tracking-[0.2em] transition-all duration-200 pr-2"
-                >
-                  Delete
-                </button>
+                <div className="flex items-center gap-6">
+                  <div className="bg-gray-100 px-4 py-2 rounded-lg font-mono font-bold text-sm border border-gray-200">
+                    {rule.value}
+                  </div>
+                  <button
+                    onClick={async () => {
+                      if (confirm("Delete this spec?")) {
+                        await deleteRule(rule._id);
+                      }
+                    }}
+                    className="opacity-0 group-hover:opacity-100 text-[10px] font-black text-red-400 hover:text-red-600 uppercase tracking-[0.2em] transition-all duration-200"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             ))
           ) : (

@@ -2,15 +2,24 @@
 import Rule from "@/models/Rule";
 import mongoose from "mongoose";
 import { tailwindSpacingMap } from "@/lib/tailwindMap";
+import Audit from "@/models/Audit";
 
 interface AuditResult {
   rule: string;
   status: "pass" | "fail";
   detail: string;
-  suggestion?: string; 
+  suggestion?: string;
 }
 
-export async function auditCode(code: string) {
+interface AuditSummary {
+  score: number;
+  passed: number;
+  failed: number;
+  total: number;
+  results: AuditResult[];
+}
+
+export async function auditCode(code: string): Promise<AuditSummary> {
   if (mongoose.connection.readyState === 0) {
     await mongoose.connect(process.env.MONGODB_URI!);
   }
@@ -54,27 +63,22 @@ export async function auditCode(code: string) {
         detail: `Verified: Standard met via ${hasTailwindMatch ? 'Tailwind translation' : 'Direct CSS'}.`
       });
     } else if (propertySatisfied && !hasCorrectValue) {
-      
-      // --- START SUGGESTION LOGIC ---
       let fix = "";
-      
-      // Look for a Tailwind class that matches the "Truth" value
       const tailwindFix = Object.entries(tailwindSpacingMap).find(
         ([_, pixelVal]) => pixelVal.toLowerCase() === lowerVal
       );
 
       if (tailwindFix) {
-        fix = tailwindFix[0]; // Suggest the Tailwind class (e.g., "p-4")
+        fix = tailwindFix[0];
       } else {
-        fix = `${rule.property}: ${rule.value};`; // Fallback to raw CSS
+        fix = `${rule.property}: ${rule.value};`;
       }
-      // --- END SUGGESTION LOGIC ---
 
       results.push({
         rule: rule.name,
         status: "fail",
         detail: `Drift: Expected ${rule.value} for ${rule.property}.`,
-        suggestion: fix // Attach the fix here
+        suggestion: fix
       });
     } else {
       results.push({
@@ -85,5 +89,26 @@ export async function auditCode(code: string) {
     }
   });
 
-  return results;
+  // --- CALCULATIONS HAPPEN HERE (After the loop) ---
+  const passed = results.filter(r => r.status === "pass").length;
+  const failed = results.filter(r => r.status === "fail").length;
+  const total = results.length;
+  const score = total > 0 ? Math.round((passed / total) * 100) : 0;
+
+  return {
+    score,
+    passed,
+    failed,
+    total,
+    results
+  };
+  // Audit for historical tracking
+  if (code.includes("http")) { // Only save if it's likely a URL scan
+  await Audit.create({
+    score,
+    passed,
+    failed,
+    results
+  });
+}
 }

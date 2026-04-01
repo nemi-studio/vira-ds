@@ -1,11 +1,11 @@
 import mongoose, { Schema, model, models } from "mongoose";
 
-const RuleSchema = new Schema({
-  name: { type: String, required: true },
-  property: { type: String, required: true },
-  value: { type: String, required: true },
-  category: { type: String, default: "General" }, 
-}, { timestamps: true });
+const RuleSchema = new mongoose.Schema({
+  name: String,
+  category: String,
+  property: String,
+  value: String,
+}, { timestamps: true }); // This adds createdAt and updatedAt automatically
 
 // This line is crucial: it checks if the model exists before creating it
 // to prevent "OverwriteModelError" during Next.js hot reloads.
