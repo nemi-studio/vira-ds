@@ -7,30 +7,23 @@ import mongoose from "mongoose";
 import { revalidatePath } from "next/cache"; // 1. Added this missing import
 
 export async function createRule(formData: FormData) {
-  const session = await getServerSession();
-  if (!session) throw new Error("Not authenticated");
+  const name = formData.get("name") as string;
+  const property = formData.get("property") as string;
+  const value = formData.get("value") as string;
+  const category = formData.get("category") as string;
 
-  await clientPromise; 
-  
   if (mongoose.connection.readyState === 0) {
     await mongoose.connect(process.env.MONGODB_URI!);
   }
 
-  // 2. Combined the logic to include category
-  const name = formData.get("name");
-  const category = formData.get("category");
-  const property = formData.get("property");
-  const value = formData.get("value");
+  // Look for existing rule to update, otherwise create new
+  await Rule.findOneAndUpdate(
+    { name, property }, 
+    { name, property, value, category },
+    { upsert: true, new: true }
+  );
 
-  await Rule.create({
-    name,
-    category,
-    property,
-    value,
-  });
-
-  revalidatePath("/");
-  return { success: true };
+  revalidatePath("/dashboard");
 }
 
 export async function deleteRule(id: string) {

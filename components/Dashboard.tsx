@@ -35,6 +35,30 @@ export function DashboardClient({ session, rules }: { session: any; rules: any[]
             <h2 className="text-sm font-black uppercase tracking-widest text-gray-400 mb-2 font-mono">System Health</h2>
             <p className="text-5xl font-black tracking-tighter mb-4">{rules.length}</p>
 
+            <div className="flex h-1.5 w-full bg-gray-100 rounded-full overflow-hidden mt-4">
+              {["Color", "Spacing", "Typography", "Asset"].map((cat) => {
+                const count = rules.filter(r => r.category === cat).length;
+                const width = rules.length > 0 ? (count / rules.length) * 100 : 0;
+
+                // Map categories to colors
+                const colors: any = {
+                  Color: "bg-blue-500",
+                  Spacing: "bg-green-500",
+                  Typography: "bg-purple-500",
+                  Asset: "bg-orange-500"
+                };
+
+                return (
+                  <div
+                    key={cat}
+                    style={{ width: `${width}%` }}
+                    className={`${colors[cat] || "bg-gray-300"} transition-all duration-500`}
+                    title={`${cat}: ${count} rules`}
+                  />
+                );
+              })}
+            </div>
+
             <div className="space-y-1">
               {["Color", "Spacing", "Typography"].map((cat) => {
                 const count = rules.filter(r => r.category === cat).length;
@@ -70,6 +94,7 @@ export function DashboardClient({ session, rules }: { session: any; rules: any[]
               <option value="Color">Color</option>
               <option value="Spacing">Spacing</option>
               <option value="Typography">Typography</option>
+              <option value="Asset">Asset (Logo/Icons)</option>
             </select>
 
             <input name="property" placeholder="CSS Property" className="p-3 rounded-lg border border-gray-200 outline-none focus:border-black transition text-sm bg-white font-mono" required />
@@ -113,7 +138,19 @@ export function DashboardClient({ session, rules }: { session: any; rules: any[]
           >
             Copy System JSON
           </button>
+          <button
+            onClick={async () => {
+              if (confirm("DANGER: This will wipe your entire design system. Continue?")) {
+                // Create a quick 'deleteAllRules' action or just loop deleteRule
+                alert("Functionality ready to be wired!");
+              }
+            }}
+            className="text-[9px] font-black text-red-300 hover:text-red-600 transition uppercase tracking-widest ml-4"
+          >
+            Wipe System
+          </button>
         </div>
+
 
         <div className="grid grid-cols-1 gap-4">
           {rules.length > 0 ? (
