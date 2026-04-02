@@ -1,10 +1,8 @@
 "use server";
 
-import clientPromise from "@/lib/mongodb";
 import Rule from "@/models/Rule";
-import { getServerSession } from "next-auth";
 import mongoose from "mongoose";
-import { revalidatePath } from "next/cache"; // 1. Added this missing import
+import { revalidatePath } from "next/cache";
 
 export async function createRule(formData: FormData) {
   const name = formData.get("name") as string;
@@ -16,7 +14,7 @@ export async function createRule(formData: FormData) {
     await mongoose.connect(process.env.MONGODB_URI!);
   }
 
-  // Look for existing rule to update, otherwise create new
+  // Smart Upsert: Update if Name+Property exists, else Create
   await Rule.findOneAndUpdate(
     { name, property }, 
     { name, property, value, category },
@@ -27,13 +25,12 @@ export async function createRule(formData: FormData) {
 }
 
 export async function deleteRule(id: string) {
-  await clientPromise;
-  
   if (mongoose.connection.readyState === 0) {
     await mongoose.connect(process.env.MONGODB_URI!);
   }
 
   await Rule.findByIdAndDelete(id);
   
-  revalidatePath("/"); 
+  // Changed from "/" to "/dashboard" to match your UI
+  revalidatePath("/dashboard"); 
 }
