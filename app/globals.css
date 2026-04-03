@@ -1,18 +1,107 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-:root {
-  /* This ensures Plus Jakarta Sans is the default for the whole app */
-  --font-jakarta: 'Plus Jakarta Sans', sans-serif;
+@theme {
+  /* --- VIRA FONTS --- */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  /* --- VIRA COLORS --- */
+  --color-vira-primary-50: #F8FCFA;
+  --color-vira-primary-100: #F1F9F5;
+  --color-vira-primary-200: #DCF1E7;
+  --color-vira-primary-300: #C7E8D8;
+  --color-vira-primary-400: #9ED7BA;
+  --color-vira-primary-500: #74C69D;
+  --color-vira-primary-600: #5D9E7E;
+  --color-vira-primary-700: #46775E;
+  --color-vira-primary-800: #2E4F3F;
+  --color-vira-primary-900: #17281F;
+  --color-vira-primary-950: #0C1410;
+
+  --color-vira-neutral-50: #F4F4F4;
+  --color-vira-neutral-100: #E8E8E9;
+  --color-vira-neutral-200: #C6C6C8;
+  --color-vira-neutral-300: #A3A4A7;
+  --color-vira-neutral-400: #5F6065;
+  --color-vira-neutral-500: #1A1C23;
+  --color-vira-neutral-600: #15161C;
+  --color-vira-neutral-700: #101115;
+  --color-vira-neutral-800: #0A0B0E;
+  --color-vira-neutral-900: #050607;
+  --color-vira-neutral-950: #030303;
+
+  --color-vira-accent-50: #FEFBF5;
+  --color-vira-accent-100: #FDF4E4;
+  --color-vira-accent-200: #FBE7C1;
+  --color-vira-accent-300: #F8D594;
+  --color-vira-accent-400: #F3C168;
+  --color-vira-accent-500: #F0AD3D;
+  --color-vira-accent-600: #C08A31;
+  --color-vira-accent-700: #906725;
+  --color-vira-accent-800: #604518;
+  --color-vira-accent-900: #30230C;
+
+  --color-vira-black: #000000;
+  --color-vira-white: #FFFFFF;
+  --color-vira-bone: #F9FBF9;
+
+  /* --- VIRA SPACING (Escaped dots for standard CSS support) --- */
+  --spacing-v-0: 0px;
+  --spacing-v-0\.25: 2px;
+  --spacing-v-0\.5: 4px;
+  --spacing-v-0\.75: 6px;
+  --spacing-v-1: 8px;
+  --spacing-v-1\.5: 12px;
+  --spacing-v-2: 16px;
+  --spacing-v-3: 24px;
+  --spacing-v-4: 32px;
+  --spacing-v-5: 40px;
+  --spacing-v-10: 80px;
+
+  /* --- VIRA TYPOGRAPHY --- */
+  --text-vira-display-lg: 60px;
+  --text-vira-display-lg--line-height: 1.2;
+
+  --text-vira-display-md: 44px;
+  --text-vira-display-md--line-height: 1.2;
+
+  --text-vira-display-sm: 36px;
+  --text-vira-display-sm--line-height: 1.2;
+
+  --text-vira-h1: 32px;
+  --text-vira-h1--line-height: 1.3;
+  --text-vira-h1--letter-spacing: -0.02em;
+
+  --text-vira-h2: 28px;
+  --text-vira-h2--line-height: 1.3;
+  --text-vira-h2--letter-spacing: -0.02em;
+
+  --text-vira-h3: 24px;
+  --text-vira-h3--line-height: 1.4;
+  --text-vira-h3--letter-spacing: -0.01em;
+
+  --text-vira-body-lg: 16px;
+  --text-vira-body-lg--line-height: 1.5;
+
+  --text-vira-body-md: 14px;
+  --text-vira-body-md--line-height: 1.5;
+  --text-vira-body-md--letter-spacing: 0.1px;
+
+  --text-vira-body-sm: 12px;
+  --text-vira-body-sm--line-height: 1.5;
+  --text-vira-body-sm--letter-spacing: 0.1px;
+
+  --text-vira-label: 10px;
+  --text-vira-label--line-height: 1.5;
+  --text-vira-label--letter-spacing: 0.05em;
+
+  --text-vira-code: 8px;
+  --text-vira-code--line-height: normal;
 }
 
+/* Base Body Application */
 body {
-  @apply bg-vira-bone text-vira-neutral-500 antialiased;
-  font-family: var(--font-jakarta);
-}
-
-/* Optional: Make sure headings always use the brand font-weight */
-h1, h2, h3, h4 {
-  @apply font-bold tracking-tight text-vira-neutral-500;
+  background-color: var(--color-vira-bone);
+  color: var(--color-vira-neutral-500);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
 }
