@@ -2,7 +2,7 @@
 import Rule from "@/models/Rule";
 import mongoose from "mongoose";
 import { tailwindSpacingMap } from "@/lib/tailwindMap";
-import Audit from "@/models/Audit";
+import AuditLog from "@/models/AuditLog"; // Updated to the new AuditLog model
 
 interface AuditResult {
   rule: string;
@@ -21,7 +21,8 @@ interface AuditSummary {
   categories: Record<string, AuditResult[]>;
 }
 
-export async function auditCode(code: string): Promise<AuditSummary> {
+// Added the optional "target" parameter so the database knows what was audited
+export async function auditCode(code: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
   if (mongoose.connection.readyState === 0) {
     await mongoose.connect(process.env.MONGODB_URI!);
   }
@@ -130,20 +131,23 @@ export async function auditCode(code: string): Promise<AuditSummary> {
   const total = results.length;
   const score = total > 0 ? Math.round((passed / total) * 100) : 0;
 
-  const groupedCategories = results.reduce((acc: any, res) => {
+  const groupedCategories = results.reduce((acc: Record<string, AuditResult[]>, res) => {
     const cat = res.category || "General";
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(res);
     return acc;
   }, {});
 
-  // Save to Database
-  if (code.includes("http") || code.length > 50) {
-    try {
-      await Audit.create({ score, passed, failed, results });
-    } catch (e) {
-      console.error("History log failed", e);
-    }
+  // --- NEW: SAVE EVERY AUDIT TO DATABASE ---
+  try {
+    await AuditLog.create({ 
+      target, // Logs whether this was a Sandbox run or a specific URL
+      score, 
+      passed, 
+      failed 
+    });
+  } catch (e) {
+    console.error("Failed to save Audit History", e);
   }
 
   return { score, passed, failed, total, results, categories: groupedCategories };

@@ -18,7 +18,7 @@ export function Inspector() {
       const data = await res.json();
 
       if (data.html) {
-        const auditResults = await auditCode(data.html);
+        const auditResults = await auditCode(data.html, url);
         setResults(auditResults);
       }
     } catch (err) {
