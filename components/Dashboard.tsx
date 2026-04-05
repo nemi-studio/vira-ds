@@ -20,7 +20,7 @@ export default function DashboardClient({ session, rules }: { session: any; rule
   return (
     <main className="min-h-screen bg-vira-bone p-v-3 md:p-v-5 text-vira-neutral-500 font-sans antialiased">
       <div className="max-w-5xl mx-auto">
-        
+
         {/* --- HEADER --- */}
         <header className="flex justify-between items-baseline mb-v-5 border-b border-vira-neutral-100 pb-v-3">
           <div>
@@ -41,7 +41,7 @@ export default function DashboardClient({ session, rules }: { session: any; rule
 
         {/* --- ZONE 1: CREATION & HIGH-LEVEL STATS --- */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-v-4 mb-v-4">
-          
+
           {/* Top Left: Specification Form */}
           <form
             ref={formRef}
@@ -54,7 +54,7 @@ export default function DashboardClient({ session, rules }: { session: any; rule
             <div className="mb-v-3">
               <h2 className="text-vira-body-sm font-black uppercase tracking-[0.2em] text-vira-neutral-200">Commit New Truth</h2>
             </div>
-            
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-v-2 mb-v-3">
               <div className="space-y-v-0.5">
                 <label className="text-vira-body-sm font-black uppercase ml-v-0.25 text-vira-neutral-300">Component</label>
@@ -96,7 +96,7 @@ export default function DashboardClient({ session, rules }: { session: any; rule
 
         {/* --- ZONE 2: THE RULES HUB (Balance + Active Truths) --- */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-v-4 mb-v-5">
-          
+
           {/* Left: Category Balance */}
           <div className="lg:col-span-4 bg-white p-v-4 rounded-3xl border border-vira-neutral-100 shadow-sm flex flex-col justify-between">
             <div>
@@ -105,23 +105,23 @@ export default function DashboardClient({ session, rules }: { session: any; rule
                 {["Color", "Spacing", "Typography", "Asset"].map((cat) => {
                   const count = rules.filter(r => r.category === cat).length;
                   const width = rules.length > 0 ? (count / rules.length) * 100 : 0;
-                  const colors: any = { 
-                    Color: "bg-vira-primary-400", 
-                    Spacing: "bg-vira-primary-600", 
-                    Typography: "bg-vira-accent-500", 
-                    Asset: "bg-vira-neutral-400" 
+                  const colors: any = {
+                    Color: "bg-vira-primary-400",
+                    Spacing: "bg-vira-primary-600",
+                    Typography: "bg-vira-accent-500",
+                    Asset: "bg-vira-neutral-400"
                   };
                   return (
-                    <div 
-                      key={cat} 
-                      style={{ width: `${width}%` }} 
-                      className={`${colors[cat] || "bg-vira-neutral-200"} transition-all duration-700`} 
+                    <div
+                      key={cat}
+                      style={{ width: `${width}%` }}
+                      className={`${colors[cat] || "bg-vira-neutral-200"} transition-all duration-700`}
                     />
                   );
                 })}
               </div>
             </div>
-            
+
             <div className="grid grid-cols-1 gap-y-v-2">
               {["Color", "Spacing", "Typography", "Asset"].map((cat) => (
                 <div key={cat} className="flex justify-between items-center border-b border-vira-neutral-50 pb-v-1.5 last:border-0 last:pb-0">
@@ -141,9 +141,9 @@ export default function DashboardClient({ session, rules }: { session: any; rule
               <h2 className="text-vira-body-sm font-black uppercase tracking-widest text-vira-neutral-200">Active Truths</h2>
               <div className="flex bg-vira-bone p-v-0.5 rounded-full border border-vira-neutral-50">
                 {["All", "Color", "Spacing", "Typography", "Asset"].map((cat) => (
-                  <button 
-                    key={cat} 
-                    onClick={() => setFilter(cat)} 
+                  <button
+                    key={cat}
+                    onClick={() => setFilter(cat)}
                     className={`px-v-2 py-v-0.5 rounded-full text-vira-body-sm font-black transition-all ${filter === cat ? "bg-white text-vira-neutral-500 shadow-sm" : "text-vira-neutral-300 hover:text-vira-neutral-400"}`}
                   >
                     {cat}
@@ -155,7 +155,7 @@ export default function DashboardClient({ session, rules }: { session: any; rule
             <div className="grid grid-cols-1 md:grid-cols-2 gap-v-2 overflow-y-auto max-h-[350px] pr-v-1 custom-scrollbar">
               {rules.filter(r => filter === "All" || r.category === filter).map((rule) => (
                 <div key={rule._id} className="bg-vira-bone p-v-2 rounded-2xl border border-vira-neutral-50 flex justify-between items-start group hover:border-vira-primary-500 transition-all shadow-sm hover:shadow-md min-h-[64px]">
-                  
+
                   {/* Left Column: Details */}
                   <div className="pr-v-1">
                     <span className="text-vira-label font-black text-vira-primary-500 uppercase block mb-v-0.25">{rule.category}</span>
@@ -168,8 +168,8 @@ export default function DashboardClient({ session, rules }: { session: any; rule
                     <div className="bg-white px-v-1.5 py-v-0.5 rounded-lg font-mono text-vira-body-sm font-black border border-vira-neutral-50 text-vira-neutral-500">
                       {rule.value}
                     </div>
-                    <button 
-                      onClick={() => deleteRule(rule._id)} 
+                    <button
+                      onClick={() => deleteRule(rule._id)}
                       className="text-vira-label font-black text-vira-accent-500 opacity-0 group-hover:opacity-100 transition-all uppercase tracking-widest hover:underline mt-auto pt-v-1"
                     >
                       Remove
@@ -178,7 +178,7 @@ export default function DashboardClient({ session, rules }: { session: any; rule
 
                 </div>
               ))}
-              
+
               {/* Empty State */}
               {rules.filter(r => filter === "All" || r.category === filter).length === 0 && (
                 <div className="col-span-full flex items-center justify-center py-v-10 bg-vira-bone rounded-2xl border border-dashed border-vira-neutral-200">
@@ -196,23 +196,25 @@ export default function DashboardClient({ session, rules }: { session: any; rule
             <p className="text-vira-body-md font-bold text-vira-neutral-400">Live URL & Tailwind Code Inspection</p>
           </div>
 
+          {/* items-stretch ensures both columns grow to the same height */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-v-4 items-stretch">
-             
-             {/* Target URL Container */}
-             <div className="bg-vira-bone rounded-2xl p-v-3 border border-vira-neutral-50 flex flex-col h-full">
-               <h3 className="text-vira-label font-black text-vira-primary-500 uppercase tracking-widest mb-v-3">Target URL</h3>
-               <div className="flex-grow flex flex-col w-full">
-                 <Inspector />
-               </div>
-             </div>
-             
-             {/* Code Analysis Container */}
-             <div className="bg-vira-bone rounded-2xl p-v-3 border border-vira-neutral-50 flex flex-col h-full">
-               <h3 className="text-vira-label font-black text-vira-primary-500 uppercase tracking-widest mb-v-3">Code Analysis</h3>
-               <div className="flex-grow flex flex-col w-full">
-                 <Auditor />
-               </div>
-             </div>
+
+            {/* Target URL Container */}
+            <div className="bg-vira-bone rounded-2xl p-v-3 border border-vira-neutral-50 flex flex-col h-full">
+              <h3 className="text-vira-label font-black text-vira-primary-500 uppercase tracking-widest mb-v-3">Target URL</h3>
+              {/* flex-grow forces the child to fill the remaining vertical space */}
+              <div className="flex-grow flex flex-col w-full">
+                <Inspector />
+              </div>
+            </div>
+
+            {/* Code Analysis Container */}
+            <div className="bg-vira-bone rounded-2xl p-v-3 border border-vira-neutral-50 flex flex-col h-full">
+              <h3 className="text-vira-label font-black text-vira-primary-500 uppercase tracking-widest mb-v-3">Code Analysis</h3>
+              <div className="flex-grow flex flex-col w-full">
+                <Auditor />
+              </div>
+            </div>
 
           </div>
         </section>

@@ -34,81 +34,89 @@ export function Inspector() {
   };
 
   return (
-    <div className="mt-12 p-8 bg-black text-white rounded-3xl shadow-2xl">
-      <h3 className="text-lg font-black uppercase tracking-tighter mb-4 text-gray-400 text-left">Live URL Inspector</h3>
-      <div className="flex gap-2">
+    // 1. Removed all hardcoded bg-black, rounded-3xl, and mt-12
+    // 2. Added h-full and flex-col to stretch perfectly inside the Dashboard shell
+    <div className="flex flex-col h-full w-full">
+      
+      {/* Search Input Row */}
+      <div className="flex gap-v-1.5">
         <input
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://your-staging-site.com"
-          className="flex-1 p-4 bg-gray-900 rounded-xl border border-gray-800 text-sm focus:border-blue-500 outline-none transition text-white"
+          placeholder="https://staging-site.com"
+          className="flex-1 p-v-1.5 bg-white rounded-xl border border-vira-neutral-50 text-vira-body-md focus:border-vira-primary-500 focus:ring-2 focus:ring-vira-primary-100 outline-none transition-all text-vira-neutral-500"
         />
         <button
           onClick={handleInspect}
           disabled={loading}
-          className="bg-white text-black px-8 py-4 rounded-xl font-black uppercase text-xs hover:bg-gray-200 transition disabled:opacity-50 active:scale-95"
+          className="bg-vira-neutral-500 text-white px-v-3 py-v-1.5 rounded-xl font-black uppercase text-vira-body-sm tracking-widest hover:bg-vira-primary-500 transition-all disabled:opacity-50 active:scale-95 whitespace-nowrap"
         >
           {loading ? (
-            <span className="flex items-center gap-2">
-              <span className="w-2 h-2 bg-black rounded-full animate-ping"></span>
-              Vira is Crawling...
+            <span className="flex items-center gap-v-1">
+              <span className="w-v-1 h-v-1 bg-white rounded-full animate-ping"></span>
+              Crawling...
             </span>
           ) : (
-            "Inspect Site"
+            "Inspect"
           )}
         </button>
       </div>
 
       {/* --- COMPLIANCE DASHBOARD SECTION --- */}
       {results && (
-        <div className="mt-12 border-t border-gray-800 pt-8">
-          <div className="flex items-end gap-4 mb-6">
-            <div className="text-6xl font-black tracking-tighter leading-none text-white">
+        <div className="mt-v-3 pt-v-3 border-t border-vira-neutral-100 flex-grow flex flex-col">
+          
+          <div className="flex items-end gap-v-2 mb-v-2">
+            <div className="text-vira-display-md font-black tracking-tighter leading-none text-vira-neutral-500">
               {results.score}%
             </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] font-black uppercase tracking-widest text-gray-500">
-                URL Compliance
+            <div className="flex flex-col pb-v-0.5">
+              <span className="text-vira-label font-black uppercase tracking-widest text-vira-neutral-300">
+                Compliance
               </span>
-              <span className="text-xs font-bold text-green-400">
+              <span className="text-vira-body-sm font-bold text-vira-primary-600">
                 {results.passed} Passed / {results.failed} Failed
               </span>
             </div>
           </div>
 
-          <div className="w-full h-2 bg-gray-900 rounded-full overflow-hidden mb-12">
+          <div className="w-full h-v-1 bg-vira-neutral-100 rounded-full overflow-hidden mb-v-3">
             <div
-              className="h-full bg-white transition-all duration-1000 ease-out"
+              className="h-full bg-vira-primary-500 transition-all duration-1000 ease-out"
               style={{ width: `${results.score}%` }}
             />
           </div>
 
           {/* --- INDIVIDUAL RULES LIST --- */}
-          <div className="grid gap-3">
+          <div className="grid gap-v-1.5 overflow-y-auto max-h-[200px] pr-v-1 custom-scrollbar">
             {results.results.map((res: any, i: number) => (
               <div
                 key={i}
-                className={`p-4 rounded-xl flex justify-between items-center border ${res.status === 'pass'
-                    ? 'bg-green-900/10 border-green-900/50 text-green-400'
-                    : 'bg-red-900/10 border-red-900/50 text-red-400'
-                  }`}
+                className={`p-v-1.5 rounded-xl flex justify-between items-center border ${
+                  res.status === 'pass'
+                    ? 'bg-vira-primary-50 border-vira-primary-200 text-vira-primary-800'
+                    : 'bg-vira-accent-50 border-vira-accent-200 text-vira-accent-800'
+                }`}
               >
                 <div className="flex flex-col text-left">
-                  <span className="text-[10px] font-black uppercase tracking-widest">{res.rule}</span>
-                  <span className="text-[10px] font-mono opacity-70">{res.detail}</span>
+                  <span className="text-vira-label font-black uppercase tracking-widest">{res.rule}</span>
+                  <span className="text-vira-code font-mono opacity-70 mt-v-0.25">{res.detail}</span>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-v-1">
                   {res.status === "fail" && res.suggestion && (
                     <button
                       onClick={() => handleCopy(res.suggestion)}
-                      className="px-3 py-1 bg-red-500 text-white text-[9px] font-black uppercase rounded hover:bg-red-400 transition"
+                      className="px-v-1.5 py-v-0.5 bg-vira-accent-500 text-white text-vira-label font-black uppercase rounded-lg hover:bg-vira-accent-400 transition-all active:scale-95"
                     >
-                      {copied ? "✓ Copied" : `Fix: ${res.suggestion}`}
+                      {copied ? "✓ Copied" : `Fix`}
                     </button>
                   )}
-                  <span className={`text-[9px] font-black uppercase px-2 py-1 rounded border ${res.status === 'pass' ? 'border-green-500/50 text-green-500' : 'border-red-500/50 text-red-500'
-                    }`}>
+                  <span className={`text-vira-label font-black uppercase px-v-1 py-v-0.25 rounded border ${
+                    res.status === 'pass' 
+                      ? 'border-vira-primary-400 text-vira-primary-600' 
+                      : 'border-vira-accent-400 text-vira-accent-600'
+                  }`}>
                     {res.status}
                   </span>
                 </div>

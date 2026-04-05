@@ -26,76 +26,87 @@ export function Auditor() {
   };
 
   return (
-    <section className="mt-20 border-t border-gray-100 pt-12 pb-20">
-      <h2 className="text-sm font-black uppercase tracking-[0.3em] text-gray-400 mb-8 text-center">
-        The Vira Sandbox
-      </h2>
+    // 1. Removed <section>, mt-20, and the "The Vira Sandbox" <h2>
+    // 2. Added h-full and flex-col so it stretches with the Inspector
+    <div className="flex flex-col h-full w-full">
       
-      <div className="bg-black rounded-3xl p-8 shadow-2xl">
+      {/* Input Area */}
+      <div className="flex flex-col gap-v-1.5 flex-grow">
         <textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="// Paste your CSS or Tailwind classes here..."
-          className="w-full h-40 bg-transparent text-green-400 font-mono text-sm outline-none resize-none mb-4"
+          className="w-full h-32 p-v-1.5 bg-white rounded-xl border border-vira-neutral-50 text-vira-neutral-500 font-mono text-vira-body-md focus:border-vira-primary-500 focus:ring-2 focus:ring-vira-primary-100 outline-none transition-all resize-none custom-scrollbar"
         />
         <button
           onClick={handleAudit}
           disabled={loading}
-          className="w-full bg-white text-black py-4 rounded-xl font-bold hover:bg-gray-200 transition active:scale-[0.98]"
+          className="w-full bg-vira-neutral-500 text-white p-v-1.5 rounded-xl font-black uppercase text-vira-body-sm tracking-widest hover:bg-vira-primary-500 transition-all disabled:opacity-50 active:scale-95"
         >
-          {loading ? "Vira is scanning..." : "Run System Audit"}
+          {loading ? (
+            <span className="flex items-center justify-center gap-v-1">
+              <span className="w-v-1 h-v-1 bg-white rounded-full animate-ping"></span>
+              Scanning Code...
+            </span>
+          ) : (
+            "Run Code Audit"
+          )}
         </button>
       </div>
 
+      {/* --- COMPLIANCE DASHBOARD SECTION --- */}
       {results && (
-        <div className="mt-12">
-          <div className="flex items-end gap-4 mb-6">
-            <div className="text-6xl font-black tracking-tighter leading-none text-black">
+        <div className="mt-v-3 pt-v-3 border-t border-vira-neutral-100 flex flex-col">
+          
+          <div className="flex items-end gap-v-2 mb-v-2">
+            <div className="text-vira-display-md font-black tracking-tighter leading-none text-vira-neutral-500">
               {results.score}%
             </div>
-            <div className="flex flex-col">
-              <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">
-                System Compliance
+            <div className="flex flex-col pb-v-0.5">
+              <span className="text-vira-label font-black uppercase tracking-widest text-vira-neutral-300">
+                Code Compliance
               </span>
-              <span className="text-xs font-bold text-green-600">
+              <span className="text-vira-body-sm font-bold text-vira-primary-600">
                 {results.passed} Passed / {results.failed} Failed
               </span>
             </div>
           </div>
           
-          <div className="w-full h-2 bg-gray-100 rounded-full overflow-hidden mb-12">
+          <div className="w-full h-v-1 bg-vira-neutral-100 rounded-full overflow-hidden mb-v-3">
             <div 
-              className="h-full bg-black transition-all duration-1000 ease-out"
+              className="h-full bg-vira-primary-500 transition-all duration-1000 ease-out"
               style={{ width: `${results.score}%` }}
             />
           </div>
 
-          <div className="space-y-3">
+          <div className="grid gap-v-1.5 overflow-y-auto max-h-[200px] pr-v-1 custom-scrollbar">
             {results.results.map((res: any, i: number) => (
               <div 
                 key={i} 
-                className={`p-4 rounded-xl border flex justify-between items-center ${
+                className={`p-v-1.5 rounded-xl flex justify-between items-center border ${
                   res.status === "pass" 
-                    ? "bg-green-50 border-green-100 text-green-700" 
-                    : "bg-red-50 border-red-100 text-red-700"
+                    ? "bg-vira-primary-50 border-vira-primary-200 text-vira-primary-800" 
+                    : "bg-vira-accent-50 border-vira-accent-200 text-vira-accent-800"
                 }`}
               >
-                <div className="flex flex-col">
-                  <span className="font-bold text-xs uppercase tracking-tight">{res.rule}</span>
-                  <span className="text-[10px] opacity-80">{res.detail}</span>
+                <div className="flex flex-col text-left">
+                  <span className="text-vira-label font-black uppercase tracking-widest">{res.rule}</span>
+                  <span className="text-vira-code font-mono opacity-70 mt-v-0.25">{res.detail}</span>
                 </div>
                 
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-v-1">
                   {res.status === "fail" && res.suggestion && (
                     <button 
                       onClick={() => handleCopy(res.suggestion)}
-                      className="px-3 py-1 bg-red-500 text-white text-[9px] font-black uppercase rounded hover:bg-red-600 transition shadow-sm"
+                      className="px-v-1.5 py-v-0.5 bg-vira-accent-500 text-white text-vira-label font-black uppercase rounded-lg hover:bg-vira-accent-400 transition-all active:scale-95"
                     >
-                      {copied ? "✓ Copied" : `Fix: ${res.suggestion}`}
+                      {copied ? "✓ Copied" : `Fix`}
                     </button>
                   )}
-                  <span className={`text-[10px] font-black uppercase px-2 py-1 rounded ${
-                    res.status === 'pass' ? 'bg-green-200 text-green-800' : 'bg-red-200 text-red-800'
+                  <span className={`text-vira-label font-black uppercase px-v-1 py-v-0.25 rounded border ${
+                    res.status === 'pass' 
+                      ? 'border-vira-primary-400 text-vira-primary-600' 
+                      : 'border-vira-accent-400 text-vira-accent-600'
                   }`}>
                     {res.status}
                   </span>
@@ -105,6 +116,6 @@ export function Auditor() {
           </div>
         </div>
       )}
-    </section>
+    </div>
   );
 }
