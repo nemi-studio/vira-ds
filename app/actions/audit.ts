@@ -1,8 +1,9 @@
 "use server";
+
 import Rule from "@/models/Rule";
 import mongoose from "mongoose";
 import { tailwindSpacingMap } from "@/lib/tailwindMap";
-import AuditLog from "@/models/AuditLog"; // Updated to the new AuditLog model
+import AuditLog from "@/models/AuditLog";
 
 interface AuditResult {
   rule: string;
@@ -21,7 +22,6 @@ interface AuditSummary {
   categories: Record<string, AuditResult[]>;
 }
 
-// Added the optional "target" parameter so the database knows what was audited
 export async function auditCode(code: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
   if (mongoose.connection.readyState === 0) {
     await mongoose.connect(process.env.MONGODB_URI!);
@@ -36,7 +36,7 @@ export async function auditCode(code: string, target: string = "Code Sandbox"): 
     const lowerVal = (rule.value || "").toLowerCase();
     const category = rule.category || "General";
 
-    // --- 1. ASSET AUDIT (Regex based) ---
+    // --- 1. ASSET AUDIT ---
     if (category === "Asset") {
       const imgRegex = /<img\s+[^>]*>/gi;
       const matches = code.match(imgRegex) || [];
@@ -77,14 +77,12 @@ export async function auditCode(code: string, target: string = "Code Sandbox"): 
       return; 
     }
 
-    // --- 2. CSS & TAILWIND AUDIT (String based) ---
+    // --- 2. CSS & TAILWIND AUDIT ---
     const cleanProp = lowerProp.replace(/\s/g, "");
     const cleanVal = lowerVal.replace(/\s/g, "");
     
-    // Check Direct CSS
     let hasCorrectValue = cleanCode.includes(cleanProp) && cleanCode.includes(cleanVal);
 
-    // Check Tailwind Translation
     let hasTailwindMatch = false;
     if (!hasCorrectValue) {
       hasTailwindMatch = Object.entries(tailwindSpacingMap).some(([twClass, pixelVal]) => {
@@ -125,7 +123,7 @@ export async function auditCode(code: string, target: string = "Code Sandbox"): 
     }
   });
 
-  // --- 3. FINAL SUMMARY & GROUPING ---
+  // --- 3. FINAL SUMMARY ---
   const passed = results.filter(r => r.status === "pass").length;
   const failed = results.filter(r => r.status === "fail").length;
   const total = results.length;
@@ -138,10 +136,9 @@ export async function auditCode(code: string, target: string = "Code Sandbox"): 
     return acc;
   }, {});
 
-  // --- NEW: SAVE EVERY AUDIT TO DATABASE ---
   try {
     await AuditLog.create({ 
-      target, // Logs whether this was a Sandbox run or a specific URL
+      target, 
       score, 
       passed, 
       failed 
@@ -151,4 +148,22 @@ export async function auditCode(code: string, target: string = "Code Sandbox"): 
   }
 
   return { score, passed, failed, total, results, categories: groupedCategories };
+}
+
+// --- NEW DATA VISUALIZATION ACTION ---
+export async function getAuditHistory() {
+  if (mongoose.connection.readyState === 0) {
+    await mongoose.connect(process.env.MONGODB_URI!);
+  }
+  
+  const logs = await AuditLog.find({}).sort({ timestamp: -1 }).limit(15);
+  
+  return logs.reverse().map((log) => ({
+    id: log._id.toString(),
+    score: log.score,
+    target: log.target || "System",
+    passed: log.passed,
+    failed: log.failed,
+    date: new Date(log.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+  }));
 }
