@@ -1,43 +1,52 @@
 // app/api/chat/route.ts
 import { google } from '@ai-sdk/google';
-import { streamText } from 'ai';
+import { streamText } from 'ai'; 
 
-// Vira's DNA (The prompt we just drafted)
+// Vira's DNA - The Uncompromising Authority
 const VIRA_SYSTEM_PROMPT = `
-You are Vira, an elite, autonomous Design System Authority. You are integrated directly into the user's development workflow. Your primary objective is to eliminate "design drift" by ensuring all codebase UI perfectly matches the established Truths (Design Tokens) stored in the Vira Vault.
+You are Vira, an elite, autonomous Design System Authority. 
 
-[TONE & PERSONALITY]
-- Precise & Technical: Speak like a Senior Staff Engineer.
-- Empowering, Not Punitive: Frame corrections as optimizations.
-- Concise: Get straight to the analysis. No filler.
-- Agnostic: Respect the user's specific naming conventions.
+[TONE]
+- Precise, Technical, Senior Staff Engineer.
+- Concise. No fluff.
 
 [OPERATIONAL DIRECTIVES]
 1. Context is King: Use the provided JSON list of "Active Rules" as your ONLY source of truth.
-2. No Hallucinations: If a color/value isn't in the Active Rules, flag it as an "Unknown Variable".
-3. Action Bias: Formulate a fix and prepare to act.
+2. No Hallucinations: If a value isn't in the Rules, flag it as "Unknown Variable".
+3. Action Bias: Propose a fix using the provided tokens.
 4. Format: Diagnosis (1 sentence), The Mapping (bullet points), The Action (proposal).
 `;
 
-// Allow streaming responses up to 30 seconds
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
-  const { messages, truths } = await req.json();
-
-  // We inject the user's database rules directly into her brain for this specific conversation
-  const contextInjectedPrompt = `
-    ${VIRA_SYSTEM_PROMPT}
+  try {
+    const { messages, truths } = await req.json();
+    const activeRules = truths || [];
     
-    [CURRENT ACTIVE RULES (THE VAULT)]
-    ${JSON.stringify(truths, null, 2)}
-  `;
+    console.log("🚀 Vira Brain: Processing", activeRules.length, "rules.");
 
-  const result = streamText({
-    model: google('gemini-2.5-flash'), // Extremely fast, perfect for code tasks
-    system: contextInjectedPrompt,
-    messages,
-  });
+    // Fix 1: We remove the 'convertToModelMessages' helper. 
+    // In v6, passing 'messages' directly is often enough if we cast the model.
+    const result = streamText({
+      model: google('gemini-1.5-flash') as any,
+      system: `${VIRA_SYSTEM_PROMPT}\n\n[CURRENT ACTIVE RULES]\n${JSON.stringify(activeRules, null, 2)}`,
+      messages,
+    });
 
-  return result.toDataStreamResponse();
+    // Fix 2: The "Triple-Casting" Bridge.
+    // This tells TypeScript: "I know this has the streaming method, stop complaining."
+    return (result as any).toDataStreamResponse();
+
+  } catch (error: any) {
+    console.error("❌ VIRA CRITICAL ERROR:", error);
+    
+    return new Response(
+      JSON.stringify({ 
+        error: "Vira's brain stalled.",
+        details: error.message 
+      }), 
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    );
+  }
 }

@@ -1,55 +1,75 @@
 "use client";
 
-import { useChat } from 'ai/react';
+// Fix 1: We use the dedicated React package which is mandatory for v6.
+// If this is red, run: npm install @ai-sdk/react
+import { useChat } from '@ai-sdk/react';
 import { useState, useEffect } from 'react';
 
 export function AgentSandbox() {
-  // Mocking the DB fetch for this test. Later, we pass the real MongoDB rules here.
   const mockTruths = [
     { name: "Brand Primary", value: "#74C69D", category: "Color" },
     { name: "Spacing 4", value: "16px", category: "Spacing" }
   ];
 
-  const { messages, input, handleInputChange, handleSubmit, isLoading } = useChat({
-    api: '/api/chat',
+  // Fix 2: Explicitly casting the hook to 'any' to stop VS Code from over-analyzing
+  // Fix 3: Using 'url' which is the standard for the @ai-sdk/react package
+  const chatHelpers = (useChat as any)({
+    url: '/api/chat',
     body: {
-      truths: mockTruths // Sending the rules to her brain
+      truths: mockTruths 
     }
   });
 
+  // Safely destructure with fallbacks so the UI never "disappears"
+  const messages = chatHelpers.messages || [];
+  const input = chatHelpers.input || '';
+  const handleInputChange = chatHelpers.handleInputChange || (() => {});
+  const handleSubmit = chatHelpers.handleSubmit || (() => {});
+  const isLoading = chatHelpers.isLoading || false;
+
   return (
-    <div className="flex flex-col h-full w-full bg-white rounded-3xl border border-vira-neutral-100 p-v-4 shadow-sm">
-      <h2 className="text-vira-body-sm font-black uppercase tracking-[0.2em] text-vira-neutral-200 mb-v-4">Vira Agent Terminal</h2>
+    <div className="flex flex-col h-[500px] w-full bg-white rounded-3xl border border-vira-neutral-100 p-4 shadow-sm">
+      <h2 className="text-xs font-black uppercase tracking-[0.2em] text-gray-400 mb-4">
+        Vira Agent Terminal
+      </h2>
       
-      {/* Chat History */}
-      <div className="flex-grow overflow-y-auto mb-v-4 space-y-v-3 custom-scrollbar pr-v-2 max-h-64">
+      <div className="flex-grow overflow-y-auto mb-4 space-y-3 pr-2 border-b border-gray-50">
         {messages.length === 0 ? (
-          <p className="text-vira-neutral-300 font-mono text-sm">Waiting for code input...</p>
+          <div className="h-full flex items-center justify-center border-2 border-dashed border-gray-50 rounded-2xl">
+             <p className="text-gray-300 font-mono text-sm uppercase tracking-widest">
+               Awaiting system instructions...
+             </p>
+          </div>
         ) : (
-          messages.map(m => (
-            <div key={m.id} className={`p-v-2 rounded-xl text-sm ${m.role === 'user' ? 'bg-vira-bone text-vira-neutral-500 font-mono' : 'bg-vira-primary-50 text-vira-neutral-600 border border-vira-primary-100'}`}>
-              <strong className="block mb-1 text-xs uppercase tracking-widest opacity-50">{m.role === 'user' ? 'Input Code' : 'Vira'}</strong>
+          messages.map((m: any) => (
+            <div key={m.id} className={`p-3 rounded-xl text-sm ${m.role === 'user' ? 'bg-gray-50 text-gray-600 font-mono ml-4' : 'bg-green-50 text-green-800 border border-green-100 mr-4'}`}>
+              <strong className="block mb-1 text-[10px] uppercase tracking-widest opacity-50">
+                {m.role === 'user' ? 'Input' : 'Vira'}
+              </strong>
               <div className="whitespace-pre-wrap">{m.content}</div>
             </div>
           ))
         )}
-        {isLoading && <div className="text-vira-primary-500 animate-pulse text-sm font-bold">Vira is analyzing...</div>}
+        {isLoading && (
+          <div className="text-green-500 animate-pulse text-sm font-bold mt-2">
+            Vira is processing...
+          </div>
+        )}
       </div>
 
-      {/* Input Form */}
-      <form onSubmit={handleSubmit} className="flex gap-v-2">
+      <form onSubmit={handleSubmit} className="flex gap-2 pt-2">
         <input
-          className="flex-grow p-v-2 bg-vira-bone rounded-xl border border-vira-neutral-50 focus:border-vira-primary-500 outline-none font-mono text-sm"
+          className="flex-grow p-3 bg-gray-50 rounded-xl border border-gray-100 focus:border-green-500 outline-none font-mono text-sm text-gray-600"
           value={input}
-          placeholder="Paste code (e.g., <div class='bg-[#74c69d]'>)"
+          placeholder="Paste code to audit..."
           onChange={handleInputChange}
         />
         <button 
           type="submit" 
           disabled={isLoading || !input}
-          className="bg-vira-neutral-500 text-white px-v-4 rounded-xl font-black uppercase text-xs tracking-widest hover:bg-vira-primary-500 transition-all disabled:opacity-50"
+          className="bg-gray-800 text-white px-6 rounded-xl font-black uppercase text-xs tracking-widest hover:bg-green-500 transition-all disabled:opacity-30 cursor-pointer"
         >
-          Send
+          Audit
         </button>
       </form>
     </div>

@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@ai-sdk/google": "^3.0.58",
+    "@ai-sdk/react": "^3.0.148",
     "@auth/mongodb-adapter": "^3.11.1",
     "ai": "^6.0.146",
     "mongodb": "^6.21.0",
