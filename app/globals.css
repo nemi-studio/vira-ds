@@ -1,7 +1,19 @@
 /* app/globals.css */
 
-/* 1. Import the Tailwind v4 engine */
+/* 1. Import the Tailwind engine */
 @import "tailwindcss";
 
-/* 2. Force Tailwind to scan directories outside of /app */
+/* 2. Force Tailwind to scan ALL your UI files, no matter where they are */
+@source "../app";
 @source "../components";
+@source "../lib";
+
+/* 3. Re-inject your custom Vira colors so classes like bg-vira-bone work again */
+@theme {
+  /* Replace these hex codes with your actual brand colors if they differ! */
+  --color-vira-bone: #F8F8F6; 
+  --color-vira-neutral-500: #6B7280;
+  
+  /* You can add any other custom font/color variables you used previously here */
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+}

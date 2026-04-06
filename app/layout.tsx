@@ -1,9 +1,9 @@
+// app/layout.tsx
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "@/components/Providers";
-import { Sidebar } from "@/components/Sidebar"; // Import our new component
+import { Sidebar } from "@/components/Sidebar";
 
-// DESIGN SYSTEM HIERARCHY
 import "./globals.css";
 import "../styles/brand.css";
 import "../styles/product.css";
@@ -25,18 +25,16 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${jakarta.variable} scroll-smooth`}>
-      {/* Apply base font and content area background token */}
-      <body className="font-sans antialiased min-h-screen bg-[var(--vira-content-bg)] text-vira-neutral-500">
+      <body className="font-sans antialiased min-h-screen text-vira-neutral-500">
         <Providers>
           
-          {/* THE GRID: Anchors the layout structure seen in Figma */}
-          <div className="grid grid-cols-[280px_1fr] h-screen w-screen overflow-hidden">
+          {/* 🚨 THE FIX: Switched to flex layout */}
+          <div className="flex h-screen w-screen overflow-hidden bg-[var(--vira-content-bg)]">
             
-            {/* 1. Sidebar (Fixed on the left, handles its own scrolling) */}
             <Sidebar />
 
-            {/* 2. Main Content Area (Fills remaining space, handles inner scrolling) */}
-            <main className="flex-grow overflow-y-auto p-12">
+            {/* 🚨 THE FIX: flex-1 forces this to fill the remaining space */}
+            <main className="flex-1 overflow-y-auto p-12">
               <div className="max-w-7xl mx-auto">
                 {children}
               </div>

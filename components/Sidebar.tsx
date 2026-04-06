@@ -15,7 +15,8 @@ export function Sidebar() {
   ];
 
   return (
-    <aside className="bg-[var(--vira-sidebar-bg)] text-[var(--vira-sidebar-text)] border-r border-[var(--vira-sidebar-border)] flex flex-col h-screen font-sans">
+    // 🚨 THE FIX: Added w-[280px] shrink-0 to lock the width
+    <aside className="w-[280px] shrink-0 bg-[var(--vira-sidebar-bg)] text-[var(--vira-sidebar-text)] border-r border-[var(--vira-sidebar-border)] flex flex-col h-screen font-sans">
       
       {/* Brand area with Logo from Figma */}
       <div className="p-6 border-b border-[var(--vira-sidebar-border)]">
