@@ -6,9 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "sync-brand": "tsx scripts/push-to-webflow.ts" 
   },
   "dependencies": {
+    "dotenv": "^16.4.5",
     "@ai-sdk/google": "^3.0.58",
     "@ai-sdk/react": "^3.0.148",
     "@auth/mongodb-adapter": "^3.11.1",
@@ -29,6 +31,7 @@
     "eslint": "^9",
     "eslint-config-next": "16.2.1",
     "tailwindcss": "^4",
+    "tsx": "^4.21.0",
     "typescript": "^5"
   }
 }
