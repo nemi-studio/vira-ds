@@ -6,8 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "sync-brand": "tsx scripts/push-to-webflow.ts" 
+    "lint": "next lint",
+    "sync-brand": "tsx scripts/pull-webflow.ts"
   },
   "dependencies": {
     "dotenv": "^16.4.5",

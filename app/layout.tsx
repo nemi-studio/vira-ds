@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import { Providers } from "@/components/Providers";
+import { Sidebar } from "@/components/Sidebar"; // Import our new component
 
-// 🎨 DESIGN SYSTEM HIERARCHY
-import "./globals.css";             // 1. Tailwind & Base Resets
-import "../styles/brand.css";       // 2. Marketing / Webflow Source of Truth
-import "../styles/product.css";     // 3. Vira Product / UI Specifics
+// DESIGN SYSTEM HIERARCHY
+import "./globals.css";
+import "../styles/brand.css";
+import "../styles/product.css";
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
@@ -15,7 +16,6 @@ const jakarta = Plus_Jakarta_Sans({
 
 export const metadata: Metadata = {
   title: "Vira | Design System Authority",
-  description: "Eliminating design drift through automated governance.",
 };
 
 export default function RootLayout({
@@ -25,9 +25,24 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${jakarta.variable} scroll-smooth`}>
-      <body className="font-sans bg-vira-bone text-vira-neutral-500 antialiased min-h-screen">
+      {/* Apply base font and content area background token */}
+      <body className="font-sans antialiased min-h-screen bg-[var(--vira-content-bg)] text-vira-neutral-500">
         <Providers>
-          {children}
+          
+          {/* THE GRID: Anchors the layout structure seen in Figma */}
+          <div className="grid grid-cols-[280px_1fr] h-screen w-screen overflow-hidden">
+            
+            {/* 1. Sidebar (Fixed on the left, handles its own scrolling) */}
+            <Sidebar />
+
+            {/* 2. Main Content Area (Fills remaining space, handles inner scrolling) */}
+            <main className="flex-grow overflow-y-auto p-12">
+              <div className="max-w-7xl mx-auto">
+                {children}
+              </div>
+            </main>
+
+          </div>
         </Providers>
       </body>
     </html>
