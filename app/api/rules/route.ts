@@ -1,16 +1,13 @@
 import { NextResponse } from "next/server";
-import clientPromise from "@/lib/mongodb";
+import { connectToDB } from "@/lib/mongoose";
 import Rule from "@/models/Rule";
-import mongoose from "mongoose";
 
 export async function GET() {
-  await clientPromise;
-  if (mongoose.connection.readyState === 0) {
-    await mongoose.connect(process.env.MONGODB_URI!);
+  try {
+    await connectToDB();
+    const rules = await Rule.find({}).sort({ category: 1 });
+    return NextResponse.json(rules);
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
   }
-
-  const rules = await Rule.find({});
-  
-  // Return the rules as a clean JSON object
-  return NextResponse.json(rules);
 }

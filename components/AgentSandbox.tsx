@@ -2,8 +2,109 @@
 
 import { useState, useRef, useEffect } from "react";
 
+type Message = { role: string; content: string };
+
+// Renders a single message — handles text, colour swatches, and image tags
+function ViraMessage({ content }: { content: string }) {
+  const [images, setImages] = useState<Record<string, string>>({});
+  const [loadingImages, setLoadingImages] = useState<Record<string, boolean>>({});
+
+  // Find all <vira-image> tags
+  const imageTagRegex = /<vira-image>([\s\S]*?)<\/vira-image>/g;
+  const parts: { type: "text" | "image"; value: string }[] = [];
+  let lastIndex = 0;
+  let match;
+
+  while ((match = imageTagRegex.exec(content)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: "text", value: content.slice(lastIndex, match.index) });
+    }
+    parts.push({ type: "image", value: match[1].trim() });
+    lastIndex = match.index + match[0].length;
+  }
+  if (lastIndex < content.length) {
+    parts.push({ type: "text", value: content.slice(lastIndex) });
+  }
+
+  useEffect(() => {
+    parts.forEach((part) => {
+      if (part.type === "image" && !images[part.value] && !loadingImages[part.value]) {
+        setLoadingImages((prev) => ({ ...prev, [part.value]: true }));
+        fetch("/api/generate-image", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt: part.value }),
+        })
+          .then((r) => r.json())
+          .then((data) => {
+            setImages((prev) => ({ ...prev, [part.value]: data.url }));
+            setLoadingImages((prev) => ({ ...prev, [part.value]: false }));
+          })
+          .catch(() => {
+            setImages((prev) => ({ ...prev, [part.value]: "error" }));
+            setLoadingImages((prev) => ({ ...prev, [part.value]: false }));
+          });
+      }
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [content]);
+
+  return (
+    <div className="space-y-2">
+      {parts.map((part, i) =>
+        part.type === "text" ? (
+          <TextWithSwatches key={i} text={part.value} />
+        ) : (
+          <div key={i} className="rounded-xl overflow-hidden border border-vira-neutral-100">
+            {loadingImages[part.value] && (
+              <div className="flex items-center gap-2 p-3 text-xs text-vira-neutral-400 bg-vira-neutral-50">
+                <span className="animate-spin">⚙️</span> Generating image...
+              </div>
+            )}
+            {images[part.value] === "error" && (
+              <p className="p-3 text-xs text-red-400">⚠️ Image generation failed.</p>
+            )}
+            {images[part.value] && images[part.value] !== "error" && (
+              <img
+                src={images[part.value]}
+                alt="Vira generated"
+                className="w-full rounded-xl"
+              />
+            )}
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
+// Renders text and detects hex codes to show as colour swatches
+function TextWithSwatches({ text }: { text: string }) {
+  if (!text.trim()) return null;
+  const hexRegex = /(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})/g;
+  const segments = text.split(hexRegex);
+
+  return (
+    <p className="text-vira-body-md whitespace-pre-wrap leading-relaxed">
+      {segments.map((seg, i) =>
+        hexRegex.test(seg) ? (
+          <span key={i} className="inline-flex items-center gap-1 mx-0.5">
+            <span
+              className="inline-block w-3.5 h-3.5 rounded-full border border-black/10 shadow-sm flex-shrink-0"
+              style={{ backgroundColor: seg }}
+            />
+            <span className="font-mono text-xs">{seg}</span>
+          </span>
+        ) : (
+          <span key={i}>{seg}</span>
+        )
+      )}
+    </p>
+  );
+}
+
 export function AgentSandbox() {
-  const [messages, setMessages] = useState<{ role: string; content: string }[]>([]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -16,7 +117,7 @@ export function AgentSandbox() {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
-    const userMsg = { role: "user", content: input };
+    const userMsg: Message = { role: "user", content: input };
     setMessages((prev) => [...prev, userMsg, { role: "assistant", content: "" }]);
     setInput("");
     setIsLoading(true);
@@ -81,7 +182,11 @@ export function AgentSandbox() {
                 m.role === "user" ? "bg-vira-neutral-600 text-white" : "bg-white border"
               }`}
             >
-              <p className="text-vira-body-md whitespace-pre-wrap">{m.content || "..."}</p>
+              {m.role === "assistant" ? (
+                <ViraMessage content={m.content || "..."} />
+              ) : (
+                <p className="text-vira-body-md whitespace-pre-wrap">{m.content}</p>
+              )}
             </div>
           </div>
         ))}
