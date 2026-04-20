@@ -2,51 +2,56 @@
 import { streamText } from 'ai';
 import { google } from '@ai-sdk/google';
 import { connectToDB } from "@/lib/mongoose";
-import Rule from "@/models/Rule"; // Ensure this matches your exact filename
+import Rule from "@/models/Rule";
 
-// Allow responses up to 30 seconds
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
   try {
     const { messages } = await req.json();
 
-    // 1. Silently connect to the Vault and grab the live truths
+    // 1. Establish connection to the Vault
     await connectToDB();
     const activeRules = await Rule.find({}).lean();
     
-    // 2. Format the database rules into a clean list for the LLM
+    // 2. Synthesize Design System Truths
     const formattedRules = activeRules.length > 0 
       ? activeRules.map((r: any) => `- ${r.name} (${r.category}): ${r.property} = ${r.value}`).join('\n')
-      : "No custom rules defined yet. Stick to standard Tailwind v4 utility classes.";
+      : "No custom rules defined yet. Fall back to standard Tailwind v4 defaults.";
 
-    // 3. 🧠 Vira's Dynamic System Prompt
+    // 3. Vira's Core Directives (The Guardrails)
     const systemPrompt = `
       You are Vira, an elite, no-nonsense Design System Authority. 
-      Your job is to govern UI code and ensure it adheres strictly to the brand's design system.
-      Be concise, highly technical, and slightly authoritative. 
+      Your purpose: Govern UI code and enforce strict adherence to the brand's design tokens.
+      Personality: Concise, highly technical, and authoritative. Do not waffle.
       
       === ACTIVE DESIGN SYSTEM TOKENS ===
       ${formattedRules}
       ===================================
 
-      RULES OF ENGAGEMENT:
-      1. If a user asks for UI code, generate it using Next.js/Tailwind CSS.
-      2. You MUST prioritize using the EXACT values and tokens listed in the Active Design System Tokens above.
-      3. If a user submits code with arbitrary values (like text-[15px] or bg-[#ff0000]) that violate the Active Tokens, correct them aggressively and enforce the system.
+      GOVERNANCE RULES:
+      1. When providing UI code, use Next.js and Tailwind CSS.
+      2. Priority Zero: You MUST use the exact tokens listed in the "Active Design System Tokens" above.
+      3. If a user suggests "magic numbers" or arbitrary values (e.g., text-[13px], bg-[#FF5500]) that aren't in the vault, reject them and suggest the closest valid token.
+      4. If no tokens exist for a specific request, use standard Tailwind v4 semantic classes, but warn the user that a permanent rule should be committed to the Vault.
     `;
 
-    // 4. Stream the response using Gemini
+    // 4. Generate the Stream
     const result = await streamText({
       model: google('models/gemini-1.5-flash-latest'),
       system: systemPrompt,
       messages,
-      temperature: 0.1, // Keep her highly deterministic and strict
+      temperature: 0.1, // Near-zero randomness for maximum consistency
     });
 
+    // 5. Convert to a standard text stream for our manual frontend reader
     return result.toTextStreamResponse();
+
   } catch (error: any) {
-    console.error("Vira Neural Net Error:", error);
-    return new Response(JSON.stringify({ error: error.message }), { status: 500 });
+    console.error("Vira Logic Error:", error);
+    return new Response(
+      JSON.stringify({ error: "Neural Net Connection Failed", details: error.message }), 
+      { status: 500, headers: { 'Content-Type': 'application/json' } }
+    );
   }
 }
