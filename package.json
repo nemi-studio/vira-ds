@@ -10,11 +10,11 @@
     "sync-brand": "tsx scripts/pull-webflow.ts"
   },
   "dependencies": {
-    "dotenv": "^16.4.5",
-    "@ai-sdk/google": "^3.0.58",
-    "@ai-sdk/react": "^3.0.148",
+    "@ai-sdk/google": "^3.0.64",
+    "@ai-sdk/react": "^3.0.170",
     "@auth/mongodb-adapter": "^3.11.1",
-    "ai": "^6.0.146",
+    "ai": "^6.0.168",
+    "dotenv": "^16.4.5",
     "mongodb": "^6.21.0",
     "mongoose": "^9.3.3",
     "next": "16.2.1",

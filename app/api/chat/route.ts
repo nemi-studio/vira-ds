@@ -1,52 +1,52 @@
 // app/api/chat/route.ts
+import { streamText } from 'ai';
 import { google } from '@ai-sdk/google';
-import { streamText } from 'ai'; 
+import { connectToDB } from "@/lib/mongoose";
+import Rule from "@/models/Rule"; // Ensure this matches your exact filename
 
-// Vira's DNA - The Uncompromising Authority
-const VIRA_SYSTEM_PROMPT = `
-You are Vira, an elite, autonomous Design System Authority. 
-
-[TONE]
-- Precise, Technical, Senior Staff Engineer.
-- Concise. No fluff.
-
-[OPERATIONAL DIRECTIVES]
-1. Context is King: Use the provided JSON list of "Active Rules" as your ONLY source of truth.
-2. No Hallucinations: If a value isn't in the Rules, flag it as "Unknown Variable".
-3. Action Bias: Propose a fix using the provided tokens.
-4. Format: Diagnosis (1 sentence), The Mapping (bullet points), The Action (proposal).
-`;
-
+// Allow responses up to 30 seconds
 export const maxDuration = 30;
 
 export async function POST(req: Request) {
   try {
-    const { messages, truths } = await req.json();
-    const activeRules = truths || [];
-    
-    console.log("🚀 Vira Brain: Processing", activeRules.length, "rules.");
+    const { messages } = await req.json();
 
-    // Fix 1: We remove the 'convertToModelMessages' helper. 
-    // In v6, passing 'messages' directly is often enough if we cast the model.
-    const result = streamText({
-      model: google('gemini-1.5-flash') as any,
-      system: `${VIRA_SYSTEM_PROMPT}\n\n[CURRENT ACTIVE RULES]\n${JSON.stringify(activeRules, null, 2)}`,
+    // 1. Silently connect to the Vault and grab the live truths
+    await connectToDB();
+    const activeRules = await Rule.find({}).lean();
+    
+    // 2. Format the database rules into a clean list for the LLM
+    const formattedRules = activeRules.length > 0 
+      ? activeRules.map((r: any) => `- ${r.name} (${r.category}): ${r.property} = ${r.value}`).join('\n')
+      : "No custom rules defined yet. Stick to standard Tailwind v4 utility classes.";
+
+    // 3. 🧠 Vira's Dynamic System Prompt
+    const systemPrompt = `
+      You are Vira, an elite, no-nonsense Design System Authority. 
+      Your job is to govern UI code and ensure it adheres strictly to the brand's design system.
+      Be concise, highly technical, and slightly authoritative. 
+      
+      === ACTIVE DESIGN SYSTEM TOKENS ===
+      ${formattedRules}
+      ===================================
+
+      RULES OF ENGAGEMENT:
+      1. If a user asks for UI code, generate it using Next.js/Tailwind CSS.
+      2. You MUST prioritize using the EXACT values and tokens listed in the Active Design System Tokens above.
+      3. If a user submits code with arbitrary values (like text-[15px] or bg-[#ff0000]) that violate the Active Tokens, correct them aggressively and enforce the system.
+    `;
+
+    // 4. Stream the response using Gemini
+    const result = await streamText({
+      model: google('models/gemini-1.5-flash-latest'),
+      system: systemPrompt,
       messages,
+      temperature: 0.1, // Keep her highly deterministic and strict
     });
 
-    // Fix 2: The "Triple-Casting" Bridge.
-    // This tells TypeScript: "I know this has the streaming method, stop complaining."
-    return (result as any).toDataStreamResponse();
-
+    return result.toTextStreamResponse();
   } catch (error: any) {
-    console.error("❌ VIRA CRITICAL ERROR:", error);
-    
-    return new Response(
-      JSON.stringify({ 
-        error: "Vira's brain stalled.",
-        details: error.message 
-      }), 
-      { status: 500, headers: { 'Content-Type': 'application/json' } }
-    );
+    console.error("Vira Neural Net Error:", error);
+    return new Response(JSON.stringify({ error: error.message }), { status: 500 });
   }
 }

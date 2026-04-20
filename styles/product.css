@@ -1,11 +1,18 @@
 /* styles/product.css */
+/* PRODUCT TOKENS (Semantic)
+  These map specific UI components to our core brand truths defined in globals.css.
+*/
 
-:root {
-  /* Product UI Tokens derived from Figma */
-  --vira-sidebar-bg: #1A1A1A;       /* Dark background for nav */
-  --vira-sidebar-text: #E0E0E0;      /* Light text for nav */
-  --vira-sidebar-border: #2D2D2D;    /* Subtle border */
-  --vira-sidebar-active: var(--brand-primary); /* Use brand green for active states! */
+@theme {
+  /* --- SIDEBAR --- */
+  --color-vira-sidebar-bg: var(--color-vira-bone);
+  --color-vira-sidebar-text: var(--color-vira-neutral-500);
+  --color-vira-sidebar-border: var(--color-vira-neutral-200);
+  
+  --color-vira-sidebar-active-bg: var(--color-vira-primary-50);
+  --color-vira-sidebar-active-text: var(--color-vira-primary-600);
+  --color-vira-sidebar-active-border: var(--color-vira-primary-100);
 
-  --vira-content-bg: var(--brand-bg-color); /* Usually your 'bone' or white */
+  /* --- MAIN CONTENT --- */
+  --color-vira-content-bg: #FFFFFF;
 }

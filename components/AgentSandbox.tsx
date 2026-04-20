@@ -1,77 +1,90 @@
 "use client";
 
-// Fix 1: We use the dedicated React package which is mandatory for v6.
-// If this is red, run: npm install @ai-sdk/react
-import { useChat } from '@ai-sdk/react';
-import { useState, useEffect } from 'react';
+import { useChat, type Message } from "@ai-sdk/react";
+import { useEffect, useRef } from "react";
 
 export function AgentSandbox() {
-  const mockTruths = [
-    { name: "Brand Primary", value: "#74C69D", category: "Color" },
-    { name: "Spacing 4", value: "16px", category: "Spacing" }
-  ];
+  // useChat automatically hits the /api/chat endpoint we created
+  const { messages, input, handleInputChange, handleSubmit, isLoading } = useChat();
+  
+  // Auto-scroll reference
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Fix 2: Explicitly casting the hook to 'any' to stop VS Code from over-analyzing
-  // Fix 3: Using 'url' which is the standard for the @ai-sdk/react package
-  const chatHelpers = (useChat as any)({
-    url: '/api/chat',
-    body: {
-      truths: mockTruths 
-    }
-  });
-
-  // Safely destructure with fallbacks so the UI never "disappears"
-  const messages = chatHelpers.messages || [];
-  const input = chatHelpers.input || '';
-  const handleInputChange = chatHelpers.handleInputChange || (() => {});
-  const handleSubmit = chatHelpers.handleSubmit || (() => {});
-  const isLoading = chatHelpers.isLoading || false;
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
 
   return (
-    <div className="flex flex-col h-[500px] w-full bg-white rounded-3xl border border-vira-neutral-100 p-4 shadow-sm">
-      <h2 className="text-xs font-black uppercase tracking-[0.2em] text-gray-400 mb-4">
-        Vira Agent Terminal
-      </h2>
+    <div className="flex flex-col h-full w-full bg-vira-bone">
       
-      <div className="flex-grow overflow-y-auto mb-4 space-y-3 pr-2 border-b border-gray-50">
-        {messages.length === 0 ? (
-          <div className="h-full flex items-center justify-center border-2 border-dashed border-gray-50 rounded-2xl">
-             <p className="text-gray-300 font-mono text-sm uppercase tracking-widest">
-               Awaiting system instructions...
-             </p>
+      {/* Chat History Area */}
+      <div className="flex-1 overflow-y-auto p-v-4 space-y-v-4 custom-scrollbar">
+        {messages.length === 0 && (
+          <div className="h-full flex flex-col items-center justify-center text-center opacity-50">
+            <span className="text-4xl mb-v-2">🤖</span>
+            <h3 className="text-vira-body-md font-black uppercase tracking-widest text-vira-neutral-500">
+              Vira is Online
+            </h3>
+            <p className="text-vira-body-sm text-vira-neutral-400 mt-1 max-w-sm">
+              Ask me to generate UI components, check your code against the design system, or explain our active tokens.
+            </p>
           </div>
-        ) : (
-          messages.map((m: any) => (
-            <div key={m.id} className={`p-3 rounded-xl text-sm ${m.role === 'user' ? 'bg-gray-50 text-gray-600 font-mono ml-4' : 'bg-green-50 text-green-800 border border-green-100 mr-4'}`}>
-              <strong className="block mb-1 text-[10px] uppercase tracking-widest opacity-50">
-                {m.role === 'user' ? 'Input' : 'Vira'}
-              </strong>
-              <div className="whitespace-pre-wrap">{m.content}</div>
+        )}
+
+        {messages.map((m: Message) => (
+  <div 
+    key={m.id} 
+    className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+  >
+            <div className={`max-w-[80%] rounded-2xl p-v-3 ${
+              m.role === 'user' 
+                ? 'bg-vira-neutral-500 text-white rounded-br-none' 
+                : 'bg-white border border-vira-neutral-200 text-vira-neutral-500 rounded-bl-none shadow-sm'
+            }`}>
+              <div className="flex items-center gap-2 mb-1">
+                <span className="text-[10px] font-black uppercase tracking-widest opacity-70">
+                  {m.role === 'user' ? 'You' : 'Vira'}
+                </span>
+              </div>
+              <div className="text-vira-body-md whitespace-pre-wrap leading-relaxed">
+                {m.content}
+              </div>
             </div>
-          ))
-        )}
-        {isLoading && (
-          <div className="text-green-500 animate-pulse text-sm font-bold mt-2">
-            Vira is processing...
           </div>
-        )}
+        ))}
+        <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSubmit} className="flex gap-2 pt-2">
-        <input
-          className="flex-grow p-3 bg-gray-50 rounded-xl border border-gray-100 focus:border-green-500 outline-none font-mono text-sm text-gray-600"
-          value={input}
-          placeholder="Paste code to audit..."
-          onChange={handleInputChange}
-        />
-        <button 
-          type="submit" 
-          disabled={isLoading || !input}
-          className="bg-gray-800 text-white px-6 rounded-xl font-black uppercase text-xs tracking-widest hover:bg-green-500 transition-all disabled:opacity-30 cursor-pointer"
+      {/* Input Area */}
+      <div className="p-v-3 bg-white border-t border-vira-neutral-200">
+        <form 
+          onSubmit={handleSubmit} 
+          className="flex gap-v-2 max-w-4xl mx-auto"
         >
-          Audit
-        </button>
-      </form>
+          <input
+            value={input}
+            onChange={handleInputChange}
+            placeholder="Ask Vira to build a primary button..."
+            className="flex-1 p-v-2 px-v-4 bg-vira-bone border border-vira-neutral-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-vira-primary-200 focus:border-vira-primary-500 text-vira-body-md transition-all"
+            disabled={isLoading}
+          />
+          <button
+            type="submit"
+            disabled={isLoading || !input.trim()}
+            className="bg-vira-primary-500 text-white px-v-4 rounded-xl font-black uppercase tracking-widest text-vira-body-sm hover:bg-vira-primary-600 transition-all disabled:opacity-50 shadow-sm active:scale-95 flex items-center justify-center min-w-[100px]"
+          >
+            {isLoading ? (
+              <span className="flex items-center gap-1">
+                <span className="w-1.5 h-1.5 bg-white rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                <span className="w-1.5 h-1.5 bg-white rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                <span className="w-1.5 h-1.5 bg-white rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+              </span>
+            ) : (
+              "Send"
+            )}
+          </button>
+        </form>
+      </div>
     </div>
   );
 }
