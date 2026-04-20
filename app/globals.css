@@ -1,19 +1,60 @@
 /* app/globals.css */
 
-/* 1. Import the Tailwind engine */
 @import "tailwindcss";
 
-/* 2. Force Tailwind to scan ALL your UI files, no matter where they are */
-@source "../app";
+/* Force Tailwind to scan directories outside the /app folder */
 @source "../components";
 @source "../lib";
 
-/* 3. Re-inject your custom Vira colors so classes like bg-vira-bone work again */
 @theme {
-  /* Replace these hex codes with your actual brand colors if they differ! */
-  --color-vira-bone: #F8F8F6; 
+  /* --- VIRA BRAND COLORS --- */
+  --color-vira-bone: #F8F8F6;
+  
+  --color-vira-neutral-50: #F9FAFB;
+  --color-vira-neutral-100: #F3F4F6;
+  --color-vira-neutral-200: #E5E7EB;
+  --color-vira-neutral-300: #D1D5DB;
+  --color-vira-neutral-400: #9CA3AF;
   --color-vira-neutral-500: #6B7280;
   
-  /* You can add any other custom font/color variables you used previously here */
+  --color-vira-primary-50: #ECFDF5;
+  --color-vira-primary-100: #D1FAE5;
+  --color-vira-primary-200: #A7F3D0;
+  --color-vira-primary-500: #10B981;
+  --color-vira-primary-600: #059669;
+  --color-vira-primary-950: #022C22;
+  
+  --color-vira-accent-400: #F87171;
+  --color-vira-accent-500: #EF4444;
+
+  /* --- VIRA SPACING SCALE (The 'v' prefix) --- */
+  --spacing-v-0\.25: 0.125rem;
+  --spacing-v-0\.5: 0.25rem;
+  --spacing-v-1: 0.5rem;
+  --spacing-v-1\.5: 0.75rem;
+  --spacing-v-2: 1rem;
+  --spacing-v-3: 1.5rem;
+  --spacing-v-4: 2rem;
+  --spacing-v-5: 2.5rem;
+  --spacing-v-6: 3rem;
+
+  /* --- VIRA TYPOGRAPHY --- */
   --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-size-vira-label: 0.75rem;
+  --font-size-vira-body-sm: 0.875rem;
+  --font-size-vira-body-md: 1rem;
+  --font-size-vira-h1: 2.25rem;
+  --font-size-vira-display-sm: 3rem;
+  --font-size-vira-display-lg: 4.5rem;
+}
+
+/* --- SIDEBAR LIGHT MODE THEME --- */
+@layer base {
+  :root {
+    --vira-sidebar-bg: #F8F8F6;       /* Subtle off-white (Vira Bone) */
+    --vira-sidebar-text: #6B7280;     /* Neutral 500 */
+    --vira-sidebar-border: #E5E7EB;   /* Neutral 200 */
+    --vira-sidebar-active: #ECFDF5;   /* Very light green background for active item */
+    --vira-content-bg: #FFFFFF;       /* Pure white for the main content area */
+  }
 }
