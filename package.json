@@ -10,6 +10,7 @@
     "sync-brand": "tsx scripts/pull-webflow.ts"
   },
   "dependencies": {
+    "@ai-sdk/anthropic": "^3.0.71",
     "@ai-sdk/google": "^3.0.64",
     "@ai-sdk/react": "^3.0.170",
     "@auth/mongodb-adapter": "^3.11.1",

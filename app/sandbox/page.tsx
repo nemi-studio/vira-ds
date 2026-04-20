@@ -1,21 +1,17 @@
-// app/sandbox/page.tsx
-import { AgentSandbox } from "@/components/AgentSandbox";
+import { AgentSandboxLoader } from '@/components/AgentSandboxLoader';
 
 export default function SandboxPage() {
   return (
-    <div className="flex flex-col gap-v-4 h-[calc(100vh-6rem)] animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <div className="border-b border-vira-neutral-100 pb-v-3 shrink-0">
-        <h1 className="text-vira-h1 font-black tracking-tighter uppercase text-black">
-          Agent <span className="text-vira-primary-500 italic">Terminal</span>
-        </h1>
-        <p className="text-vira-body-sm font-bold text-vira-neutral-400 uppercase tracking-widest mt-v-0.5">
-          Automated Code Governance & Generation
+    <div className="h-full flex flex-col p-v-6 gap-v-6">
+      <header>
+        <h1 className="text-vira-h2 font-black text-black">AGENT TERMINAL</h1>
+        <p className="text-vira-body-md text-vira-neutral-500">
+          Direct neural link to Vira. Test tokens, generate components, and enforce governance.
         </p>
-      </div>
-      
-      {/* Vira's Chat Interface fills the remaining height automatically */}
+      </header>
+
       <div className="flex-1 bg-white rounded-3xl border border-vira-neutral-100 shadow-sm overflow-hidden flex">
-        <AgentSandbox />
+        <AgentSandboxLoader />
       </div>
     </div>
   );
