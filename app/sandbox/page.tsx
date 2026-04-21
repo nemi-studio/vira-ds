@@ -10,7 +10,7 @@ export default function SandboxPage() {
         </p>
       </header>
 
-      <div className="flex-1 rounded-3xl border border-vira-neutral-100 dark:border-white/5 overflow-hidden flex min-h-0">
+      <div className="flex-1 rounded-3xl border border-vira-neutral-100 dark:border-white/5 overflow-hidden flex min-h-0 bg-zinc-950">
         <AgentSandboxLoader />
       </div>
     </div>
