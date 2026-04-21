@@ -2,7 +2,6 @@
 
 @import "tailwindcss";
 
-/* Force Tailwind to scan directories outside the /app folder */
 @source "../components";
 @source "../lib";
 
@@ -27,7 +26,7 @@
   --color-vira-accent-400: #F87171;
   --color-vira-accent-500: #EF4444;
 
-  /* --- VIRA SPACING SCALE (The 'v' prefix) --- */
+  /* --- VIRA SPACING SCALE --- */
   --spacing-v-0\.25: 0.125rem;
   --spacing-v-0\.5: 0.25rem;
   --spacing-v-1: 0.5rem;
@@ -48,13 +47,21 @@
   --font-size-vira-display-lg: 4.5rem;
 }
 
-/* --- SIDEBAR LIGHT MODE THEME --- */
 @layer base {
   :root {
-    --vira-sidebar-bg: #F8F8F6;       /* Subtle off-white (Vira Bone) */
-    --vira-sidebar-text: #6B7280;     /* Neutral 500 */
-    --vira-sidebar-border: #E5E7EB;   /* Neutral 200 */
-    --vira-sidebar-active: #ECFDF5;   /* Very light green background for active item */
-    --vira-content-bg: #FFFFFF;       /* Pure white for the main content area */
+    --vira-sidebar-bg: #F8F8F6;
+    --vira-sidebar-text: #6B7280;
+    --vira-sidebar-border: #E5E7EB;
+    --vira-sidebar-active: #ECFDF5;
+    --vira-content-bg: #FFFFFF;
+  }
+
+  /* Dark mode overrides — must live here alongside :root to win the cascade */
+  .dark {
+    --vira-sidebar-bg: #18181b;
+    --vira-sidebar-text: #a1a1aa;
+    --vira-sidebar-border: #ffffff0d;
+    --vira-sidebar-active: #14532d1a;
+    --vira-content-bg: #09090b;
   }
 }

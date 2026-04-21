@@ -11,10 +11,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
-      <html lang="en" suppressHydrationWarning>
-        <body className="bg-vira-neutral-50 dark:bg-zinc-950 text-black dark:text-zinc-100 antialiased">
-          <div className="flex h-screen overflow-hidden">
+    <html lang="en" suppressHydrationWarning>
+      <body className="antialiased">
+        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+          <div className="flex h-screen overflow-hidden bg-vira-neutral-50 dark:bg-zinc-950 text-black dark:text-zinc-100">
 
             {/* ── Sidebar ── */}
             <aside className="w-[220px] shrink-0 flex flex-col h-full
@@ -60,8 +60,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </main>
 
           </div>
-        </body>
-      </html>
-    </ThemeProvider>
+        </ThemeProvider>
+      </body>
+    </html>
   );
 }

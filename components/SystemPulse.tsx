@@ -11,9 +11,11 @@ import { getAuditHistory } from "@/app/actions/audit";
 export function SystemPulse() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [mounted, setMounted] = useState(false);
   const { resolvedTheme } = useTheme();
 
-  const dark = resolvedTheme === "dark";
+  useEffect(() => setMounted(true), []);
+  const dark = mounted && resolvedTheme === "dark";
 
   // ── Theme-aware colour tokens ──────────────────────────────
   const colors = {
