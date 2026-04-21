@@ -4,14 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  { href: "/dashboard",  label: "Dashboard",       icon: "▣" },
-  { href: "/sandbox",    label: "Agent Terminal",   icon: "◈" },
-  { href: "/vault",      label: "Rule Vault",       icon: "⬡" },
+  { href: "/dashboard", label: "Dashboard",   icon: "▣" },
+  { href: "/sandbox",   label: "Vira Console", icon: "◈" },
+  { href: "/vault",     label: "Source",        icon: "⬡" },
 ];
 
 export default function SidebarNav() {
   const pathname = usePathname();
-
   return (
     <ul className="space-y-0.5">
       {links.map(({ href, label, icon }) => {

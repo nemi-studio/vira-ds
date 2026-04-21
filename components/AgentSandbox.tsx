@@ -4,27 +4,51 @@ import { useState, useRef, useEffect } from "react";
 
 type Message = { role: string; content: string };
 
-// Renders a single message — handles text, colour swatches, and image tags
+const COMMANDS = [
+  { cmd: "/audit",   desc: "Paste code to audit against vault rules" },
+  { cmd: "/inspect", desc: "Inspect a live URL for design drift" },
+];
+
+function TextWithSwatches({ text }: { text: string }) {
+  if (!text.trim()) return null;
+  const hexRegex = /(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})/g;
+  const segments = text.split(hexRegex);
+  return (
+    <p className="whitespace-pre-wrap leading-relaxed font-mono text-sm">
+      {segments.map((seg, i) =>
+        hexRegex.test(seg) ? (
+          <span key={i} className="inline-flex items-center gap-1 mx-0.5">
+            <span
+              className="inline-block w-3 h-3 rounded-full border border-white/20 shadow-sm flex-shrink-0"
+              style={{ backgroundColor: seg }}
+            />
+            <span className="font-mono text-xs opacity-90">{seg}</span>
+          </span>
+        ) : (
+          <span key={i}>{seg}</span>
+        )
+      )}
+    </p>
+  );
+}
+
 function ViraMessage({ content }: { content: string }) {
   const [images, setImages] = useState<Record<string, string>>({});
   const [loadingImages, setLoadingImages] = useState<Record<string, boolean>>({});
 
-  // Find all <vira-image> tags
   const imageTagRegex = /<vira-image>([\s\S]*?)<\/vira-image>/g;
   const parts: { type: "text" | "image"; value: string }[] = [];
   let lastIndex = 0;
   let match;
 
   while ((match = imageTagRegex.exec(content)) !== null) {
-    if (match.index > lastIndex) {
+    if (match.index > lastIndex)
       parts.push({ type: "text", value: content.slice(lastIndex, match.index) });
-    }
     parts.push({ type: "image", value: match[1].trim() });
     lastIndex = match.index + match[0].length;
   }
-  if (lastIndex < content.length) {
+  if (lastIndex < content.length)
     parts.push({ type: "text", value: content.slice(lastIndex) });
-  }
 
   useEffect(() => {
     parts.forEach((part) => {
@@ -46,30 +70,26 @@ function ViraMessage({ content }: { content: string }) {
           });
       }
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [content]);
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {parts.map((part, i) =>
         part.type === "text" ? (
           <TextWithSwatches key={i} text={part.value} />
         ) : (
-          <div key={i} className="rounded-xl overflow-hidden border border-vira-neutral-100">
+          <div key={i} className="rounded-lg overflow-hidden border border-white/10 mt-2">
             {loadingImages[part.value] && (
-              <div className="flex items-center gap-2 p-3 text-xs text-vira-neutral-400 bg-vira-neutral-50">
-                <span className="animate-spin">⚙️</span> Generating image...
+              <div className="flex items-center gap-2 p-3 text-xs font-mono opacity-50">
+                <span className="animate-spin inline-block">⚙</span> RENDERING ASSET...
               </div>
             )}
             {images[part.value] === "error" && (
-              <p className="p-3 text-xs text-red-400">⚠️ Image generation failed.</p>
+              <p className="p-3 text-xs font-mono text-red-400">⚠ IMAGE GENERATION FAILED</p>
             )}
             {images[part.value] && images[part.value] !== "error" && (
-              <img
-                src={images[part.value]}
-                alt="Vira generated"
-                className="w-full rounded-xl"
-              />
+              <img src={images[part.value]} alt="Vira generated" className="w-full" />
             )}
           </div>
         )
@@ -78,28 +98,50 @@ function ViraMessage({ content }: { content: string }) {
   );
 }
 
-// Renders text and detects hex codes to show as colour swatches
-function TextWithSwatches({ text }: { text: string }) {
-  if (!text.trim()) return null;
-  const hexRegex = /(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})/g;
-  const segments = text.split(hexRegex);
-
+function TypingIndicator() {
   return (
-    <p className="text-vira-body-md whitespace-pre-wrap leading-relaxed">
-      {segments.map((seg, i) =>
-        hexRegex.test(seg) ? (
-          <span key={i} className="inline-flex items-center gap-1 mx-0.5">
-            <span
-              className="inline-block w-3.5 h-3.5 rounded-full border border-black/10 shadow-sm flex-shrink-0"
-              style={{ backgroundColor: seg }}
-            />
-            <span className="font-mono text-xs">{seg}</span>
-          </span>
-        ) : (
-          <span key={i}>{seg}</span>
-        )
-      )}
-    </p>
+    <div className="flex items-center gap-1 px-1 py-2">
+      {[0, 1, 2].map((i) => (
+        <span
+          key={i}
+          className="w-1.5 h-1.5 rounded-full bg-vira-primary-500 opacity-60 animate-bounce"
+          style={{ animationDelay: `${i * 0.15}s` }}
+        />
+      ))}
+    </div>
+  );
+}
+
+// Expanded code paste UI for /audit
+function AuditPanel({ onSubmit, onCancel }: { onSubmit: (code: string) => void; onCancel: () => void }) {
+  const [code, setCode] = useState("");
+  return (
+    <div className="shrink-0 border-t border-white/5 bg-black/30 p-3 space-y-2">
+      <div className="flex items-center justify-between">
+        <span className="font-mono text-xs text-vira-primary-400 font-black uppercase tracking-widest">
+          ⚙ /audit — Paste code below
+        </span>
+        <button onClick={onCancel} className="font-mono text-xs text-zinc-500 hover:text-zinc-300 transition-colors">
+          ✕ cancel
+        </button>
+      </div>
+      <textarea
+        autoFocus
+        value={code}
+        onChange={(e) => setCode(e.target.value)}
+        placeholder="// Paste your CSS, Tailwind classes, or component code here..."
+        className="w-full h-36 bg-zinc-900 border border-white/10 rounded-xl p-3 font-mono text-xs text-zinc-200
+          placeholder-zinc-600 outline-none focus:border-vira-primary-500/50 resize-none transition-colors"
+      />
+      <button
+        onClick={() => code.trim() && onSubmit(code)}
+        disabled={!code.trim()}
+        className="w-full py-2 rounded-xl bg-vira-primary-500 hover:bg-vira-primary-600 disabled:opacity-30
+          font-black text-xs uppercase tracking-widest text-white transition-colors"
+      >
+        Run Audit
+      </button>
+    </div>
   );
 }
 
@@ -107,17 +149,23 @@ export function AgentSandbox() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+  const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [auditMode, setAuditMode] = useState(false);
+  const [uptime] = useState(() => new Date().toLocaleTimeString());
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!input.trim() || isLoading) return;
+  // Show command palette when user types "/"
+  useEffect(() => {
+    setShowCommandPalette(input === "/");
+  }, [input]);
 
-    const userMsg: Message = { role: "user", content: input };
+  async function sendMessage(content: string) {
+    const userMsg: Message = { role: "user", content };
     setMessages((prev) => [...prev, userMsg, { role: "assistant", content: "" }]);
     setInput("");
     setIsLoading(true);
@@ -140,15 +188,10 @@ export function AgentSandbox() {
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-
         fullContent += decoder.decode(value, { stream: true });
-
         setMessages((prev) => {
           const updated = [...prev];
-          updated[updated.length - 1] = {
-            ...updated[updated.length - 1],
-            content: fullContent,
-          };
+          updated[updated.length - 1] = { ...updated[updated.length - 1], content: fullContent };
           return updated;
         });
       }
@@ -157,35 +200,112 @@ export function AgentSandbox() {
         const updated = [...prev];
         updated[updated.length - 1] = {
           ...updated[updated.length - 1],
-          content: `⚠️ System Error: ${err.message}`,
+          content: `⚠ SYSTEM ERROR: ${err.message}`,
         };
         return updated;
       });
     } finally {
       setIsLoading(false);
+      inputRef.current?.focus();
     }
   }
 
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!input.trim() || isLoading) return;
+
+    // Intercept /audit to open the code panel instead
+    if (input.trim() === "/audit") {
+      setAuditMode(true);
+      setInput("");
+      setShowCommandPalette(false);
+      return;
+    }
+
+    await sendMessage(input.trim());
+  }
+
+  function handleCommandSelect(cmd: string) {
+    if (cmd === "/audit") {
+      setAuditMode(true);
+      setInput("");
+      setShowCommandPalette(false);
+    } else {
+      setInput(cmd + " ");
+      setShowCommandPalette(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  function handleAuditSubmit(code: string) {
+    setAuditMode(false);
+    sendMessage(`/audit\n\`\`\`\n${code}\n\`\`\``);
+  }
+
   return (
-    <div className="flex flex-col h-full w-full bg-vira-bone">
-      <div className="flex-1 overflow-y-auto p-v-4 space-y-v-4">
+    <div className="flex flex-col h-full w-full bg-zinc-950 text-zinc-100">
+
+      {/* Status bar */}
+      <div className="flex items-center justify-between px-5 py-2.5 border-b border-white/5 bg-black/30 shrink-0">
+        <div className="flex items-center gap-3">
+          <span className="w-2 h-2 rounded-full bg-vira-primary-500 animate-pulse shadow-[0_0_6px_#10b981]" />
+          <span className="text-xs font-mono font-bold tracking-widest text-vira-primary-400 uppercase">
+            Vira · Online
+          </span>
+        </div>
+        <div className="flex items-center gap-4 text-xs font-mono text-zinc-600">
+          <span>SESSION {uptime}</span>
+          <span>{messages.filter((m) => m.role === "user").length} DIRECTIVES ISSUED</span>
+        </div>
+      </div>
+
+      {/* Message area */}
+      <div className="flex-1 overflow-y-auto px-5 py-6 space-y-6 min-h-0">
         {messages.length === 0 && (
-          <div className="h-full flex flex-col items-center justify-center opacity-20">
-            <span className="text-5xl mb-4">🤖</span>
-            <p className="font-black uppercase tracking-[0.4em] text-xs">Vira Terminal</p>
+          <div className="h-full flex flex-col items-center justify-center gap-6 select-none">
+            <div className="text-center space-y-3 opacity-20">
+              <p className="text-5xl">◈</p>
+              <p className="font-mono font-black uppercase tracking-[0.5em] text-xs">Awaiting Directive</p>
+            </div>
+            {/* Command hints shown on empty state */}
+            <div className="flex gap-3 opacity-40">
+              {COMMANDS.map(({ cmd, desc }) => (
+                <button
+                  key={cmd}
+                  onClick={() => handleCommandSelect(cmd)}
+                  className="flex flex-col items-start gap-1 px-4 py-3 rounded-xl border border-white/10
+                    hover:border-vira-primary-500/40 hover:bg-vira-primary-500/5 transition-all text-left"
+                >
+                  <span className="font-mono text-xs font-black text-vira-primary-400">{cmd}</span>
+                  <span className="font-mono text-xs text-zinc-500">{desc}</span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
+
         {messages.map((m, i) => (
-          <div key={i} className={`flex ${m.role === "user" ? "justify-end" : "justify-start"}`}>
-            <div
-              className={`max-w-[85%] rounded-2xl p-v-3 shadow-sm ${
-                m.role === "user" ? "bg-vira-neutral-600 text-white" : "bg-white border"
-              }`}
-            >
+          <div key={i} className={`flex gap-3 ${m.role === "user" ? "flex-row-reverse" : "flex-row"}`}>
+            <div className="shrink-0 mt-1">
               {m.role === "assistant" ? (
-                <ViraMessage content={m.content || "..."} />
+                <div className="w-6 h-6 rounded-md bg-vira-primary-500/20 border border-vira-primary-500/40 flex items-center justify-center">
+                  <span className="text-vira-primary-400 text-xs font-black">V</span>
+                </div>
               ) : (
-                <p className="text-vira-body-md whitespace-pre-wrap">{m.content}</p>
+                <div className="w-6 h-6 rounded-md bg-zinc-700 border border-zinc-600 flex items-center justify-center">
+                  <span className="text-zinc-300 text-xs font-black">U</span>
+                </div>
+              )}
+            </div>
+            <div className={`max-w-[80%] rounded-xl px-4 py-3 text-sm leading-relaxed ${
+              m.role === "user"
+                ? "bg-zinc-800 border border-zinc-700 text-zinc-200 font-mono"
+                : "bg-zinc-900 border border-vira-primary-500/20 text-zinc-100"
+            }`}>
+              {m.role === "assistant" ? (
+                m.content === "" && isLoading ? <TypingIndicator /> : <ViraMessage content={m.content} />
+              ) : (
+                <p className="whitespace-pre-wrap">{m.content}</p>
               )}
             </div>
           </div>
@@ -193,21 +313,57 @@ export function AgentSandbox() {
         <div ref={messagesEndRef} />
       </div>
 
-      <form onSubmit={handleSubmit} className="p-v-3 bg-white border-t flex gap-2">
-        <input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder="Issue directive..."
-          className="flex-1 p-2 px-4 border rounded-xl outline-none focus:ring-2 focus:ring-vira-primary-200 transition-all"
+      {/* Command palette — appears when user types "/" */}
+      {showCommandPalette && (
+        <div className="shrink-0 border-t border-white/5 bg-zinc-900 px-4 py-2">
+          <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest mb-2">Commands</p>
+          <div className="flex gap-2">
+            {COMMANDS.map(({ cmd, desc }) => (
+              <button
+                key={cmd}
+                onClick={() => handleCommandSelect(cmd)}
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-white/5
+                  hover:border-vira-primary-500/40 hover:bg-vira-primary-500/5 transition-all"
+              >
+                <span className="font-mono text-xs font-black text-vira-primary-400">{cmd}</span>
+                <span className="font-mono text-xs text-zinc-500">{desc}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Audit panel OR normal input */}
+      {auditMode ? (
+        <AuditPanel
+          onSubmit={handleAuditSubmit}
+          onCancel={() => { setAuditMode(false); inputRef.current?.focus(); }}
         />
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="bg-vira-primary-500 text-white px-6 rounded-xl font-black uppercase text-xs min-w-[80px]"
-        >
-          {isLoading ? "WAIT" : "SEND"}
-        </button>
-      </form>
+      ) : (
+        <div className="shrink-0 border-t border-white/5 bg-black/20 px-4 py-3">
+          <form onSubmit={handleSubmit} className="flex items-center gap-3">
+            <span className="font-mono text-vira-primary-500 text-sm font-bold shrink-0">›</span>
+            <input
+              ref={inputRef}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Issue directive or type / for commands..."
+              autoComplete="off"
+              className="flex-1 bg-transparent font-mono text-sm text-zinc-100 placeholder-zinc-600
+                outline-none caret-vira-primary-400 selection:bg-vira-primary-500/30"
+            />
+            <button
+              type="submit"
+              disabled={isLoading || !input.trim()}
+              className="shrink-0 px-4 py-1.5 rounded-lg text-xs font-black uppercase tracking-widest font-mono
+                bg-vira-primary-500 text-white hover:bg-vira-primary-400 transition-colors
+                disabled:opacity-30 disabled:cursor-not-allowed"
+            >
+              {isLoading ? "WAIT" : "EXEC"}
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 }

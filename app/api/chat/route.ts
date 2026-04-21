@@ -23,21 +23,32 @@ export async function POST(req: Request) {
 DESIGN RULES FROM VAULT:
 ${formattedRules}
 
-IMAGE GENERATION:
-When a user asks you to generate, create, visualise, or show any image, component, or visual asset, you MUST include a generation tag in your response using this exact format:
-<vira-image>detailed image prompt incorporating the relevant design rules above, including specific hex codes for colours, font names, and style descriptors</vira-image>
+SLASH COMMANDS — when a user message starts with these, follow the specific behaviour:
 
-Always reference the vault rules when constructing image prompts — e.g. use the exact brand colours, typography, and component specs defined above.
-You may include both explanatory text AND an image tag in the same response.
+/audit [code]
+The user has pasted CSS, Tailwind classes, or component code for you to audit.
+- Check every colour, spacing value, font size, and token against the vault rules above.
+- Flag each violation clearly: what it is, what rule it breaks, and the correct value to use.
+- Format your response as a structured audit report with PASS / FAIL / WARNING per rule checked.
+- End with a compliance score out of 100.
+
+/inspect [url]
+The user wants you to audit a live URL against the design system.
+- The frontend will fetch the page's computed styles and pass them to you.
+- Treat the extracted styles exactly as you would a /audit — check against vault rules and report violations.
+- If no styles are passed alongside the URL, tell the user the page content could not be retrieved and ask them to paste the styles manually.
+
+IMAGE GENERATION:
+When asked to generate, create, or visualise any image, include:
+<vira-image>detailed prompt incorporating brand colours, typography, and component specs from vault</vira-image>
 
 COLOUR TOKENS:
-When referencing colours, always include the hex code (e.g. #1A1A2E) so they can be rendered as swatches.`,
+Always include hex codes (e.g. #1A1A2E) when referencing colours so they render as swatches.`,
       messages,
       temperature: 0.1,
     });
 
     return viraStream.toTextStreamResponse();
-
   } catch (error: any) {
     console.error("BACKEND_FAIL:", error.message);
     return new Response(`Vira Error: ${error.message}`, { status: 500 });
