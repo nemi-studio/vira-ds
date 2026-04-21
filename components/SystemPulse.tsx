@@ -1,12 +1,33 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+import { useTheme } from "next-themes";
+import {
+  AreaChart, Area, XAxis, YAxis, Tooltip,
+  ResponsiveContainer, CartesianGrid,
+} from "recharts";
 import { getAuditHistory } from "@/app/actions/audit";
 
 export function SystemPulse() {
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const { resolvedTheme } = useTheme();
+
+  const dark = resolvedTheme === "dark";
+
+  // ── Theme-aware colour tokens ──────────────────────────────
+  const colors = {
+    grid:        dark ? "#ffffff0f" : "#f0f0f0",
+    tick:        dark ? "#52525b"   : "#a3a3a3",
+    cursor:      dark ? "#ffffff14" : "#f0f0f0",
+    tooltipBg:   dark ? "#18181b"   : "#ffffff",
+    tooltipBorder: dark ? "#ffffff0f" : "#f5f5f5",
+    currentScore: dark ? "#e4e4e7"  : "#404040",
+    headingMuted: dark ? "#52525b"  : "#d4d4d4",
+    subheading:  dark ? "#a1a1aa"   : "#737373",
+    border:      dark ? "#ffffff08" : "#f5f5f5",
+    cardBg:      dark ? "transparent" : "transparent",
+  };
 
   useEffect(() => {
     async function fetchData() {
@@ -19,88 +40,121 @@ export function SystemPulse() {
 
   if (loading) {
     return (
-      <div className="w-full h-64 bg-vira-bone rounded-3xl border border-vira-neutral-50 flex items-center justify-center animate-pulse">
-        <span className="text-vira-body-sm font-bold text-vira-neutral-300 uppercase tracking-widest">Loading Pulse...</span>
+      <div className={`w-full h-64 rounded-2xl border flex items-center justify-center animate-pulse
+        ${dark ? "bg-zinc-900 border-white/5" : "bg-vira-bone border-vira-neutral-50"}`}>
+        <span className="text-vira-body-sm font-bold uppercase tracking-widest text-vira-neutral-300 dark:text-zinc-600">
+          Loading Pulse...
+        </span>
       </div>
     );
   }
 
   if (data.length === 0) {
     return (
-      <div className="w-full h-64 bg-vira-bone rounded-3xl border border-vira-neutral-50 flex items-center justify-center">
-        <span className="text-vira-body-sm font-bold text-vira-neutral-300 uppercase tracking-widest">Run an audit to generate System Pulse</span>
+      <div className={`w-full h-64 rounded-2xl border flex items-center justify-center
+        ${dark ? "bg-zinc-900 border-white/5" : "bg-vira-bone border-vira-neutral-50"}`}>
+        <span className="text-vira-body-sm font-bold uppercase tracking-widest text-vira-neutral-300 dark:text-zinc-600">
+          Run an audit to generate System Pulse
+        </span>
       </div>
     );
   }
 
-  // Custom premium tooltip
   const CustomTooltip = ({ active, payload }: any) => {
-    if (active && payload && payload.length) {
-      const data = payload[0].payload;
-      return (
-        <div className="bg-white p-v-1.5 rounded-xl border border-vira-neutral-50 shadow-lg">
-          <p className="text-vira-label font-black text-vira-neutral-400 uppercase tracking-widest mb-v-0.5">{data.date}</p>
-          <p className="text-vira-body-sm font-bold text-vira-neutral-300 mb-v-1">Target: <span className="text-vira-neutral-500">{data.target}</span></p>
-          <div className="flex items-center gap-v-2">
-            <span className="text-vira-display-sm font-black tracking-tighter text-vira-primary-500">{data.score}%</span>
-            <div className="flex flex-col">
-              <span className="text-vira-label font-bold text-vira-primary-500">{data.passed} Pass</span>
-              <span className="text-vira-label font-bold text-vira-accent-500">{data.failed} Fail</span>
-            </div>
+    if (!active || !payload?.length) return null;
+    const d = payload[0].payload;
+    return (
+      <div
+        style={{ backgroundColor: colors.tooltipBg, borderColor: colors.tooltipBorder }}
+        className="p-3 rounded-xl border shadow-xl"
+      >
+        <p className="text-vira-label font-black uppercase tracking-widest mb-1"
+          style={{ color: colors.tick }}>
+          {d.date}
+        </p>
+        <p className="text-vira-body-sm font-bold mb-2"
+          style={{ color: colors.subheading }}>
+          Target: <span style={{ color: colors.currentScore }}>{d.target}</span>
+        </p>
+        <div className="flex items-center gap-3">
+          <span className="text-vira-display-sm font-black tracking-tighter text-vira-primary-500">
+            {d.score}%
+          </span>
+          <div className="flex flex-col">
+            <span className="text-vira-label font-bold text-vira-primary-500">{d.passed} Pass</span>
+            <span className="text-vira-label font-bold text-vira-accent-500">{d.failed} Fail</span>
           </div>
         </div>
-      );
-    }
-    return null;
+      </div>
+    );
   };
 
   return (
-    <div className="bg-white p-v-4 rounded-3xl border border-vira-neutral-100 shadow-sm w-full">
-      <div className="mb-v-4 pb-v-3 border-b border-vira-neutral-50 flex justify-between items-end">
+    <div className="w-full">
+      {/* Header */}
+      <div className="mb-4 pb-4 flex justify-between items-end border-b"
+        style={{ borderColor: colors.border }}>
         <div>
-          <h2 className="text-vira-body-sm font-black uppercase tracking-[0.2em] text-vira-neutral-200 mb-v-0.5">System Pulse</h2>
-          <p className="text-vira-body-md font-bold text-vira-neutral-400">Historical Compliance Trend</p>
+          <h2 className="text-vira-body-sm font-black uppercase tracking-[0.2em] mb-0.5"
+            style={{ color: colors.headingMuted }}>
+            System Pulse
+          </h2>
+          <p className="text-vira-body-md font-bold" style={{ color: colors.subheading }}>
+            Historical Compliance Trend
+          </p>
         </div>
         <div className="text-right">
-          <p className="text-vira-display-sm font-black tracking-tighter leading-none text-vira-neutral-500">
+          <p className="text-vira-display-sm font-black tracking-tighter leading-none"
+            style={{ color: colors.currentScore }}>
             {data[data.length - 1]?.score}%
           </p>
-          <p className="text-vira-label font-black uppercase tracking-widest text-vira-primary-500 mt-v-0.5">Current Score</p>
+          <p className="text-vira-label font-black uppercase tracking-widest text-vira-primary-500 mt-1">
+            Current Score
+          </p>
         </div>
       </div>
 
+      {/* Chart */}
       <div className="h-64 w-full">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={data} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#74C69D" stopOpacity={0.3} /> {/* Matches vira-primary-500 */}
+                <stop offset="5%"  stopColor="#74C69D" stopOpacity={dark ? 0.2 : 0.3} />
                 <stop offset="95%" stopColor="#74C69D" stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f0f0f0" />
-            <XAxis 
-              dataKey="date" 
-              axisLine={false} 
-              tickLine={false} 
-              tick={{ fontSize: 10, fill: '#a3a3a3', fontWeight: 800, textAnchor: 'middle' }}
+
+            <CartesianGrid
+              strokeDasharray="3 3"
+              vertical={false}
+              stroke={colors.grid}
+            />
+            <XAxis
+              dataKey="date"
+              axisLine={false}
+              tickLine={false}
+              tick={{ fontSize: 10, fill: colors.tick, fontWeight: 800 }}
               dy={10}
             />
-            <YAxis 
-              domain={[0, 100]} 
-              axisLine={false} 
-              tickLine={false} 
-              tick={{ fontSize: 10, fill: '#a3a3a3', fontWeight: 800 }} 
+            <YAxis
+              domain={[0, 100]}
+              axisLine={false}
+              tickLine={false}
+              tick={{ fontSize: 10, fill: colors.tick, fontWeight: 800 }}
             />
-            <Tooltip content={<CustomTooltip />} cursor={{ stroke: '#f0f0f0', strokeWidth: 2 }} />
-            <Area 
-              type="monotone" 
-              dataKey="score" 
-              stroke="#74C69D" 
+            <Tooltip
+              content={<CustomTooltip />}
+              cursor={{ stroke: colors.cursor, strokeWidth: 2 }}
+            />
+            <Area
+              type="monotone"
+              dataKey="score"
+              stroke="#74C69D"
               strokeWidth={4}
-              fillOpacity={1} 
-              fill="url(#colorScore)" 
-              activeDot={{ r: 6, fill: "#fff", stroke: "#74C69D", strokeWidth: 3 }}
+              fillOpacity={1}
+              fill="url(#colorScore)"
+              activeDot={{ r: 6, fill: dark ? "#18181b" : "#fff", stroke: "#74C69D", strokeWidth: 3 }}
             />
           </AreaChart>
         </ResponsiveContainer>

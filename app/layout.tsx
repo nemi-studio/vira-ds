@@ -11,9 +11,9 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className="bg-vira-neutral-50 dark:bg-zinc-950 text-black dark:text-zinc-100 antialiased">
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+    <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+      <html lang="en" suppressHydrationWarning>
+        <body className="bg-vira-neutral-50 dark:bg-zinc-950 text-black dark:text-zinc-100 antialiased">
           <div className="flex h-screen overflow-hidden">
 
             {/* ── Sidebar ── */}
@@ -36,7 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <SidebarNav />
               </nav>
 
-              {/* Bottom — theme toggle + avatar */}
+              {/* Bottom */}
               <div className="px-3 pb-4 space-y-1 border-t border-vira-neutral-100 dark:border-white/5 pt-3">
                 <ThemeToggle />
                 <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl
@@ -52,7 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
               </div>
             </aside>
 
-            {/* ── Main content ── */}
+            {/* ── Main ── */}
             <main className="flex-1 overflow-y-auto">
               <div className="p-8 h-full">
                 {children}
@@ -60,8 +60,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </main>
 
           </div>
-        </ThemeProvider>
-      </body>
-    </html>
+        </body>
+      </html>
+    </ThemeProvider>
   );
 }
