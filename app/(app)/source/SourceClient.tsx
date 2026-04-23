@@ -362,14 +362,14 @@ function FigmaPanel({ onCommit, onCancel }: { onCommit: (rules: DraftRule[]) => 
 type ImportTab = "quick" | "multi" | "paste" | "figma";
 type PageMode = "browse" | "import";
 
-export function VaultClient({ rules: initialRules }: { rules: RuleType[] }) {
+export function SourceClient({ rules }: { rules: RuleType[] }) {
   const [filter, setFilter] = useState("All");
   const [search, setSearch] = useState("");
   const [mode, setMode] = useState<PageMode>("browse");
   const [importTab, setImportTab] = useState<ImportTab>("quick");
   const formRef = useRef<HTMLFormElement>(null);
 
-  const filtered = initialRules.filter((r) => {
+  const filtered = rules.filter((r) => {
     const matchCat = filter === "All" || r.category === filter;
     const matchSearch = !search || [r.name, r.property, r.value, r.category]
       .some(s => s.toLowerCase().includes(search.toLowerCase()));
@@ -377,7 +377,7 @@ export function VaultClient({ rules: initialRules }: { rules: RuleType[] }) {
   });
 
   const categoryCounts = CATEGORIES.reduce((acc, cat) => {
-    acc[cat] = initialRules.filter(r => r.category === cat).length;
+    acc[cat] = rules.filter(r => r.category === cat).length;
     return acc;
   }, {} as Record<string, number>);
 
@@ -410,7 +410,7 @@ export function VaultClient({ rules: initialRules }: { rules: RuleType[] }) {
         <div className="flex items-center gap-6 text-right">
           <div>
             <p className="text-2xl font-black tracking-tighter text-vira-primary-500 leading-none">
-              {initialRules.length.toString().padStart(2, "0")}
+              {rules.length.toString().padStart(2, "0")}
             </p>
             <p className="text-[10px] font-black uppercase tracking-widest text-zinc-400 mt-0.5">Total Rules</p>
           </div>
