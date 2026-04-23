@@ -1,23 +1,22 @@
-import { auth } from "@clerk/nextjs/server";
-import { connectToDB } from "@/lib/mongoose";
-import Rule from "@/models/Rule";
-import { SourceClient } from "./SourceClient";
+import SourceClient from "@/components/SourceClient";
 
-export const dynamic = "force-dynamic";
+export default function SourcePage() {
+  return (
+    <div className="flex flex-col gap-6 max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-2 duration-300">
+      
+      {/* Page header */}
+      <div className="border-b border-vira-neutral-100 dark:border-white/5 pb-4">
+        <h1 className="text-h1 text-black dark:text-white mb-1">
+          Source
+        </h1>
+        <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+          Your design token vault. Define the rules that govern your system.
+        </p>
+      </div>
 
-export default async function SourcePage() {
-  const { userId } = await auth();
-
-  await connectToDB();
-  const rulesData = await Rule.find({ userId }).sort({ createdAt: -1 }).lean();
-
-  const serializedRules = rulesData.map((rule: any) => ({
-    _id: rule._id.toString(),
-    name: rule.name,
-    category: rule.category,
-    property: rule.property,
-    value: rule.value,
-  }));
-
-  return <SourceClient rules={serializedRules} />;
+      {/* Token management */}
+      <SourceClient />
+      
+    </div>
+  );
 }
