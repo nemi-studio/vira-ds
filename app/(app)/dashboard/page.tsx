@@ -2,34 +2,35 @@ import { SystemPulse } from "@/components/SystemPulse";
 
 export default function DashboardPage() {
   return (
-    <div className="flex flex-col gap-v-6 animate-in fade-in slide-in-from-bottom-2 duration-300">
+    <div className="flex flex-col gap-8 animate-in fade-in slide-in-from-bottom-2 duration-300">
 
-      <div className="border-b border-vira-neutral-100 dark:border-white/5 pb-v-3">
-        <h1 className="text-vira-h1 font-black tracking-tighter uppercase text-black dark:text-white">
+      {/* Page header */}
+      <div className="border-b border-vira-neutral-100 dark:border-white/5 pb-4">
+        <h1 className="text-h1 text-black dark:text-white mb-1">
           System Pulse
         </h1>
-        <p className="text-vira-body-sm font-bold text-vira-neutral-400 dark:text-zinc-500 uppercase tracking-widest mt-v-0.5">
-          Design System Health & ROI Metrics
+        <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+          Design system health and ROI metrics
         </p>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-v-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {[
           {
-            label: "Drift Prevented",
+            label: "Drift prevented",
             value: "—",
             sub: "Run your first audit to see metrics",
             color: "text-vira-primary-500",
           },
           {
-            label: "Dev Hours Saved",
+            label: "Dev hours saved",
             value: "—",
             sub: "Via automated code fixes",
             color: "text-vira-neutral-700 dark:text-zinc-200",
           },
           {
-            label: "System Health",
+            label: "System health",
             value: "—",
             sub: "Audit history needed",
             color: "text-vira-accent-500",
@@ -37,16 +38,16 @@ export default function DashboardPage() {
         ].map(({ label, value, sub, color }) => (
           <div
             key={label}
-            className="bg-white dark:bg-zinc-900 p-v-4 rounded-3xl
+            className="bg-white dark:bg-zinc-900 p-6 rounded-2xl
               border border-vira-neutral-100 dark:border-white/5 shadow-sm"
           >
-            <h3 className="text-vira-body-sm font-black uppercase tracking-[0.2em] text-vira-neutral-300 dark:text-zinc-500 mb-v-1">
+            <h3 className="text-label text-vira-neutral-400 dark:text-zinc-500 mb-2">
               {label}
             </h3>
-            <p className={`text-vira-display-sm font-black tracking-tighter ${color}`}>
+            <p className={`text-5xl font-bold tracking-tight mb-1 ${color}`}>
               {value}
             </p>
-            <p className="text-vira-label font-bold text-vira-neutral-400 dark:text-zinc-500 mt-v-1">
+            <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
               {sub}
             </p>
           </div>
@@ -54,7 +55,7 @@ export default function DashboardPage() {
       </div>
 
       {/* Chart */}
-      <div className="bg-white dark:bg-zinc-900 rounded-3xl border border-vira-neutral-100 dark:border-white/5 shadow-sm p-6">
+      <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-100 dark:border-white/5 shadow-sm p-6">
         <SystemPulse />
       </div>
 

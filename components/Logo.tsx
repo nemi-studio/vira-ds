@@ -2,26 +2,23 @@
 
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import Image from "next/image";
 
 export function Logo() {
   const [mounted, setMounted] = useState(false);
-  const { resolvedTheme } = useTheme();
+  const { theme } = useTheme();
 
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  if (!mounted) {
-    return <div className="w-24 h-8" />; // Placeholder to prevent layout shift
-  }
+  // Show dark logo by default during loading
+  const logoSrc = !mounted || theme === "dark" ? "/vira-logo-dark.svg" : "/vira-logo-light.svg";
 
   return (
-    <Image
-      src={resolvedTheme === "dark" ? "/vira-logo-dark.svg" : "/vira-logo-light.svg"}
+    <img
+      src={logoSrc}
       alt="Vira"
-      width={96}
-      height={32}
-      className="w-auto h-8"
-      priority
+      className="h-8 w-auto"
     />
   );
 }

@@ -1,17 +1,21 @@
-import { AgentSandboxLoader } from '@/components/AgentSandboxLoader';
+import { AgentSandbox } from "@/components/AgentSandbox";
 
 export default function SandboxPage() {
   return (
-    <div className="h-full flex flex-col gap-v-6">
-      <header>
-        <h1 className="text-vira-h2 font-black text-black dark:text-white">AGENT TERMINAL</h1>
-        <p className="text-vira-body-md text-vira-neutral-500 dark:text-zinc-400">
+    <div className="flex flex-col h-full max-w-6xl mx-auto">
+      {/* Page header */}
+      <div className="border-b border-vira-neutral-100 dark:border-white/5 pb-4 mb-6">
+        <h1 className="text-h1 text-black dark:text-white mb-1">
+          Vira Console
+        </h1>
+        <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
           Direct neural link to Vira. Test tokens, generate components, and enforce governance.
         </p>
-      </header>
+      </div>
 
-      <div className="flex-1 rounded-3xl border border-vira-neutral-100 dark:border-white/5 overflow-hidden flex min-h-0 bg-zinc-950">
-        <AgentSandboxLoader />
+      {/* Terminal */}
+      <div className="flex-1 min-h-0 rounded-2xl overflow-hidden border border-vira-neutral-200 dark:border-white/5 shadow-lg">
+        <AgentSandbox />
       </div>
     </div>
   );
