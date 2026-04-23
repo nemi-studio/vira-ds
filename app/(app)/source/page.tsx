@@ -6,12 +6,15 @@ import { VaultClient } from "./VaultClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function VaultPage() {
-  const { userId } = await auth();
-  if (!userId) redirect("/sign-in");
+export default async function SourcePage() {
+  const session = await auth();
+  
+  if (!session.userId) {
+    redirect("/sign-in");
+  }
 
   await connectToDB();
-  const rulesData = await Rule.find({ userId }).sort({ createdAt: -1 }).lean();
+  const rulesData = await Rule.find({ userId: session.userId }).sort({ createdAt: -1 }).lean();
 
   const serializedRules = rulesData.map((rule: any) => ({
     _id: rule._id.toString(),

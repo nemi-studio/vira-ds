@@ -18,20 +18,20 @@ export default function DashboardPage() {
         {[
           {
             label: "Drift Prevented",
-            value: "247",
-            sub: "Violations caught this month",
+            value: "—",
+            sub: "Run your first audit to see metrics",
             color: "text-vira-primary-500",
           },
           {
             label: "Dev Hours Saved",
-            value: "~14 hrs",
+            value: "—",
             sub: "Via automated code fixes",
             color: "text-vira-neutral-700 dark:text-zinc-200",
           },
           {
             label: "System Health",
-            value: "92%",
-            sub: "Up 8% from last week",
+            value: "—",
+            sub: "Audit history needed",
             color: "text-vira-accent-500",
           },
         ].map(({ label, value, sub, color }) => (

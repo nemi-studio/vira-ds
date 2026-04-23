@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 
 function revalidateAll() {
   revalidatePath("/dashboard");
-  revalidatePath("/vault");
+  revalidatePath("/source");
   revalidatePath("/sandbox");
 }
 

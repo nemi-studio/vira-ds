@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  { href: "/dashboard", label: "Dashboard",   icon: "▣" },
+  { href: "/dashboard", label: "Dashboard",    icon: "▣" },
   { href: "/sandbox",   label: "Vira Console", icon: "◈" },
-  { href: "/vault",     label: "Source",        icon: "⬡" },
+  { href: "/source",    label: "Source",       icon: "⬡" },
 ];
 
 export default function SidebarNav() {
