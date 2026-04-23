@@ -1,14 +1,14 @@
-import mongoose, { Schema, model, models } from "mongoose";
+import mongoose from "mongoose";
 
 const RuleSchema = new mongoose.Schema({
-  name: String,
-  category: String,
-  property: String,
-  value: String,
-}, { timestamps: true }); // This adds createdAt and updatedAt automatically
+  userId: { type: String, required: true, index: true }, // ← NEW
+  name: { type: String, required: true },
+  category: { type: String, default: "General" },
+  property: { type: String, required: true },
+  value: { type: String, required: true },
+}, { timestamps: true });
 
-// This line is crucial: it checks if the model exists before creating it
-// to prevent "OverwriteModelError" during Next.js hot reloads.
-const Rule = models.Rule || model("Rule", RuleSchema);
+// Compound index for user-scoped upserts
+RuleSchema.index({ userId: 1, name: 1, property: 1 });
 
-export default Rule;
+export default mongoose.models.Rule || mongoose.model("Rule", RuleSchema);

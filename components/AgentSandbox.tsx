@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { auditCode } from "@/app/actions/audit";
 
 type Message = { role: string; content: string };
 
@@ -112,7 +113,6 @@ function TypingIndicator() {
   );
 }
 
-// Expanded code paste UI for /audit
 function AuditPanel({ onSubmit, onCancel }: { onSubmit: (code: string) => void; onCancel: () => void }) {
   const [code, setCode] = useState("");
   return (
@@ -159,7 +159,6 @@ export function AgentSandbox() {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  // Show command palette when user types "/"
   useEffect(() => {
     setShowCommandPalette(input === "/");
   }, [input]);
@@ -214,7 +213,6 @@ export function AgentSandbox() {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
-    // Intercept /audit to open the code panel instead
     if (input.trim() === "/audit") {
       setAuditMode(true);
       setInput("");
@@ -237,9 +235,79 @@ export function AgentSandbox() {
     }
   }
 
-  function handleAuditSubmit(code: string) {
+  async function handleAuditSubmit(code: string) {
     setAuditMode(false);
-    sendMessage(`/audit\n\`\`\`\n${code}\n\`\`\``);
+
+    // Show user message with the code snippet
+    const userMsg: Message = { 
+      role: "user", 
+      content: `/audit\n\`\`\`\n${code.slice(0, 150)}${code.length > 150 ? '...' : ''}\n\`\`\`` 
+    };
+    
+    // Create placeholder for audit result
+    setMessages((prev) => [
+      ...prev,
+      userMsg,
+      { role: "assistant", content: "⚙ Running compliance audit against vault rules..." }
+    ]);
+    setIsLoading(true);
+
+    try {
+      // Call the actual audit server action
+      const result = await auditCode(code, "Vira Console");
+
+      // Format results as a clean report
+      const header = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+⚡ COMPLIANCE AUDIT REPORT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+SCORE: ${result.score}%  (${result.passed}/${result.total} checks passed)
+`;
+
+      const categoryReports = Object.entries(result.categories)
+        .map(([category, results]) => {
+          const items = results.map(r => {
+            if (r.status === "pass") {
+              return `  ✓ ${r.rule}: ${r.detail}`;
+            } else {
+              const suggestion = r.suggestion ? `\n    → Fix: ${r.suggestion}` : "";
+              return `  ✗ ${r.rule}: ${r.detail}${suggestion}`;
+            }
+          }).join('\n');
+          
+          return `\n── ${category.toUpperCase()} ──\n${items}`;
+        })
+        .join('\n');
+
+      const footer = `\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${result.failed === 0 ? '— all checks passed.' : 'detected.'}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+
+      const report = header + categoryReports + footer;
+
+      // Update the assistant message with the real report
+      setMessages((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = {
+          ...updated[updated.length - 1],
+          content: report
+        };
+        return updated;
+      });
+
+    } catch (err: any) {
+      setMessages((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = {
+          ...updated[updated.length - 1],
+          content: `⚠ AUDIT FAILED: ${err.message}\n\nEnsure your vault has active rules and try again.`
+        };
+        return updated;
+      });
+    } finally {
+      setIsLoading(false);
+      inputRef.current?.focus();
+    }
   }
 
   return (
@@ -267,7 +335,6 @@ export function AgentSandbox() {
               <p className="text-5xl">◈</p>
               <p className="font-mono font-black uppercase tracking-[0.5em] text-xs">Awaiting Directive</p>
             </div>
-            {/* Command hints shown on empty state */}
             <div className="flex gap-3 opacity-40">
               {COMMANDS.map(({ cmd, desc }) => (
                 <button
@@ -313,7 +380,7 @@ export function AgentSandbox() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Command palette — appears when user types "/" */}
+      {/* Command palette */}
       {showCommandPalette && (
         <div className="shrink-0 border-t border-white/5 bg-zinc-900 px-4 py-2">
           <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest mb-2">Commands</p>

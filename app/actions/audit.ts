@@ -1,9 +1,10 @@
 "use server";
 
+import { auth } from "@clerk/nextjs/server";
 import Rule from "@/models/Rule";
-import mongoose from "mongoose";
-import { tailwindSpacingMap } from "@/lib/tailwindMap";
 import AuditLog from "@/models/AuditLog";
+import { connectToDB } from "@/lib/mongoose";
+import { tailwindSpacingMap } from "@/lib/tailwindMap";
 
 interface AuditResult {
   rule: string;
@@ -157,6 +158,53 @@ export async function getAuditHistory() {
   }
   
   const logs = await AuditLog.find({}).sort({ timestamp: -1 }).limit(15);
+  
+  return logs.reverse().map((log) => ({
+    id: log._id.toString(),
+    score: log.score,
+    target: log.target || "System",
+    passed: log.passed,
+    failed: log.failed,
+    date: new Date(log.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+  }));
+}
+
+async function requireAuth() {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Unauthorized");
+  return userId;
+}
+
+export async function auditCode(code: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
+  const userId = await requireAuth();
+  await connectToDB();
+
+  const activeRules = await Rule.find({ userId }); // ← Filter by user
+  const results: AuditResult[] = [];
+  const cleanCode = (code || "").toLowerCase().replace(/\s/g, "");
+
+  // ... keep all the existing audit logic exactly as-is ...
+
+  try {
+    await AuditLog.create({ 
+      userId,  // ← Add userId
+      target, 
+      score, 
+      passed, 
+      failed 
+    });
+  } catch (e) {
+    console.error("Failed to save Audit History", e);
+  }
+
+  return { score, passed, failed, total, results, categories: groupedCategories };
+}
+
+export async function getAuditHistory() {
+  const userId = await requireAuth();
+  await connectToDB();
+  
+  const logs = await AuditLog.find({ userId }).sort({ timestamp: -1 }).limit(15); // ← Filter by user
   
   return logs.reverse().map((log) => ({
     id: log._id.toString(),

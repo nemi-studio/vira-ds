@@ -1,5 +1,6 @@
 "use server";
 
+import { auth } from "@clerk/nextjs/server";
 import Rule from "@/models/Rule";
 import { connectToDB } from "@/lib/mongoose";
 import { revalidatePath } from "next/cache";
@@ -10,7 +11,14 @@ function revalidateAll() {
   revalidatePath("/sandbox");
 }
 
+async function requireAuth() {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Unauthorized");
+  return userId;
+}
+
 export async function createRule(formData: FormData) {
+  const userId = await requireAuth();
   const name     = formData.get("name")     as string;
   const property = formData.get("property") as string;
   const value    = formData.get("value")    as string;
@@ -22,10 +30,9 @@ export async function createRule(formData: FormData) {
 
   await connectToDB();
 
-  // Upsert — update if name+property combo exists, otherwise create
   await Rule.findOneAndUpdate(
-    { name, property },
-    { name, property, value, category },
+    { userId, name, property },
+    { userId, name, property, value, category },
     { upsert: true, new: true }
   );
 
@@ -35,16 +42,16 @@ export async function createRule(formData: FormData) {
 export async function createManyRules(
   rules: { name: string; category: string; property: string; value: string }[]
 ) {
+  const userId = await requireAuth();
   if (!rules.length) return;
 
   await connectToDB();
 
-  // Bulk upsert — same name+property logic applied to each rule
   await Promise.all(
     rules.map((rule) =>
       Rule.findOneAndUpdate(
-        { name: rule.name, property: rule.property },
-        rule,
+        { userId, name: rule.name, property: rule.property },
+        { userId, ...rule },
         { upsert: true, new: true }
       )
     )
@@ -54,17 +61,21 @@ export async function createManyRules(
 }
 
 export async function deleteRule(id: string) {
+  const userId = await requireAuth();
   if (!id) throw new Error("Missing rule ID");
 
   await connectToDB();
-  await Rule.findByIdAndDelete(id);
+  
+  // Only delete if it belongs to this user
+  await Rule.findOneAndDelete({ _id: id, userId });
 
   revalidateAll();
 }
 
 export async function deleteAllRules() {
+  const userId = await requireAuth();
   await connectToDB();
-  await Rule.deleteMany({});
+  await Rule.deleteMany({ userId });
   revalidateAll();
 }
 
@@ -72,10 +83,11 @@ export async function updateRule(
   id: string,
   data: Partial<{ name: string; category: string; property: string; value: string }>
 ) {
+  const userId = await requireAuth();
   if (!id) throw new Error("Missing rule ID");
 
   await connectToDB();
-  await Rule.findByIdAndUpdate(id, data, { new: true });
+  await Rule.findOneAndUpdate({ _id: id, userId }, data, { new: true });
 
   revalidateAll();
 }

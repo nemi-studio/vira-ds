@@ -1,12 +1,12 @@
-import mongoose, { Schema, models, model } from 'mongoose';
+import mongoose from "mongoose";
 
-const AuditLogSchema = new Schema({
-  target: { type: String, required: true }, // e.g., "URL: vira.tools" or "Code Sandbox"
+const AuditLogSchema = new mongoose.Schema({
+  userId: { type: String, required: true, index: true }, // ← NEW
+  target: { type: String, default: "System" },
   score: { type: Number, required: true },
   passed: { type: Number, required: true },
   failed: { type: Number, required: true },
   timestamp: { type: Date, default: Date.now },
 });
 
-const AuditLog = models.AuditLog || model('AuditLog', AuditLogSchema);
-export default AuditLog;
+export default mongoose.models.AuditLog || mongoose.model("AuditLog", AuditLogSchema);
