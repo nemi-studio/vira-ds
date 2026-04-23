@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useUser } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip,
@@ -9,6 +10,7 @@ import {
 import { getAuditHistory } from "@/app/actions/audit";
 
 export function SystemPulse() {
+  const { user, isLoaded } = useUser();
   const [data, setData] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [mounted, setMounted] = useState(false);
@@ -28,19 +30,28 @@ export function SystemPulse() {
     headingMuted: dark ? "#52525b"  : "#d4d4d4",
     subheading:  dark ? "#a1a1aa"   : "#737373",
     border:      dark ? "#ffffff08" : "#f5f5f5",
-    cardBg:      dark ? "transparent" : "transparent",
   };
 
   useEffect(() => {
-    async function fetchData() {
-      const history = await getAuditHistory();
+  if (!isLoaded || !user?.id) return;
+
+  async function fetchData() {
+    if (!user?.id) return; // ← Add this guard
+    
+    try {
+      const history = await getAuditHistory(user.id);
       setData(history);
+    } catch (err) {
+      console.error("Failed to load audit history:", err);
+      setData([]);
+    } finally {
       setLoading(false);
     }
-    fetchData();
-  }, []);
+  }
+  fetchData();
+}, [isLoaded, user?.id]);
 
-  if (loading) {
+  if (!isLoaded || loading) {
     return (
       <div className={`w-full h-64 rounded-2xl border flex items-center justify-center animate-pulse
         ${dark ? "bg-zinc-900 border-white/5" : "bg-vira-bone border-vira-neutral-50"}`}>

@@ -7,9 +7,10 @@ const links = [
   { href: "/dashboard", label: "Dashboard",    icon: "▣" },
   { href: "/sandbox",   label: "Vira Console", icon: "◈" },
   { href: "/source",    label: "Source",       icon: "⬡" },
+  { href: "/account",   label: "Account",      icon: "⚙" },
 ];
 
-export default function SidebarNav() {
+export default function Sidebar() {
   const pathname = usePathname();
   return (
     <ul className="space-y-0.5">

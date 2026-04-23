@@ -157,8 +157,8 @@ export async function auditCode(code: string, target: string = "Code Sandbox"): 
   return { score, passed, failed, total, results, categories: groupedCategories };
 }
 
-export async function getAuditHistory() {
-  const userId = await requireAuth();
+// This is called from protected pages, so userId comes from the page
+export async function getAuditHistory(userId: string) {
   await connectToDB();
   
   const logs = await AuditLog.find({ userId }).sort({ timestamp: -1 }).limit(15);
