@@ -23,12 +23,17 @@ interface AuditSummary {
   categories: Record<string, AuditResult[]>;
 }
 
-export async function auditCode(code: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
-  if (mongoose.connection.readyState === 0) {
-    await mongoose.connect(process.env.MONGODB_URI!);
-  }
+async function requireAuth() {
+  const { userId } = await auth();
+  if (!userId) throw new Error("Unauthorized");
+  return userId;
+}
 
-  const activeRules = await Rule.find({});
+export async function auditCode(code: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
+  const userId = await requireAuth();
+  await connectToDB();
+
+  const activeRules = await Rule.find({ userId });
   const results: AuditResult[] = [];
   const cleanCode = (code || "").toLowerCase().replace(/\s/g, "");
 
@@ -139,55 +144,7 @@ export async function auditCode(code: string, target: string = "Code Sandbox"): 
 
   try {
     await AuditLog.create({ 
-      target, 
-      score, 
-      passed, 
-      failed 
-    });
-  } catch (e) {
-    console.error("Failed to save Audit History", e);
-  }
-
-  return { score, passed, failed, total, results, categories: groupedCategories };
-}
-
-// --- NEW DATA VISUALIZATION ACTION ---
-export async function getAuditHistory() {
-  if (mongoose.connection.readyState === 0) {
-    await mongoose.connect(process.env.MONGODB_URI!);
-  }
-  
-  const logs = await AuditLog.find({}).sort({ timestamp: -1 }).limit(15);
-  
-  return logs.reverse().map((log) => ({
-    id: log._id.toString(),
-    score: log.score,
-    target: log.target || "System",
-    passed: log.passed,
-    failed: log.failed,
-    date: new Date(log.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })
-  }));
-}
-
-async function requireAuth() {
-  const { userId } = await auth();
-  if (!userId) throw new Error("Unauthorized");
-  return userId;
-}
-
-export async function auditCode(code: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
-  const userId = await requireAuth();
-  await connectToDB();
-
-  const activeRules = await Rule.find({ userId }); // ← Filter by user
-  const results: AuditResult[] = [];
-  const cleanCode = (code || "").toLowerCase().replace(/\s/g, "");
-
-  // ... keep all the existing audit logic exactly as-is ...
-
-  try {
-    await AuditLog.create({ 
-      userId,  // ← Add userId
+      userId,
       target, 
       score, 
       passed, 
@@ -204,7 +161,7 @@ export async function getAuditHistory() {
   const userId = await requireAuth();
   await connectToDB();
   
-  const logs = await AuditLog.find({ userId }).sort({ timestamp: -1 }).limit(15); // ← Filter by user
+  const logs = await AuditLog.find({ userId }).sort({ timestamp: -1 }).limit(15);
   
   return logs.reverse().map((log) => ({
     id: log._id.toString(),
