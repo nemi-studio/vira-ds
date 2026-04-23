@@ -1,67 +1,50 @@
-/* app/globals.css */
-
 @import "tailwindcss";
 
-@source "../components";
-@source "../lib";
-
 @theme {
-  /* --- VIRA BRAND COLORS --- */
-  --color-vira-bone: #F8F8F6;
-  
-  --color-vira-neutral-50: #F9FAFB;
-  --color-vira-neutral-100: #F3F4F6;
-  --color-vira-neutral-200: #E5E7EB;
-  --color-vira-neutral-300: #D1D5DB;
-  --color-vira-neutral-400: #9CA3AF;
-  --color-vira-neutral-500: #6B7280;
-  
-  --color-vira-primary-50: #ECFDF5;
-  --color-vira-primary-100: #D1FAE5;
-  --color-vira-primary-200: #A7F3D0;
-  --color-vira-primary-500: #10B981;
-  --color-vira-primary-600: #059669;
-  --color-vira-primary-950: #022C22;
-  
-  --color-vira-accent-400: #F87171;
-  --color-vira-accent-500: #EF4444;
-
-  /* --- VIRA SPACING SCALE --- */
-  --spacing-v-0\.25: 0.125rem;
+  /* Spacing */
   --spacing-v-0\.5: 0.25rem;
   --spacing-v-1: 0.5rem;
   --spacing-v-1\.5: 0.75rem;
   --spacing-v-2: 1rem;
   --spacing-v-3: 1.5rem;
   --spacing-v-4: 2rem;
-  --spacing-v-5: 2.5rem;
-  --spacing-v-6: 3rem;
+  --spacing-v-5: 3rem;
+  --spacing-v-6: 4rem;
 
-  /* --- VIRA TYPOGRAPHY --- */
-  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
-  --font-size-vira-label: 0.75rem;
-  --font-size-vira-body-sm: 0.875rem;
+  /* Colors */
+  --color-vira-bone: #FAFAF9;
+  --color-vira-primary-50: #f0fdf4;
+  --color-vira-primary-100: #dcfce7;
+  --color-vira-primary-500: #10b981;
+  --color-vira-primary-600: #059669;
+  --color-vira-primary-950: #052e16;
+  --color-vira-accent-500: #f59e0b;
+  --color-vira-neutral-50: #fafafa;
+  --color-vira-neutral-100: #f5f5f5;
+  --color-vira-neutral-200: #e5e5e5;
+  --color-vira-neutral-300: #d4d4d4;
+  --color-vira-neutral-400: #a3a3a3;
+  --color-vira-neutral-500: #737373;
+  --color-vira-neutral-700: #404040;
+
+  /* Typography */
+  --font-size-vira-display-lg: 4rem;
+  --font-size-vira-display-sm: 2.5rem;
+  --font-size-vira-h1: 2rem;
+  --font-size-vira-h3: 1.25rem;
   --font-size-vira-body-md: 1rem;
-  --font-size-vira-h1: 2.25rem;
-  --font-size-vira-display-sm: 3rem;
-  --font-size-vira-display-lg: 4.5rem;
+  --font-size-vira-body-sm: 0.875rem;
+  --font-size-vira-label: 0.75rem;
 }
 
-@layer base {
-  :root {
-    --vira-sidebar-bg: #F8F8F6;
-    --vira-sidebar-text: #6B7280;
-    --vira-sidebar-border: #E5E7EB;
-    --vira-sidebar-active: #ECFDF5;
-    --vira-content-bg: #FFFFFF;
-  }
+@variant dark (.dark &);
 
-  /* Dark mode overrides — must live here alongside :root to win the cascade */
-  .dark {
-    --vira-sidebar-bg: #18181b;
-    --vira-sidebar-text: #a1a1aa;
-    --vira-sidebar-border: #ffffff0d;
-    --vira-sidebar-active: #14532d1a;
-    --vira-content-bg: #09090b;
+@layer base {
+  body {
+    @apply bg-white text-black;
+  }
+  
+  .dark body {
+    @apply bg-zinc-950 text-zinc-100;
   }
 }

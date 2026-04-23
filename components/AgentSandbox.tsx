@@ -20,7 +20,7 @@ function TextWithSwatches({ text }: { text: string }) {
         hexRegex.test(seg) ? (
           <span key={i} className="inline-flex items-center gap-1 mx-0.5">
             <span
-              className="inline-block w-3 h-3 rounded-full border border-white/20 shadow-sm flex-shrink-0"
+              className="inline-block w-3 h-3 rounded-full border border-vira-neutral-300 dark:border-white/20 shadow-sm flex-shrink-0"
               style={{ backgroundColor: seg }}
             />
             <span className="font-mono text-xs opacity-90">{seg}</span>
@@ -80,7 +80,7 @@ function ViraMessage({ content }: { content: string }) {
         part.type === "text" ? (
           <TextWithSwatches key={i} text={part.value} />
         ) : (
-          <div key={i} className="rounded-lg overflow-hidden border border-white/10 mt-2">
+          <div key={i} className="rounded-lg overflow-hidden border border-vira-neutral-200 dark:border-white/10 mt-2">
             {loadingImages[part.value] && (
               <div className="flex items-center gap-2 p-3 text-xs font-mono opacity-50">
                 <span className="animate-spin inline-block">⚙</span> RENDERING ASSET...
@@ -116,12 +116,12 @@ function TypingIndicator() {
 function AuditPanel({ onSubmit, onCancel }: { onSubmit: (code: string) => void; onCancel: () => void }) {
   const [code, setCode] = useState("");
   return (
-    <div className="shrink-0 border-t border-white/5 bg-black/30 p-3 space-y-2">
+    <div className="shrink-0 border-t border-vira-neutral-200 dark:border-white/5 bg-vira-neutral-100 dark:bg-black/30 p-3 space-y-2">
       <div className="flex items-center justify-between">
-        <span className="font-mono text-xs text-vira-primary-400 font-black uppercase tracking-widest">
+        <span className="font-mono text-xs text-vira-primary-500 dark:text-vira-primary-400 font-black uppercase tracking-widest">
           ⚙ /audit — Paste code below
         </span>
-        <button onClick={onCancel} className="font-mono text-xs text-zinc-500 hover:text-zinc-300 transition-colors">
+        <button onClick={onCancel} className="font-mono text-xs text-vira-neutral-400 dark:text-zinc-500 hover:text-vira-neutral-600 dark:hover:text-zinc-300 transition-colors">
           ✕ cancel
         </button>
       </div>
@@ -130,8 +130,8 @@ function AuditPanel({ onSubmit, onCancel }: { onSubmit: (code: string) => void; 
         value={code}
         onChange={(e) => setCode(e.target.value)}
         placeholder="// Paste your CSS, Tailwind classes, or component code here..."
-        className="w-full h-36 bg-zinc-900 border border-white/10 rounded-xl p-3 font-mono text-xs text-zinc-200
-          placeholder-zinc-600 outline-none focus:border-vira-primary-500/50 resize-none transition-colors"
+        className="w-full h-36 bg-white dark:bg-zinc-900 border border-vira-neutral-200 dark:border-white/10 rounded-xl p-3 font-mono text-xs text-black dark:text-zinc-200
+          placeholder-vira-neutral-400 dark:placeholder-zinc-600 outline-none focus:border-vira-primary-500/50 resize-none transition-colors"
       />
       <button
         onClick={() => code.trim() && onSubmit(code)}
@@ -238,13 +238,11 @@ export function AgentSandbox() {
   async function handleAuditSubmit(code: string) {
     setAuditMode(false);
 
-    // Show user message with the code snippet
     const userMsg: Message = { 
       role: "user", 
       content: `/audit\n\`\`\`\n${code.slice(0, 150)}${code.length > 150 ? '...' : ''}\n\`\`\`` 
     };
     
-    // Create placeholder for audit result
     setMessages((prev) => [
       ...prev,
       userMsg,
@@ -253,10 +251,8 @@ export function AgentSandbox() {
     setIsLoading(true);
 
     try {
-      // Call the actual audit server action
       const result = await auditCode(code, "Vira Console");
 
-      // Format results as a clean report
       const header = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ⚡ COMPLIANCE AUDIT REPORT
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -285,7 +281,6 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
 
       const report = header + categoryReports + footer;
 
-      // Update the assistant message with the real report
       setMessages((prev) => {
         const updated = [...prev];
         updated[updated.length - 1] = {
@@ -311,17 +306,17 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
   }
 
   return (
-    <div className="flex flex-col h-full w-full bg-zinc-950 text-zinc-100">
+    <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-950 text-black dark:text-zinc-100">
 
       {/* Status bar */}
-      <div className="flex items-center justify-between px-5 py-2.5 border-b border-white/5 bg-black/30 shrink-0">
+      <div className="flex items-center justify-between px-5 py-2.5 border-b border-vira-neutral-200 dark:border-white/5 bg-vira-neutral-50 dark:bg-black/30 shrink-0">
         <div className="flex items-center gap-3">
           <span className="w-2 h-2 rounded-full bg-vira-primary-500 animate-pulse shadow-[0_0_6px_#10b981]" />
-          <span className="text-xs font-mono font-bold tracking-widest text-vira-primary-400 uppercase">
+          <span className="text-xs font-mono font-bold tracking-widest text-vira-primary-500 dark:text-vira-primary-400 uppercase">
             Vira · Online
           </span>
         </div>
-        <div className="flex items-center gap-4 text-xs font-mono text-zinc-600">
+        <div className="flex items-center gap-4 text-xs font-mono text-vira-neutral-400 dark:text-zinc-600">
           <span>SESSION {uptime}</span>
           <span>{messages.filter((m) => m.role === "user").length} DIRECTIVES ISSUED</span>
         </div>
@@ -340,11 +335,11 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
                 <button
                   key={cmd}
                   onClick={() => handleCommandSelect(cmd)}
-                  className="flex flex-col items-start gap-1 px-4 py-3 rounded-xl border border-white/10
+                  className="flex flex-col items-start gap-1 px-4 py-3 rounded-xl border border-vira-neutral-200 dark:border-white/10
                     hover:border-vira-primary-500/40 hover:bg-vira-primary-500/5 transition-all text-left"
                 >
-                  <span className="font-mono text-xs font-black text-vira-primary-400">{cmd}</span>
-                  <span className="font-mono text-xs text-zinc-500">{desc}</span>
+                  <span className="font-mono text-xs font-black text-vira-primary-500 dark:text-vira-primary-400">{cmd}</span>
+                  <span className="font-mono text-xs text-vira-neutral-400 dark:text-zinc-500">{desc}</span>
                 </button>
               ))}
             </div>
@@ -356,18 +351,18 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
             <div className="shrink-0 mt-1">
               {m.role === "assistant" ? (
                 <div className="w-6 h-6 rounded-md bg-vira-primary-500/20 border border-vira-primary-500/40 flex items-center justify-center">
-                  <span className="text-vira-primary-400 text-xs font-black">V</span>
+                  <span className="text-vira-primary-500 dark:text-vira-primary-400 text-xs font-black">V</span>
                 </div>
               ) : (
-                <div className="w-6 h-6 rounded-md bg-zinc-700 border border-zinc-600 flex items-center justify-center">
-                  <span className="text-zinc-300 text-xs font-black">U</span>
+                <div className="w-6 h-6 rounded-md bg-vira-neutral-200 dark:bg-zinc-700 border border-vira-neutral-300 dark:border-zinc-600 flex items-center justify-center">
+                  <span className="text-vira-neutral-600 dark:text-zinc-300 text-xs font-black">U</span>
                 </div>
               )}
             </div>
             <div className={`max-w-[80%] rounded-xl px-4 py-3 text-sm leading-relaxed ${
               m.role === "user"
-                ? "bg-zinc-800 border border-zinc-700 text-zinc-200 font-mono"
-                : "bg-zinc-900 border border-vira-primary-500/20 text-zinc-100"
+                ? "bg-vira-neutral-100 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-zinc-700 text-vira-neutral-700 dark:text-zinc-200 font-mono"
+                : "bg-vira-neutral-50 dark:bg-zinc-900 border border-vira-primary-500/20 text-black dark:text-zinc-100"
             }`}>
               {m.role === "assistant" ? (
                 m.content === "" && isLoading ? <TypingIndicator /> : <ViraMessage content={m.content} />
@@ -382,18 +377,18 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
 
       {/* Command palette */}
       {showCommandPalette && (
-        <div className="shrink-0 border-t border-white/5 bg-zinc-900 px-4 py-2">
-          <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest mb-2">Commands</p>
+        <div className="shrink-0 border-t border-vira-neutral-200 dark:border-white/5 bg-vira-neutral-50 dark:bg-zinc-900 px-4 py-2">
+          <p className="font-mono text-xs text-vira-neutral-400 dark:text-zinc-500 uppercase tracking-widest mb-2">Commands</p>
           <div className="flex gap-2">
             {COMMANDS.map(({ cmd, desc }) => (
               <button
                 key={cmd}
                 onClick={() => handleCommandSelect(cmd)}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-white/5
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/5
                   hover:border-vira-primary-500/40 hover:bg-vira-primary-500/5 transition-all"
               >
-                <span className="font-mono text-xs font-black text-vira-primary-400">{cmd}</span>
-                <span className="font-mono text-xs text-zinc-500">{desc}</span>
+                <span className="font-mono text-xs font-black text-vira-primary-500 dark:text-vira-primary-400">{cmd}</span>
+                <span className="font-mono text-xs text-vira-neutral-400 dark:text-zinc-500">{desc}</span>
               </button>
             ))}
           </div>
@@ -407,7 +402,7 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
           onCancel={() => { setAuditMode(false); inputRef.current?.focus(); }}
         />
       ) : (
-        <div className="shrink-0 border-t border-white/5 bg-black/20 px-4 py-3">
+        <div className="shrink-0 border-t border-vira-neutral-200 dark:border-white/5 bg-vira-neutral-50 dark:bg-black/20 px-4 py-3">
           <form onSubmit={handleSubmit} className="flex items-center gap-3">
             <span className="font-mono text-vira-primary-500 text-sm font-bold shrink-0">›</span>
             <input
@@ -416,8 +411,8 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
               onChange={(e) => setInput(e.target.value)}
               placeholder="Issue directive or type / for commands..."
               autoComplete="off"
-              className="flex-1 bg-transparent font-mono text-sm text-zinc-100 placeholder-zinc-600
-                outline-none caret-vira-primary-400 selection:bg-vira-primary-500/30"
+              className="flex-1 bg-transparent font-mono text-sm text-black dark:text-zinc-100 placeholder-vira-neutral-400 dark:placeholder-zinc-600
+                outline-none caret-vira-primary-500 dark:caret-vira-primary-400 selection:bg-vira-primary-500/30"
             />
             <button
               type="submit"
