@@ -2,7 +2,20 @@
 
 import { useState, useEffect } from "react";
 import { createRule, createManyRules, deleteRule } from "@/app/actions/rules";
-import type { Rule } from "@/models/Rule";
+
+// Define the Rule type locally since it's not exported from the model
+interface Rule {
+  _id: string;
+  name: string;
+  description: string;
+  category: string;
+  severity: "error" | "warning" | "info";
+  pattern?: string;
+  message: string;
+  userId: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
 
 const CATEGORIES = [
   "Colors",
@@ -53,7 +66,14 @@ export default function SourceClient() {
   async function handleAddRule(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await createRule(newRule);
+      await createRule({
+        name: newRule.name,
+        description: newRule.description,
+        category: newRule.category,
+        severity: newRule.severity,
+        pattern: newRule.pattern,
+        message: newRule.message,
+      });
       await fetchRules();
       setShowAddModal(false);
       setNewRule({
@@ -123,8 +143,8 @@ export default function SourceClient() {
     <div className="flex flex-col gap-6">
       
       {/* Actions bar */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
+      <div className="flex items-center justify-between flex-wrap gap-3">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             onClick={() => setActiveCategory("All")}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
@@ -202,7 +222,7 @@ export default function SourceClient() {
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <h3 className="font-semibold text-black dark:text-white">
                       {rule.name}
                     </h3>
@@ -242,10 +262,10 @@ export default function SourceClient() {
         </div>
       )}
 
-      {/* Add rule modal */}
+      {/* Modals remain the same... */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowAddModal(false)}>
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-h2 text-black dark:text-white mb-4">Add new rule</h2>
             <form onSubmit={handleAddRule} className="space-y-4">
               <div>
@@ -371,8 +391,8 @@ export default function SourceClient() {
 
       {/* Bulk import modal */}
       {showBulkModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowBulkModal(false)}>
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-h2 text-black dark:text-white mb-2">Bulk import rules</h2>
             <p className="text-sm text-vira-neutral-500 dark:text-zinc-500 mb-4">
               Enter one rule per line in the format: name, description, category
