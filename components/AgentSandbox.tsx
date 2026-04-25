@@ -12,12 +12,43 @@ const COMMANDS = [
 
 const STORAGE_KEY = "vira-console-history";
 
+function CodeBlock({ code, language }: { code: string; language?: string }) {
+  const [copied, setCopied] = useState(false);
+
+  async function copyToClipboard() {
+    await navigator.clipboard.writeText(code);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <div className="relative group my-3">
+      <div className="flex items-center justify-between px-3 py-2 bg-vira-neutral-100 dark:bg-zinc-800 border-b border-vira-neutral-200 dark:border-white/10 rounded-t-lg">
+        <span className="text-xs font-semibold text-vira-neutral-600 dark:text-zinc-400">
+          {language || 'code'}
+        </span>
+        <button
+          onClick={copyToClipboard}
+          className="text-xs font-semibold text-vira-neutral-600 dark:text-zinc-400 hover:text-vira-primary-500 dark:hover:text-vira-primary-400 transition-colors"
+        >
+          {copied ? '✓ Copied' : 'Copy'}
+        </button>
+      </div>
+      <pre className="bg-vira-neutral-50 dark:bg-zinc-900 border border-vira-neutral-200 dark:border-white/10 rounded-b-lg p-3 overflow-x-auto">
+        <code className="text-xs font-jetbrains text-black dark:text-zinc-200">
+          {code}
+        </code>
+      </pre>
+    </div>
+  );
+}
+
 function TextWithSwatches({ text }: { text: string }) {
   if (!text.trim()) return null;
   const hexRegex = /(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})/g;
   const segments = text.split(hexRegex);
   return (
-    <p className="whitespace-pre-wrap leading-relaxed font-mono text-sm">
+    <p className="whitespace-pre-wrap leading-relaxed text-sm">
       {segments.map((seg, i) =>
         hexRegex.test(seg) ? (
           <span key={i} className="inline-flex items-center gap-1 mx-0.5">
@@ -25,7 +56,7 @@ function TextWithSwatches({ text }: { text: string }) {
               className="inline-block w-3 h-3 rounded-full border border-vira-neutral-300 dark:border-white/20 shadow-sm flex-shrink-0"
               style={{ backgroundColor: seg }}
             />
-            <span className="font-mono text-xs opacity-90">{seg}</span>
+            <span className="font-jetbrains text-xs opacity-90">{seg}</span>
           </span>
         ) : (
           <span key={i}>{seg}</span>
@@ -39,20 +70,41 @@ function ViraMessage({ content }: { content: string }) {
   const [images, setImages] = useState<Record<string, string>>({});
   const [loadingImages, setLoadingImages] = useState<Record<string, boolean>>({});
 
+  // Parse code blocks and image tags
+  const codeBlockRegex = /```(\w+)?\n([\s\S]*?)```/g;
   const imageTagRegex = /<vira-image>([\s\S]*?)<\/vira-image>/g;
-  const parts: { type: "text" | "image"; value: string }[] = [];
+  
+  const parts: { type: "text" | "code" | "image"; value: string; language?: string }[] = [];
   let lastIndex = 0;
-  let match;
 
-  while ((match = imageTagRegex.exec(content)) !== null) {
-    if (match.index > lastIndex)
-      parts.push({ type: "text", value: content.slice(lastIndex, match.index) });
+  // Extract code blocks
+  let match;
+  const processedContent = content.replace(codeBlockRegex, (full, lang, code, offset) => {
+    if (offset > lastIndex) {
+      parts.push({ type: "text", value: content.slice(lastIndex, offset) });
+    }
+    parts.push({ type: "code", value: code.trim(), language: lang });
+    lastIndex = offset + full.length;
+    return '';
+  });
+
+  // Extract image tags from remaining content
+  while ((match = imageTagRegex.exec(processedContent)) !== null) {
+    if (match.index > lastIndex) {
+      parts.push({ type: "text", value: processedContent.slice(lastIndex, match.index) });
+    }
     parts.push({ type: "image", value: match[1].trim() });
     lastIndex = match.index + match[0].length;
   }
-  if (lastIndex < content.length)
-    parts.push({ type: "text", value: content.slice(lastIndex) });
 
+  if (lastIndex < content.length) {
+    const remaining = content.slice(lastIndex);
+    if (remaining.trim()) {
+      parts.push({ type: "text", value: remaining });
+    }
+  }
+
+  // Load images
   useEffect(() => {
     parts.forEach((part) => {
       if (part.type === "image" && !images[part.value] && !loadingImages[part.value]) {
@@ -78,25 +130,32 @@ function ViraMessage({ content }: { content: string }) {
 
   return (
     <div className="space-y-3">
-      {parts.map((part, i) =>
-        part.type === "text" ? (
-          <TextWithSwatches key={i} text={part.value} />
-        ) : (
-          <div key={i} className="rounded-lg overflow-hidden border border-vira-neutral-200 dark:border-white/10 mt-2">
-            {loadingImages[part.value] && (
-              <div className="flex items-center gap-2 p-3 text-xs font-mono opacity-50">
-                <span className="animate-spin inline-block">⚙</span> Rendering asset...
-              </div>
-            )}
-            {images[part.value] === "error" && (
-              <p className="p-3 text-xs font-mono text-red-400">⚠ Image generation failed</p>
-            )}
-            {images[part.value] && images[part.value] !== "error" && (
-              <img src={images[part.value]} alt="Vira generated" className="w-full" />
-            )}
-          </div>
-        )
-      )}
+      {parts.map((part, i) => {
+        if (part.type === "code") {
+          return <CodeBlock key={i} code={part.value} language={part.language} />;
+        }
+        if (part.type === "text") {
+          return <TextWithSwatches key={i} text={part.value} />;
+        }
+        if (part.type === "image") {
+          return (
+            <div key={i} className="rounded-lg overflow-hidden border border-vira-neutral-200 dark:border-white/10 mt-2">
+              {loadingImages[part.value] && (
+                <div className="flex items-center gap-2 p-3 text-xs font-jetbrains opacity-50">
+                  <span className="animate-spin inline-block">⚙</span> Rendering asset...
+                </div>
+              )}
+              {images[part.value] === "error" && (
+                <p className="p-3 text-xs font-jetbrains text-red-400">⚠ Image generation failed</p>
+              )}
+              {images[part.value] && images[part.value] !== "error" && (
+                <img src={images[part.value]} alt="Vira generated" className="w-full" />
+              )}
+            </div>
+          );
+        }
+        return null;
+      })}
     </div>
   );
 }
@@ -132,7 +191,7 @@ function AuditPanel({ onSubmit, onCancel }: { onSubmit: (code: string) => void; 
         value={code}
         onChange={(e) => setCode(e.target.value)}
         placeholder="// Paste your CSS, Tailwind classes, or component code here..."
-        className="w-full h-36 bg-white dark:bg-zinc-900 border border-vira-neutral-200 dark:border-white/10 rounded-xl p-3 font-mono text-xs text-black dark:text-zinc-200
+        className="w-full h-36 bg-white dark:bg-zinc-900 border border-vira-neutral-200 dark:border-white/10 rounded-xl p-3 font-jetbrains text-xs text-black dark:text-zinc-200
           placeholder-vira-neutral-400 dark:placeholder-zinc-600 outline-none focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 resize-none transition-all"
       />
       <button
@@ -361,7 +420,6 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
     setIsLoading(true);
 
     try {
-      // Use existing /api/inspect endpoint
       const res = await fetch("/api/inspect", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -378,7 +436,6 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
         throw new Error("No HTML returned from URL.");
       }
 
-      // Run through audit engine
       const result = await auditCode(data.html, `URL: ${url}`);
 
       const header = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -506,7 +563,7 @@ Inspection complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''}
             </div>
             <div className={`flex-1 rounded-xl px-4 py-3 text-sm leading-relaxed ${
               m.role === "user"
-                ? "bg-vira-neutral-100 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-zinc-700 text-vira-neutral-700 dark:text-zinc-200 font-mono"
+                ? "bg-vira-neutral-100 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-zinc-700 text-vira-neutral-700 dark:text-zinc-200 font-jetbrains"
                 : "bg-vira-neutral-50 dark:bg-zinc-900 border border-vira-primary-500/20 text-black dark:text-zinc-100"
             }`}>
               {m.role === "assistant" ? (
