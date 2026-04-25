@@ -1,56 +1,161 @@
-import { streamText } from 'ai';
-import { anthropic } from '@ai-sdk/anthropic';
-import { connectToDB } from "@/lib/mongoose";
-import Rule from "@/models/Rule";
+import { NextRequest } from "next/server";
+import Anthropic from "@anthropic-ai/sdk";
+import { addRuleToVault, updateRuleInVault, deleteRuleFromVault, listVaultRules } from "@/app/actions/vaultTools";
 
-export const maxDuration = 30;
+const anthropic = new Anthropic({
+  apiKey: process.env.ANTHROPIC_API_KEY,
+});
 
-export async function POST(req: Request) {
-  try {
-    const { messages } = await req.json();
+export async function POST(req: NextRequest) {
+  const { messages } = await req.json();
 
-    await connectToDB();
-    const activeRules = await Rule.find({}).lean();
+  const tools: Anthropic.Tool[] = [
+    {
+      name: "add_rule_to_vault",
+      description: "Add a new design token or rule to the user's vault. Use this when the user asks you to add, create, or save a token/rule.",
+      input_schema: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description: "The rule name (e.g., 'color-primary-500' or 'font-heading')"
+          },
+          value: {
+            type: "string",
+            description: "The value for this rule (e.g., '#443460' or '24px')"
+          },
+          category: {
+            type: "string",
+            enum: ["Colors", "Typography", "Spacing", "Layout", "Components", "Accessibility", "Performance", "Other"],
+            description: "Optional category. If not provided, will be inferred from the name."
+          },
+          description: {
+            type: "string",
+            description: "Optional description of what this rule enforces"
+          }
+        },
+        required: ["name", "value"]
+      }
+    },
+    {
+      name: "update_rule_in_vault",
+      description: "Update an existing rule in the vault. Use when user asks to change, update, or modify a rule.",
+      input_schema: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description: "The exact name of the rule to update"
+          },
+          newValue: {
+            type: "string",
+            description: "New value for the rule"
+          },
+          newCategory: {
+            type: "string",
+            enum: ["Colors", "Typography", "Spacing", "Layout", "Components", "Accessibility", "Performance", "Other"],
+            description: "New category for the rule"
+          },
+          newDescription: {
+            type: "string",
+            description: "New description for the rule"
+          }
+        },
+        required: ["name"]
+      }
+    },
+    {
+      name: "delete_rule_from_vault",
+      description: "Delete a rule from the vault. Use when user asks to remove or delete a rule.",
+      input_schema: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description: "The exact name of the rule to delete"
+          }
+        },
+        required: ["name"]
+      }
+    },
+    {
+      name: "list_vault_rules",
+      description: "List rules currently in the vault. Use when user asks what's in the vault or to see their rules.",
+      input_schema: {
+        type: "object",
+        properties: {
+          category: {
+            type: "string",
+            enum: ["Colors", "Typography", "Spacing", "Layout", "Components", "Accessibility", "Performance", "Other"],
+            description: "Optional filter by category"
+          }
+        }
+      }
+    }
+  ];
 
-    const formattedRules = activeRules.length > 0
-      ? activeRules.map((r: any) => `- ${r.name}: ${r.value}`).join('\n')
-      : "Standard Vira governance applies.";
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        const response = await anthropic.messages.create({
+          model: "claude-sonnet-4-20250514",
+          max_tokens: 4096,
+          messages: messages.map((m: any) => ({
+            role: m.role,
+            content: m.content
+          })),
+          tools,
+          stream: true,
+        });
 
-    const viraStream = await streamText({
-      model: anthropic('claude-sonnet-4-5'),
-      system: `You are Vira, an elite Design System Authority. You enforce design rules and generate visual assets.
+        for await (const event of response) {
+          if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+            controller.enqueue(new TextEncoder().encode(event.delta.text));
+          }
 
-DESIGN RULES FROM VAULT:
-${formattedRules}
+          // Handle tool use
+          if (event.type === "content_block_start" && event.content_block.type === "tool_use") {
+            const toolUse = event.content_block;
+            let toolResult;
 
-SLASH COMMANDS — when a user message starts with these, follow the specific behaviour:
+            try {
+              switch (toolUse.name) {
+                case "add_rule_to_vault":
+                  toolResult = await addRuleToVault(toolUse.input as any);
+                  break;
+                case "update_rule_in_vault":
+                  toolResult = await updateRuleInVault(toolUse.input as any);
+                  break;
+                case "delete_rule_from_vault":
+                  toolResult = await deleteRuleFromVault(toolUse.input as any);
+                  break;
+                case "list_vault_rules":
+                  toolResult = await listVaultRules(toolUse.input as any);
+                  break;
+              }
 
-/audit [code]
-The user has pasted CSS, Tailwind classes, or component code for you to audit.
-- Check every colour, spacing value, font size, and token against the vault rules above.
-- Flag each violation clearly: what it is, what rule it breaks, and the correct value to use.
-- Format your response as a structured audit report with PASS / FAIL / WARNING per rule checked.
-- End with a compliance score out of 100.
+              if (toolResult) {
+                // Send tool result back to user as text
+                controller.enqueue(new TextEncoder().encode(`\n\n✓ ${toolResult.message || 'Done'}`));
+              }
+            } catch (err: any) {
+              controller.enqueue(new TextEncoder().encode(`\n\n⚠ Error: ${err.message}`));
+            }
+          }
+        }
 
-/inspect [url]
-The user wants you to audit a live URL against the design system.
-- The frontend will fetch the page's computed styles and pass them to you.
-- Treat the extracted styles exactly as you would a /audit — check against vault rules and report violations.
-- If no styles are passed alongside the URL, tell the user the page content could not be retrieved and ask them to paste the styles manually.
+        controller.close();
+      } catch (error: any) {
+        controller.enqueue(new TextEncoder().encode(`Error: ${error.message}`));
+        controller.close();
+      }
+    },
+  });
 
-IMAGE GENERATION:
-When asked to generate, create, or visualise any image, include:
-<vira-image>detailed prompt incorporating brand colours, typography, and component specs from vault</vira-image>
-
-COLOUR TOKENS:
-Always include hex codes (e.g. #1A1A2E) when referencing colours so they render as swatches.`,
-      messages,
-      temperature: 0.1,
-    });
-
-    return viraStream.toTextStreamResponse();
-  } catch (error: any) {
-    console.error("BACKEND_FAIL:", error.message);
-    return new Response(`Vira Error: ${error.message}`, { status: 500 });
-  }
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/plain",
+      "Cache-Control": "no-cache",
+    },
+  });
 }

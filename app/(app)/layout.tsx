@@ -1,6 +1,7 @@
 import { ThemeToggle } from "@/components/ThemeToggle";
 import Sidebar from "@/components/Sidebar";
 import UserButton from "@/components/UserButton";
+import { Logo } from "@/components/Logo";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -10,11 +11,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         bg-vira-neutral-50 dark:bg-zinc-900
         border-r border-vira-neutral-200 dark:border-white/5">
 
-        {/* Logo */}
+        {/* Logo - CHANGED THIS SECTION */}
         <div className="px-6 py-6 border-b border-vira-neutral-200 dark:border-white/5">
-          <h1 className="text-2xl font-black tracking-tight text-black dark:text-white">
-            VIRA.
-          </h1>
+          <Logo />
         </div>
 
         {/* Navigation */}

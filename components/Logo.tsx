@@ -5,18 +5,19 @@ import { useEffect, useState } from "react";
 
 export function Logo() {
   const [mounted, setMounted] = useState(false);
-  const { theme } = useTheme();
+  const { resolvedTheme } = useTheme();
 
   useEffect(() => {
     setMounted(true);
   }, []);
 
-  // Show dark logo by default during loading
-  const logoSrc = !mounted || theme === "dark" ? "/vira-logo-dark.svg" : "/vira-logo-light.svg";
+  if (!mounted) {
+    return <div className="h-8 w-24" />;
+  }
 
   return (
     <img
-      src={logoSrc}
+      src={resolvedTheme === "dark" ? "/vira-logo-light.svg" : "/vira-logo-dark.svg"}
       alt="Vira"
       className="h-8 w-auto"
     />

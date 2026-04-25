@@ -3,7 +3,6 @@
 import { useState, useEffect } from "react";
 import { createRule, createManyRules, deleteRule } from "@/app/actions/rules";
 
-// Define the Rule type locally since it's not exported from the model
 interface Rule {
   _id: string;
   name: string;
@@ -34,8 +33,9 @@ export default function SourceClient() {
   const [activeCategory, setActiveCategory] = useState<string>("All");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showBulkModal, setShowBulkModal] = useState(false);
+  const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
+  const [viewMode, setViewMode] = useState<"cards" | "table">("cards");
 
-  // Form state
   const [newRule, setNewRule] = useState({
     name: "",
     description: "",
@@ -93,18 +93,58 @@ export default function SourceClient() {
     e.preventDefault();
     try {
       const lines = bulkInput.trim().split("\n").filter(Boolean);
-      const rulesToCreate = lines.map((line) => {
-        const [name, description, category] = line.split(",").map((s) => s.trim());
-        return {
-          name: name || "Untitled Rule",
-          description: description || "",
-          category: category || "Other",
-          severity: "warning" as const,
-          pattern: "",
-          message: `Ensure ${name || "rule"} compliance`,
-        };
+      const rulesToCreate: any[] = [];
+
+      lines.forEach((line) => {
+        // Parse CSS variable format: --color-primary-500: #443460;
+        const cssVarMatch = line.match(/--([a-zA-Z0-9-_]+)\s*:\s*([^;]+);?/);
+        
+        if (cssVarMatch) {
+          const [, varName, varValue] = cssVarMatch;
+          
+          // Infer category from variable name
+          let category = "Other";
+          const lowerName = varName.toLowerCase();
+          
+          if (lowerName.includes("color") || lowerName.includes("bg") || lowerName.includes("border")) {
+            category = "Colors";
+          } else if (lowerName.includes("font") || lowerName.includes("text") || lowerName.includes("letter") || lowerName.includes("line")) {
+            category = "Typography";
+          } else if (lowerName.includes("spacing") || lowerName.includes("margin") || lowerName.includes("padding") || lowerName.includes("gap")) {
+            category = "Spacing";
+          } else if (lowerName.includes("width") || lowerName.includes("height") || lowerName.includes("size") || lowerName.includes("radius")) {
+            category = "Layout";
+          }
+          
+          rulesToCreate.push({
+            name: varName,
+            description: `Use ${varValue.trim()} for ${varName}`,
+            category,
+            severity: "warning" as const,
+            pattern: varValue.trim(),
+            message: `Use CSS variable var(--${varName}) instead of hardcoded value`,
+          });
+        } else {
+          // Fallback to comma-separated format: name, description, category
+          const parts = line.split(",").map((s) => s.trim());
+          if (parts.length >= 1 && parts[0]) {
+            rulesToCreate.push({
+              name: parts[0],
+              description: parts[1] || `Enforce ${parts[0]} compliance`,
+              category: parts[2] || "Other",
+              severity: "warning" as const,
+              pattern: "",
+              message: `Ensure ${parts[0]} compliance`,
+            });
+          }
+        }
       });
       
+      if (rulesToCreate.length === 0) {
+        alert("No valid rules found. Use CSS variables (--var: value;) or CSV format (name, description, category)");
+        return;
+      }
+
       await createManyRules(rulesToCreate);
       await fetchRules();
       setShowBulkModal(false);
@@ -119,14 +159,58 @@ export default function SourceClient() {
     try {
       await deleteRule(id);
       await fetchRules();
+      setSelectedRules(prev => {
+        const next = new Set(prev);
+        next.delete(id);
+        return next;
+      });
     } catch (err) {
       console.error("Failed to delete rule:", err);
+    }
+  }
+
+  async function handleBulkDelete() {
+    if (selectedRules.size === 0) return;
+    
+    if (!confirm(`Delete ${selectedRules.size} selected rules? This action cannot be undone.`)) return;
+    
+    try {
+      await Promise.all(
+        Array.from(selectedRules).map(id => deleteRule(id))
+      );
+      await fetchRules();
+      setSelectedRules(new Set());
+    } catch (err) {
+      console.error("Failed to bulk delete:", err);
+    }
+  }
+
+  function toggleRuleSelection(id: string) {
+    setSelectedRules(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) {
+        next.delete(id);
+      } else {
+        next.add(id);
+      }
+      return next;
+    });
+  }
+
+  function toggleSelectAll() {
+    if (selectedRules.size === filteredRules.length && filteredRules.length > 0) {
+      setSelectedRules(new Set());
+    } else {
+      setSelectedRules(new Set(filteredRules.map(r => r._id)));
     }
   }
 
   const filteredRules = activeCategory === "All" 
     ? rules 
     : rules.filter((r) => r.category === activeCategory);
+
+  const allSelected = filteredRules.length > 0 && selectedRules.size === filteredRules.length;
+  const someSelected = selectedRules.size > 0 && selectedRules.size < filteredRules.length;
 
   if (loading) {
     return (
@@ -157,6 +241,7 @@ export default function SourceClient() {
           </button>
           {CATEGORIES.map((cat) => {
             const count = rules.filter((r) => r.category === cat).length;
+            if (count === 0) return null;
             return (
               <button
                 key={cat}
@@ -174,6 +259,30 @@ export default function SourceClient() {
         </div>
 
         <div className="flex items-center gap-2">
+          {/* View mode toggle */}
+          <div className="flex items-center gap-1 bg-vira-neutral-100 dark:bg-zinc-800 rounded-lg p-1">
+            <button
+              onClick={() => setViewMode("cards")}
+              className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
+                viewMode === "cards"
+                  ? "bg-white dark:bg-zinc-700 text-black dark:text-white shadow-sm"
+                  : "text-vira-neutral-600 dark:text-zinc-400"
+              }`}
+            >
+              Cards
+            </button>
+            <button
+              onClick={() => setViewMode("table")}
+              className={`px-3 py-1 rounded text-xs font-semibold transition-colors ${
+                viewMode === "table"
+                  ? "bg-white dark:bg-zinc-700 text-black dark:text-white shadow-sm"
+                  : "text-vira-neutral-600 dark:text-zinc-400"
+              }`}
+            >
+              Table
+            </button>
+          </div>
+
           <button
             onClick={() => setShowBulkModal(true)}
             className="px-4 py-2 rounded-lg text-sm font-semibold
@@ -191,6 +300,31 @@ export default function SourceClient() {
           </button>
         </div>
       </div>
+
+      {/* Bulk action bar */}
+      {selectedRules.size > 0 && (
+        <div className="flex items-center justify-between px-4 py-3 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 rounded-xl">
+          <span className="text-sm font-semibold text-vira-primary-700 dark:text-vira-primary-400">
+            {selectedRules.size} selected
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setSelectedRules(new Set())}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold
+                text-vira-neutral-700 dark:text-zinc-300 hover:bg-white/50 dark:hover:bg-white/5 transition-colors"
+            >
+              Clear selection
+            </button>
+            <button
+              onClick={handleBulkDelete}
+              className="px-3 py-1.5 rounded-lg text-xs font-semibold
+                bg-red-500 text-white hover:bg-red-600 transition-colors"
+            >
+              Delete {selectedRules.size} rule{selectedRules.size > 1 ? 's' : ''}
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Rules list */}
       {filteredRules.length === 0 ? (
@@ -212,7 +346,84 @@ export default function SourceClient() {
             Add your first rule
           </button>
         </div>
+      ) : viewMode === "table" ? (
+        /* Table view */
+        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-vira-neutral-50 dark:bg-zinc-800 border-b border-vira-neutral-200 dark:border-white/5">
+              <tr>
+                <th className="px-4 py-3 text-left w-12">
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    ref={(el) => {
+                      if (el) el.indeterminate = someSelected;
+                    }}
+                    onChange={toggleSelectAll}
+                    className="w-4 h-4 rounded border-vira-neutral-300 dark:border-zinc-600 text-vira-primary-500 focus:ring-2 focus:ring-vira-primary-500/20"
+                  />
+                </th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300">Name</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300">Value</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300">Category</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300 w-20">Severity</th>
+                <th className="px-4 py-3 text-right text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300 w-20">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-vira-neutral-100 dark:divide-white/5">
+              {filteredRules.map((rule) => (
+                <tr key={rule._id} className="hover:bg-vira-neutral-50 dark:hover:bg-zinc-800/50 transition-colors">
+                  <td className="px-4 py-3">
+                    <input
+                      type="checkbox"
+                      checked={selectedRules.has(rule._id)}
+                      onChange={() => toggleRuleSelection(rule._id)}
+                      className="w-4 h-4 rounded border-vira-neutral-300 dark:border-zinc-600 text-vira-primary-500 focus:ring-2 focus:ring-vira-primary-500/20"
+                    />
+                  </td>
+                  <td className="px-4 py-3 text-sm font-semibold text-black dark:text-white">
+                    {rule.name}
+                  </td>
+                  <td className="px-4 py-3">
+                    {rule.pattern ? (
+                      <code className="text-xs font-mono bg-vira-neutral-100 dark:bg-zinc-800 text-vira-neutral-700 dark:text-zinc-300 px-2 py-1 rounded">
+                        {rule.pattern}
+                      </code>
+                    ) : (
+                      <span className="text-xs text-vira-neutral-400 dark:text-zinc-600">—</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className="px-2 py-0.5 rounded text-xs font-semibold bg-vira-neutral-100 dark:bg-zinc-800 text-vira-neutral-600 dark:text-zinc-400">
+                      {rule.category}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <span className={`px-2 py-0.5 rounded text-xs font-semibold ${
+                      rule.severity === "error" 
+                        ? "bg-red-100 dark:bg-red-900/30 text-red-700 dark:text-red-400"
+                        : rule.severity === "warning"
+                        ? "bg-amber-100 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400"
+                        : "bg-blue-100 dark:bg-blue-900/30 text-blue-700 dark:text-blue-400"
+                    }`}>
+                      {rule.severity}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      onClick={() => handleDeleteRule(rule._id)}
+                      className="text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
+        /* Card view */
         <div className="grid grid-cols-1 gap-3">
           {filteredRules.map((rule) => (
             <div
@@ -220,7 +431,13 @@ export default function SourceClient() {
               className="bg-white dark:bg-zinc-900 p-5 rounded-xl border border-vira-neutral-200 dark:border-white/5
                 hover:border-vira-neutral-300 dark:hover:border-white/10 transition-all group"
             >
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-4">
+                <input
+                  type="checkbox"
+                  checked={selectedRules.has(rule._id)}
+                  onChange={() => toggleRuleSelection(rule._id)}
+                  className="mt-1 w-4 h-4 rounded border-vira-neutral-300 dark:border-zinc-600 text-vira-primary-500 focus:ring-2 focus:ring-vira-primary-500/20"
+                />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <h3 className="font-semibold text-black dark:text-white">
@@ -262,7 +479,7 @@ export default function SourceClient() {
         </div>
       )}
 
-      {/* Modals remain the same... */}
+      {/* Add modal */}
       {showAddModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowAddModal(false)}>
           <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
@@ -280,7 +497,7 @@ export default function SourceClient() {
                   className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
                     bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
                     focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                  placeholder="e.g., Primary color usage"
+                  placeholder="e.g., color-primary-500"
                 />
               </div>
 
@@ -338,7 +555,7 @@ export default function SourceClient() {
 
               <div>
                 <label className="block text-sm font-semibold text-black dark:text-white mb-1">
-                  Pattern (optional)
+                  Pattern (value)
                 </label>
                 <input
                   type="text"
@@ -347,7 +564,7 @@ export default function SourceClient() {
                   className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
                     bg-white dark:bg-zinc-800 text-black dark:text-white text-sm font-mono
                     focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                  placeholder="#[0-9A-Fa-f]{6}"
+                  placeholder="#443460"
                 />
               </div>
 
@@ -363,7 +580,7 @@ export default function SourceClient() {
                   className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
                     bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
                     focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                  placeholder="Message shown when rule is violated"
+                  placeholder="Use CSS variable var(--color-primary-500) instead"
                 />
               </div>
 
@@ -395,16 +612,16 @@ export default function SourceClient() {
           <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
             <h2 className="text-h2 text-black dark:text-white mb-2">Bulk import rules</h2>
             <p className="text-sm text-vira-neutral-500 dark:text-zinc-500 mb-4">
-              Enter one rule per line in the format: name, description, category
+              Paste CSS variables or use CSV format (name, description, category)
             </p>
             <form onSubmit={handleBulkImport} className="space-y-4">
               <textarea
                 value={bulkInput}
                 onChange={(e) => setBulkInput(e.target.value)}
-                className="w-full h-48 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
+                className="w-full h-64 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
                   bg-white dark:bg-zinc-800 text-black dark:text-white text-sm font-mono
                   focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none"
-                placeholder="Primary green, Use #10b981 for primary actions, Colors&#10;Heading font, Use Inter for all headings, Typography"
+                placeholder="--color-primary-500: #443460;&#10;--color-primary-600: #3A2C52;&#10;&#10;or&#10;&#10;Primary color, Use #443460, Colors"
               />
 
               <div className="flex justify-end gap-2">

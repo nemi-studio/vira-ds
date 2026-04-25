@@ -10,6 +10,8 @@ const COMMANDS = [
   { cmd: "/inspect", desc: "Inspect a live URL for design drift" },
 ];
 
+const STORAGE_KEY = "vira-console-history";
+
 function TextWithSwatches({ text }: { text: string }) {
   if (!text.trim()) return null;
   const hexRegex = /(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})/g;
@@ -156,10 +158,28 @@ export function AgentSandbox() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
+  // Load messages from localStorage on mount
   useEffect(() => {
     setUptime(new Date().toLocaleTimeString());
     setMounted(true);
+    
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        setMessages(parsed);
+      } catch (err) {
+        console.error("Failed to load chat history:", err);
+      }
+    }
   }, []);
+
+  // Save messages to localStorage whenever they change
+  useEffect(() => {
+    if (mounted && messages.length > 0) {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    }
+  }, [messages, mounted]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -169,7 +189,22 @@ export function AgentSandbox() {
     setShowCommandPalette(input === "/");
   }, [input]);
 
+  function clearHistory() {
+    if (confirm("Clear all conversation history? This cannot be undone.")) {
+      setMessages([]);
+      localStorage.removeItem(STORAGE_KEY);
+    }
+  }
+
   async function sendMessage(content: string) {
+    // Check if this is an /inspect command
+    if (content.startsWith("/inspect ")) {
+      const url = content.replace("/inspect ", "").trim();
+      await handleInspect(url);
+      return;
+    }
+
+    // Regular chat message
     const userMsg: Message = { role: "user", content };
     setMessages((prev) => [...prev, userMsg, { role: "assistant", content: "" }]);
     setInput("");
@@ -234,8 +269,8 @@ export function AgentSandbox() {
       setAuditMode(true);
       setInput("");
       setShowCommandPalette(false);
-    } else {
-      setInput(cmd + " ");
+    } else if (cmd === "/inspect") {
+      setInput("/inspect ");
       setShowCommandPalette(false);
       inputRef.current?.focus();
     }
@@ -311,6 +346,95 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
     }
   }
 
+  async function handleInspect(url: string) {
+    const userMsg: Message = { 
+      role: "user", 
+      content: `/inspect ${url}` 
+    };
+    
+    setMessages((prev) => [
+      ...prev,
+      userMsg,
+      { role: "assistant", content: "🔍 Inspecting live URL..." }
+    ]);
+    setInput("");
+    setIsLoading(true);
+
+    try {
+      // Use existing /api/inspect endpoint
+      const res = await fetch("/api/inspect", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+      });
+
+      if (!res.ok) {
+        throw new Error("Failed to fetch URL. Check URL validity.");
+      }
+
+      const data = await res.json();
+
+      if (!data.html) {
+        throw new Error("No HTML returned from URL.");
+      }
+
+      // Run through audit engine
+      const result = await auditCode(data.html, `URL: ${url}`);
+
+      const header = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+🔍 Live URL inspection report
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+URL: ${url}
+
+Compliance Score: ${result.score}% (${result.passed}/${result.total} checks passed)
+`;
+
+      const categoryReports = Object.entries(result.categories)
+        .map(([category, results]) => {
+          const items = results.map(r => {
+            if (r.status === "pass") {
+              return `  ✓ ${r.rule}: ${r.detail}`;
+            } else {
+              const suggestion = r.suggestion ? `\n    → Fix: ${r.suggestion}` : "";
+              return `  ✗ ${r.rule}: ${r.detail}${suggestion}`;
+            }
+          }).join('\n');
+          
+          return `\n── ${category} ──\n${items}`;
+        })
+        .join('\n');
+
+      const footer = `\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Inspection complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${result.failed === 0 ? '— site is compliant!' : 'detected.'}
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
+
+      const report = header + categoryReports + footer;
+
+      setMessages((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = {
+          ...updated[updated.length - 1],
+          content: report
+        };
+        return updated;
+      });
+
+    } catch (err: any) {
+      setMessages((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = {
+          ...updated[updated.length - 1],
+          content: `⚠ Inspection failed: ${err.message}\n\nEnsure the URL is publicly accessible and try again.`
+        };
+        return updated;
+      });
+    } finally {
+      setIsLoading(false);
+      inputRef.current?.focus();
+    }
+  }
+
   return (
     <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-950 text-black dark:text-zinc-100">
 
@@ -322,12 +446,22 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
             Vira online
           </span>
         </div>
-        {mounted && (
-          <div className="flex items-center gap-4 text-xs text-vira-neutral-400 dark:text-zinc-600">
-            <span>Session {uptime}</span>
-            <span>{messages.filter((m) => m.role === "user").length} messages</span>
-          </div>
-        )}
+        <div className="flex items-center gap-4">
+          {mounted && (
+            <div className="flex items-center gap-4 text-xs text-vira-neutral-400 dark:text-zinc-600">
+              <span>Session {uptime}</span>
+              <span>{messages.filter((m) => m.role === "user").length} messages</span>
+            </div>
+          )}
+          {messages.length > 0 && (
+            <button
+              onClick={clearHistory}
+              className="text-xs text-vira-neutral-500 dark:text-zinc-500 hover:text-red-600 dark:hover:text-red-400 transition-colors"
+            >
+              Clear history
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Message area */}
