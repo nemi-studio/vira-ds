@@ -108,44 +108,65 @@ export async function POST(req: NextRequest) {
           stream: true,
         });
 
+        let currentToolUse: { id: string; name: string; input: any } | null = null;
+
         for await (const event of response) {
+          // Handle text content
           if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
             controller.enqueue(new TextEncoder().encode(event.delta.text));
           }
 
-          // Handle tool use
+          // Start of tool use block
           if (event.type === "content_block_start" && event.content_block.type === "tool_use") {
-            const toolUse = event.content_block;
-            let toolResult;
+            currentToolUse = {
+              id: event.content_block.id,
+              name: event.content_block.name,
+              input: {}
+            };
+          }
 
+          // Accumulate tool input
+          if (event.type === "content_block_delta" && event.delta.type === "input_json_delta" && currentToolUse) {
+            currentToolUse.input = JSON.parse(event.delta.partial_json);
+          }
+
+          // Tool use block complete - execute the tool
+          if (event.type === "content_block_stop" && currentToolUse) {
             try {
-              switch (toolUse.name) {
+              let toolResult;
+
+              console.log(`Executing tool: ${currentToolUse.name}`, currentToolUse.input);
+
+              switch (currentToolUse.name) {
                 case "add_rule_to_vault":
-                  toolResult = await addRuleToVault(toolUse.input as any);
+                  toolResult = await addRuleToVault(currentToolUse.input);
                   break;
                 case "update_rule_in_vault":
-                  toolResult = await updateRuleInVault(toolUse.input as any);
+                  toolResult = await updateRuleInVault(currentToolUse.input);
                   break;
                 case "delete_rule_from_vault":
-                  toolResult = await deleteRuleFromVault(toolUse.input as any);
+                  toolResult = await deleteRuleFromVault(currentToolUse.input);
                   break;
                 case "list_vault_rules":
-                  toolResult = await listVaultRules(toolUse.input as any);
+                  toolResult = await listVaultRules(currentToolUse.input);
                   break;
               }
 
               if (toolResult) {
-                // Send tool result back to user as text
-                controller.enqueue(new TextEncoder().encode(`\n\n✓ ${toolResult.message || 'Done'}`));
+                controller.enqueue(new TextEncoder().encode(`\n\n✓ ${toolResult.message}`));
               }
             } catch (err: any) {
+              console.error("Tool execution error:", err);
               controller.enqueue(new TextEncoder().encode(`\n\n⚠ Error: ${err.message}`));
             }
+
+            currentToolUse = null;
           }
         }
 
         controller.close();
       } catch (error: any) {
+        console.error("Stream error:", error);
         controller.enqueue(new TextEncoder().encode(`Error: ${error.message}`));
         controller.close();
       }

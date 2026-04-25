@@ -1,7 +1,6 @@
 "use server";
 
 import { auth } from "@clerk/nextjs/server";
-import { createRule, deleteRule } from "./rules";
 import Rule from "@/models/Rule";
 import { connectToDB } from "@/lib/mongoose";
 
@@ -13,8 +12,6 @@ type VaultActionResult = {
   rules?: { name: string; value: string; category: string }[];
   count?: number;
 };
-
-type RuleSeverity = "error" | "warning" | "info";
 
 // Helper function to infer category from rule name
 function inferCategory(name: string, providedCategory?: string): string {
@@ -48,15 +45,18 @@ export async function addRuleToVault(params: {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
+  await connectToDB();
+
   const category = inferCategory(params.name, params.category);
   const description = params.description || `Use ${params.value} for ${params.name}`;
-  const severity: RuleSeverity = "warning";
 
-  await createRule({
+  // Create rule directly with Mongoose
+  const newRule = await Rule.create({
+    userId,
     name: params.name,
     description: description,
     category: category,
-    severity: severity,
+    severity: "warning",
     pattern: params.value,
     message: `Use CSS variable var(--${params.name}) instead of hardcoded value`,
   });
@@ -65,9 +65,9 @@ export async function addRuleToVault(params: {
     success: true,
     message: `Added ${params.name} to ${category} vault`,
     rule: { 
-      name: params.name, 
-      value: params.value, 
-      category: category 
+      name: newRule.name, 
+      value: newRule.pattern || params.value, 
+      category: newRule.category 
     }
   };
 }
@@ -122,13 +122,11 @@ export async function deleteRuleFromVault(params: {
 
   await connectToDB();
 
-  const rule = await Rule.findOne({ userId, name: params.name });
+  const result = await Rule.deleteOne({ userId, name: params.name });
   
-  if (!rule) {
+  if (result.deletedCount === 0) {
     throw new Error(`Rule "${params.name}" not found in vault`);
   }
-
-  await deleteRule(rule._id.toString());
 
   return {
     success: true,
