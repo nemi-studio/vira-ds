@@ -3,38 +3,60 @@
 import { auth } from "@clerk/nextjs/server";
 import { createRule, deleteRule } from "./rules";
 import Rule from "@/models/Rule";
-import dbConnect from "@/lib/mongodb";
+import { connectToDB } from "@/lib/mongoose";
 
+// Type definitions
+type VaultActionResult = {
+  success: boolean;
+  message: string;
+  rule?: { name: string; value: string; category: string };
+  rules?: { name: string; value: string; category: string }[];
+  count?: number;
+};
+
+type RuleSeverity = "error" | "warning" | "info";
+
+// Helper function to infer category from rule name
+function inferCategory(name: string, providedCategory?: string): string {
+  if (providedCategory) return providedCategory;
+  
+  const lowerName = name.toLowerCase();
+  
+  if (lowerName.includes("color") || lowerName.includes("bg") || lowerName.includes("border")) {
+    return "Colors";
+  }
+  if (lowerName.includes("font") || lowerName.includes("text") || lowerName.includes("letter") || lowerName.includes("line")) {
+    return "Typography";
+  }
+  if (lowerName.includes("spacing") || lowerName.includes("margin") || lowerName.includes("padding") || lowerName.includes("gap")) {
+    return "Spacing";
+  }
+  if (lowerName.includes("width") || lowerName.includes("height") || lowerName.includes("size") || lowerName.includes("radius")) {
+    return "Layout";
+  }
+  
+  return "Other";
+}
+
+// Add a new rule to the vault
 export async function addRuleToVault(params: {
   name: string;
   value: string;
   category?: string;
   description?: string;
-}) {
+}): Promise<VaultActionResult> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  // Infer category from name if not provided
-  let category = params.category || "Other";
-  const lowerName = params.name.toLowerCase();
-  
-  if (!params.category) {
-    if (lowerName.includes("color") || lowerName.includes("bg") || lowerName.includes("border")) {
-      category = "Colors";
-    } else if (lowerName.includes("font") || lowerName.includes("text") || lowerName.includes("letter") || lowerName.includes("line")) {
-      category = "Typography";
-    } else if (lowerName.includes("spacing") || lowerName.includes("margin") || lowerName.includes("padding") || lowerName.includes("gap")) {
-      category = "Spacing";
-    } else if (lowerName.includes("width") || lowerName.includes("height") || lowerName.includes("size") || lowerName.includes("radius")) {
-      category = "Layout";
-    }
-  }
+  const category = inferCategory(params.name, params.category);
+  const description = params.description || `Use ${params.value} for ${params.name}`;
+  const severity: RuleSeverity = "warning";
 
   await createRule({
     name: params.name,
-    description: params.description || `Use ${params.value} for ${params.name}`,
-    category,
-    severity: "warning",
+    description: description,
+    category: category,
+    severity: severity,
     pattern: params.value,
     message: `Use CSS variable var(--${params.name}) instead of hardcoded value`,
   });
@@ -42,46 +64,66 @@ export async function addRuleToVault(params: {
   return {
     success: true,
     message: `Added ${params.name} to ${category} vault`,
-    rule: { name: params.name, value: params.value, category }
+    rule: { 
+      name: params.name, 
+      value: params.value, 
+      category: category 
+    }
   };
 }
 
+// Update an existing rule in the vault
 export async function updateRuleInVault(params: {
   name: string;
   newValue?: string;
   newCategory?: string;
   newDescription?: string;
-}) {
+}): Promise<VaultActionResult> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  await dbConnect();
+  await connectToDB();
 
   const rule = await Rule.findOne({ userId, name: params.name });
+  
   if (!rule) {
     throw new Error(`Rule "${params.name}" not found in vault`);
   }
 
-  if (params.newValue) rule.pattern = params.newValue;
-  if (params.newCategory) rule.category = params.newCategory;
-  if (params.newDescription) rule.description = params.newDescription;
+  if (params.newValue !== undefined) {
+    rule.pattern = params.newValue;
+  }
+  if (params.newCategory !== undefined) {
+    rule.category = params.newCategory;
+  }
+  if (params.newDescription !== undefined) {
+    rule.description = params.newDescription;
+  }
 
   await rule.save();
 
   return {
     success: true,
     message: `Updated ${params.name} in vault`,
-    rule: { name: rule.name, value: rule.pattern, category: rule.category }
+    rule: { 
+      name: rule.name, 
+      value: rule.pattern || "", 
+      category: rule.category 
+    }
   };
 }
 
-export async function deleteRuleFromVault(params: { name: string }) {
+// Delete a rule from the vault
+export async function deleteRuleFromVault(params: { 
+  name: string 
+}): Promise<VaultActionResult> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  await dbConnect();
+  await connectToDB();
 
   const rule = await Rule.findOne({ userId, name: params.name });
+  
   if (!rule) {
     throw new Error(`Rule "${params.name}" not found in vault`);
   }
@@ -94,26 +136,36 @@ export async function deleteRuleFromVault(params: { name: string }) {
   };
 }
 
-export async function listVaultRules(params?: { category?: string }) {
+// List all rules in the vault (optionally filtered by category)
+export async function listVaultRules(params?: { 
+  category?: string 
+}): Promise<VaultActionResult> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
 
-  await dbConnect();
+  await connectToDB();
 
-  const query: any = { userId };
+  const query: Record<string, any> = { userId };
+  
   if (params?.category) {
     query.category = params.category;
   }
 
-  const rules = await Rule.find(query).select("name pattern category").limit(50);
+  const rules = await Rule.find(query)
+    .select("name pattern category")
+    .limit(50)
+    .lean();
+
+  const rulesList = rules.map(r => ({
+    name: r.name,
+    value: r.pattern || "",
+    category: r.category
+  }));
 
   return {
     success: true,
-    rules: rules.map(r => ({
-      name: r.name,
-      value: r.pattern,
-      category: r.category
-    })),
+    message: `Found ${rules.length} rule${rules.length !== 1 ? 's' : ''}`,
+    rules: rulesList,
     count: rules.length
   };
 }
