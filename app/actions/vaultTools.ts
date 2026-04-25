@@ -48,17 +48,14 @@ export async function addRuleToVault(params: {
   await connectToDB();
 
   const category = inferCategory(params.name, params.category);
-  const description = params.description || `Use ${params.value} for ${params.name}`;
 
-  // Create rule directly with Mongoose
+  // Create rule with the correct schema fields
   const newRule = await Rule.create({
     userId,
     name: params.name,
-    description: description,
     category: category,
-    severity: "warning",
-    pattern: params.value,
-    message: `Use CSS variable var(--${params.name}) instead of hardcoded value`,
+    property: params.name, // Use name as the property to check
+    value: params.value,
   });
 
   return {
@@ -66,7 +63,7 @@ export async function addRuleToVault(params: {
     message: `Added ${params.name} to ${category} vault`,
     rule: { 
       name: newRule.name, 
-      value: newRule.pattern || params.value, 
+      value: newRule.value, 
       category: newRule.category 
     }
   };
@@ -91,13 +88,10 @@ export async function updateRuleInVault(params: {
   }
 
   if (params.newValue !== undefined) {
-    rule.pattern = params.newValue;
+    rule.value = params.newValue;
   }
   if (params.newCategory !== undefined) {
     rule.category = params.newCategory;
-  }
-  if (params.newDescription !== undefined) {
-    rule.description = params.newDescription;
   }
 
   await rule.save();
@@ -107,7 +101,7 @@ export async function updateRuleInVault(params: {
     message: `Updated ${params.name} in vault`,
     rule: { 
       name: rule.name, 
-      value: rule.pattern || "", 
+      value: rule.value, 
       category: rule.category 
     }
   };
@@ -150,13 +144,13 @@ export async function listVaultRules(params?: {
   }
 
   const rules = await Rule.find(query)
-    .select("name pattern category")
+    .select("name property value category")
     .limit(50)
     .lean();
 
   const rulesList = rules.map(r => ({
     name: r.name,
-    value: r.pattern || "",
+    value: r.value,
     category: r.category
   }));
 

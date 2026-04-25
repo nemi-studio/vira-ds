@@ -108,7 +108,7 @@ export async function POST(req: NextRequest) {
           stream: true,
         });
 
-        let currentToolUse: { id: string; name: string; input: any } | null = null;
+        let currentToolUse: { id: string; name: string; inputJson: string } | null = null;
 
         for await (const event of response) {
           // Handle text content
@@ -121,34 +121,35 @@ export async function POST(req: NextRequest) {
             currentToolUse = {
               id: event.content_block.id,
               name: event.content_block.name,
-              input: {}
+              inputJson: ""
             };
           }
 
-          // Accumulate tool input
+          // Accumulate tool input JSON string
           if (event.type === "content_block_delta" && event.delta.type === "input_json_delta" && currentToolUse) {
-            currentToolUse.input = JSON.parse(event.delta.partial_json);
+            currentToolUse.inputJson += event.delta.partial_json;
           }
 
           // Tool use block complete - execute the tool
-          if (event.type === "content_block_stop" && currentToolUse) {
+          if (event.type === "content_block_stop" && currentToolUse && currentToolUse.inputJson) {
             try {
+              const toolInput = JSON.parse(currentToolUse.inputJson);
               let toolResult;
 
-              console.log(`Executing tool: ${currentToolUse.name}`, currentToolUse.input);
+              console.log(`Executing tool: ${currentToolUse.name}`, toolInput);
 
               switch (currentToolUse.name) {
                 case "add_rule_to_vault":
-                  toolResult = await addRuleToVault(currentToolUse.input);
+                  toolResult = await addRuleToVault(toolInput);
                   break;
                 case "update_rule_in_vault":
-                  toolResult = await updateRuleInVault(currentToolUse.input);
+                  toolResult = await updateRuleInVault(toolInput);
                   break;
                 case "delete_rule_from_vault":
-                  toolResult = await deleteRuleFromVault(currentToolUse.input);
+                  toolResult = await deleteRuleFromVault(toolInput);
                   break;
                 case "list_vault_rules":
-                  toolResult = await listVaultRules(currentToolUse.input);
+                  toolResult = await listVaultRules(toolInput);
                   break;
               }
 
