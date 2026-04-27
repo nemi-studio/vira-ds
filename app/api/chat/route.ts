@@ -126,77 +126,137 @@ export async function POST(req: NextRequest) {
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        const response = await anthropic.messages.create({
-          model: "claude-sonnet-4-6",
-          max_tokens: 4096,
-          messages: messages.map((m: any) => ({
-            role: m.role,
-            content: m.content
-          })),
-          tools,
-          stream: true,
-        });
+        let currentMessages = [...messages];
+        let continueLoop = true;
 
-        let currentToolUse: { id: string; name: string; inputJson: string } | null = null;
+        while (continueLoop) {
+          const response = await anthropic.messages.create({
+            model: "claude-sonnet-4-6",
+            max_tokens: 4096,
+            messages: currentMessages,
+            tools,
+            stream: true,
+          });
 
-        for await (const event of response) {
-          // Handle text content
-          if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
-            controller.enqueue(new TextEncoder().encode(event.delta.text));
-          }
+          let assistantContent: any[] = [];
+          let currentToolUse: { id: string; name: string; input: any } | null = null;
+          let accumulatedInput = "";
 
-          // Start of tool use block
-          if (event.type === "content_block_start" && event.content_block.type === "tool_use") {
-            currentToolUse = {
-              id: event.content_block.id,
-              name: event.content_block.name,
-              inputJson: ""
-            };
-          }
-
-          // Accumulate tool input JSON string
-          if (event.type === "content_block_delta" && event.delta.type === "input_json_delta" && currentToolUse) {
-            currentToolUse.inputJson += event.delta.partial_json;
-          }
-
-          // Tool use block complete - execute the tool
-          if (event.type === "content_block_stop" && currentToolUse && currentToolUse.inputJson) {
-            try {
-              const toolInput = JSON.parse(currentToolUse.inputJson);
-              let toolResult;
-
-              console.log(`Executing tool: ${currentToolUse.name}`, toolInput);
-
-              switch (currentToolUse.name) {
-                case "add_rule_to_vault":
-                  toolResult = await addRuleToVault(toolInput);
-                  break;
-                case "update_rule_in_vault":
-                  toolResult = await updateRuleInVault(toolInput);
-                  break;
-                case "delete_rule_from_vault":
-                  toolResult = await deleteRuleFromVault(toolInput);
-                  break;
-                case "list_vault_rules":
-                  toolResult = await listVaultRules(toolInput);
-                  break;
-                case "list_vault_assets":
-                  toolResult = await listVaultAssets(toolInput);
-                  break;
-                case "get_asset_by_name":
-                  toolResult = await getAssetByName(toolInput);
-                  break;
-              }
-
-              if (toolResult) {
-                controller.enqueue(new TextEncoder().encode(`\n\n✓ ${toolResult.message}`));
-              }
-            } catch (err: any) {
-              console.error("Tool execution error:", err);
-              controller.enqueue(new TextEncoder().encode(`\n\n⚠ Error: ${err.message}`));
+          for await (const event of response) {
+            // Handle text content
+            if (event.type === "content_block_start" && event.content_block.type === "text") {
+              assistantContent.push({ type: "text", text: "" });
             }
 
-            currentToolUse = null;
+            if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+              const lastBlock = assistantContent[assistantContent.length - 1];
+              if (lastBlock && lastBlock.type === "text") {
+                lastBlock.text += event.delta.text;
+              }
+              controller.enqueue(new TextEncoder().encode(event.delta.text));
+            }
+
+            // Start of tool use block
+            if (event.type === "content_block_start" && event.content_block.type === "tool_use") {
+              currentToolUse = {
+                id: event.content_block.id,
+                name: event.content_block.name,
+                input: {}
+              };
+              accumulatedInput = "";
+            }
+
+            // Accumulate tool input JSON string
+            if (event.type === "content_block_delta" && event.delta.type === "input_json_delta") {
+              accumulatedInput += event.delta.partial_json;
+            }
+
+            // Tool use block complete
+            if (event.type === "content_block_stop" && currentToolUse) {
+              try {
+                currentToolUse.input = JSON.parse(accumulatedInput);
+              } catch (e) {
+                currentToolUse.input = {};
+              }
+              assistantContent.push({
+                type: "tool_use",
+                id: currentToolUse.id,
+                name: currentToolUse.name,
+                input: currentToolUse.input
+              });
+            }
+
+            // Check if we need to continue (stop_reason will tell us)
+            if (event.type === "message_delta" && event.delta.stop_reason) {
+              if (event.delta.stop_reason === "tool_use") {
+                continueLoop = true;
+              } else {
+                continueLoop = false;
+              }
+            }
+          }
+
+          // If there were tool calls, execute them
+          if (continueLoop && assistantContent.some(c => c.type === "tool_use")) {
+            // Add assistant message with tool uses
+            currentMessages.push({
+              role: "assistant",
+              content: assistantContent
+            });
+
+            // Execute tools and collect results
+            const toolResults: any[] = [];
+
+            for (const block of assistantContent) {
+              if (block.type === "tool_use") {
+                try {
+                  let toolResult;
+
+                  console.log(`Executing tool: ${block.name}`, block.input);
+
+                  switch (block.name) {
+                    case "add_rule_to_vault":
+                      toolResult = await addRuleToVault(block.input);
+                      break;
+                    case "update_rule_in_vault":
+                      toolResult = await updateRuleInVault(block.input);
+                      break;
+                    case "delete_rule_from_vault":
+                      toolResult = await deleteRuleFromVault(block.input);
+                      break;
+                    case "list_vault_rules":
+                      toolResult = await listVaultRules(block.input);
+                      break;
+                    case "list_vault_assets":
+                      toolResult = await listVaultAssets(block.input);
+                      break;
+                    case "get_asset_by_name":
+                      toolResult = await getAssetByName(block.input);
+                      break;
+                  }
+
+                  toolResults.push({
+                    type: "tool_result",
+                    tool_use_id: block.id,
+                    content: JSON.stringify(toolResult)
+                  });
+                } catch (err: any) {
+                  console.error("Tool execution error:", err);
+                  toolResults.push({
+                    type: "tool_result",
+                    tool_use_id: block.id,
+                    content: JSON.stringify({ success: false, message: err.message }),
+                    is_error: true
+                  });
+                }
+              }
+            }
+
+            // Add tool results as user message
+            currentMessages.push({
+              role: "user",
+              content: toolResults
+            });
           }
         }
 
