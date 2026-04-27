@@ -1,6 +1,5 @@
 "use client";
 
-import { UserProfile } from "@clerk/nextjs";
 import { useState, useEffect } from "react";
 
 export default function AccountPage() {
@@ -48,7 +47,7 @@ export default function AccountPage() {
         <div>
           <h1 className="text-h1 text-black dark:text-white mb-2">Account Settings</h1>
           <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-            Manage your account and integrations
+            Manage your integrations
           </p>
         </div>
 
@@ -113,9 +112,6 @@ export default function AccountPage() {
             </button>
           )}
         </div>
-
-        {/* Clerk UserProfile */}
-        <UserProfile />
       </div>
     </div>
   );
