@@ -2,18 +2,55 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { put } from "@vercel/blob";
 import { connectToDB } from "@/lib/mongoose";
-import Asset from "@/models/Assets";
+import Asset from "@/models/Asset";
 import crypto from "crypto";
+import sharp from "sharp";
 
 // Helper to generate file hash for drift detection
 function generateHash(buffer: Buffer): string {
   return crypto.createHash('sha256').update(buffer).digest('hex');
 }
 
+// Helper to extract dominant colors from image
+async function extractColors(buffer: Buffer, mimeType: string): Promise<string[]> {
+  try {
+    // Skip SVG (it's XML-based, not pixel-based)
+    if (mimeType === "image/svg+xml") {
+      return [];
+    }
+
+    const { dominant } = await sharp(buffer)
+      .resize(100, 100, { fit: "inside" }) // Reduce size for faster processing
+      .stats();
+
+    // Convert RGB to hex
+    const toHex = (r: number, g: number, b: number) => 
+      '#' + [r, g, b].map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+
+    return [toHex(dominant.r, dominant.g, dominant.b)];
+  } catch (err) {
+    console.error("Color extraction failed:", err);
+    return [];
+  }
+}
+
 // Helper to extract image metadata
 async function getImageMetadata(buffer: Buffer, mimeType: string): Promise<{ width?: number; height?: number }> {
-  // For now, return empty - we'll enhance this with sharp library later
-  return {};
+  try {
+    // Skip SVG
+    if (mimeType === "image/svg+xml") {
+      return {};
+    }
+
+    const metadata = await sharp(buffer).metadata();
+    return {
+      width: metadata.width,
+      height: metadata.height,
+    };
+  } catch (err) {
+    console.error("Metadata extraction failed:", err);
+    return {};
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -65,6 +102,9 @@ export async function POST(request: NextRequest) {
     // Get image metadata
     const metadata = await getImageMetadata(buffer, file.type);
 
+    // Extract dominant colors
+    const dominantColors = await extractColors(buffer, file.type);
+
     // Save to database
     await connectToDB();
 
@@ -78,6 +118,7 @@ export async function POST(request: NextRequest) {
       mimeType: file.type,
       width: metadata.width,
       height: metadata.height,
+      dominantColors,
       usageGuidelines,
       tags: [],
     });
@@ -91,6 +132,7 @@ export async function POST(request: NextRequest) {
         fileUrl: asset.fileUrl,
         fileSize: asset.fileSize,
         mimeType: asset.mimeType,
+        dominantColors: asset.dominantColors,
       }
     });
 

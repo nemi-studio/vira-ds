@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { addRuleToVault, updateRuleInVault, deleteRuleFromVault, listVaultRules } from "@/app/actions/vaultTools";
+import { listVaultAssets, getAssetByName } from "@/app/actions/assetVaultTools";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -92,6 +93,34 @@ export async function POST(req: NextRequest) {
         }
       }
     }
+    {
+      name: "list_vault_assets",
+      description: "List visual assets (logos, icons, etc.) currently in the vault. Use when user asks about their assets.",
+      input_schema: {
+        type: "object",
+        properties: {
+          category: {
+            type: "string",
+            enum: ["Logos", "Icons", "Illustrations", "Photos", "Other"],
+            description: "Optional filter by asset category"
+          }
+        }
+      }
+    },
+    {
+      name: "get_asset_by_name",
+      description: "Get details about a specific asset by name. Use when user asks about a particular logo, icon, or image.",
+      input_schema: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description: "The exact name of the asset"
+          }
+        },
+        required: ["name"]
+      }
+    }
   ];
 
   const stream = new ReadableStream({
@@ -150,6 +179,12 @@ export async function POST(req: NextRequest) {
                   break;
                 case "list_vault_rules":
                   toolResult = await listVaultRules(toolInput);
+                  break;
+                case "list_vault_assets":
+                  toolResult = await listVaultAssets(toolInput);
+                  break;
+                case "get_asset_by_name":
+                  toolResult = await getAssetByName(toolInput);
                   break;
               }
 

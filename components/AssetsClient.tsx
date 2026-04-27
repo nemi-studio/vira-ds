@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
 
 interface Asset {
   _id: string;
@@ -12,6 +11,7 @@ interface Asset {
   mimeType: string;
   width?: number;
   height?: number;
+  dominantColors?: string[];
   usageGuidelines?: string;
   createdAt: Date;
 }
@@ -240,7 +240,7 @@ export default function AssetsClient() {
         </div>
       )}
 
-      {/* Assets grid */}
+      {/* Assets table */}
       {filteredAssets.length === 0 ? (
         <div className="text-center py-20 bg-vira-neutral-50 dark:bg-zinc-900 rounded-2xl border border-vira-neutral-100 dark:border-white/5">
           <p className="text-5xl mb-4 opacity-10">🖼️</p>
@@ -279,6 +279,7 @@ export default function AssetsClient() {
                 <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300 w-20">Preview</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300">Name</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300">Category</th>
+                <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300">Colors</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300">Size</th>
                 <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300 w-20">Actions</th>
               </tr>
@@ -310,6 +311,22 @@ export default function AssetsClient() {
                     <span className="px-2 py-0.5 rounded text-xs font-semibold bg-vira-neutral-100 dark:bg-zinc-800 text-vira-neutral-600 dark:text-zinc-400">
                       {asset.category}
                     </span>
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex gap-1">
+                      {asset.dominantColors && asset.dominantColors.length > 0 ? (
+                        asset.dominantColors.map((color, i) => (
+                          <div
+                            key={i}
+                            className="w-6 h-6 rounded border border-vira-neutral-300 dark:border-white/20"
+                            style={{ backgroundColor: color }}
+                            title={color}
+                          />
+                        ))
+                      ) : (
+                        <span className="text-xs text-vira-neutral-400 dark:text-zinc-600">—</span>
+                      )}
+                    </div>
                   </td>
                   <td className="px-4 py-3 text-xs text-vira-neutral-600 dark:text-zinc-400">
                     {formatFileSize(asset.fileSize)}
