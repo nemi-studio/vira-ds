@@ -1,18 +1,27 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 
 export default function AccountPage() {
+  const searchParams = useSearchParams();
   const [figmaStatus, setFigmaStatus] = useState<{
     connected: boolean;
     email?: string;
     lastSynced?: string;
   }>({ connected: false });
   const [loading, setLoading] = useState(true);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   useEffect(() => {
     checkFigmaStatus();
-  }, []);
+    
+    // Show success message if just connected
+    if (searchParams.get("figma") === "connected") {
+      setShowSuccess(true);
+      setTimeout(() => setShowSuccess(false), 5000);
+    }
+  }, [searchParams]);
 
   async function checkFigmaStatus() {
     try {
@@ -50,6 +59,22 @@ export default function AccountPage() {
             Manage your integrations
           </p>
         </div>
+
+        {/* Success message */}
+        {showSuccess && (
+          <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 rounded-xl p-4">
+            <div className="flex items-center gap-2">
+              <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
+                <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <span className="text-sm font-semibold text-green-700 dark:text-green-400">
+                Successfully connected to Figma!
+              </span>
+            </div>
+          </div>
+        )}
 
         {/* Figma Integration */}
         <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">

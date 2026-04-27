@@ -8,31 +8,38 @@ export async function GET(req: NextRequest) {
   const code = searchParams.get("code");
   const state = searchParams.get("state");
 
+  // Get the origin for absolute redirects
+  const origin = req.nextUrl.origin;
+
   if (!code || !state) {
-    return NextResponse.redirect("/account?error=figma_auth_failed");
+    return NextResponse.redirect(`${origin}/account?error=figma_auth_failed`);
   }
 
   const { userId } = await auth();
 
   if (!userId || userId !== state) {
-    return NextResponse.redirect("/account?error=unauthorized");
+    return NextResponse.redirect(`${origin}/account?error=unauthorized`);
   }
 
   try {
     // Exchange code for access token
     const tokenResponse = await fetch("https://www.figma.com/api/oauth/token", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        client_id: process.env.FIGMA_CLIENT_ID,
-        client_secret: process.env.FIGMA_CLIENT_SECRET,
-        redirect_uri: process.env.FIGMA_REDIRECT_URI,
-        code,
+      headers: { 
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: new URLSearchParams({
+        client_id: process.env.FIGMA_CLIENT_ID!,
+        client_secret: process.env.FIGMA_CLIENT_SECRET!,
+        redirect_uri: process.env.FIGMA_REDIRECT_URI!,
+        code: code,
         grant_type: "authorization_code",
-      }),
+      }).toString(),
     });
 
     if (!tokenResponse.ok) {
+      const errorText = await tokenResponse.text();
+      console.error("Figma token exchange failed:", errorText);
       throw new Error("Failed to exchange code for token");
     }
 
@@ -61,9 +68,9 @@ export async function GET(req: NextRequest) {
       { upsert: true, new: true }
     );
 
-    return NextResponse.redirect("/account?figma=connected");
+    return NextResponse.redirect(`${origin}/account?figma=connected`);
   } catch (error: any) {
     console.error("Figma OAuth error:", error);
-    return NextResponse.redirect("/account?error=figma_connection_failed");
+    return NextResponse.redirect(`${origin}/account?error=figma_connection_failed`);
   }
 }
