@@ -92,7 +92,7 @@ export async function POST(req: NextRequest) {
           }
         }
       }
-    }
+    },
     {
       name: "list_vault_assets",
       description: "List visual assets (logos, icons, etc.) currently in the vault. Use when user asks about their assets.",
