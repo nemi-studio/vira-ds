@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { put } from "@vercel/blob";
 import { connectToDB } from "@/lib/mongoose";
-import Asset from "@/models/Asset";
+import Asset from "@/models/Assets";
 import crypto from "crypto";
 
 // Helper to generate file hash for drift detection
@@ -58,7 +58,7 @@ export async function POST(request: NextRequest) {
 
     // Upload to Vercel Blob
     const blob = await put(`assets/${userId}/${Date.now()}-${file.name}`, buffer, {
-      access: "public",
+      access: "private",
       contentType: file.type,
     });
 

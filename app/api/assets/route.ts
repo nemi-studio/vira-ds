@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
-import Asset from "@/models/Asset";
+import Asset from "@/models/Assets";
 
 // GET - List all assets for user
 export async function GET() {
