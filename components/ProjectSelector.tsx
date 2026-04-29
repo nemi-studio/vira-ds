@@ -27,11 +27,11 @@ export default function ProjectSelector() {
       const res = await fetch("/api/projects");
       const data = await res.json();
       setProjects(data);
-      
+
       // Get current project from localStorage or use default
       const savedProjectId = localStorage.getItem("currentProjectId");
       const defaultProject = data.find((p: Project) => p.isDefault);
-      
+
       if (savedProjectId && data.find((p: Project) => p._id === savedProjectId)) {
         setCurrentProjectId(savedProjectId);
       } else if (defaultProject) {
@@ -49,17 +49,21 @@ export default function ProjectSelector() {
     setCurrentProjectId(projectId);
     localStorage.setItem("currentProjectId", projectId);
     setShowDropdown(false);
-    
+
     // Refresh the page to reload data for new project
     router.refresh();
   }
 
   const currentProject = projects.find(p => p._id === currentProjectId);
 
-  if (loading || !currentProject) {
+  if (loading) {
     return (
-      <div className="h-10 w-48 bg-vira-neutral-100 dark:bg-zinc-800 rounded-lg animate-pulse" />
+      <div className="h-10 w-full bg-vira-neutral-100 dark:bg-zinc-800 rounded-lg animate-pulse" />
     );
+  }
+
+  if (projects.length === 0 || !currentProject) {
+    return null; // Hide selector if no projects
   }
 
   return (
@@ -82,8 +86,8 @@ export default function ProjectSelector() {
 
       {showDropdown && (
         <>
-          <div 
-            className="fixed inset-0 z-10" 
+          <div
+            className="fixed inset-0 z-10"
             onClick={() => setShowDropdown(false)}
           />
           <div className="absolute top-full left-0 mt-2 w-64 bg-white dark:bg-zinc-900 
@@ -93,11 +97,10 @@ export default function ProjectSelector() {
                 <button
                   key={project._id}
                   onClick={() => switchProject(project._id)}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
-                    project._id === currentProjectId
+                  className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${project._id === currentProjectId
                       ? "bg-vira-primary-50 dark:bg-vira-primary-500/10 text-vira-primary-600 dark:text-vira-primary-400 font-semibold"
                       : "hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 text-black dark:text-white"
-                  }`}
+                    }`}
                 >
                   <div className="flex items-center justify-between">
                     <span>{project.name}</span>
@@ -113,7 +116,7 @@ export default function ProjectSelector() {
                 </button>
               ))}
             </div>
-            
+
             <div className="border-t border-vira-neutral-200 dark:border-white/10 p-2">
               <button
                 onClick={() => {

@@ -7,7 +7,7 @@ import {
   AreaChart, Area, XAxis, YAxis, Tooltip,
   ResponsiveContainer, CartesianGrid,
 } from "recharts";
-import { getAuditHistory } from "@/app/actions/audit";
+import { getRecentAuditLogs } from "@/app/actions/audit";
 
 export function SystemPulse() {
   const { user, isLoaded } = useUser();
@@ -21,35 +21,35 @@ export function SystemPulse() {
 
   // ── Theme-aware colour tokens ──────────────────────────────
   const colors = {
-    grid:        dark ? "#ffffff0f" : "#f0f0f0",
-    tick:        dark ? "#52525b"   : "#a3a3a3",
-    cursor:      dark ? "#ffffff14" : "#f0f0f0",
-    tooltipBg:   dark ? "#18181b"   : "#ffffff",
+    grid: dark ? "#ffffff0f" : "#f0f0f0",
+    tick: dark ? "#52525b" : "#a3a3a3",
+    cursor: dark ? "#ffffff14" : "#f0f0f0",
+    tooltipBg: dark ? "#18181b" : "#ffffff",
     tooltipBorder: dark ? "#ffffff0f" : "#f5f5f5",
-    currentScore: dark ? "#e4e4e7"  : "#404040",
-    headingMuted: dark ? "#52525b"  : "#d4d4d4",
-    subheading:  dark ? "#a1a1aa"   : "#737373",
-    border:      dark ? "#ffffff08" : "#f5f5f5",
+    currentScore: dark ? "#e4e4e7" : "#404040",
+    headingMuted: dark ? "#52525b" : "#d4d4d4",
+    subheading: dark ? "#a1a1aa" : "#737373",
+    border: dark ? "#ffffff08" : "#f5f5f5",
   };
 
   useEffect(() => {
-  if (!isLoaded || !user?.id) return;
+    if (!isLoaded || !user?.id) return;
 
-  async function fetchData() {
-    if (!user?.id) return; // ← Add this guard
-    
-    try {
-      const history = await getAuditHistory(user.id);
-      setData(history);
-    } catch (err) {
-      console.error("Failed to load audit history:", err);
-      setData([]);
-    } finally {
-      setLoading(false);
+    async function fetchData() {
+      if (!user?.id) return; // ← Add this guard
+
+      try {
+        const history = await getRecentAuditLogs(user.id);
+        setData(history);
+      } catch (err) {
+        console.error("Failed to load audit history:", err);
+        setData([]);
+      } finally {
+        setLoading(false);
+      }
     }
-  }
-  fetchData();
-}, [isLoaded, user?.id]);
+    fetchData();
+  }, [isLoaded, user?.id]);
 
   if (!isLoaded || loading) {
     return (
@@ -133,7 +133,7 @@ export function SystemPulse() {
           <AreaChart data={data} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%"  stopColor="#74C69D" stopOpacity={dark ? 0.2 : 0.3} />
+                <stop offset="5%" stopColor="#74C69D" stopOpacity={dark ? 0.2 : 0.3} />
                 <stop offset="95%" stopColor="#74C69D" stopOpacity={0} />
               </linearGradient>
             </defs>

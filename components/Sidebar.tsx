@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const links = [
-  { 
-    href: "/dashboard", 
+  {
+    href: "/dashboard",
     label: "Dashboard",
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -13,8 +13,8 @@ const links = [
       </svg>
     )
   },
-  { 
-    href: "/sandbox", 
+  {
+    href: "/sandbox",
     label: "Vira Console",
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -22,8 +22,8 @@ const links = [
       </svg>
     )
   },
-  { 
-    href: "/source", 
+  {
+    href: "/source",
     label: "Source",
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -31,8 +31,8 @@ const links = [
       </svg>
     )
   },
-  { 
-    href: "/assets", 
+  {
+    href: "/assets",
     label: "Assets",
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -40,8 +40,8 @@ const links = [
       </svg>
     )
   },
-  { 
-    href: "/account", 
+  {
+    href: "/account",
     label: "Account",
     icon: (
       <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -49,6 +49,15 @@ const links = [
         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg>
     )
+  },
+  {
+    label: "History",
+    href: "/history",
+    icon: (
+      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+    ),
   },
 ];
 

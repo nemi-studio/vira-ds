@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import Rule from "@/models/Rule";
 import AuditLog from "@/models/AuditLog";
+import AuditHistory from "@/models/AuditHistory";
 import { connectToDB } from "@/lib/mongoose";
 import { tailwindSpacingMap } from "@/lib/tailwindMap";
 
@@ -142,6 +143,7 @@ export async function auditCode(code: string, target: string = "Code Sandbox"): 
     return acc;
   }, {});
 
+  // Save to AuditLog (for dashboard chart)
   try {
     await AuditLog.create({ 
       userId,
@@ -151,14 +153,14 @@ export async function auditCode(code: string, target: string = "Code Sandbox"): 
       failed 
     });
   } catch (e) {
-    console.error("Failed to save Audit History", e);
+    console.error("Failed to save Audit Log", e);
   }
 
   return { score, passed, failed, total, results, categories: groupedCategories };
 }
 
-// This is called from protected pages, so userId comes from the page
-export async function getAuditHistory(userId: string) {
+// Get recent audit logs for dashboard chart (uses AuditLog model)
+export async function getRecentAuditLogs(userId: string) {
   await connectToDB();
   
   const logs = await AuditLog.find({ userId }).sort({ timestamp: -1 }).limit(15);
@@ -171,4 +173,57 @@ export async function getAuditHistory(userId: string) {
     failed: log.failed,
     date: new Date(log.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })
   }));
+}
+
+// Get detailed audit history (uses AuditHistory model)
+export async function getDetailedAuditHistory(userId: string, projectId?: string, limit = 50) {
+  try {
+    await connectToDB();
+    
+    const query: any = { userId };
+    if (projectId) {
+      query.projectId = projectId;
+    }
+    
+    const history = await AuditHistory.find(query)
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .lean();
+    
+    return JSON.parse(JSON.stringify(history));
+  } catch (error: any) {
+    console.error("Failed to fetch audit history:", error);
+    return [];
+  }
+}
+
+// Save audit to detailed history (uses AuditHistory model)
+export async function saveAuditToHistory(
+  userId: string,
+  projectId: string,
+  auditData: {
+    targetType: "code" | "url" | "file";
+    targetIdentifier: string;
+    complianceScore: number;
+    totalViolations: number;
+    violationsByCategory: Record<string, number>;
+    violations: any[];
+    aiSummary: string;
+    aiRecommendations: string[];
+  }
+) {
+  try {
+    await connectToDB();
+    
+    await AuditHistory.create({
+      userId,
+      projectId,
+      ...auditData,
+    });
+    
+    return { success: true };
+  } catch (error: any) {
+    console.error("Failed to save audit history:", error);
+    return { success: false, error: error.message };
+  }
 }
