@@ -68,14 +68,28 @@ async function createDefaultProjects() {
 
     console.log("🔄 Finding users without projects...");
 
-    // Get all unique userIds from Rules
+    // Get all unique userIds from Rules and Assets (filter out null/undefined/empty)
     const ruleUsers = await Rule.distinct("userId");
     const assetUsers = await Asset.distinct("userId");
-    const allUsers = [...new Set([...ruleUsers, ...assetUsers])];
+    const allUsers = [...new Set([...ruleUsers, ...assetUsers])].filter(
+      id => id != null && id !== ""
+    );
 
     console.log(`📊 Found ${allUsers.length} users`);
 
+    if (allUsers.length === 0) {
+      console.log("ℹ️  No users found with rules or assets");
+      await mongoose.disconnect();
+      process.exit(0);
+    }
+
     for (const userId of allUsers) {
+      // Double check userId is valid
+      if (!userId || userId === "") {
+        console.log(`⚠️  Skipping invalid userId: ${userId}`);
+        continue;
+      }
+
       // Check if user already has a project
       const existingProject = await Project.findOne({ userId });
 
