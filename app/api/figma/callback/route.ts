@@ -8,7 +8,6 @@ export async function GET(req: NextRequest) {
   const code = searchParams.get("code");
   const state = searchParams.get("state");
 
-  // Get the origin for absolute redirects
   const origin = req.nextUrl.origin;
 
   if (!code || !state) {
@@ -22,8 +21,8 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    // Exchange code for access token
-    const tokenResponse = await fetch("https://www.figma.com/api/oauth/token", {
+    // Exchange code for access token - FIXED ENDPOINT
+    const tokenResponse = await fetch("https://api.figma.com/v1/oauth/token", {
       method: "POST",
       headers: { 
         "Content-Type": "application/x-www-form-urlencoded",

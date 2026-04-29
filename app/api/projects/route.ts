@@ -1,0 +1,105 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
+import { connectToDB } from "@/lib/mongoose";
+import Project from "@/models/Project";
+import Subscription from "@/models/Subscription";
+
+// GET - List user's projects
+export async function GET() {
+  try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    await connectToDB();
+
+    const projects = await Project.find({ userId }).sort({ isDefault: -1, createdAt: 1 });
+
+    return NextResponse.json(projects);
+  } catch (error: any) {
+    console.error("Failed to fetch projects:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+// POST - Create new project
+export async function POST(req: NextRequest) {
+  try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { name, description } = await req.json();
+
+    if (!name?.trim()) {
+      return NextResponse.json({ error: "Project name required" }, { status: 400 });
+    }
+
+    await connectToDB();
+
+    // Check subscription limits
+    const subscription = await Subscription.findOne({ userId });
+    const projectCount = await Project.countDocuments({ userId });
+
+    const limit = subscription?.projectLimit || 1;
+
+    if (projectCount >= limit) {
+      return NextResponse.json({ 
+        error: "Project limit reached", 
+        limit,
+        upgrade: true 
+      }, { status: 403 });
+    }
+
+    // Create project
+    const project = await Project.create({
+      userId,
+      name: name.trim(),
+      description: description?.trim() || "",
+      isDefault: projectCount === 0, // First project is default
+    });
+
+    return NextResponse.json(project);
+  } catch (error: any) {
+    console.error("Failed to create project:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
+// DELETE - Delete project
+export async function DELETE(req: NextRequest) {
+  try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const projectId = searchParams.get("id");
+
+    if (!projectId) {
+      return NextResponse.json({ error: "Project ID required" }, { status: 400 });
+    }
+
+    await connectToDB();
+
+    const project = await Project.findOne({ _id: projectId, userId });
+
+    if (!project) {
+      return NextResponse.json({ error: "Project not found" }, { status: 404 });
+    }
+
+    if (project.isDefault) {
+      return NextResponse.json({ error: "Cannot delete default project" }, { status: 400 });
+    }
+
+    await Project.deleteOne({ _id: projectId, userId });
+
+    return NextResponse.json({ success: true });
+  } catch (error: any) {
+    console.error("Failed to delete project:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}

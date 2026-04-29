@@ -1,14 +1,18 @@
 import mongoose from "mongoose";
 
 const RuleSchema = new mongoose.Schema({
-  userId: { type: String, required: true, index: true }, // ← NEW
+  userId: { type: String, required: true, index: true },
+  projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", required: true, index: true }, // NEW
   name: { type: String, required: true },
-  category: { type: String, default: "General" },
-  property: { type: String, required: true },
   value: { type: String, required: true },
+  category: { 
+    type: String, 
+    enum: ["Colors", "Typography", "Spacing", "Layout", "Components", "Accessibility", "Performance", "Other"],
+    default: "Other" 
+  },
+  description: { type: String },
 }, { timestamps: true });
 
-// Compound index for user-scoped upserts
-RuleSchema.index({ userId: 1, name: 1, property: 1 });
+RuleSchema.index({ userId: 1, projectId: 1, name: 1 }); // Compound index
 
 export default mongoose.models.Rule || mongoose.model("Rule", RuleSchema);

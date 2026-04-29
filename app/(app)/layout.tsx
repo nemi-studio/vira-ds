@@ -1,39 +1,40 @@
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
-import UserButton from "@/components/UserButton";
-import { Logo } from "@/components/Logo";
+import ProjectSelector from "@/components/ProjectSelector";
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default async function AppLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const { userId } = await auth();
+
+  if (!userId) {
+    redirect("/sign-in");
+  }
+
   return (
-    <div className="flex h-screen overflow-hidden bg-white dark:bg-zinc-950">
+    <div className="flex h-screen bg-vira-neutral-50 dark:bg-black">
       {/* Sidebar */}
-      <aside className="w-[220px] shrink-0 flex flex-col h-full
-        bg-vira-neutral-50 dark:bg-zinc-900
-        border-r border-vira-neutral-200 dark:border-white/5">
-
-        {/* Logo - CHANGED THIS SECTION */}
-        <div className="px-6 py-6 border-b border-vira-neutral-200 dark:border-white/5">
-          <Logo />
+      <div className="w-64 border-r border-vira-neutral-200 dark:border-white/5 bg-white dark:bg-zinc-950 flex flex-col">
+        <div className="p-6">
+          <h1 className="text-2xl font-bold text-black dark:text-white">
+            <span className="text-vira-primary-500">◈</span> vira
+          </h1>
         </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 px-3 py-4">
+        <div className="px-4 mb-4">
+          <ProjectSelector />
+        </div>
+        <nav className="flex-1 px-4">
           <Sidebar />
         </nav>
+      </div>
 
-        {/* Bottom section */}
-        <div className="px-3 pb-4 space-y-2 border-t border-vira-neutral-200 dark:border-white/5 pt-3">
-          <ThemeToggle />
-          <UserButton />
-        </div>
-      </aside>
-
-      {/* Main */}
-      <main className="flex-1 overflow-y-auto bg-white dark:bg-zinc-950">
-        <div className="p-8 h-full">
-          {children}
-        </div>
-      </main>
+      {/* Main content */}
+      <div className="flex-1 overflow-auto">
+        {children}
+      </div>
     </div>
   );
 }
