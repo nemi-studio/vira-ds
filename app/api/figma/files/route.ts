@@ -17,22 +17,56 @@ export async function GET() {
       return NextResponse.json({ error: "Figma not connected" }, { status: 404 });
     }
 
-    // Get user's teams
-    const teamsResponse = await fetch("https://api.figma.com/v1/me", {
+    // Get user's files from Figma API
+    const userResponse = await fetch("https://api.figma.com/v1/me", {
       headers: { "Authorization": `Bearer ${connection.accessToken}` },
     });
 
-    const userData = await teamsResponse.json();
-    
-    // Get projects for each team
+    if (!userResponse.ok) {
+      throw new Error("Failed to fetch user data from Figma");
+    }
+
+    const userData = await userResponse.json();
+
+    // Fetch files from each team
     const allFiles: any[] = [];
     
-    // Figma's /me endpoint doesn't return files directly
-    // We need to get team projects first, then files within projects
-    // For now, let's return a structure that shows teams
-    
+    if (userData.teams && userData.teams.length > 0) {
+      for (const team of userData.teams) {
+        try {
+          const teamFilesResponse = await fetch(
+            `https://api.figma.com/v1/teams/${team.id}/projects`,
+            {
+              headers: { "Authorization": `Bearer ${connection.accessToken}` },
+            }
+          );
+
+          if (teamFilesResponse.ok) {
+            const teamProjects = await teamFilesResponse.json();
+            
+            // Get files from each project
+            for (const project of teamProjects.projects || []) {
+              const projectFilesResponse = await fetch(
+                `https://api.figma.com/v1/projects/${project.id}/files`,
+                {
+                  headers: { "Authorization": `Bearer ${connection.accessToken}` },
+                }
+              );
+
+              if (projectFilesResponse.ok) {
+                const projectFiles = await projectFilesResponse.json();
+                allFiles.push(...(projectFiles.files || []));
+              }
+            }
+          }
+        } catch (err) {
+          console.error(`Failed to fetch files for team ${team.id}:`, err);
+        }
+      }
+    }
+
     return NextResponse.json({
-      teams: userData.teams || [],
+      files: allFiles,
       email: userData.email,
     });
 

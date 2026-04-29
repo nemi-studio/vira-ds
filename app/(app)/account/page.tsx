@@ -22,6 +22,9 @@ export default function AccountPage() {
     total: number;
   } | null>(null);
   const [fileKey, setFileKey] = useState("");
+  const [showFileBrowser, setShowFileBrowser] = useState(false);
+  const [loadingFiles, setLoadingFiles] = useState(false);
+  const [figmaFiles, setFigmaFiles] = useState<any[]>([]);
 
   // Project state
   const [projects, setProjects] = useState<any[]>([]);
@@ -70,9 +73,43 @@ export default function AccountPage() {
     }
   }
 
+  async function browseFiles() {
+    setLoadingFiles(true);
+    setShowFileBrowser(true);
+
+    try {
+      const res = await fetch("/api/figma/files");
+      if (!res.ok) throw new Error("Failed to fetch files");
+      
+      const data = await res.json();
+      setFigmaFiles(data.files || []);
+    } catch (err: any) {
+      alert(`Failed to load files: ${err.message}`);
+      setShowFileBrowser(false);
+    } finally {
+      setLoadingFiles(false);
+    }
+  }
+
+  function selectFile(key: string) {
+    setFileKey(key);
+    setShowFileBrowser(false);
+  }
+
+  function extractFileKey(input: string): string {
+    // If it's already a clean key (no slashes), return it
+    if (!input.includes('/')) return input.trim();
+    
+    // Extract from full URL: figma.com/file/FILE_KEY/anything or figma.com/design/FILE_KEY/anything
+    const match = input.match(/figma\.com\/(?:design|file)\/([a-zA-Z0-9]+)/);
+    return match ? match[1] : input.trim();
+  }
+
   async function syncFromFigma() {
-    if (!fileKey.trim()) {
-      alert("Please enter a Figma file key");
+    const extractedKey = extractFileKey(fileKey);
+    
+    if (!extractedKey) {
+      alert("Please enter a valid Figma file URL or key");
       return;
     }
 
@@ -83,7 +120,7 @@ export default function AccountPage() {
       const res = await fetch("/api/figma/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileKey: fileKey.trim() }),
+        body: JSON.stringify({ fileKey: extractedKey }),
       });
 
       if (!res.ok) {
@@ -360,19 +397,32 @@ export default function AccountPage() {
               <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5 space-y-3">
                 <div>
                   <label className="block text-sm font-semibold text-black dark:text-white mb-1">
-                    Figma File Key
+                    Figma File
                   </label>
-                  <input
-                    type="text"
-                    value={fileKey}
-                    onChange={(e) => setFileKey(e.target.value)}
-                    placeholder="e.g., abc123def456 (from file URL)"
-                    className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
-                      bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
-                      focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={fileKey}
+                      onChange={(e) => setFileKey(e.target.value)}
+                      placeholder="Paste Figma file URL or file key..."
+                      className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
+                        bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
+                        focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={browseFiles}
+                      disabled={loadingFiles}
+                      className="px-4 py-2 rounded-lg text-sm font-semibold
+                        border border-vira-neutral-200 dark:border-white/10
+                        text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors
+                        disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {loadingFiles ? "Loading..." : "Browse Files"}
+                    </button>
+                  </div>
                   <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-1">
-                    Find this in your Figma file URL: figma.com/file/<span className="font-semibold">FILE_KEY</span>/filename
+                    Paste the full Figma file URL (e.g., figma.com/file/abc123/My-Design)
                   </p>
                 </div>
 
@@ -409,6 +459,44 @@ export default function AccountPage() {
           )}
         </div>
       </div>
+
+      {/* File Browser Modal */}
+      {showFileBrowser && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowFileBrowser(false)}>
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-auto p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
+            <h3 className="text-lg font-semibold text-black dark:text-white mb-4">
+              Select a Figma File
+            </h3>
+            {loadingFiles ? (
+              <div className="flex items-center justify-center py-8">
+                <div className="w-5 h-5 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+              </div>
+            ) : figmaFiles.length === 0 ? (
+              <p className="text-sm text-vira-neutral-500 dark:text-zinc-500 text-center py-8">
+                No files found. Make sure you have files in your Figma account.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {figmaFiles.map((file) => (
+                  <button
+                    key={file.key}
+                    onClick={() => selectFile(file.key)}
+                    className="w-full text-left p-3 rounded-lg border border-vira-neutral-200 dark:border-white/10
+                      hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                  >
+                    <p className="text-sm font-semibold text-black dark:text-white">
+                      {file.name}
+                    </p>
+                    <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
+                      Last modified: {new Date(file.last_modified).toLocaleDateString()}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* New Project Modal */}
       {showNewProjectModal && (
