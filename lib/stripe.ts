@@ -1,35 +1,21 @@
 import Stripe from "stripe";
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error("STRIPE_SECRET_KEY is not set");
+}
+
+export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
   apiVersion: "2024-11-20.acacia",
 });
 
 export const STRIPE_PLANS = {
   free: {
-    name: "Free",
     price: 0,
-    priceId: null,
-    projectLimit: 1,
-    features: [
-      "1 project",
-      "Unlimited rules",
-      "Unlimited assets",
-      "Vira Console access",
-      "Basic audit reports",
-    ],
+    projectLimit: 3, // Changed from 1 to 3
   },
   pro: {
-    name: "Pro",
     price: 29,
     priceId: process.env.STRIPE_PRO_PRICE_ID,
     projectLimit: 999,
-    features: [
-      "Unlimited projects",
-      "Everything in Free",
-      "GitHub integration",
-      "Figma sync",
-      "Export audit reports",
-      "Priority support",
-    ],
   },
 };

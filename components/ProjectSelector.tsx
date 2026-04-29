@@ -85,15 +85,15 @@ export default function ProjectSelector() {
 
       if (!res.ok) throw new Error("Failed to delete");
 
-      await fetchProjects();
-      
       // Switch to default if current was deleted
       if (projectId === currentProjectId) {
-        const defaultProject = projects.find(p => p.isDefault);
+        const defaultProject = projects.find(p => p.isDefault && p._id !== projectId);
         if (defaultProject) {
           switchProject(defaultProject._id);
         }
       }
+
+      await fetchProjects();
     } catch (err) {
       alert("Failed to delete project");
     }
@@ -219,7 +219,7 @@ export default function ProjectSelector() {
                       setEditingProject(project);
                       setEditName(project.name);
                     }}
-                    className="text-xs text-vira-neutral-600 dark:text-zinc-400 hover:text-black dark:hover:text-white"
+                    className="text-xs text-vira-neutral-600 dark:text-zinc-400 hover:text-black dark:hover:text-white font-semibold"
                   >
                     Rename
                   </button>
@@ -227,7 +227,7 @@ export default function ProjectSelector() {
                   {!project.isDefault && (
                     <button
                       onClick={() => deleteProject(project._id)}
-                      className="text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300"
+                      className="text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 font-semibold"
                     >
                       Delete
                     </button>

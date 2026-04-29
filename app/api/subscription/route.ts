@@ -18,10 +18,9 @@ export async function GET() {
     if (!subscription) {
       subscription = await Subscription.create({
         userId,
-        stripeCustomerId: `temp_${userId}`, // Will be replaced on first checkout
         plan: "free",
         status: "active",
-        projectLimit: 1,
+        projectLimit: 3, // Changed from 1 to 3
       });
     }
 
