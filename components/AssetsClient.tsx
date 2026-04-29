@@ -39,11 +39,19 @@ export default function AssetsClient() {
 
   async function fetchAssets() {
     try {
-      const res = await fetch("/api/assets");
+      const projectId = localStorage.getItem("currentProjectId");
+      if (!projectId) {
+        setAssets([]);
+        setLoading(false);
+        return;
+      }
+
+      const res = await fetch(`/api/assets?projectId=${projectId}`);
       const data = await res.json();
-      setAssets(data);
+      setAssets(Array.isArray(data) ? data : []);
     } catch (err) {
       console.error("Failed to fetch assets:", err);
+      setAssets([]);
     } finally {
       setLoading(false);
     }
@@ -53,6 +61,12 @@ export default function AssetsClient() {
     e.preventDefault();
     if (!uploadForm.file) return;
 
+    const projectId = localStorage.getItem("currentProjectId");
+    if (!projectId) {
+      alert("No project selected");
+      return;
+    }
+
     setUploading(true);
 
     try {
@@ -61,8 +75,9 @@ export default function AssetsClient() {
       formData.append("name", uploadForm.name);
       formData.append("category", uploadForm.category);
       formData.append("usageGuidelines", uploadForm.usageGuidelines);
+      formData.append("projectId", projectId);
 
-      const res = await fetch("/api/assets/upload", {
+      const res = await fetch("/api/assets", {
         method: "POST",
         body: formData,
       });
@@ -91,8 +106,11 @@ export default function AssetsClient() {
   async function handleDelete(id: string) {
     if (!confirm("Delete this asset? This action cannot be undone.")) return;
 
+    const projectId = localStorage.getItem("currentProjectId");
+    if (!projectId) return;
+
     try {
-      const res = await fetch(`/api/assets?id=${id}`, {
+      const res = await fetch(`/api/assets?ids=${id}&projectId=${projectId}`, {
         method: "DELETE",
       });
 
@@ -114,16 +132,21 @@ export default function AssetsClient() {
     
     if (!confirm(`Delete ${selectedAssets.size} selected assets? This action cannot be undone.`)) return;
     
+    const projectId = localStorage.getItem("currentProjectId");
+    if (!projectId) return;
+
     try {
-      await Promise.all(
-        Array.from(selectedAssets).map(id => 
-          fetch(`/api/assets?id=${id}`, { method: "DELETE" })
-        )
-      );
+      const res = await fetch(`/api/assets?ids=${Array.from(selectedAssets).join(",")}&projectId=${projectId}`, {
+        method: "DELETE",
+      });
+
+      if (!res.ok) throw new Error("Failed to bulk delete");
+
       await fetchAssets();
       setSelectedAssets(new Set());
     } catch (err) {
       console.error("Failed to bulk delete:", err);
+      alert("Failed to delete assets");
     }
   }
 
