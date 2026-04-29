@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 
 export default function AccountPage() {
   const searchParams = useSearchParams();
-  
+
   // Figma state
   const [figmaStatus, setFigmaStatus] = useState<{
     connected: boolean;
@@ -38,7 +38,7 @@ export default function AccountPage() {
     checkFigmaStatus();
     fetchProjects();
     fetchSubscription();
-    
+
     if (searchParams.get("figma") === "connected") {
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 5000);
@@ -80,7 +80,7 @@ export default function AccountPage() {
     try {
       const res = await fetch("/api/figma/files");
       if (!res.ok) throw new Error("Failed to fetch files");
-      
+
       const data = await res.json();
       setFigmaFiles(data.files || []);
     } catch (err: any) {
@@ -99,7 +99,7 @@ export default function AccountPage() {
   function extractFileKey(input: string): string {
     // If it's already a clean key (no slashes), return it
     if (!input.includes('/')) return input.trim();
-    
+
     // Extract from full URL: figma.com/file/FILE_KEY/anything or figma.com/design/FILE_KEY/anything
     const match = input.match(/figma\.com\/(?:design|file)\/([a-zA-Z0-9]+)/);
     return match ? match[1] : input.trim();
@@ -107,7 +107,7 @@ export default function AccountPage() {
 
   async function syncFromFigma() {
     const extractedKey = extractFileKey(fileKey);
-    
+
     if (!extractedKey) {
       alert("Please enter a valid Figma file URL or key");
       return;
@@ -365,11 +365,11 @@ export default function AccountPage() {
             </div>
             <div className="shrink-0">
               <svg className="w-8 h-8" viewBox="0 0 38 57" fill="none">
-                <path d="M19 28.5C19 23.2533 23.2533 19 28.5 19C33.7467 19 38 23.2533 38 28.5C38 33.7467 33.7467 38 28.5 38C23.2533 38 19 33.7467 19 28.5Z" fill="#1ABCFE"/>
-                <path d="M0 47.5C0 42.2533 4.25329 38 9.5 38H19V47.5C19 52.7467 14.7467 57 9.5 57C4.25329 57 0 52.7467 0 47.5Z" fill="#0ACF83"/>
-                <path d="M19 0V19H28.5C33.7467 19 38 14.7467 38 9.5C38 4.25329 33.7467 0 28.5 0H19Z" fill="#FF7262"/>
-                <path d="M0 9.5C0 14.7467 4.25329 19 9.5 19H19V0H9.5C4.25329 0 0 4.25329 0 9.5Z" fill="#F24E1E"/>
-                <path d="M0 28.5C0 33.7467 4.25329 38 9.5 38H19V19H9.5C4.25329 19 0 23.2533 0 28.5Z" fill="#A259FF"/>
+                <path d="M19 28.5C19 23.2533 23.2533 19 28.5 19C33.7467 19 38 23.2533 38 28.5C38 33.7467 33.7467 38 28.5 38C23.2533 38 19 33.7467 19 28.5Z" fill="#1ABCFE" />
+                <path d="M0 47.5C0 42.2533 4.25329 38 9.5 38H19V47.5C19 52.7467 14.7467 57 9.5 57C4.25329 57 0 52.7467 0 47.5Z" fill="#0ACF83" />
+                <path d="M19 0V19H28.5C33.7467 19 38 14.7467 38 9.5C38 4.25329 33.7467 0 28.5 0H19Z" fill="#FF7262" />
+                <path d="M0 9.5C0 14.7467 4.25329 19 9.5 19H19V0H9.5C4.25329 0 0 4.25329 0 9.5Z" fill="#F24E1E" />
+                <path d="M0 28.5C0 33.7467 4.25329 38 9.5 38H19V19H9.5C4.25329 19 0 23.2533 0 28.5Z" fill="#A259FF" />
               </svg>
             </div>
           </div>
@@ -409,16 +409,34 @@ export default function AccountPage() {
                         bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
                         focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
                     />
+                    {/* Sync progress indicator */}
+                    {syncing && (
+                      <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-xl p-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-5 h-5 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin shrink-0" />
+                          <div className="flex-1">
+                            <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">
+                              Syncing design tokens...
+                            </p>
+                            <p className="text-xs text-blue-600 dark:text-blue-300 mt-0.5">
+                              This may take 10-30 seconds. Fetching file data from Figma...
+                            </p>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
                     <button
-                      type="button"
-                      onClick={browseFiles}
-                      disabled={loadingFiles}
+                      onClick={syncFromFigma}
+                      disabled={syncing || !fileKey.trim()}
                       className="px-4 py-2 rounded-lg text-sm font-semibold
-                        border border-vira-neutral-200 dark:border-white/10
-                        text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors
-                        disabled:opacity-50 disabled:cursor-not-allowed"
+    bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors
+    disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
                     >
-                      {loadingFiles ? "Loading..." : "Browse Files"}
+                      {syncing && (
+                        <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                      )}
+                      {syncing ? "Syncing..." : "Sync Design Tokens"}
                     </button>
                   </div>
                   <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-1">
