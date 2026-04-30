@@ -5,7 +5,7 @@ import Project from "@/models/Project";
 
 export async function PATCH(
   request: Request,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { userId } = await auth();
@@ -15,9 +15,10 @@ export async function PATCH(
 
     await connectToDB();
 
+    const { id } = await params;
     const { name, description, setAsDefault } = await request.json();
 
-    const project = await Project.findOne({ _id: params.id, userId });
+    const project = await Project.findOne({ _id: id, userId });
     if (!project) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
@@ -28,7 +29,7 @@ export async function PATCH(
     if (setAsDefault) {
       // Remove default from all other projects
       await Project.updateMany(
-        { userId, _id: { $ne: params.id } },
+        { userId, _id: { $ne: id } },
         { $set: { isDefault: false } }
       );
       project.isDefault = true;

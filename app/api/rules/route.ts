@@ -26,6 +26,32 @@ export async function GET(req: Request) {
   }
 }
 
+// DELETE - Remove rules by comma-separated ids
+export async function DELETE(req: Request) {
+  try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(req.url);
+    const ids = searchParams.get("ids")?.split(",").filter(Boolean) ?? [];
+    const projectId = searchParams.get("projectId");
+
+    if (ids.length === 0) {
+      return NextResponse.json({ error: "No ids provided" }, { status: 400 });
+    }
+
+    await connectToDB();
+    const result = await Rule.deleteMany({ _id: { $in: ids }, userId, ...(projectId ? { projectId } : {}) });
+
+    return NextResponse.json({ deleted: result.deletedCount });
+  } catch (error: any) {
+    console.error("Failed to delete rules:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
+
 // POST - Create a single rule
 export async function POST(req: Request) {
   try {

@@ -1,31 +1,50 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import FigmaConnection from "@/models/FigmaConnection";
 import Rule from "@/models/Rule";
 
 const NODES_BATCH_SIZE = 100;
+const FIGMA_TIMEOUT_MS = 30_000;
+
+const encoder = new TextEncoder();
+
+function sseChunk(data: object): Uint8Array {
+  return encoder.encode(`data: ${JSON.stringify(data)}\n\n`);
+}
 
 async function figmaFetch(url: string, accessToken: string, retries = 3): Promise<Response> {
   for (let attempt = 0; attempt < retries; attempt++) {
-    const res = await fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+    const res = await fetch(url, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(FIGMA_TIMEOUT_MS),
+    });
     if (res.status !== 429) return res;
     const retryAfter = Number(res.headers.get("Retry-After") ?? 2 ** attempt);
     await new Promise((r) => setTimeout(r, retryAfter * 1000));
   }
-  return fetch(url, { headers: { Authorization: `Bearer ${accessToken}` } });
+  return fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+    signal: AbortSignal.timeout(FIGMA_TIMEOUT_MS),
+  });
 }
+
+type OnProgress = (progress: number, message: string) => void;
 
 async function fetchStyleNodes(
   fileKey: string,
   styleIds: string[],
-  accessToken: string
+  accessToken: string,
+  onProgress: OnProgress,
+  rangeStart: number,
+  rangeEnd: number
 ): Promise<Record<string, any>> {
   const batches: string[][] = [];
   for (let i = 0; i < styleIds.length; i += NODES_BATCH_SIZE) {
     batches.push(styleIds.slice(i, i + NODES_BATCH_SIZE));
   }
 
+  let done = 0;
   const settled = await Promise.all(
     batches.map(async (batch) => {
       const ids = batch.map(encodeURIComponent).join(",");
@@ -33,6 +52,9 @@ async function fetchStyleNodes(
         `https://api.figma.com/v1/files/${fileKey}/nodes?ids=${ids}`,
         accessToken
       );
+      done++;
+      const pct = rangeStart + Math.round((done / batches.length) * (rangeEnd - rangeStart));
+      onProgress(pct, `Fetching styles (${done}/${batches.length} batches)…`);
       if (!res.ok) return {};
       const data = await res.json();
       return data.nodes ?? {};
@@ -51,16 +73,14 @@ function extractValueFromNode(node: any, styleType: string): string | null {
       const fills: any[] = doc.fills || [];
       const fill = fills.find((f: any) => f.visible !== false) ?? fills[0];
       if (!fill) return null;
-      if (fill.type === "SOLID" && fill.color) {
+      if (fill.type === "SOLID" && fill.color)
         return rgbaToHex(fill.color.r, fill.color.g, fill.color.b, fill.opacity ?? fill.color.a ?? 1);
-      }
       if (fill.type?.startsWith("GRADIENT") && fill.gradientStops?.length) {
         const stop = fill.gradientStops[0].color;
         return `gradient(${rgbaToHex(stop.r, stop.g, stop.b, stop.a ?? 1)}, …)`;
       }
       return null;
     }
-
     case "TEXT": {
       const style = doc.style;
       if (!style) return null;
@@ -70,7 +90,6 @@ function extractValueFromNode(node: any, styleType: string): string | null {
       if (family && size) return `${family}${weight ? ` ${weight}` : ""} ${size}`;
       return size ?? null;
     }
-
     case "EFFECT": {
       const effects: any[] = doc.effects || [];
       const effect = effects.find((e: any) => e.visible !== false) ?? effects[0];
@@ -78,78 +97,15 @@ function extractValueFromNode(node: any, styleType: string): string | null {
       const { color, offset, radius } = effect;
       if ((effect.type === "DROP_SHADOW" || effect.type === "INNER_SHADOW") && color && offset) {
         const hex = rgbaToHex(color.r, color.g, color.b, color.a ?? 1);
-        const prefix = effect.type === "INNER_SHADOW" ? "inset " : "";
-        return `${prefix}${offset.x}px ${offset.y}px ${radius ?? 0}px ${hex}`;
+        return `${effect.type === "INNER_SHADOW" ? "inset " : ""}${offset.x}px ${offset.y}px ${radius ?? 0}px ${hex}`;
       }
-      if (effect.type === "LAYER_BLUR" || effect.type === "BACKGROUND_BLUR") {
+      if (effect.type === "LAYER_BLUR" || effect.type === "BACKGROUND_BLUR")
         return `blur(${effect.radius ?? 0}px)`;
-      }
       return null;
     }
-
     default:
       return null;
   }
-}
-
-async function extractTokensFromFile(fileKey: string, accessToken: string) {
-  const fileResponse = await figmaFetch(
-    `https://api.figma.com/v1/files/${fileKey}?depth=1`,
-    accessToken
-  );
-
-  if (!fileResponse.ok) {
-    const body = await fileResponse.text();
-    throw new Error(`Figma file fetch failed (${fileResponse.status}): ${body}`);
-  }
-
-  const fileData = await fileResponse.json();
-
-  const variablesResponse = await figmaFetch(
-    `https://api.figma.com/v1/files/${fileKey}/variables/local`,
-    accessToken
-  );
-
-  const tokens: any[] = [];
-
-  if (variablesResponse.ok) {
-    const variablesData = await variablesResponse.json();
-
-    Object.values(variablesData.meta?.variables || {}).forEach((variable: any) => {
-      const category = inferCategory(variable.name, variable.resolvedType);
-      const value = extractVariableValue(variable, variablesData.meta?.variableCollections);
-
-      if (value) {
-        tokens.push({
-          name: variable.name,
-          value,
-          category,
-          description: `Synced from Figma: ${fileData.name}`,
-        });
-      }
-    });
-  }
-
-  if (fileData.styles && Object.keys(fileData.styles).length > 0) {
-    const styleEntries = Object.entries(fileData.styles) as [string, any][];
-    const styleIds = styleEntries.map(([id]) => id);
-
-    const nodes = await fetchStyleNodes(fileKey, styleIds, accessToken);
-
-    for (const [styleId, style] of styleEntries) {
-      const value = extractValueFromNode(nodes[styleId], style.styleType);
-      if (!value) continue;
-
-      tokens.push({
-        name: style.name,
-        value,
-        category: inferStyleCategory(style.styleType),
-        description: `Synced from Figma: ${fileData.name}`,
-      });
-    }
-  }
-
-  return { tokens, fileName: fileData.name, fileKey };
 }
 
 function inferCategory(name: string, type: string): string {
@@ -170,17 +126,14 @@ function inferStyleCategory(styleType: string): string {
   }
 }
 
-function extractVariableValue(variable: any, collections: any): string | null {
+function extractVariableValue(variable: any): string | null {
   const modeValues = variable.valuesByMode;
   if (!modeValues) return null;
-
-  const firstModeId = Object.keys(modeValues)[0];
-  const value = modeValues[firstModeId];
-
+  const value = modeValues[Object.keys(modeValues)[0]];
   switch (variable.resolvedType) {
     case "COLOR":
-      if (value.r !== undefined) return rgbaToHex(value.r, value.g, value.b, value.a);
-      break;
+      if (value?.r !== undefined) return rgbaToHex(value.r, value.g, value.b, value.a);
+      return null;
     case "FLOAT":
       return `${value}px`;
     case "STRING":
@@ -188,84 +141,142 @@ function extractVariableValue(variable: any, collections: any): string | null {
     default:
       return String(value);
   }
-
-  return null;
 }
 
-function rgbaToHex(r: number, g: number, b: number, a: number = 1): string {
-  const toHex = (n: number) => {
-    const hex = Math.round(n * 255).toString(16);
-    return hex.length === 1 ? "0" + hex : hex;
-  };
-  const hex = `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-  return a < 1 ? `${hex}${toHex(a)}` : hex;
+function rgbaToHex(r: number, g: number, b: number, a = 1): string {
+  const h = (n: number) => Math.round(n * 255).toString(16).padStart(2, "0");
+  return a < 1 ? `#${h(r)}${h(g)}${h(b)}${h(a)}` : `#${h(r)}${h(g)}${h(b)}`;
+}
+
+async function extractTokensFromFile(
+  fileKey: string,
+  accessToken: string,
+  onProgress: OnProgress
+) {
+  onProgress(10, "Fetching file…");
+  const fileResponse = await figmaFetch(`https://api.figma.com/v1/files/${fileKey}`, accessToken);
+  if (!fileResponse.ok) {
+    const body = await fileResponse.text();
+    throw new Error(`Figma file fetch failed (${fileResponse.status}): ${body}`);
+  }
+  const fileData = await fileResponse.json();
+
+  onProgress(30, "Fetching variables…");
+  const variablesResponse = await figmaFetch(
+    `https://api.figma.com/v1/files/${fileKey}/variables/local`,
+    accessToken
+  );
+
+  const tokens: any[] = [];
+
+  if (variablesResponse.ok) {
+    const variablesData = await variablesResponse.json();
+    Object.values(variablesData.meta?.variables || {}).forEach((variable: any) => {
+      const value = extractVariableValue(variable);
+      if (value) tokens.push({
+        name: variable.name,
+        value,
+        category: inferCategory(variable.name, variable.resolvedType),
+        description: `Synced from Figma: ${fileData.name}`,
+      });
+    });
+  }
+
+  onProgress(40, "Fetching style nodes…");
+
+  if (fileData.styles && Object.keys(fileData.styles).length > 0) {
+    const styleEntries = Object.entries(fileData.styles) as [string, any][];
+    const nodes = await fetchStyleNodes(
+      fileKey,
+      styleEntries.map(([id]) => id),
+      accessToken,
+      onProgress,
+      40,
+      82
+    );
+    for (const [styleId, style] of styleEntries) {
+      const value = extractValueFromNode(nodes[styleId], style.styleType);
+      if (!value) continue;
+      tokens.push({
+        name: style.name,
+        value,
+        category: inferStyleCategory(style.styleType),
+        description: `Synced from Figma: ${fileData.name}`,
+      });
+    }
+  }
+
+  onProgress(85, "Processing tokens…");
+  return { tokens, fileName: fileData.name };
 }
 
 export async function POST(req: NextRequest) {
-  try {
-    const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (data: object) => controller.enqueue(sseChunk(data));
 
-    const { fileKey, projectId } = await req.json();
+      try {
+        const { userId } = await auth();
+        if (!userId) { send({ error: "Unauthorized" }); controller.close(); return; }
 
-    if (!fileKey) {
-      return NextResponse.json({ error: "File key required" }, { status: 400 });
-    }
+        const { fileKey, projectId } = await req.json();
+        if (!fileKey || !projectId) { send({ error: "File key and project ID required" }); controller.close(); return; }
 
-    if (!projectId) {
-      return NextResponse.json({ error: "Project ID required" }, { status: 400 });
-    }
+        send({ progress: 5, message: "Connecting…" });
+        await connectToDB();
 
-    await connectToDB();
+        const connection = await FigmaConnection.findOne({ userId });
+        if (!connection) { send({ error: "Figma not connected" }); controller.close(); return; }
 
-    const connection = await FigmaConnection.findOne({ userId });
-    if (!connection) {
-      return NextResponse.json({ error: "Figma not connected" }, { status: 404 });
-    }
+        const { tokens, fileName } = await extractTokensFromFile(
+          fileKey,
+          connection.accessToken,
+          (progress, message) => send({ progress, message })
+        );
 
-    const { tokens, fileName } = await extractTokensFromFile(fileKey, connection.accessToken);
+        send({ progress: 90, message: "Saving to vault…" });
 
-    const bulkOps = tokens.map((token) => ({
-      updateOne: {
-        filter: { userId, projectId, name: token.name },
-        update: {
-          $set: {
-            value: token.value,
-            category: token.category,
-            description: token.description,
+        const bulkOps = tokens.map((token) => ({
+          updateOne: {
+            filter: { userId, projectId, name: token.name },
+            update: { $set: { value: token.value, category: token.category, description: token.description } },
+            upsert: true,
           },
-        },
-        upsert: true,
-      },
-    }));
+        }));
 
-    const bulkResult = tokens.length > 0
-      ? await Rule.bulkWrite(bulkOps, { ordered: false })
-      : { upsertedCount: 0, modifiedCount: 0 };
+        const bulkResult = tokens.length > 0
+          ? await Rule.bulkWrite(bulkOps, { ordered: false })
+          : { upsertedCount: 0, modifiedCount: 0 };
 
-    const imported = bulkResult.upsertedCount ?? 0;
-    const updated = bulkResult.modifiedCount ?? 0;
+        await FigmaConnection.updateOne(
+          { userId },
+          { lastSyncedAt: new Date(), selectedFileKeys: [fileKey] }
+        );
 
-    await FigmaConnection.updateOne(
-      { userId },
-      {
-        lastSyncedAt: new Date(),
-        selectedFileKeys: [fileKey],
+        send({
+          progress: 100,
+          message: "Done!",
+          result: {
+            fileName,
+            imported: bulkResult.upsertedCount ?? 0,
+            updated: bulkResult.modifiedCount ?? 0,
+            total: tokens.length,
+          },
+        });
+
+        controller.close();
+      } catch (err: any) {
+        send({ error: err.message ?? "Sync failed" });
+        controller.close();
       }
-    );
+    },
+  });
 
-    return NextResponse.json({
-      success: true,
-      fileName,
-      imported,
-      updated,
-      total: tokens.length,
-    });
-
-  } catch (error: any) {
-    console.error("Sync error:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream",
+      "Cache-Control": "no-cache",
+      "Connection": "keep-alive",
+    },
+  });
 }
