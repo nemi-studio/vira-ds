@@ -11,30 +11,11 @@ function rgbaToHex(r: number, g: number, b: number, a = 1): string {
   return a < 1 ? `#${h(r)}${h(g)}${h(b)}${h(a)}` : `#${h(r)}${h(g)}${h(b)}`;
 }
 
-function extractVariableValue(variable: any): string | null {
-  const modeValues = variable.valuesByMode;
-  if (!modeValues) return null;
-  const value = modeValues[Object.keys(modeValues)[0]];
-  switch (variable.resolvedType) {
-    case "COLOR":
-      if (value?.r !== undefined) return rgbaToHex(value.r, value.g, value.b, value.a);
-      return null;
-    case "FLOAT":
-      return `${value}px`;
-    case "STRING":
-      return typeof value === "string" ? value : null;
-    default:
-      return null;
-  }
-}
-
-function inferCategory(name: string, type: string): string {
+function inferCategory(name: string): string {
   const n = name.toLowerCase();
-  if (type === "COLOR" || n.includes("color") || n.includes("bg") || n.includes("text")) return "Colors";
-  if (n.includes("font") || n.includes("type") || n.includes("size")) return "Typography";
-  if (n.includes("space") || n.includes("gap") || n.includes("padding") || n.includes("margin")) return "Spacing";
+  if (n.includes("color") || n.includes("colour") || n.includes("bg") || n.includes("background") || n.includes("fill") || n.includes("brand") || n.includes("primary") || n.includes("secondary") || n.includes("neutral") || n.includes("danger") || n.includes("success") || n.includes("warning")) return "Colors";
   if (n.includes("radius") || n.includes("border") || n.includes("shadow")) return "Layout";
-  return "Other";
+  return "Colors"; // FILL styles are always colours
 }
 
 export async function POST(req: NextRequest) {
@@ -54,70 +35,124 @@ export async function POST(req: NextRequest) {
     if (!fileKey) return NextResponse.json({ error: "File key required" }, { status: 400 });
     if (!projectId) return NextResponse.json({ error: "Project ID required" }, { status: 400 });
 
-    console.log("[sync] connecting to DB...");
     await connectToDB();
     console.log("[sync] DB connected");
 
     const connection = await FigmaConnection.findOne({ userId });
-    console.log("[sync] figma connection found:", !!connection);
     if (!connection) {
       return NextResponse.json({ error: "Figma not connected" }, { status: 404 });
     }
 
-    const url = `https://api.figma.com/v1/files/${fileKey}/variables/local`;
-    console.log("[sync] fetching variables from:", url);
+    const token = connection.accessToken;
+    const headers = { Authorization: `Bearer ${token}` };
 
-    const variablesRes = await fetch(url, {
-      headers: { Authorization: `Bearer ${connection.accessToken}` },
-    });
+    // Step 1 — fetch file metadata to get style list
+    console.log("[sync] fetching file metadata...");
+    const fileRes = await fetch(
+      `https://api.figma.com/v1/files/${fileKey}?depth=1`,
+      { headers }
+    );
 
-    console.log("[sync] variables response status:", variablesRes.status);
-
-    if (!variablesRes.ok) {
-      const body = await variablesRes.text();
-      console.log("[sync] variables error body:", body);
-      return NextResponse.json({ error: `Figma variables fetch failed (${variablesRes.status}): ${body}` }, { status: 502 });
+    if (!fileRes.ok) {
+      const err = await fileRes.text();
+      console.log("[sync] file fetch failed:", fileRes.status, err);
+      return NextResponse.json(
+        { error: `Failed to fetch Figma file (${fileRes.status})` },
+        { status: 502 }
+      );
     }
 
-    const variablesData = await variablesRes.json();
-    const variables = Object.values(variablesData.meta?.variables || {}) as any[];
-    console.log("[sync] total variables found:", variables.length);
+    const fileData = await fileRes.json();
+    const fileName = fileData.name;
+    const allStyles = Object.entries(fileData.styles || {}) as [string, any][];
 
-    const tokens: any[] = [];
-    for (const variable of variables) {
-      const value = extractVariableValue(variable);
-      if (!value) continue;
+    // Step 2 — filter to FILL styles only (these are colour tokens)
+    const fillStyles = allStyles.filter(([, s]) => s.styleType === "FILL");
+    console.log(`[sync] file="${fileName}" total styles=${allStyles.length} fill styles=${fillStyles.length}`);
+
+    if (fillStyles.length === 0) {
+      return NextResponse.json({
+        error: "No colour styles found in this Figma file. Make sure your file has Colour Styles defined.",
+      }, { status: 404 });
+    }
+
+    // Step 3 — batch fetch node data for all fill style IDs
+    // Figma node IDs use : which must be encoded as %3A in the query string
+    const styleIds = fillStyles.map(([id]) => id);
+    const encodedIds = styleIds.map(encodeURIComponent).join(",");
+
+    console.log(`[sync] fetching nodes for ${styleIds.length} colour styles...`);
+    const nodesRes = await fetch(
+      `https://api.figma.com/v1/files/${fileKey}/nodes?ids=${encodedIds}`,
+      { headers }
+    );
+
+    if (!nodesRes.ok) {
+      const err = await nodesRes.text();
+      console.log("[sync] nodes fetch failed:", nodesRes.status, err);
+      return NextResponse.json(
+        { error: `Failed to fetch style nodes (${nodesRes.status})` },
+        { status: 502 }
+      );
+    }
+
+    const nodesData = await nodesRes.json();
+    console.log("[sync] nodes fetched, extracting colour values...");
+
+    // Step 4 — extract hex values from node documents
+    const tokens: { name: string; value: string; category: string; description: string }[] = [];
+
+    for (const [styleId, style] of fillStyles) {
+      const node = nodesData.nodes?.[styleId];
+      const doc = node?.document;
+      if (!doc) continue;
+
+      const fills: any[] = doc.fills || [];
+      const solidFill = fills.find((f: any) => f.type === "SOLID" && f.visible !== false) ?? fills.find((f: any) => f.type === "SOLID");
+
+      if (!solidFill?.color) continue;
+
+      const { r, g, b } = solidFill.color;
+      const a = solidFill.opacity ?? solidFill.color.a ?? 1;
+      const hex = rgbaToHex(r, g, b, a);
+
       tokens.push({
-        name: variable.name,
-        value,
-        category: inferCategory(variable.name, variable.resolvedType),
-        description: `Synced from Figma`,
+        name: style.name,
+        value: hex,
+        category: inferCategory(style.name),
+        description: `Synced from Figma: ${fileName}`,
       });
     }
-    console.log("[sync] tokens extracted:", tokens.length);
+
+    console.log(`[sync] extracted ${tokens.length} colour tokens`);
 
     if (tokens.length === 0) {
-      return NextResponse.json({ success: true, fileName: fileKey, imported: 0, updated: 0, total: 0 });
+      return NextResponse.json({
+        error: "Colour styles were found but none had solid colour fills. Gradients and images are not supported yet.",
+      }, { status: 404 });
     }
 
-    const bulkOps = tokens.map((token) => ({
+    // Step 5 — bulk upsert into MongoDB
+    const bulkOps = tokens.map((t) => ({
       updateOne: {
-        filter: { userId, projectId, name: token.name },
-        update: { $set: { value: token.value, category: token.category, description: token.description } },
+        filter: { userId, projectId, name: t.name },
+        update: { $set: { value: t.value, category: t.category, description: t.description } },
         upsert: true,
       },
     }));
 
-    console.log("[sync] running bulkWrite for", bulkOps.length, "ops...");
+    console.log(`[sync] bulkWrite ${bulkOps.length} ops...`);
     const bulkResult = await Rule.bulkWrite(bulkOps, { ordered: false });
-    console.log("[sync] bulkWrite done — upserted:", bulkResult.upsertedCount, "modified:", bulkResult.modifiedCount);
+    console.log(`[sync] done — upserted: ${bulkResult.upsertedCount} modified: ${bulkResult.modifiedCount}`);
 
-    await FigmaConnection.updateOne({ userId }, { lastSyncedAt: new Date(), selectedFileKeys: [fileKey] });
+    await FigmaConnection.updateOne(
+      { userId },
+      { lastSyncedAt: new Date(), selectedFileKeys: [fileKey] }
+    );
 
-    console.log("[sync] done ✓");
     return NextResponse.json({
       success: true,
-      fileName: fileKey,
+      fileName,
       imported: bulkResult.upsertedCount ?? 0,
       updated: bulkResult.modifiedCount ?? 0,
       total: tokens.length,
