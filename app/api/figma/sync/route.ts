@@ -1,4 +1,4 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import FigmaConnection from "@/models/FigmaConnection";
@@ -6,12 +6,6 @@ import Rule from "@/models/Rule";
 
 const NODES_BATCH_SIZE = 100;
 const FIGMA_TIMEOUT_MS = 30_000;
-
-const encoder = new TextEncoder();
-
-function sseChunk(data: object): Uint8Array {
-  return encoder.encode(`data: ${JSON.stringify(data)}\n\n`);
-}
 
 async function figmaFetch(url: string, accessToken: string, retries = 3): Promise<Response> {
   for (let attempt = 0; attempt < retries; attempt++) {
@@ -29,22 +23,16 @@ async function figmaFetch(url: string, accessToken: string, retries = 3): Promis
   });
 }
 
-type OnProgress = (progress: number, message: string) => void;
-
 async function fetchStyleNodes(
   fileKey: string,
   styleIds: string[],
-  accessToken: string,
-  onProgress: OnProgress,
-  rangeStart: number,
-  rangeEnd: number
+  accessToken: string
 ): Promise<Record<string, any>> {
   const batches: string[][] = [];
   for (let i = 0; i < styleIds.length; i += NODES_BATCH_SIZE) {
     batches.push(styleIds.slice(i, i + NODES_BATCH_SIZE));
   }
 
-  let done = 0;
   const settled = await Promise.all(
     batches.map(async (batch) => {
       const ids = batch.map(encodeURIComponent).join(",");
@@ -52,9 +40,6 @@ async function fetchStyleNodes(
         `https://api.figma.com/v1/files/${fileKey}/nodes?ids=${ids}`,
         accessToken
       );
-      done++;
-      const pct = rangeStart + Math.round((done / batches.length) * (rangeEnd - rangeStart));
-      onProgress(pct, `Fetching styles (${done}/${batches.length} batches)…`);
       if (!res.ok) return {};
       const data = await res.json();
       return data.nodes ?? {};
@@ -148,13 +133,11 @@ function rgbaToHex(r: number, g: number, b: number, a = 1): string {
   return a < 1 ? `#${h(r)}${h(g)}${h(b)}${h(a)}` : `#${h(r)}${h(g)}${h(b)}`;
 }
 
-async function extractTokensFromFile(
-  fileKey: string,
-  accessToken: string,
-  onProgress: OnProgress
-) {
-  onProgress(10, "Fetching file…");
-  const fileResponse = await figmaFetch(`https://api.figma.com/v1/files/${fileKey}?depth=1`, accessToken);
+async function extractTokensFromFile(fileKey: string, accessToken: string) {
+  const fileResponse = await figmaFetch(
+    `https://api.figma.com/v1/files/${fileKey}?depth=1`,
+    accessToken
+  );
   if (!fileResponse.ok) {
     const body = await fileResponse.text();
     throw new Error(`Figma file fetch failed (${fileResponse.status}): ${body}`);
@@ -162,7 +145,6 @@ async function extractTokensFromFile(
   const fileData = await fileResponse.json();
   console.log(`[figma-sync] file="${fileData.name}" styles=${Object.keys(fileData.styles ?? {}).length}`);
 
-  onProgress(30, "Fetching variables…");
   const variablesResponse = await figmaFetch(
     `https://api.figma.com/v1/files/${fileKey}/variables/local`,
     accessToken
@@ -183,17 +165,12 @@ async function extractTokensFromFile(
     });
   }
 
-  onProgress(40, "Fetching style nodes…");
-
   if (fileData.styles && Object.keys(fileData.styles).length > 0) {
     const styleEntries = Object.entries(fileData.styles) as [string, any][];
     const nodes = await fetchStyleNodes(
       fileKey,
       styleEntries.map(([id]) => id),
-      accessToken,
-      onProgress,
-      40,
-      82
+      accessToken
     );
     for (const [styleId, style] of styleEntries) {
       const value = extractValueFromNode(nodes[styleId], style.styleType);
@@ -207,77 +184,55 @@ async function extractTokensFromFile(
     }
   }
 
-  onProgress(85, "Processing tokens…");
   return { tokens, fileName: fileData.name };
 }
 
 export async function POST(req: NextRequest) {
-  const stream = new ReadableStream({
-    async start(controller) {
-      const send = (data: object) => controller.enqueue(sseChunk(data));
+  try {
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
 
-      try {
-        const { userId } = await auth();
-        if (!userId) { send({ error: "Unauthorized" }); controller.close(); return; }
+    const { fileKey, projectId } = await req.json();
+    if (!fileKey) return NextResponse.json({ error: "File key required" }, { status: 400 });
+    if (!projectId) return NextResponse.json({ error: "Project ID required" }, { status: 400 });
 
-        const { fileKey, projectId } = await req.json();
-        if (!fileKey || !projectId) { send({ error: "File key and project ID required" }); controller.close(); return; }
+    await connectToDB();
 
-        send({ progress: 5, message: "Connecting…" });
-        await connectToDB();
+    const connection = await FigmaConnection.findOne({ userId });
+    if (!connection) {
+      return NextResponse.json({ error: "Figma not connected" }, { status: 404 });
+    }
 
-        const connection = await FigmaConnection.findOne({ userId });
-        if (!connection) { send({ error: "Figma not connected" }); controller.close(); return; }
+    const { tokens, fileName } = await extractTokensFromFile(fileKey, connection.accessToken);
 
-        const { tokens, fileName } = await extractTokensFromFile(
-          fileKey,
-          connection.accessToken,
-          (progress, message) => send({ progress, message })
-        );
+    const bulkOps = tokens.map((token) => ({
+      updateOne: {
+        filter: { userId, projectId, name: token.name },
+        update: { $set: { value: token.value, category: token.category, description: token.description } },
+        upsert: true,
+      },
+    }));
 
-        send({ progress: 90, message: "Saving to vault…" });
+    const bulkResult = tokens.length > 0
+      ? await Rule.bulkWrite(bulkOps, { ordered: false })
+      : { upsertedCount: 0, modifiedCount: 0 };
 
-        const bulkOps = tokens.map((token) => ({
-          updateOne: {
-            filter: { userId, projectId, name: token.name },
-            update: { $set: { value: token.value, category: token.category, description: token.description } },
-            upsert: true,
-          },
-        }));
+    await FigmaConnection.updateOne(
+      { userId },
+      { lastSyncedAt: new Date(), selectedFileKeys: [fileKey] }
+    );
 
-        const bulkResult = tokens.length > 0
-          ? await Rule.bulkWrite(bulkOps, { ordered: false })
-          : { upsertedCount: 0, modifiedCount: 0 };
-
-        await FigmaConnection.updateOne(
-          { userId },
-          { lastSyncedAt: new Date(), selectedFileKeys: [fileKey] }
-        );
-
-        send({
-          progress: 100,
-          message: "Done!",
-          result: {
-            fileName,
-            imported: bulkResult.upsertedCount ?? 0,
-            updated: bulkResult.modifiedCount ?? 0,
-            total: tokens.length,
-          },
-        });
-
-        controller.close();
-      } catch (err: any) {
-        send({ error: err.message ?? "Sync failed" });
-        controller.close();
-      }
-    },
-  });
-
-  return new Response(stream, {
-    headers: {
-      "Content-Type": "text/event-stream",
-      "Cache-Control": "no-cache",
-      "Connection": "keep-alive",
-    },
-  });
+    return NextResponse.json({
+      success: true,
+      fileName,
+      imported: bulkResult.upsertedCount ?? 0,
+      updated: bulkResult.modifiedCount ?? 0,
+      total: tokens.length,
+    });
+  } catch (error: any) {
+    console.error("Sync error:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
 }

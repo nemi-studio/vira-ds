@@ -39,9 +39,6 @@ export default function SourcePage() {
   }>({ connected: false });
   const [loadingFigma, setLoadingFigma] = useState(false);
   const [syncing, setSyncing] = useState(false);
-  const [syncProgress, setSyncProgress] = useState(0);
-  const [syncMessage, setSyncMessage] = useState("");
-  const [syncStartTime, setSyncStartTime] = useState(0);
   const [fileKey, setFileKey] = useState("");
   const [syncResult, setSyncResult] = useState<{
     fileName: string;
@@ -194,10 +191,7 @@ export default function SourcePage() {
     if (!projectId) { alert("Please select a project first"); return; }
 
     setSyncing(true);
-    setSyncProgress(0);
-    setSyncMessage("Starting…");
     setSyncResult(null);
-    setSyncStartTime(Date.now());
 
     try {
       const res = await fetch("/api/figma/sync", {
@@ -206,41 +200,20 @@ export default function SourcePage() {
         body: JSON.stringify({ fileKey: extractedKey, projectId }),
       });
 
-      if (!res.body) throw new Error("No response body");
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let buffer = "";
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-
-        buffer += decoder.decode(value, { stream: true });
-        const parts = buffer.split("\n\n");
-        buffer = parts.pop() ?? "";
-
-        for (const part of parts) {
-          if (!part.startsWith("data: ")) continue;
-          const event = JSON.parse(part.slice(6));
-
-          if (event.error) throw new Error(event.error);
-
-          if (event.progress !== undefined) setSyncProgress(event.progress);
-          if (event.message) setSyncMessage(event.message);
-
-          if (event.result) {
-            setSyncResult(event.result);
-            await fetchRules();
-            setTimeout(() => {
-              setShowFigmaImport(false);
-              setSyncResult(null);
-              setSyncProgress(0);
-              setFileKey("");
-            }, 3000);
-          }
-        }
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.error || "Sync failed");
       }
+
+      const result = await res.json();
+      setSyncResult(result);
+      await fetchRules();
+
+      setTimeout(() => {
+        setShowFigmaImport(false);
+        setSyncResult(null);
+        setFileKey("");
+      }, 3000);
     } catch (err: any) {
       alert(`Sync failed: ${err.message}`);
     } finally {
@@ -616,35 +589,16 @@ export default function SourcePage() {
                 </div>
 
                 {/* Sync progress */}
-                {syncing && (() => {
-                  const elapsed = (Date.now() - syncStartTime) / 1000;
-                  const rate = syncProgress > 5 ? syncProgress / elapsed : null;
-                  const etaSec = rate ? Math.round((100 - syncProgress) / rate) : null;
-                  const etaLabel = etaSec === null
-                    ? "Estimating…"
-                    : etaSec <= 1 ? "Almost done…"
-                    : `~${etaSec}s remaining`;
-
-                  return (
-                    <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-xl p-4 space-y-3">
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">
-                          {syncMessage || "Syncing…"}
-                        </p>
-                        <span className="text-xs font-mono text-blue-600 dark:text-blue-300">
-                          {syncProgress}%
-                        </span>
-                      </div>
-                      <div className="w-full h-2 bg-blue-200 dark:bg-blue-500/20 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-blue-500 rounded-full transition-all duration-300 ease-out"
-                          style={{ width: `${syncProgress}%` }}
-                        />
-                      </div>
-                      <p className="text-xs text-blue-600 dark:text-blue-300">{etaLabel}</p>
+                {syncing && (
+                  <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-xl p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-5 h-5 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin shrink-0" />
+                      <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">
+                        Syncing design tokens…
+                      </p>
                     </div>
-                  );
-                })()}
+                  </div>
+                )}
 
                 <div className="flex justify-end gap-2 pt-2">
                   <button
