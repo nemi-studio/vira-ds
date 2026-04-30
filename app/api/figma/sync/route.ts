@@ -163,7 +163,9 @@ async function extractTokensFromFile(fileKey: string, accessToken: string) {
     });
   }
 
-  if (fileData.styles && Object.keys(fileData.styles).length > 0) {
+  console.log(`[figma-sync] variable tokens: ${tokens.length}`);
+
+  if (tokens.length === 0 && fileData.styles && Object.keys(fileData.styles).length > 0) {
     const styleEntries = Object.entries(fileData.styles) as [string, any][];
     const nodes = await fetchStyleNodes(
       fileKey,
@@ -180,6 +182,7 @@ async function extractTokensFromFile(fileKey: string, accessToken: string) {
         description: `Synced from Figma: ${fileData.name}`,
       });
     }
+    console.log(`[figma-sync] style tokens: ${tokens.length}`);
   }
 
   return { tokens, fileName: fileData.name };
