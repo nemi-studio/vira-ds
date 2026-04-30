@@ -4,8 +4,10 @@ import { connectToDB } from "@/lib/mongoose";
 import FigmaConnection from "@/models/FigmaConnection";
 import Rule from "@/models/Rule";
 
+export const maxDuration = 120;
+
 const NODES_BATCH_SIZE = 100;
-const FIGMA_TIMEOUT_MS = 30_000;
+const FIGMA_TIMEOUT_MS = 120_000;
 
 async function figmaFetch(url: string, accessToken: string, retries = 3): Promise<Response> {
   for (let attempt = 0; attempt < retries; attempt++) {
