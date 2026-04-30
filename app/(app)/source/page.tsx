@@ -5,10 +5,10 @@ import { useRouter } from "next/navigation";
 
 interface Rule {
   _id: string;
+  name: string;
+  value: string;
   category: string;
-  rule: string;
-  severity: string;
-  source: string;
+  description?: string;
 }
 
 export default function SourcePage() {
@@ -16,12 +16,12 @@ export default function SourcePage() {
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
-  
+
   // Modals
   const [showNewModal, setShowNewModal] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
   const [showFigmaImport, setShowFigmaImport] = useState(false);
-  
+
   // New rule form
   const [newRule, setNewRule] = useState({
     category: "colors",
@@ -40,9 +40,6 @@ export default function SourcePage() {
   const [loadingFigma, setLoadingFigma] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [fileKey, setFileKey] = useState("");
-  const [showFileBrowser, setShowFileBrowser] = useState(false);
-  const [loadingFiles, setLoadingFiles] = useState(false);
-  const [figmaFiles, setFigmaFiles] = useState<any[]>([]);
   const [syncResult, setSyncResult] = useState<{
     fileName: string;
     imported: number;
@@ -108,8 +105,8 @@ export default function SourcePage() {
         return;
       }
 
-      const lines = bulkText.split("\n").filter(line => line.trim());
-      const newRules = lines.map(line => ({
+      const lines = bulkText.split("\n").filter((line) => line.trim());
+      const newRules = lines.map((line) => ({
         category: "general",
         rule: line.trim(),
         severity: "error",
@@ -178,40 +175,23 @@ export default function SourcePage() {
     window.location.href = "/api/figma/auth";
   }
 
-  async function browseFiles() {
-    setLoadingFiles(true);
-    setShowFileBrowser(true);
-
-    try {
-      const res = await fetch("/api/figma/files");
-      if (!res.ok) throw new Error("Failed to fetch files");
-      
-      const data = await res.json();
-      setFigmaFiles(data.files || []);
-    } catch (err: any) {
-      alert(`Failed to load files: ${err.message}`);
-      setShowFileBrowser(false);
-    } finally {
-      setLoadingFiles(false);
-    }
-  }
-
-  function selectFile(key: string) {
-    setFileKey(key);
-    setShowFileBrowser(false);
-  }
-
   function extractFileKey(input: string): string {
-    if (!input.includes('/')) return input.trim();
+    if (!input.includes("/")) return input.trim();
     const match = input.match(/figma\.com\/(?:design|file)\/([a-zA-Z0-9]+)/);
     return match ? match[1] : input.trim();
   }
 
   async function syncFromFigma() {
     const extractedKey = extractFileKey(fileKey);
-    
+
     if (!extractedKey) {
       alert("Please enter a valid Figma file URL or key");
+      return;
+    }
+
+    const projectId = localStorage.getItem("currentProjectId");  // ← add this
+    if (!projectId) {
+      alert("Please select a project first");
       return;
     }
 
@@ -222,7 +202,7 @@ export default function SourcePage() {
       const res = await fetch("/api/figma/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fileKey: extractedKey }),
+        body: JSON.stringify({ fileKey: extractedKey, projectId }),  // ← add projectId
       });
 
       if (!res.ok) {
@@ -232,8 +212,8 @@ export default function SourcePage() {
 
       const result = await res.json();
       setSyncResult(result);
-      await fetchRules(); // Refresh rules list
-      
+      await fetchRules();
+
       // Auto-close modal after 3 seconds
       setTimeout(() => {
         setShowFigmaImport(false);
@@ -270,7 +250,7 @@ export default function SourcePage() {
               {rules.length} design system rules
             </p>
           </div>
-          
+
           <div className="flex items-center gap-2">
             {selectedRules.size > 0 && (
               <button
@@ -282,7 +262,7 @@ export default function SourcePage() {
                 Delete ({selectedRules.size})
               </button>
             )}
-            
+
             <button
               onClick={openFigmaImport}
               className="px-4 py-2 rounded-lg text-sm font-semibold
@@ -291,15 +271,15 @@ export default function SourcePage() {
                 flex items-center gap-2"
             >
               <svg className="w-4 h-4" viewBox="0 0 38 57" fill="none">
-                <path d="M19 28.5C19 23.2533 23.2533 19 28.5 19C33.7467 19 38 23.2533 38 28.5C38 33.7467 33.7467 38 28.5 38C23.2533 38 19 33.7467 19 28.5Z" fill="#1ABCFE"/>
-                <path d="M0 47.5C0 42.2533 4.25329 38 9.5 38H19V47.5C19 52.7467 14.7467 57 9.5 57C4.25329 57 0 52.7467 0 47.5Z" fill="#0ACF83"/>
-                <path d="M19 0V19H28.5C33.7467 19 38 14.7467 38 9.5C38 4.25329 33.7467 0 28.5 0H19Z" fill="#FF7262"/>
-                <path d="M0 9.5C0 14.7467 4.25329 19 9.5 19H19V0H9.5C4.25329 0 0 4.25329 0 9.5Z" fill="#F24E1E"/>
-                <path d="M0 28.5C0 33.7467 4.25329 38 9.5 38H19V19H9.5C4.25329 19 0 23.2533 0 28.5Z" fill="#A259FF"/>
+                <path d="M19 28.5C19 23.2533 23.2533 19 28.5 19C33.7467 19 38 23.2533 38 28.5C38 33.7467 33.7467 38 28.5 38C23.2533 38 19 33.7467 19 28.5Z" fill="#1ABCFE" />
+                <path d="M0 47.5C0 42.2533 4.25329 38 9.5 38H19V47.5C19 52.7467 14.7467 57 9.5 57C4.25329 57 0 52.7467 0 47.5Z" fill="#0ACF83" />
+                <path d="M19 0V19H28.5C33.7467 19 38 14.7467 38 9.5C38 4.25329 33.7467 0 28.5 0H19Z" fill="#FF7262" />
+                <path d="M0 9.5C0 14.7467 4.25329 19 9.5 19H19V0H9.5C4.25329 0 0 4.25329 0 9.5Z" fill="#F24E1E" />
+                <path d="M0 28.5C0 33.7467 4.25329 38 9.5 38H19V19H9.5C4.25329 19 0 23.2533 0 28.5Z" fill="#A259FF" />
               </svg>
               Import from Figma
             </button>
-            
+
             <button
               onClick={() => setShowBulkImport(true)}
               className="px-4 py-2 rounded-lg text-sm font-semibold
@@ -308,7 +288,7 @@ export default function SourcePage() {
             >
               Bulk Import
             </button>
-            
+
             <button
               onClick={() => setShowNewModal(true)}
               className="px-4 py-2 rounded-lg text-sm font-semibold
@@ -350,7 +330,10 @@ export default function SourcePage() {
         ) : (
           <div className="space-y-6">
             {Object.entries(rulesByCategory).map(([category, categoryRules]) => (
-              <div key={category} className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-200 dark:border-white/10 p-6">
+              <div
+                key={category}
+                className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-200 dark:border-white/10 p-6"
+              >
                 <h2 className="text-sm font-bold text-vira-neutral-500 dark:text-zinc-500 uppercase tracking-wider mb-4">
                   {category} ({categoryRules.length})
                 </h2>
@@ -358,11 +341,10 @@ export default function SourcePage() {
                   {categoryRules.map((rule) => (
                     <div
                       key={rule._id}
-                      className={`flex items-start gap-3 p-3 rounded-lg border transition-colors ${
-                        selectedRules.has(rule._id)
+                      className={`flex items-start gap-3 p-3 rounded-lg border transition-colors ${selectedRules.has(rule._id)
                           ? "border-vira-primary-500 bg-vira-primary-50 dark:bg-vira-primary-500/10"
                           : "border-vira-neutral-200 dark:border-white/10 hover:bg-vira-neutral-50 dark:hover:bg-zinc-800"
-                      }`}
+                        }`}
                     >
                       <input
                         type="checkbox"
@@ -372,22 +354,14 @@ export default function SourcePage() {
                           text-vira-primary-500 focus:ring-vira-primary-500"
                       />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-black dark:text-white">
-                          {rule.rule}
-                        </p>
+                        <p className="text-sm font-medium text-black dark:text-white">{rule.name}</p>
                         <div className="flex items-center gap-2 mt-1">
-                          <span className={`text-xs font-semibold px-2 py-0.5 rounded ${
-                            rule.severity === "error"
-                              ? "bg-red-100 dark:bg-red-500/10 text-red-700 dark:text-red-400"
-                              : rule.severity === "warning"
-                              ? "bg-yellow-100 dark:bg-yellow-500/10 text-yellow-700 dark:text-yellow-400"
-                              : "bg-blue-100 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400"
-                          }`}>
-                            {rule.severity}
+                          <span className="text-xs font-mono text-vira-neutral-600 dark:text-zinc-400">
+                            {rule.value}
                           </span>
-                          {rule.source && (
-                            <span className="text-xs text-vira-neutral-500 dark:text-zinc-500">
-                              • {rule.source}
+                          {rule.description && (
+                            <span className="text-xs text-vira-neutral-400 dark:text-zinc-500 truncate">
+                              • {rule.description}
                             </span>
                           )}
                         </div>
@@ -403,8 +377,14 @@ export default function SourcePage() {
 
       {/* New Rule Modal */}
       {showNewModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewModal(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+          onClick={() => setShowNewModal(false)}
+        >
+          <div
+            className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2 className="text-h2 text-black dark:text-white mb-4">New Rule</h2>
             <div className="space-y-4">
               <div>
@@ -486,8 +466,14 @@ export default function SourcePage() {
 
       {/* Bulk Import Modal */}
       {showBulkImport && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowBulkImport(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+          onClick={() => setShowBulkImport(false)}
+        >
+          <div
+            className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2 className="text-h2 text-black dark:text-white mb-4">Bulk Import Rules</h2>
             <div className="space-y-4">
               <div>
@@ -532,10 +518,16 @@ export default function SourcePage() {
 
       {/* Figma Import Modal */}
       {showFigmaImport && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowFigmaImport(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50"
+          onClick={() => setShowFigmaImport(false)}
+        >
+          <div
+            className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
             <h2 className="text-h2 text-black dark:text-white mb-4">Import from Figma</h2>
-            
+
             {loadingFigma ? (
               <div className="flex items-center justify-center py-8">
                 <div className="w-8 h-8 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
@@ -551,9 +543,6 @@ export default function SourcePage() {
                     bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors
                     flex items-center justify-center gap-2"
                 >
-                  <svg className="w-5 h-5" viewBox="0 0 38 57" fill="none">
-                    <path d="M19 28.5C19 23.2533 23.2533 19 28.5 19C33.7467 19 38 23.2533 38 28.5C38 33.7467 33.7467 38 28.5 38C23.2533 38 19 33.7467 19 28.5Z" fill="currentColor"/>
-                  </svg>
                   Connect Figma
                 </button>
               </div>
@@ -578,6 +567,7 @@ export default function SourcePage() {
                   </div>
                 )}
 
+                {/* Connected badge */}
                 <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-500/10 rounded-lg">
                   <div className="w-2 h-2 rounded-full bg-green-500" />
                   <span className="text-sm text-green-700 dark:text-green-400">
@@ -585,34 +575,22 @@ export default function SourcePage() {
                   </span>
                 </div>
 
+                {/* URL input — primary path */}
                 <div>
                   <label className="block text-sm font-semibold text-black dark:text-white mb-1">
-                    Figma File
+                    Figma File URL
                   </label>
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={fileKey}
-                      onChange={(e) => setFileKey(e.target.value)}
-                      placeholder="Paste Figma file URL..."
-                      className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
-                        bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
-                        focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                    />
-                    <button
-                      type="button"
-                      onClick={browseFiles}
-                      disabled={loadingFiles}
-                      className="px-4 py-2 rounded-lg text-sm font-semibold
-                        border border-vira-neutral-200 dark:border-white/10
-                        text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors
-                        disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {loadingFiles ? "Loading..." : "Browse"}
-                    </button>
-                  </div>
+                  <input
+                    type="text"
+                    value={fileKey}
+                    onChange={(e) => setFileKey(e.target.value)}
+                    placeholder="https://www.figma.com/file/abc123/My-Design-System"
+                    className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
+                      bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
+                      focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  />
                   <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-1">
-                    e.g., figma.com/file/abc123/My-Design
+                    Open your file in Figma → copy the URL from your browser bar → paste it here
                   </p>
                 </div>
 
@@ -626,7 +604,7 @@ export default function SourcePage() {
                           Syncing design tokens...
                         </p>
                         <p className="text-xs text-blue-600 dark:text-blue-300 mt-0.5">
-                          This may take 10-30 seconds
+                          This may take 10–30 seconds
                         </p>
                       </div>
                     </div>
@@ -655,44 +633,6 @@ export default function SourcePage() {
                     {syncing ? "Importing..." : "Import Tokens"}
                   </button>
                 </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* File Browser Modal */}
-      {showFileBrowser && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowFileBrowser(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-2xl w-full max-h-[80vh] overflow-auto p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
-            <h3 className="text-lg font-semibold text-black dark:text-white mb-4">
-              Select a Figma File
-            </h3>
-            {loadingFiles ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="w-5 h-5 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
-              </div>
-            ) : figmaFiles.length === 0 ? (
-              <p className="text-sm text-vira-neutral-500 dark:text-zinc-500 text-center py-8">
-                No files found in your Figma account.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {figmaFiles.map((file) => (
-                  <button
-                    key={file.key}
-                    onClick={() => selectFile(file.key)}
-                    className="w-full text-left p-3 rounded-lg border border-vira-neutral-200 dark:border-white/10
-                      hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
-                  >
-                    <p className="text-sm font-semibold text-black dark:text-white">
-                      {file.name}
-                    </p>
-                    <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
-                      Last modified: {new Date(file.last_modified).toLocaleDateString()}
-                    </p>
-                  </button>
-                ))}
               </div>
             )}
           </div>

@@ -13,7 +13,7 @@ export async function GET(req: NextRequest) {
   const state = userId;
 
   // Fixed scope - use Figma's actual scope names
-  const scope = "file_content:read";
+  const scope = "current_user:read,file_content:read";
 
   const authUrl = `https://www.figma.com/oauth?client_id=${clientId}&redirect_uri=${encodeURIComponent(redirectUri!)}&scope=${scope}&state=${state}&response_type=code`;
 

@@ -17,6 +17,12 @@ export async function GET() {
       return NextResponse.json({ error: "Figma not connected" }, { status: 404 });
     }
 
+    // --- DEBUG: remove after diagnosis ---
+    console.log("Token preview:", connection.accessToken?.slice(0, 20))
+    console.log("Token length:", connection.accessToken?.length)
+    console.log("Stored at:", connection.createdAt)
+    // --- END DEBUG ---
+
     // Verify the token is valid first
     const userResponse = await fetch("https://api.figma.com/v1/me", {
       headers: { Authorization: `Bearer ${connection.accessToken}` },
@@ -26,7 +32,7 @@ export async function GET() {
       // Log the real Figma error so we can see what's wrong
       const errorBody = await userResponse.text();
       console.error("Figma /me failed:", userResponse.status, errorBody);
-      
+
       // Token is likely expired or invalid — clear it so the user can reconnect
       if (userResponse.status === 403 || userResponse.status === 401) {
         await FigmaConnection.deleteOne({ userId });
@@ -35,7 +41,7 @@ export async function GET() {
           { status: 401 }
         );
       }
-      
+
       return NextResponse.json(
         { error: `Figma API error: ${userResponse.status}` },
         { status: 502 }
@@ -58,7 +64,7 @@ export async function GET() {
     // Figma doesn't expose a teams list via OAuth without specific enterprise scopes.
     // The reliable approach: return empty files list and guide user to paste URL instead.
     // This is what most Figma integrations do (Linear, Notion, etc.)
-    
+
     console.log("Figma user verified:", userData.email);
 
     return NextResponse.json({
