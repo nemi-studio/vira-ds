@@ -188,7 +188,7 @@ export default function AccountPage() {
 
   return (
     <div className="p-8">
-      <div className="max-w-4xl mx-auto space-y-8">
+      <div className="max-w-7xl mx-auto space-y-8">
         <div>
           <h1 className="text-h1 text-black dark:text-white mb-2">Account Settings</h1>
           <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">

@@ -154,12 +154,13 @@ async function extractTokensFromFile(
   onProgress: OnProgress
 ) {
   onProgress(10, "Fetching file…");
-  const fileResponse = await figmaFetch(`https://api.figma.com/v1/files/${fileKey}`, accessToken);
+  const fileResponse = await figmaFetch(`https://api.figma.com/v1/files/${fileKey}?depth=1`, accessToken);
   if (!fileResponse.ok) {
     const body = await fileResponse.text();
     throw new Error(`Figma file fetch failed (${fileResponse.status}): ${body}`);
   }
   const fileData = await fileResponse.json();
+  console.log(`[figma-sync] file="${fileData.name}" styles=${Object.keys(fileData.styles ?? {}).length}`);
 
   onProgress(30, "Fetching variables…");
   const variablesResponse = await figmaFetch(

@@ -50,6 +50,7 @@ export default function ProjectSelector() {
     setCurrentProjectId(projectId);
     localStorage.setItem("currentProjectId", projectId);
     setShowDropdown(false);
+    window.dispatchEvent(new CustomEvent("projectChanged", { detail: { projectId } }));
     router.refresh();
   }
 

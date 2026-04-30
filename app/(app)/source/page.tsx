@@ -52,6 +52,8 @@ export default function SourcePage() {
 
   useEffect(() => {
     fetchRules();
+    window.addEventListener("projectChanged", fetchRules);
+    return () => window.removeEventListener("projectChanged", fetchRules);
   }, []);
 
   async function fetchRules() {

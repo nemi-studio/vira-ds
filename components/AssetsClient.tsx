@@ -35,6 +35,8 @@ export default function AssetsClient() {
 
   useEffect(() => {
     fetchAssets();
+    window.addEventListener("projectChanged", fetchAssets);
+    return () => window.removeEventListener("projectChanged", fetchAssets);
   }, []);
 
   async function fetchAssets() {

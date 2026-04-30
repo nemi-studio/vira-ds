@@ -2,7 +2,7 @@ import { AgentSandbox } from "@/components/AgentSandbox";
 
 export default function SandboxPage() {
   return (
-    <div className="flex flex-col h-full max-w-6xl mx-auto">
+    <div className="p-8 flex flex-col h-full max-w-7xl mx-auto">
       {/* Page header */}
       <div className="border-b border-vira-neutral-100 dark:border-white/5 pb-4 mb-6">
         <h1 className="text-h1 text-black dark:text-white mb-1">
