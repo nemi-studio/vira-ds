@@ -136,21 +136,17 @@ function rgbaToHex(r: number, g: number, b: number, a = 1): string {
 }
 
 async function extractTokensFromFile(fileKey: string, accessToken: string) {
-  const fileResponse = await figmaFetch(
-    `https://api.figma.com/v1/files/${fileKey}?depth=1`,
-    accessToken
-  );
+  const [fileResponse, variablesResponse] = await Promise.all([
+    figmaFetch(`https://api.figma.com/v1/files/${fileKey}?depth=1`, accessToken),
+    figmaFetch(`https://api.figma.com/v1/files/${fileKey}/variables/local`, accessToken),
+  ]);
+
   if (!fileResponse.ok) {
     const body = await fileResponse.text();
     throw new Error(`Figma file fetch failed (${fileResponse.status}): ${body}`);
   }
   const fileData = await fileResponse.json();
   console.log(`[figma-sync] file="${fileData.name}" styles=${Object.keys(fileData.styles ?? {}).length}`);
-
-  const variablesResponse = await figmaFetch(
-    `https://api.figma.com/v1/files/${fileKey}/variables/local`,
-    accessToken
-  );
 
   const tokens: any[] = [];
 
