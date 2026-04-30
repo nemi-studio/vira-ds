@@ -157,17 +157,6 @@ export default function ProjectSelector() {
               <button
                 onClick={() => {
                   setShowDropdown(false);
-                  setShowManage(true);
-                }}
-                className="w-full text-left px-3 py-2 rounded-lg text-sm
-                  text-vira-neutral-700 dark:text-zinc-300 font-semibold
-                  hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
-              >
-                Manage projects
-              </button>
-              <button
-                onClick={() => {
-                  setShowDropdown(false);
                   router.push("/account");
                 }}
                 className="w-full text-left px-3 py-2 rounded-lg text-sm
@@ -179,64 +168,6 @@ export default function ProjectSelector() {
             </div>
           </div>
         </>
-      )}
-
-      {/* Manage Projects Modal */}
-      {showManage && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowManage(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-semibold text-black dark:text-white mb-4">
-              Manage Projects
-            </h2>
-            <div className="space-y-2">
-              {projects.map((project) => (
-                <div
-                  key={project._id}
-                  className="flex items-center gap-2 p-3 rounded-lg border border-vira-neutral-200 dark:border-white/10"
-                >
-                  {editingProject?._id === project._id ? (
-                    <input
-                      type="text"
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      onBlur={() => renameProject(project)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") renameProject(project);
-                        if (e.key === "Escape") setEditingProject(null);
-                      }}
-                      autoFocus
-                      className="flex-1 px-2 py-1 text-sm border border-vira-primary-500 rounded
-                        bg-white dark:bg-zinc-800 text-black dark:text-white outline-none"
-                    />
-                  ) : (
-                    <span className="flex-1 text-sm font-semibold text-black dark:text-white">
-                      {project.name}
-                    </span>
-                  )}
-                  
-                  <button
-                    onClick={() => {
-                      setEditingProject(project);
-                      setEditName(project.name);
-                    }}
-                    className="text-xs text-vira-neutral-600 dark:text-zinc-400 hover:text-black dark:hover:text-white font-semibold"
-                  >
-                    Rename
-                  </button>
-                  
-                  {!project.isDefault && (
-                    <button
-                      onClick={() => deleteProject(project._id)}
-                      className="text-xs text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 font-semibold"
-                    >
-                      Delete
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
       )}
     </div>
   );

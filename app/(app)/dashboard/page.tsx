@@ -1,8 +1,8 @@
 import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import { SystemPulse } from "@/components/SystemPulse";
-import { RecentActivity } from "@/components/RecentActivity";
 import { QuickActions } from "@/components/QuickActions";
+import { AuditHistory } from "@/components/AuditHistory";
 import { getDashboardStats } from "@/app/actions/dashboard";
 
 export default async function DashboardPage() {
@@ -94,9 +94,9 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        {/* Recent Activity */}
+        {/* Audit History */}
         <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-100 dark:border-white/5 shadow-sm p-6">
-          <RecentActivity userId={userId} />
+          <AuditHistory userId={userId} />
         </div>
       </div>
     </div>

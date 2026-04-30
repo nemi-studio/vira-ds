@@ -1,12 +1,13 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 
 export default function AccountPage() {
   const searchParams = useSearchParams();
+  const router = useRouter();
 
-  // Figma state - connection status only
+  // Figma state
   const [figmaStatus, setFigmaStatus] = useState<{
     connected: boolean;
     email?: string;
@@ -20,8 +21,14 @@ export default function AccountPage() {
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [subscription, setSubscription] = useState<any>(null);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
   const [newProjectDescription, setNewProjectDescription] = useState("");
+  
+  // New: Project menu state
+  const [activeMenu, setActiveMenu] = useState<string | null>(null);
+  const [editingProject, setEditingProject] = useState<string | null>(null);
+  const [editName, setEditName] = useState("");
 
   useEffect(() => {
     checkFigmaStatus();
@@ -103,7 +110,9 @@ export default function AccountPage() {
       if (!res.ok) {
         const error = await res.json();
         if (error.upgrade) {
-          alert("You've reached your project limit. Upgrade to Pro for unlimited projects!");
+          // Show styled upgrade modal instead of alert
+          setShowNewProjectModal(false);
+          setShowUpgradeModal(true);
           return;
         }
         throw new Error(error.error || "Failed to create project");
@@ -118,20 +127,64 @@ export default function AccountPage() {
     }
   }
 
-  async function upgradeToP() {
+  async function renameProject(projectId: string) {
+    if (!editName.trim()) {
+      setEditingProject(null);
+      return;
+    }
+
     try {
-      const res = await fetch("/api/stripe/checkout", {
-        method: "POST",
+      const res = await fetch(`/api/projects/${projectId}`, {
+        method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ plan: "pro" }),
+        body: JSON.stringify({ name: editName.trim() }),
       });
 
-      const { url } = await res.json();
-      window.location.href = url;
+      if (!res.ok) throw new Error("Failed to rename");
+
+      await fetchProjects();
+      setEditingProject(null);
+      setActiveMenu(null);
     } catch (err) {
-      console.error("Checkout error:", err);
+      alert("Failed to rename project");
     }
   }
+
+  async function deleteProject(projectId: string) {
+    if (!confirm("Delete this project? All rules and assets will be removed.")) return;
+
+    try {
+      const res = await fetch(`/api/projects?id=${projectId}`, {
+        method: "DELETE",
+      });
+
+      if (!res.ok) throw new Error("Failed to delete");
+
+      await fetchProjects();
+      setActiveMenu(null);
+    } catch (err) {
+      alert("Failed to delete project");
+    }
+  }
+
+  async function setDefaultProject(projectId: string) {
+    try {
+      const res = await fetch(`/api/projects/${projectId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ setAsDefault: true }),
+      });
+
+      if (!res.ok) throw new Error("Failed to set as default");
+
+      await fetchProjects();
+      setActiveMenu(null);
+    } catch (err) {
+      alert("Failed to set as default");
+    }
+  }
+
+  const atProjectLimit = subscription && projects.length >= subscription.projectLimit;
 
   return (
     <div className="p-8">
@@ -170,13 +223,27 @@ export default function AccountPage() {
                 {subscription?.plan === "pro" ? "Unlimited projects" : `${projects.length}/3 projects used`}
               </p>
             </div>
-            <button
-              onClick={() => setShowNewProjectModal(true)}
-              className="px-4 py-2 rounded-lg text-sm font-semibold
-                bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
-            >
-              + New project
-            </button>
+            <div className="flex items-center gap-2">
+              {atProjectLimit && subscription?.plan !== "pro" && (
+                <button
+                  onClick={() => router.push("/pricing")}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold
+                    border border-vira-primary-500 text-vira-primary-600 dark:text-vira-primary-400
+                    hover:bg-vira-primary-50 dark:hover:bg-vira-primary-500/10 transition-colors"
+                >
+                  Upgrade to add more
+                </button>
+              )}
+              <button
+                onClick={() => setShowNewProjectModal(true)}
+                disabled={atProjectLimit && subscription?.plan !== "pro"}
+                className="px-4 py-2 rounded-lg text-sm font-semibold
+                  bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors
+                  disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                + New project
+              </button>
+            </div>
           </div>
 
           {loadingProjects ? (
@@ -189,61 +256,113 @@ export default function AccountPage() {
                   className="flex items-center justify-between p-3 rounded-lg
                     bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10"
                 >
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-semibold text-black dark:text-white">
-                        {project.name}
-                      </span>
-                      {project.isDefault && (
-                        <span className="px-2 py-0.5 rounded text-xs font-semibold
-                          bg-vira-neutral-200 dark:bg-zinc-700 text-vira-neutral-600 dark:text-zinc-400">
-                          Default
-                        </span>
-                      )}
-                    </div>
-                    {project.description && (
-                      <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-0.5">
-                        {project.description}
-                      </p>
+                  <div className="flex-1">
+                    {editingProject === project._id ? (
+                      <input
+                        type="text"
+                        value={editName}
+                        onChange={(e) => setEditName(e.target.value)}
+                        onBlur={() => renameProject(project._id)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") renameProject(project._id);
+                          if (e.key === "Escape") setEditingProject(null);
+                        }}
+                        autoFocus
+                        className="w-full px-2 py-1 text-sm border border-vira-primary-500 rounded
+                          bg-white dark:bg-zinc-800 text-black dark:text-white outline-none"
+                      />
+                    ) : (
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span className="text-sm font-semibold text-black dark:text-white">
+                            {project.name}
+                          </span>
+                          {project.isDefault && (
+                            <span className="px-2 py-0.5 rounded text-xs font-semibold
+                              bg-vira-neutral-200 dark:bg-zinc-700 text-vira-neutral-600 dark:text-zinc-400">
+                              Default
+                            </span>
+                          )}
+                        </div>
+                        {project.description && (
+                          <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-0.5">
+                            {project.description}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  
+                  {/* Three-dot menu */}
+                  <div className="relative">
+                    <button
+                      onClick={() => setActiveMenu(activeMenu === project._id ? null : project._id)}
+                      className="p-1 rounded hover:bg-vira-neutral-200 dark:hover:bg-zinc-700 transition-colors"
+                    >
+                      <svg className="w-5 h-5 text-vira-neutral-600 dark:text-zinc-400" fill="currentColor" viewBox="0 0 24 24">
+                        <circle cx="12" cy="5" r="2" />
+                        <circle cx="12" cy="12" r="2" />
+                        <circle cx="12" cy="19" r="2" />
+                      </svg>
+                    </button>
+
+                    {activeMenu === project._id && (
+                      <>
+                        <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
+                        <div className="absolute right-0 mt-1 w-48 bg-white dark:bg-zinc-900 
+                          border border-vira-neutral-200 dark:border-white/10 rounded-lg shadow-lg z-20 overflow-hidden">
+                          <button
+                            onClick={() => {
+                              setEditingProject(project._id);
+                              setEditName(project.name);
+                              setActiveMenu(null);
+                            }}
+                            className="w-full text-left px-3 py-2 text-sm
+                              text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                          >
+                            Rename
+                          </button>
+                          
+                          {!project.isDefault && (
+                            <>
+                              <button
+                                onClick={() => setDefaultProject(project._id)}
+                                className="w-full text-left px-3 py-2 text-sm
+                                  text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                              >
+                                Set as default
+                              </button>
+                              <button
+                                onClick={() => deleteProject(project._id)}
+                                className="w-full text-left px-3 py-2 text-sm
+                                  text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                              >
+                                Delete
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </>
                     )}
                   </div>
                 </div>
               ))}
             </div>
           )}
-
-          <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-4">
-            Manage projects from the sidebar dropdown
-          </p>
         </div>
 
-        {/* Upgrade CTA (if on free plan) */}
-        {subscription?.plan !== "pro" && (
-          <div className="bg-gradient-to-r from-vira-primary-500 to-vira-primary-600 rounded-xl p-6 text-white">
-            <h3 className="text-lg font-semibold mb-2">Upgrade to Pro</h3>
-            <p className="text-sm opacity-90 mb-4">
-              Unlock unlimited projects, GitHub integration, and premium features
-            </p>
-            <button
-              onClick={upgradeToP}
-              className="px-5 py-2.5 rounded-lg text-sm font-semibold
-                bg-white text-vira-primary-600 hover:bg-vira-neutral-100 transition-colors"
-            >
-              Upgrade for $29/month
-            </button>
-          </div>
-        )}
-
-        {/* Figma Integration - Connection Status Only */}
+        {/* Figma Integration */}
         <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
           <div className="flex items-start justify-between mb-4">
             <div>
               <h2 className="text-lg font-semibold text-black dark:text-white mb-1">
                 Figma Integration
               </h2>
-              <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-                Connect your Figma account to sync design tokens
-              </p>
+              {!figmaStatus.connected && (
+                <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+                  Sync design tokens from Figma
+                </p>
+              )}
             </div>
             <div className="shrink-0">
               <svg className="w-8 h-8" viewBox="0 0 38 57" fill="none">
@@ -266,7 +385,7 @@ export default function AccountPage() {
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-green-500" />
                 <span className="text-sm font-semibold text-black dark:text-white">
-                  Connected to {figmaStatus.email}
+                  Connected as {figmaStatus.email}
                 </span>
               </div>
               {figmaStatus.lastSynced && (
@@ -274,14 +393,6 @@ export default function AccountPage() {
                   Last synced: {new Date(figmaStatus.lastSynced).toLocaleString()}
                 </p>
               )}
-
-              <p className="text-sm text-vira-neutral-500 dark:text-zinc-500 pt-2">
-                Import design tokens from the{" "}
-                <a href="/source" className="text-vira-primary-500 hover:text-vira-primary-600 font-semibold">
-                  Source
-                </a>{" "}
-                page
-              </p>
 
               <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
                 <button
@@ -305,6 +416,45 @@ export default function AccountPage() {
           )}
         </div>
       </div>
+
+      {/* Upgrade Modal */}
+      {showUpgradeModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowUpgradeModal(false)}>
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-md w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
+            <div className="text-center mb-6">
+              <div className="w-12 h-12 rounded-full bg-vira-primary-100 dark:bg-vira-primary-500/10 
+                flex items-center justify-center mx-auto mb-4">
+                <svg className="w-6 h-6 text-vira-primary-600 dark:text-vira-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                </svg>
+              </div>
+              <h2 className="text-xl font-semibold text-black dark:text-white mb-2">
+                Project Limit Reached
+              </h2>
+              <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+                You've reached your limit of 3 projects. Upgrade to add unlimited projects.
+              </p>
+            </div>
+
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowUpgradeModal(false)}
+                className="flex-1 px-4 py-2 rounded-lg text-sm font-semibold
+                  text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => router.push("/pricing")}
+                className="flex-1 px-4 py-2 rounded-lg text-sm font-semibold
+                  bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+              >
+                View Plans
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* New Project Modal */}
       {showNewProjectModal && (

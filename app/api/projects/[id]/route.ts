@@ -15,7 +15,7 @@ export async function PATCH(
 
     await connectToDB();
 
-    const { name, description } = await request.json();
+    const { name, description, setAsDefault } = await request.json();
 
     const project = await Project.findOne({ _id: params.id, userId });
     if (!project) {
@@ -24,6 +24,15 @@ export async function PATCH(
 
     if (name) project.name = name;
     if (description !== undefined) project.description = description;
+    
+    if (setAsDefault) {
+      // Remove default from all other projects
+      await Project.updateMany(
+        { userId, _id: { $ne: params.id } },
+        { $set: { isDefault: false } }
+      );
+      project.isDefault = true;
+    }
 
     await project.save();
 
