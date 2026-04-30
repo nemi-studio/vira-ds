@@ -184,6 +184,9 @@ export default function SourcePage() {
   }
 
   async function syncFromFigma() {
+    console.log("fileKey:", fileKey);
+    console.log("extracted key:", extractFileKey(fileKey));
+    console.log("projectId from localStorage:", localStorage.getItem("currentProjectId"));
     const extractedKey = extractFileKey(fileKey);
     if (!extractedKey) { alert("Please enter a valid Figma file URL or key"); return; }
 

@@ -220,6 +220,8 @@ export async function POST(req: NextRequest) {
       ? await Rule.bulkWrite(bulkOps, { ordered: false })
       : { upsertedCount: 0, modifiedCount: 0 };
 
+    console.log(`[figma-sync] bulkWrite done — upserted: ${bulkResult.upsertedCount ?? 0}, updated: ${bulkResult.modifiedCount ?? 0}`);
+
     await FigmaConnection.updateOne(
       { userId },
       { lastSyncedAt: new Date(), selectedFileKeys: [fileKey] }
@@ -234,6 +236,7 @@ export async function POST(req: NextRequest) {
     });
   } catch (error: any) {
     console.error("Sync error:", error);
+    console.error("Sync error detail:", error.code, error.message);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
