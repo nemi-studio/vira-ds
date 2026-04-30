@@ -5,6 +5,7 @@ const isPublicRoute = createRouteMatcher([
   '/sign-up(.*)',
   '/api/figma/auth(.*)',
   '/api/figma/callback(.*)',
+  '/api/test-sync',
 ]);
 
 export default clerkMiddleware(async (auth, request) => {

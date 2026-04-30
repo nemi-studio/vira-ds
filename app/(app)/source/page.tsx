@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
 
 interface Rule {
   _id: string;
@@ -12,7 +11,6 @@ interface Rule {
 }
 
 export default function SourcePage() {
-  const router = useRouter();
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
@@ -61,7 +59,7 @@ export default function SourcePage() {
         return;
       }
 
-      const res = await fetch(`/api/rules?projectId=${projectId}`);
+      const res = await fetch(`/api/rules?projectId=${projectId}`, { credentials: "include" });
       const data = await res.json();
       setRules(data);
     } catch (err) {
@@ -84,6 +82,7 @@ export default function SourcePage() {
       const res = await fetch("/api/rules", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
         body: JSON.stringify({ ...newRule, projectId }),
       });
 
@@ -119,6 +118,7 @@ export default function SourcePage() {
         await fetch("/api/rules", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          credentials: "include",
           body: JSON.stringify(rule),
         });
       }
@@ -140,6 +140,7 @@ export default function SourcePage() {
       const ids = Array.from(selectedRules).join(",");
       await fetch(`/api/rules?ids=${ids}&projectId=${projectId}`, {
         method: "DELETE",
+        credentials: "include",
       });
 
       await fetchRules();
@@ -163,7 +164,7 @@ export default function SourcePage() {
   async function checkFigmaStatus() {
     setLoadingFigma(true);
     try {
-      const res = await fetch("/api/figma/status");
+      const res = await fetch("/api/figma/status", { credentials: "include" });
       const data = await res.json();
       setFigmaStatus(data);
     } catch (err) {
@@ -196,12 +197,19 @@ export default function SourcePage() {
     setSyncing(true);
     setSyncResult(null);
 
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5 * 60 * 1000);
+
     try {
+      console.log("[sync] sending fetch to /api/figma/sync...");
       const res = await fetch("/api/figma/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        signal: controller.signal,
         body: JSON.stringify({ fileKey: extractedKey, projectId }),
       });
+      console.log("[sync] fetch response received, status:", res.status);
 
       if (!res.ok) {
         const error = await res.json();
@@ -209,6 +217,7 @@ export default function SourcePage() {
       }
 
       const result = await res.json();
+      console.log("[sync] result:", result);
       setSyncResult(result);
       await fetchRules();
 
@@ -220,6 +229,7 @@ export default function SourcePage() {
     } catch (err: any) {
       alert(`Sync failed: ${err.message}`);
     } finally {
+      clearTimeout(timeout);
       setSyncing(false);
     }
   }
