@@ -23,6 +23,7 @@ export async function GET() {
       email: connection.figmaEmail,
       lastSynced: connection.lastSyncedAt,
       fileKeys: connection.selectedFileKeys || [],
+      hasPat: !!connection.figmaPat,
     });
   } catch (error: any) {
     console.error("Failed to check Figma status:", error);

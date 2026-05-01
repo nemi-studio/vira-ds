@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { useProject } from "@/lib/context/ProjectContext";
 
 interface Project {
   _id: string;
@@ -12,13 +13,13 @@ interface Project {
 
 export default function ProjectSelector() {
   const [projects, setProjects] = useState<Project[]>([]);
-  const [currentProjectId, setCurrentProjectId] = useState<string | null>(null);
   const [showDropdown, setShowDropdown] = useState(false);
   const [showManage, setShowManage] = useState(false);
   const [loading, setLoading] = useState(true);
   const [editingProject, setEditingProject] = useState<Project | null>(null);
   const [editName, setEditName] = useState("");
   const router = useRouter();
+  const { projectId: currentProjectId, setProjectId } = useProject();
 
   useEffect(() => {
     fetchProjects();
@@ -30,14 +31,12 @@ export default function ProjectSelector() {
       const data = await res.json();
       setProjects(data);
       
-      const savedProjectId = localStorage.getItem("currentProjectId");
       const defaultProject = data.find((p: Project) => p.isDefault);
-      
-      if (savedProjectId && data.find((p: Project) => p._id === savedProjectId)) {
-        setCurrentProjectId(savedProjectId);
+
+      if (currentProjectId && data.find((p: Project) => p._id === currentProjectId)) {
+        // already valid — context already has it
       } else if (defaultProject) {
-        setCurrentProjectId(defaultProject._id);
-        localStorage.setItem("currentProjectId", defaultProject._id);
+        setProjectId(defaultProject._id);
       }
     } catch (err) {
       console.error("Failed to fetch projects:", err);
@@ -47,10 +46,8 @@ export default function ProjectSelector() {
   }
 
   function switchProject(projectId: string) {
-    setCurrentProjectId(projectId);
-    localStorage.setItem("currentProjectId", projectId);
+    setProjectId(projectId);
     setShowDropdown(false);
-    window.dispatchEvent(new CustomEvent("projectChanged", { detail: { projectId } }));
     router.refresh();
   }
 

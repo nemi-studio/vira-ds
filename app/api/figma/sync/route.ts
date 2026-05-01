@@ -11,11 +11,31 @@ function rgbaToHex(r: number, g: number, b: number, a = 1): string {
   return a < 1 ? `#${h(r)}${h(g)}${h(b)}${h(a)}` : `#${h(r)}${h(g)}${h(b)}`;
 }
 
-function inferCategory(name: string): string {
+function extractVariableValue(variable: any): string | null {
+  const modeValues = variable.valuesByMode;
+  if (!modeValues) return null;
+  const value = modeValues[Object.keys(modeValues)[0]];
+
+  switch (variable.resolvedType) {
+    case "COLOR":
+      if (value?.r !== undefined) return rgbaToHex(value.r, value.g, value.b, value.a ?? 1);
+      return null;
+    case "FLOAT":
+      return `${value}px`;
+    case "STRING":
+      return typeof value === "string" ? value : null;
+    default:
+      return null;
+  }
+}
+
+function inferCategory(name: string, type: string): string {
   const n = name.toLowerCase();
-  if (n.includes("color") || n.includes("colour") || n.includes("bg") || n.includes("background") || n.includes("fill") || n.includes("brand") || n.includes("primary") || n.includes("secondary") || n.includes("neutral") || n.includes("danger") || n.includes("success") || n.includes("warning")) return "Colors";
+  if (type === "COLOR" || n.includes("color") || n.includes("colour") || n.includes("bg") || n.includes("background") || n.includes("brand") || n.includes("primary") || n.includes("secondary") || n.includes("neutral") || n.includes("danger") || n.includes("success") || n.includes("warning") || n.includes("fill") || n.includes("text")) return "Colors";
+  if (n.includes("font") || n.includes("type") || n.includes("size")) return "Typography";
+  if (n.includes("space") || n.includes("gap") || n.includes("padding") || n.includes("margin")) return "Spacing";
   if (n.includes("radius") || n.includes("border") || n.includes("shadow")) return "Layout";
-  return "Colors"; // FILL styles are always colours
+  return "Other";
 }
 
 export async function POST(req: NextRequest) {
@@ -42,97 +62,126 @@ export async function POST(req: NextRequest) {
     if (!connection) {
       return NextResponse.json({ error: "Figma not connected" }, { status: 404 });
     }
+    console.log("[sync] connection.figmaPat exists:", !!connection.figmaPat);
+    console.log("[sync] connection.figmaPat preview:", connection.figmaPat?.slice(0, 10));
 
-    const token = connection.accessToken;
-    const headers = { Authorization: `Bearer ${token}` };
+    const oauthHeaders = { Authorization: `Bearer ${connection.accessToken}` };
+    const patHeaders = connection.figmaPat
+      ? { "X-Figma-Token": connection.figmaPat }
+      : null;
 
-    // Step 1 — fetch file metadata to get style list
-    console.log("[sync] fetching file metadata...");
-    const fileRes = await fetch(
-      `https://api.figma.com/v1/files/${fileKey}?depth=1`,
-      { headers }
-    );
+    let tokens: { name: string; value: string; category: string; description: string }[] = [];
+    let fileName = fileKey;
 
-    if (!fileRes.ok) {
-      const err = await fileRes.text();
-      console.log("[sync] file fetch failed:", fileRes.status, err);
-      return NextResponse.json(
-        { error: `Failed to fetch Figma file (${fileRes.status})` },
-        { status: 502 }
+    // Step 1 — Variables API (requires PAT)
+    if (patHeaders) {
+      console.log("[sync] PAT found, trying Variables API...");
+      const variablesRes = await fetch(
+        `https://api.figma.com/v1/files/${fileKey}/variables/local`,
+        { headers: patHeaders }
       );
+      console.log("[sync] variables status:", variablesRes.status);
+
+      if (!variablesRes.ok) {
+        const errBody = await variablesRes.text();
+        console.log("[sync] variables 403 body:", errBody);
+      }
+
+      if (variablesRes.ok) {
+        const variablesData = await variablesRes.json();
+        const variables = Object.values(variablesData.meta?.variables || {}) as any[];
+        console.log("[sync] variables found:", variables.length);
+
+        for (const variable of variables) {
+          const value = extractVariableValue(variable);
+          if (!value) continue;
+          tokens.push({
+            name: variable.name,
+            value,
+            category: inferCategory(variable.name, variable.resolvedType),
+            description: "Synced from Figma",
+          });
+        }
+        console.log("[sync] tokens from variables:", tokens.length);
+      }
+    } else {
+      console.log("[sync] no PAT, skipping Variables API");
     }
 
-    const fileData = await fileRes.json();
-    const fileName = fileData.name;
-    const allStyles = Object.entries(fileData.styles || {}) as [string, any][];
+    // Step 2 — Styles API fallback (uses OAuth token)
+    if (tokens.length === 0) {
+      console.log("[sync] falling back to Styles API...");
 
-    // Step 2 — filter to FILL styles only (these are colour tokens)
-    const fillStyles = allStyles.filter(([, s]) => s.styleType === "FILL");
-    console.log(`[sync] file="${fileName}" total styles=${allStyles.length} fill styles=${fillStyles.length}`);
-
-    if (fillStyles.length === 0) {
-      return NextResponse.json({
-        error: "No colour styles found in this Figma file. Make sure your file has Colour Styles defined.",
-      }, { status: 404 });
-    }
-
-    // Step 3 — batch fetch node data for all fill style IDs
-    // Figma node IDs use : which must be encoded as %3A in the query string
-    const styleIds = fillStyles.map(([id]) => id);
-    const encodedIds = styleIds.map(encodeURIComponent).join(",");
-
-    console.log(`[sync] fetching nodes for ${styleIds.length} colour styles...`);
-    const nodesRes = await fetch(
-      `https://api.figma.com/v1/files/${fileKey}/nodes?ids=${encodedIds}`,
-      { headers }
-    );
-
-    if (!nodesRes.ok) {
-      const err = await nodesRes.text();
-      console.log("[sync] nodes fetch failed:", nodesRes.status, err);
-      return NextResponse.json(
-        { error: `Failed to fetch style nodes (${nodesRes.status})` },
-        { status: 502 }
+      const fileRes = await fetch(
+        `https://api.figma.com/v1/files/${fileKey}?depth=1`,
+        { headers: oauthHeaders }
       );
+
+      if (!fileRes.ok) {
+        const err = await fileRes.text();
+        console.log("[sync] file fetch failed:", fileRes.status, err);
+        return NextResponse.json(
+          { error: `Failed to fetch Figma file (${fileRes.status})` },
+          { status: 502 }
+        );
+      }
+
+      const fileData = await fileRes.json();
+      fileName = fileData.name;
+      const allStyles = Object.entries(fileData.styles || {}) as [string, any][];
+      const fillStyles = allStyles.filter(([, s]) => s.styleType === "FILL");
+      console.log(`[sync] file="${fileName}" fill styles=${fillStyles.length}`);
+
+      if (fillStyles.length > 0) {
+        const encodedIds = fillStyles.map(([id]) => encodeURIComponent(id)).join(",");
+        const nodesRes = await fetch(
+          `https://api.figma.com/v1/files/${fileKey}/nodes?ids=${encodedIds}`,
+          { headers: oauthHeaders }
+        );
+
+        if (nodesRes.ok) {
+          const nodesData = await nodesRes.json();
+
+          for (const [styleId, style] of fillStyles) {
+            const node = nodesData.nodes?.[styleId];
+            const doc = node?.document;
+            if (!doc) continue;
+            const fills: any[] = doc.fills || [];
+            const solidFill = fills.find((f: any) => f.type === "SOLID" && f.visible !== false)
+              ?? fills.find((f: any) => f.type === "SOLID");
+            if (!solidFill?.color) continue;
+            const { r, g, b } = solidFill.color;
+            const a = solidFill.opacity ?? solidFill.color.a ?? 1;
+            tokens.push({
+              name: style.name,
+              value: rgbaToHex(r, g, b, a),
+              category: "Colors",
+              description: `Synced from Figma: ${fileName}`,
+            });
+          }
+          console.log("[sync] tokens from styles:", tokens.length);
+        }
+      }
+    } else {
+      // Fetch file name to include in descriptions
+      const fileRes = await fetch(
+        `https://api.figma.com/v1/files/${fileKey}?depth=1`,
+        { headers: oauthHeaders }
+      );
+      if (fileRes.ok) {
+        const fileData = await fileRes.json();
+        fileName = fileData.name;
+        tokens = tokens.map((t) => ({ ...t, description: `Synced from Figma: ${fileName}` }));
+      }
     }
-
-    const nodesData = await nodesRes.json();
-    console.log("[sync] nodes fetched, extracting colour values...");
-
-    // Step 4 — extract hex values from node documents
-    const tokens: { name: string; value: string; category: string; description: string }[] = [];
-
-    for (const [styleId, style] of fillStyles) {
-      const node = nodesData.nodes?.[styleId];
-      const doc = node?.document;
-      if (!doc) continue;
-
-      const fills: any[] = doc.fills || [];
-      const solidFill = fills.find((f: any) => f.type === "SOLID" && f.visible !== false) ?? fills.find((f: any) => f.type === "SOLID");
-
-      if (!solidFill?.color) continue;
-
-      const { r, g, b } = solidFill.color;
-      const a = solidFill.opacity ?? solidFill.color.a ?? 1;
-      const hex = rgbaToHex(r, g, b, a);
-
-      tokens.push({
-        name: style.name,
-        value: hex,
-        category: inferCategory(style.name),
-        description: `Synced from Figma: ${fileName}`,
-      });
-    }
-
-    console.log(`[sync] extracted ${tokens.length} colour tokens`);
 
     if (tokens.length === 0) {
       return NextResponse.json({
-        error: "Colour styles were found but none had solid colour fills. Gradients and images are not supported yet.",
+        error: "No design tokens found. Make sure your file has Figma Variables or Colour Styles defined.",
       }, { status: 404 });
     }
 
-    // Step 5 — bulk upsert into MongoDB
+    // Step 3 — bulk upsert into MongoDB
     const bulkOps = tokens.map((t) => ({
       updateOne: {
         filter: { userId, projectId, name: t.name },

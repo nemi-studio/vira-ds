@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useProject } from "@/lib/context/ProjectContext";
 
 interface Rule {
   _id: string;
@@ -11,6 +12,7 @@ interface Rule {
 }
 
 export default function SourcePage() {
+  const { projectId } = useProject();
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
@@ -46,14 +48,12 @@ export default function SourcePage() {
   } | null>(null);
 
   useEffect(() => {
-    fetchRules();
-    window.addEventListener("projectChanged", fetchRules);
-    return () => window.removeEventListener("projectChanged", fetchRules);
-  }, []);
+    if (projectId) fetchRules();
+    else setLoading(false);
+  }, [projectId]);
 
   async function fetchRules() {
     try {
-      const projectId = localStorage.getItem("currentProjectId");
       if (!projectId) { setLoading(false); return; }
       const res = await fetch(`/api/rules?projectId=${projectId}`, { credentials: "include" });
       const data = await res.json();
@@ -68,7 +68,6 @@ export default function SourcePage() {
   async function createRule() {
     if (!newRule.rule.trim()) return;
     try {
-      const projectId = localStorage.getItem("currentProjectId");
       if (!projectId) { alert("Please select a project first"); return; }
       const res = await fetch("/api/rules", {
         method: "POST",
@@ -85,18 +84,43 @@ export default function SourcePage() {
     }
   }
 
+  const CSS_VAR_RE = /^--([^:]+):\s*(.+?);?\s*$/;
+
+  function normalizeCssVarName(raw: string): string {
+    return raw
+      .replace(/Primitives[–-]Colours[–-]Color[–-]/gi, "color-")
+      .replace(/Primitives[–-]Colours[–-]Opacity[–-]/gi, "color-opacity-")
+      .replace(/Primitives[–-]Colours[–-]/gi, "color-")
+      .toLowerCase()
+      .replace(/[\s–]+/g, "-")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "");
+  }
+
+  function inferCategory(name: string): Rule["category"] {
+    const n = name.toLowerCase();
+    if (n.includes("color") || n.includes("colour") || n.includes("bg") || n.includes("background") || n.includes("fill") || n.includes("text") || n.includes("brand") || n.includes("primary") || n.includes("secondary") || n.includes("neutral") || n.includes("danger") || n.includes("success") || n.includes("warning")) return "Colors";
+    if (n.includes("font") || n.includes("type") || n.includes("size")) return "Typography";
+    if (n.includes("space") || n.includes("gap") || n.includes("padding") || n.includes("margin")) return "Spacing";
+    if (n.includes("radius") || n.includes("border") || n.includes("shadow")) return "Layout";
+    return "Other";
+  }
+
   async function bulkImportRules() {
     if (!bulkText.trim()) return;
     try {
-      const projectId = localStorage.getItem("currentProjectId");
       if (!projectId) { alert("Please select a project first"); return; }
       const lines = bulkText.split("\n").filter((line) => line.trim());
-      const newRules = lines.map((line) => ({
-        category: "general",
-        rule: line.trim(),
-        severity: "error",
-        projectId,
-      }));
+      const newRules = lines.map((line) => {
+        const trimmed = line.trim();
+        const cssMatch = trimmed.match(CSS_VAR_RE);
+        if (cssMatch) {
+          const name = normalizeCssVarName(cssMatch[1].trim());
+          const value = cssMatch[2].trim();
+          return { name, value, category: inferCategory(name), projectId };
+        }
+        return { name: trimmed, value: "", category: "Other" as const, projectId };
+      });
       for (const rule of newRules) {
         await fetch("/api/rules", {
           method: "POST",
@@ -117,7 +141,6 @@ export default function SourcePage() {
     if (selectedRules.size === 0) return;
     if (!confirm(`Delete ${selectedRules.size} rules?`)) return;
     try {
-      const projectId = localStorage.getItem("currentProjectId");
       const ids = Array.from(selectedRules).join(",");
       await fetch(`/api/rules?ids=${ids}&projectId=${projectId}`, {
         method: "DELETE",
@@ -127,6 +150,30 @@ export default function SourcePage() {
       setSelectedRules(new Set());
     } catch (err) {
       console.error("Failed to delete rules:", err);
+    }
+  }
+
+  async function deleteAll() {
+    if (rules.length === 0) return;
+    if (!confirm(`Delete all ${rules.length} rules? This cannot be undone.`)) return;
+    const ids = rules.map((r) => r._id).join(",");
+    try {
+      await fetch(`/api/rules?ids=${ids}&projectId=${projectId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      await fetchRules();
+      setSelectedRules(new Set());
+    } catch (err) {
+      console.error("Failed to delete all rules:", err);
+    }
+  }
+
+  function toggleSelectAll() {
+    if (selectedRules.size === rules.length) {
+      setSelectedRules(new Set());
+    } else {
+      setSelectedRules(new Set(rules.map((r) => r._id)));
     }
   }
 
@@ -164,7 +211,6 @@ export default function SourcePage() {
     const extractedKey = extractFileKey(fileKey);
     if (!extractedKey) { alert("Please enter a valid Figma file URL or key"); return; }
 
-    const projectId = localStorage.getItem("currentProjectId");
     if (!projectId) { alert("Please select a project first"); return; }
 
     setSyncing(true);
@@ -227,12 +273,19 @@ export default function SourcePage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            {selectedRules.size > 0 && (
+            {selectedRules.size > 0 ? (
               <button
                 onClick={deleteSelected}
                 className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
               >
                 Delete ({selectedRules.size})
+              </button>
+            ) : rules.length > 0 && (
+              <button
+                onClick={deleteAll}
+                className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+              >
+                Clear all
               </button>
             )}
             <button
@@ -284,6 +337,17 @@ export default function SourcePage() {
           </div>
         ) : (
           <div className="space-y-6">
+            <div className="flex items-center gap-2 px-1">
+              <input
+                type="checkbox"
+                checked={selectedRules.size === rules.length && rules.length > 0}
+                onChange={toggleSelectAll}
+                className="w-4 h-4 rounded border-vira-neutral-300 dark:border-zinc-600 text-vira-primary-500 focus:ring-vira-primary-500"
+              />
+              <span className="text-xs text-vira-neutral-500 dark:text-zinc-500">
+                {selectedRules.size > 0 ? `${selectedRules.size} of ${rules.length} selected` : "Select all"}
+              </span>
+            </div>
             {Object.entries(rulesByCategory).map(([category, categoryRules]) => (
               <div key={category} className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-200 dark:border-white/10 p-6">
                 <h2 className="text-sm font-bold text-vira-neutral-500 dark:text-zinc-500 uppercase tracking-wider mb-4">

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
+import { useProject } from "@/lib/context/ProjectContext";
 
 interface AuditRecord {
   _id: string;
@@ -21,6 +22,7 @@ interface AuditRecord {
 }
 
 export function AuditHistory({ userId }: { userId: string }) {
+  const { projectId } = useProject();
   const [audits, setAudits] = useState<AuditRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>("All");
@@ -28,11 +30,10 @@ export function AuditHistory({ userId }: { userId: string }) {
 
   useEffect(() => {
     fetchHistory();
-  }, []);
+  }, [projectId]);
 
   async function fetchHistory() {
     try {
-      const projectId = localStorage.getItem("currentProjectId");
       const data = await getDetailedAuditHistory(userId, projectId || undefined, 20);
       setAudits(data);
     } catch (err) {

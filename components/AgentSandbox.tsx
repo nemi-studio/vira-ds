@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { auditCode } from "@/app/actions/audit";
+import { auditCode, auditUrl } from "@/app/actions/audit";
+import { useProject } from "@/lib/context/ProjectContext";
 
 type Message = { role: string; content: string };
 
@@ -214,14 +215,15 @@ export function AgentSandbox() {
   const [auditMode, setAuditMode] = useState(false);
   const [uptime, setUptime] = useState("");
   const [mounted, setMounted] = useState(false);
+  const { projectId } = useProject();
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Load messages from localStorage on mount
+  // Load messages and projectId from localStorage on mount
   useEffect(() => {
     setUptime(new Date().toLocaleTimeString());
     setMounted(true);
-    
+
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       try {
@@ -335,14 +337,66 @@ export function AgentSandbox() {
     }
   }
 
+  async function classifyViolations(results: any[], pid: string): Promise<Map<string, any>> {
+    const violations = results
+      .filter((r) => r.status === "fail" && r.foundValue && r.tokenVar)
+      .map((r) => ({
+        name: r.rule,
+        foundValue: r.foundValue,
+        expectedValue: `var(${r.tokenVar})`,
+        file: "Vira Console",
+        line: 0,
+      }));
+
+    if (violations.length === 0) return new Map();
+
+    try {
+      const res = await fetch("/api/audit/classify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ violations, projectId: pid }),
+      });
+      if (!res.ok) return new Map();
+      const data = await res.json();
+      return new Map((data.classified ?? []).map((c: any) => [c.name, c]));
+    } catch {
+      return new Map();
+    }
+  }
+
+  function buildCategoryReports(categories: Record<string, any[]>, classifiedMap: Map<string, any>): string {
+    return Object.entries(categories)
+      .map(([category, results]) => {
+        const items = results.map((r) => {
+          if (r.status === "pass") {
+            return `  ✓ ${r.rule}: ${r.detail}`;
+          }
+          const fix = r.suggestion ? `\n    → Replace with: ${r.suggestion}` : "";
+          const cls = classifiedMap.get(r.rule);
+          const ai = cls
+            ? `\n    → AI (${Math.round(cls.confidence * 100)}% · ${cls.fixType}): ${cls.reasoning}`
+            : "";
+          return `  ✗ ${r.rule}: ${r.detail}${fix}${ai}`;
+        }).join("\n");
+        return `\n── ${category} ──\n${items}`;
+      })
+      .join("\n");
+  }
+
   async function handleAuditSubmit(code: string) {
     setAuditMode(false);
 
-    const userMsg: Message = { 
-      role: "user", 
-      content: `/audit\n\`\`\`\n${code.slice(0, 150)}${code.length > 150 ? '...' : ''}\n\`\`\`` 
+    if (!projectId) {
+      setMessages((prev) => [...prev, { role: "assistant", content: "⚠ No project selected. Please select a project first." }]);
+      return;
+    }
+
+    const userMsg: Message = {
+      role: "user",
+      content: `/audit\n\`\`\`\n${code.slice(0, 150)}${code.length > 150 ? "..." : ""}\n\`\`\``
     };
-    
+
     setMessages((prev) => [
       ...prev,
       userMsg,
@@ -351,42 +405,31 @@ export function AgentSandbox() {
     setIsLoading(true);
 
     try {
-      const result = await auditCode(code, "Vira Console");
+      const result = await auditCode(code, projectId, "Vira Console");
+
+      setMessages((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = { ...updated[updated.length - 1], content: "⚙ Classifying violations with AI..." };
+        return updated;
+      });
+
+      const classifiedMap = await classifyViolations(result.results, projectId);
 
       const header = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 ⚡ Compliance audit report
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
-Score: ${result.score}% (${result.passed}/${result.total} checks passed)
-`;
-
-      const categoryReports = Object.entries(result.categories)
-        .map(([category, results]) => {
-          const items = results.map(r => {
-            if (r.status === "pass") {
-              return `  ✓ ${r.rule}: ${r.detail}`;
-            } else {
-              const suggestion = r.suggestion ? `\n    → Fix: ${r.suggestion}` : "";
-              return `  ✗ ${r.rule}: ${r.detail}${suggestion}`;
-            }
-          }).join('\n');
-          
-          return `\n── ${category} ──\n${items}`;
-        })
-        .join('\n');
+Score: ${result.score}% (${result.passed}/${result.total} checks passed)`;
 
       const footer = `\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${result.failed === 0 ? '— all checks passed.' : 'detected.'}
+Audit complete. ${result.failed} violation${result.failed !== 1 ? "s" : ""} ${result.failed === 0 ? "— all checks passed." : "detected."}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
 
-      const report = header + categoryReports + footer;
+      const report = header + buildCategoryReports(result.categories, classifiedMap) + footer;
 
       setMessages((prev) => {
         const updated = [...prev];
-        updated[updated.length - 1] = {
-          ...updated[updated.length - 1],
-          content: report
-        };
+        updated[updated.length - 1] = { ...updated[updated.length - 1], content: report };
         return updated;
       });
 
@@ -395,7 +438,7 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
         const updated = [...prev];
         updated[updated.length - 1] = {
           ...updated[updated.length - 1],
-          content: `⚠ Audit failed: ${err.message}\n\nEnsure your vault has active rules and try again.`
+          content: `⚠ Audit failed: ${err.message}\n\nEnsure your vault has active rules and try again.`,
         };
         return updated;
       });
@@ -420,23 +463,10 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
     setIsLoading(true);
 
     try {
-      const res = await fetch("/api/inspect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
-      });
+      if (!projectId) throw new Error("No project selected — please select a project first.");
 
-      if (!res.ok) {
-        throw new Error("Failed to fetch URL. Check URL validity.");
-      }
-
-      const data = await res.json();
-
-      if (!data.html) {
-        throw new Error("No HTML returned from URL.");
-      }
-
-      const result = await auditCode(data.html, `URL: ${url}`);
+      const result = await auditUrl(url, projectId);
+      const classifiedMap = await classifyViolations(result.results, projectId);
 
       const header = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 🔍 Live URL inspection report
@@ -444,29 +474,13 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${re
 
 URL: ${url}
 
-Compliance Score: ${result.score}% (${result.passed}/${result.total} checks passed)
-`;
-
-      const categoryReports = Object.entries(result.categories)
-        .map(([category, results]) => {
-          const items = results.map(r => {
-            if (r.status === "pass") {
-              return `  ✓ ${r.rule}: ${r.detail}`;
-            } else {
-              const suggestion = r.suggestion ? `\n    → Fix: ${r.suggestion}` : "";
-              return `  ✗ ${r.rule}: ${r.detail}${suggestion}`;
-            }
-          }).join('\n');
-          
-          return `\n── ${category} ──\n${items}`;
-        })
-        .join('\n');
+Compliance Score: ${result.score}% (${result.passed}/${result.total} checks passed)`;
 
       const footer = `\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Inspection complete. ${result.failed} violation${result.failed !== 1 ? 's' : ''} ${result.failed === 0 ? '— site is compliant!' : 'detected.'}
+Inspection complete. ${result.failed} violation${result.failed !== 1 ? "s" : ""} ${result.failed === 0 ? "— site is compliant!" : "detected."}
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
 
-      const report = header + categoryReports + footer;
+      const report = header + buildCategoryReports(result.categories, classifiedMap) + footer;
 
       setMessages((prev) => {
         const updated = [...prev];

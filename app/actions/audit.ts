@@ -13,6 +13,8 @@ interface AuditResult {
   detail: string;
   suggestion?: string;
   category?: string;
+  foundValue?: string;  // raw hardcoded value, used by classifier
+  tokenVar?: string;    // e.g. "--color-accent-50", used by classifier
 }
 
 interface AuditSummary {
@@ -30,11 +32,11 @@ async function requireAuth() {
   return userId;
 }
 
-export async function auditCode(code: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
+export async function auditCode(code: string, projectId: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
   const userId = await requireAuth();
   await connectToDB();
 
-  const activeRules = await Rule.find({ userId });
+  const activeRules = await Rule.find({ userId, projectId });
   const results: AuditResult[] = [];
   const cleanCode = (code || "").toLowerCase().replace(/\s/g, "");
 
@@ -85,49 +87,41 @@ export async function auditCode(code: string, target: string = "Code Sandbox"): 
     }
 
     // --- 2. CSS & TAILWIND AUDIT ---
-    const cleanProp = lowerProp.replace(/\s/g, "");
+    // Tokens are stored as name="color-accent-50", value="#74C69D"
+    const cssVar = `--${rule.name}`;
+    const cleanVar = cssVar.toLowerCase();
     const cleanVal = lowerVal.replace(/\s/g, "");
-    
-    let hasCorrectValue = cleanCode.includes(cleanProp) && cleanCode.includes(cleanVal);
 
-    let hasTailwindMatch = false;
-    if (!hasCorrectValue) {
-      hasTailwindMatch = Object.entries(tailwindSpacingMap).some(([twClass, pixelVal]) => {
-        const containsClass = cleanCode.includes(twClass.toLowerCase());
-        const matchesValue = pixelVal.toLowerCase() === lowerVal;
-        return containsClass && matchesValue;
-      });
-      if (hasTailwindMatch) hasCorrectValue = true;
-    }
+    // Check 1: token CSS variable present in code (e.g. var(--color-accent-50) or --color-accent-50:)
+    const usesTokenVar = cleanCode.includes(cleanVar);
 
-    const hasPropertyInCode = cleanCode.includes(lowerProp);
-    const anyTailwindInCode = Object.keys(tailwindSpacingMap).some(tw => cleanCode.includes(tw.toLowerCase()));
-    const propertySatisfied = hasPropertyInCode || anyTailwindInCode;
+    // Check 2: matching Tailwind spacing class
+    const tailwindEntry = Object.entries(tailwindSpacingMap).find(([_, px]) => px.toLowerCase() === lowerVal);
+    const hasTailwindMatch = !!tailwindEntry && cleanCode.includes(tailwindEntry[0].toLowerCase());
 
-    if (propertySatisfied && hasCorrectValue) {
+    // Check 3: hardcoded raw value present without using the token
+    // Require length >= 4 to avoid matching single px values too broadly
+    const hardcodedInCode = cleanVal.length >= 4 && cleanCode.includes(cleanVal);
+
+    if (usesTokenVar || hasTailwindMatch) {
       results.push({
         rule: rule.name,
         status: "pass",
-        detail: `Verified via ${hasTailwindMatch ? 'Tailwind' : 'CSS'}.`,
-        category
+        detail: `Token ${cssVar} in use.`,
+        category,
       });
-    } else if (propertySatisfied && !hasCorrectValue) {
-      const tailwindFix = Object.entries(tailwindSpacingMap).find(([_, pixelVal]) => pixelVal.toLowerCase() === lowerVal);
+    } else if (hardcodedInCode) {
       results.push({
         rule: rule.name,
         status: "fail",
-        detail: `Drift: Expected ${rule.value} for ${rule.property}.`,
-        suggestion: tailwindFix ? tailwindFix[0] : `${rule.property}: ${rule.value};`,
-        category
-      });
-    } else {
-      results.push({
-        rule: rule.name,
-        status: "fail",
-        detail: `${rule.property} spec not found.`,
-        category
+        detail: `Hardcoded ${rule.value} found — replace with var(${cssVar})`,
+        suggestion: `var(${cssVar})`,
+        category,
+        foundValue: rule.value,
+        tokenVar: cssVar,
       });
     }
+    // Tokens not referenced in the snippet at all are skipped — not actionable
   });
 
   // --- 3. FINAL SUMMARY ---
@@ -157,6 +151,54 @@ export async function auditCode(code: string, target: string = "Code Sandbox"): 
   }
 
   return { score, passed, failed, total, results, categories: groupedCategories };
+}
+
+// Resolve a stylesheet href to an absolute URL given the page's base URL
+function resolveHref(href: string, baseUrl: string): string | null {
+  try {
+    if (href.startsWith("http://") || href.startsWith("https://")) return href;
+    if (href.startsWith("//")) return `https:${href}`;
+    return new URL(href, baseUrl).toString();
+  } catch {
+    return null;
+  }
+}
+
+// Parse up to `limit` external stylesheet URLs from HTML
+function extractStylesheetUrls(html: string, baseUrl: string, limit = 3): string[] {
+  const urls: string[] = [];
+  const linkRe = /<link[^>]+>/gi;
+  let tag: RegExpExecArray | null;
+  while ((tag = linkRe.exec(html)) !== null && urls.length < limit) {
+    if (!/rel=["']stylesheet["']/i.test(tag[0])) continue;
+    const hrefMatch = tag[0].match(/href=["']([^"']+)["']/i);
+    if (!hrefMatch) continue;
+    const resolved = resolveHref(hrefMatch[1], baseUrl);
+    if (resolved) urls.push(resolved);
+  }
+  return urls;
+}
+
+export async function auditUrl(url: string, projectId: string): Promise<AuditSummary> {
+  // 1. Fetch HTML
+  const htmlRes = await fetch(url, { signal: AbortSignal.timeout(10_000) });
+  if (!htmlRes.ok) throw new Error(`Failed to fetch URL (${htmlRes.status})`);
+  const html = await htmlRes.text();
+
+  // 2. Fetch up to 3 external stylesheets in parallel
+  const sheetUrls = extractStylesheetUrls(html, url, 3);
+  const cssChunks = await Promise.all(
+    sheetUrls.map((sheetUrl) =>
+      fetch(sheetUrl, { signal: AbortSignal.timeout(8_000) })
+        .then((r) => (r.ok ? r.text() : ""))
+        .catch(() => "")
+    )
+  );
+
+  const css = cssChunks.filter(Boolean).join("\n");
+  const code = css ? `${html}\n\n/* --- External stylesheets (${sheetUrls.length}) --- */\n${css}` : html;
+
+  return auditCode(code, projectId, `URL: ${url}`);
 }
 
 // Get recent audit logs for dashboard chart (uses AuditLog model)

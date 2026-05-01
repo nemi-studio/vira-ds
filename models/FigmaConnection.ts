@@ -8,7 +8,10 @@ const FigmaConnectionSchema = new mongoose.Schema({
   figmaUserId: { type: String },
   figmaEmail: { type: String },
   lastSyncedAt: { type: Date },
-  selectedFileKeys: [{ type: String }], // Figma file keys to sync
+  selectedFileKeys: [{ type: String }],
+  figmaPat: { type: String, default: null },
 }, { timestamps: true });
 
-export default mongoose.models.FigmaConnection || mongoose.model("FigmaConnection", FigmaConnectionSchema);
+// Delete cached model to force recompile with latest schema
+delete mongoose.models.FigmaConnection;
+export default mongoose.model("FigmaConnection", FigmaConnectionSchema);

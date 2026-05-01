@@ -12,6 +12,7 @@ export default function AccountPage() {
     connected: boolean;
     email?: string;
     lastSynced?: string;
+    hasPat?: boolean;
   }>({ connected: false });
   const [loadingFigma, setLoadingFigma] = useState(true);
   const [showSuccess, setShowSuccess] = useState(false);
@@ -25,6 +26,11 @@ export default function AccountPage() {
   const [newProjectName, setNewProjectName] = useState("");
   const [newProjectDescription, setNewProjectDescription] = useState("");
   
+  // PAT state
+  const [patInput, setPatInput] = useState("");
+  const [patSaving, setPatSaving] = useState(false);
+  const [patError, setPatError] = useState<string | null>(null);
+
   // New: Project menu state
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [editingProject, setEditingProject] = useState<string | null>(null);
@@ -44,7 +50,7 @@ export default function AccountPage() {
   // Figma functions
   async function checkFigmaStatus() {
     try {
-      const res = await fetch("/api/figma/status");
+      const res = await fetch("/api/figma/status", { credentials: "include" });
       const data = await res.json();
       setFigmaStatus(data);
     } catch (err) {
@@ -56,6 +62,38 @@ export default function AccountPage() {
 
   async function connectFigma() {
     window.location.href = "/api/figma/auth";
+  }
+
+  async function savePat() {
+    if (!patInput.trim()) return;
+    setPatSaving(true);
+    setPatError(null);
+    try {
+      const res = await fetch("/api/figma/pat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ figmaPat: patInput.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save PAT");
+      setPatInput("");
+      await checkFigmaStatus();
+    } catch (err: any) {
+      setPatError(err.message);
+    } finally {
+      setPatSaving(false);
+    }
+  }
+
+  async function removePat() {
+    if (!confirm("Remove Figma PAT? Variables API access will be disabled.")) return;
+    try {
+      await fetch("/api/figma/pat", { method: "DELETE", credentials: "include" });
+      await checkFigmaStatus();
+    } catch (err) {
+      console.error("Failed to remove PAT:", err);
+    }
   }
 
   async function disconnectFigma() {
@@ -415,6 +453,68 @@ export default function AccountPage() {
             </button>
           )}
         </div>
+
+        {/* Figma Variables Access (PAT) — only shown when Figma is connected */}
+        {figmaStatus.connected && (
+          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
+            <div className="mb-4">
+              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">
+                Figma Variables Access
+              </h2>
+              <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+                A Personal Access Token unlocks the Figma Variables API so Vira can sync all your design tokens, not just colour styles.
+              </p>
+            </div>
+
+            {figmaStatus.hasPat ? (
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-green-500" />
+                  <span className="text-sm font-semibold text-black dark:text-white">
+                    Variables access enabled
+                  </span>
+                </div>
+                <button
+                  onClick={removePat}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold
+                    border border-red-500 text-red-600 dark:text-red-400
+                    hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                >
+                  Remove
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
+                  Generate a PAT in Figma → Settings → Security with the <code className="font-mono bg-vira-neutral-100 dark:bg-zinc-800 px-1 rounded">file_content:read</code> scope. It will start with <code className="font-mono bg-vira-neutral-100 dark:bg-zinc-800 px-1 rounded">figd_</code>.
+                </p>
+                <div className="flex gap-2">
+                  <input
+                    type="password"
+                    value={patInput}
+                    onChange={(e) => { setPatInput(e.target.value); setPatError(null); }}
+                    placeholder="figd_••••••••••••••••"
+                    className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
+                      bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
+                      focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  />
+                  <button
+                    onClick={savePat}
+                    disabled={patSaving || !patInput.trim()}
+                    className="px-4 py-2 rounded-lg text-sm font-semibold
+                      bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors
+                      disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {patSaving ? "Saving…" : "Save"}
+                  </button>
+                </div>
+                {patError && (
+                  <p className="text-xs text-red-600 dark:text-red-400">{patError}</p>
+                )}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Upgrade Modal */}

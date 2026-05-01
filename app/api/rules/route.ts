@@ -52,6 +52,8 @@ export async function DELETE(req: Request) {
   }
 }
 
+const CSS_VAR_RE = /^--([^:]+):\s*(.+?);?\s*$/;
+
 // POST - Create a single rule
 export async function POST(req: Request) {
   try {
@@ -61,6 +63,20 @@ export async function POST(req: Request) {
     }
 
     const body = await req.json();
+
+    // Parse CSS custom property if body arrives as a raw rule string
+    if (body.rule && typeof body.rule === "string") {
+      const cssMatch = body.rule.match(CSS_VAR_RE);
+      if (cssMatch) {
+        body.name = cssMatch[1].trim();
+        body.value = cssMatch[2].trim();
+      } else {
+        body.name = body.rule.trim();
+        body.value = body.value ?? "";
+      }
+      delete body.rule;
+      delete body.severity;
+    }
 
     await connectToDB();
 

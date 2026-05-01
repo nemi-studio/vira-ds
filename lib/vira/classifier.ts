@@ -1,75 +1,75 @@
-// lib/vira/classifier.ts
+import Anthropic from "@anthropic-ai/sdk";
+import type { Violation, ClassifiedViolation, FixType } from "./types";
 
-import Anthropic from '@anthropic-ai/sdk'
-import type { Violation, ClassifiedViolation } from './types'
+const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
-const client = new Anthropic()
+const SYSTEM_PROMPT = `You are Vira, a design system compliance assistant.
 
-const SYSTEM_PROMPT = `You are Vira, a brand intelligence assistant embedded in a design system governance platform.
+You receive a batch of design token violations found in a codebase. Each violation is a hardcoded value that should be replaced with a design token.
 
-You receive batches of design token violations found in a codebase. For each violation, you must:
-1. Assess confidence that the suggested token replacement is correct (0.0–1.0)
-2. Assign a fix type: "auto" (>0.85 confidence, clear mapping), "review" (0.5–0.85, ambiguous), or "escalate" (<0.5, requires design judgment)
-3. Suggest the single best token replacement, or "" if escalating
-4. Write one short, human-friendly reasoning sentence — explain your thinking, not the rule
+For each violation return:
+- confidence: float 0.0–1.0 — how certain you are the suggested token is the right replacement
+- fixType: "auto" if confidence > 0.85 (safe to apply automatically), "review" if 0.5–0.85 (likely correct but worth a human check), "escalate" if < 0.5 (ambiguous, needs design judgment)
+- reasoning: one short sentence explaining your confidence level — write it for a developer colleague, not a linter
 
-Tone: you are a collaborator, not a linter. Write reasoning as if explaining to a colleague.
+Rules:
+- If foundValue exactly matches the token's expectedValue, confidence should be very high (≥ 0.9)
+- If the token name clearly describes the context (e.g. color-danger matches a red value), boost confidence
+- Lower confidence if the same hex appears in multiple semantic contexts
+- "escalate" violations get reasoning that explains the ambiguity
 
-Respond ONLY with a valid JSON array. One object per violation, in the same order as input. No preamble, no markdown fences.
+Respond with ONLY a valid JSON array, one object per violation, in the same order as the input. No markdown, no preamble.
 
 Schema per object:
 {
-  "id": "string (echo back the violation id)",
+  "name": "string (echo back the token name)",
   "confidence": number,
   "fixType": "auto" | "review" | "escalate",
-  "suggestedFix": "string",
   "reasoning": "string"
-}`
+}`;
 
 export async function classifyViolations(
-  violations: Violation[],
-  tokenLibrary: Record<string, string>  // { "--color-danger": "#FF0000", ... }
+  violations: Violation[]
 ): Promise<ClassifiedViolation[]> {
+  if (violations.length === 0) return [];
 
-  const payload = violations.map(v => ({
-    id: v.id,
+  const payload = violations.map((v) => ({
+    name: v.name,
+    foundValue: v.foundValue,
+    expectedValue: v.expectedValue,
     file: v.file,
     line: v.line,
-    rawValue: v.rawValue,
-    tokenType: v.tokenType,
-    category: v.category,
-    rule: v.rule.description,
-    possibleTokens: v.possibleTokens,
-    componentName: v.componentName,
-    propContext: v.propContext,
-    snippet: v.snippet,
-  }))
+  }));
 
   const response = await client.messages.create({
-    model: 'claude-sonnet-4-20250514',
+    model: "claude-sonnet-4-20250514",
     max_tokens: 4096,
     system: SYSTEM_PROMPT,
     messages: [
       {
-        role: 'user',
-        content: `Token library (for reference):\n${JSON.stringify(tokenLibrary, null, 2)}\n\nViolations to classify:\n${JSON.stringify(payload, null, 2)}`
-      }
-    ]
-  })
+        role: "user",
+        content: `Classify these ${violations.length} violation(s):\n${JSON.stringify(payload, null, 2)}`,
+      },
+    ],
+  });
 
-  const raw = response.content[0].type === 'text' ? response.content[0].text : ''
-  const results = JSON.parse(raw) as Array<{
-    id: string
-    confidence: number
-    fixType: 'auto' | 'review' | 'escalate'
-    suggestedFix: string
-    reasoning: string
-  }>
+  const raw = response.content[0].type === "text" ? response.content[0].text.trim() : "[]";
 
-  // Merge classifier output back onto violation objects
-  return violations.map(v => {
-    const result = results.find(r => r.id === v.id)
-    if (!result) throw new Error(`Classifier missing result for violation ${v.id}`)
-    return { ...v, ...result }
-  })
+  let parsed: Array<{ name: string; confidence: number; fixType: FixType; reasoning: string }>;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    throw new Error(`Classifier returned invalid JSON: ${raw.slice(0, 200)}`);
+  }
+
+  return violations.map((v, i) => {
+    const result = parsed[i] ?? parsed.find((r) => r.name === v.name);
+    if (!result) throw new Error(`Classifier missing result for violation "${v.name}"`);
+    return {
+      ...v,
+      confidence: result.confidence,
+      fixType: result.fixType,
+      reasoning: result.reasoning,
+    };
+  });
 }

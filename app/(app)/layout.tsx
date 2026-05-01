@@ -4,6 +4,7 @@ import Sidebar from "@/components/Sidebar";
 import ProjectSelector from "@/components/ProjectSelector";
 import ThemeToggle from "@/components/ThemeToggle";
 import Image from "next/image";
+import { ProjectProvider } from "@/lib/context/ProjectContext";
 
 export default async function AppLayout({
   children,
@@ -17,6 +18,7 @@ export default async function AppLayout({
   }
 
   return (
+    <ProjectProvider>
     <div className="flex h-screen bg-vira-neutral-50 dark:bg-black">
       {/* Sidebar */}
       <div className="w-64 border-r border-vira-neutral-200 dark:border-white/5 bg-white dark:bg-zinc-950 flex flex-col">
@@ -59,5 +61,6 @@ export default async function AppLayout({
         {children}
       </div>
     </div>
+    </ProjectProvider>
   );
 }

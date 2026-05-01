@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useProject } from "@/lib/context/ProjectContext";
 
 interface Asset {
   _id: string;
@@ -19,6 +20,7 @@ interface Asset {
 const CATEGORIES = ["Logos", "Icons", "Illustrations", "Photos", "Other"];
 
 export default function AssetsClient() {
+  const { projectId } = useProject();
   const [assets, setAssets] = useState<Asset[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
@@ -34,14 +36,12 @@ export default function AssetsClient() {
   });
 
   useEffect(() => {
-    fetchAssets();
-    window.addEventListener("projectChanged", fetchAssets);
-    return () => window.removeEventListener("projectChanged", fetchAssets);
-  }, []);
+    if (projectId) fetchAssets();
+    else { setAssets([]); setLoading(false); }
+  }, [projectId]);
 
   async function fetchAssets() {
     try {
-      const projectId = localStorage.getItem("currentProjectId");
       if (!projectId) {
         setAssets([]);
         setLoading(false);
@@ -63,7 +63,6 @@ export default function AssetsClient() {
     e.preventDefault();
     if (!uploadForm.file) return;
 
-    const projectId = localStorage.getItem("currentProjectId");
     if (!projectId) {
       alert("No project selected");
       return;
@@ -107,8 +106,6 @@ export default function AssetsClient() {
 
   async function handleDelete(id: string) {
     if (!confirm("Delete this asset? This action cannot be undone.")) return;
-
-    const projectId = localStorage.getItem("currentProjectId");
     if (!projectId) return;
 
     try {
@@ -134,7 +131,6 @@ export default function AssetsClient() {
     
     if (!confirm(`Delete ${selectedAssets.size} selected assets? This action cannot be undone.`)) return;
     
-    const projectId = localStorage.getItem("currentProjectId");
     if (!projectId) return;
 
     try {
