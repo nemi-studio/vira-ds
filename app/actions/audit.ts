@@ -37,6 +37,7 @@ export async function auditCode(code: string, projectId: string, target: string 
   await connectToDB();
 
   const activeRules = await Rule.find({ userId, projectId });
+  console.log("[audit] rules found:", activeRules.length);
   const results: AuditResult[] = [];
   const cleanCode = (code || "").toLowerCase().replace(/\s/g, "");
 
@@ -187,6 +188,8 @@ export async function auditUrl(url: string, projectId: string): Promise<AuditSum
 
   // 2. Fetch up to 3 external stylesheets in parallel
   const sheetUrls = extractStylesheetUrls(html, url, 3);
+  console.log("[audit] stylesheets found:", sheetUrls);
+
   const cssChunks = await Promise.all(
     sheetUrls.map((sheetUrl) =>
       fetch(sheetUrl, { signal: AbortSignal.timeout(8_000) })
@@ -195,8 +198,13 @@ export async function auditUrl(url: string, projectId: string): Promise<AuditSum
     )
   );
 
+  cssChunks.forEach((chunk) => {
+    console.log("[audit] fetched stylesheet length:", chunk.length);
+  });
+
   const css = cssChunks.filter(Boolean).join("\n");
   const code = css ? `${html}\n\n/* --- External stylesheets (${sheetUrls.length}) --- */\n${css}` : html;
+  console.log("[audit] total code length:", code.length);
 
   return auditCode(code, projectId, `URL: ${url}`);
 }

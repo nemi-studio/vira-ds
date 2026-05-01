@@ -4,7 +4,22 @@ import { useState, useRef, useEffect } from "react";
 import { auditCode, auditUrl } from "@/app/actions/audit";
 import { useProject } from "@/lib/context/ProjectContext";
 
-type Message = { role: string; content: string };
+type AuditReportData = {
+  score: number;
+  passed: number;
+  total: number;
+  failed: number;
+  categories: Record<string, Array<{ status: "pass" | "fail"; rule: string; detail: string; suggestion?: string; }>>;
+  classifiedMap: [string, any][];
+  source?: string;
+};
+
+type Message = {
+  role: string;
+  content: string;
+  type?: "project-switch" | "audit-report";
+  data?: AuditReportData;
+};
 
 const COMMANDS = [
   { cmd: "/audit",   desc: "Paste code to audit against vault rules" },
@@ -207,6 +222,146 @@ function AuditPanel({ onSubmit, onCancel }: { onSubmit: (code: string) => void; 
   );
 }
 
+function ProjectSwitchDivider({ content }: { content: string }) {
+  return (
+    <div className="flex items-center gap-3 py-2 select-none">
+      <div className="flex-1 h-px bg-vira-neutral-200 dark:bg-white/5" />
+      <span className="text-[11px] font-medium text-vira-neutral-400 dark:text-zinc-600 shrink-0 tracking-wide">
+        {content}
+      </span>
+      <div className="flex-1 h-px bg-vira-neutral-200 dark:bg-white/5" />
+    </div>
+  );
+}
+
+function AuditReportCard({ data }: { data: AuditReportData }) {
+  const [expanded, setExpanded] = useState<string | null>(null);
+
+  const scoreColor =
+    data.score >= 80 ? "text-green-500" :
+    data.score >= 50 ? "text-amber-500" :
+    "text-red-500";
+  const barColor =
+    data.score >= 80 ? "bg-green-500" :
+    data.score >= 50 ? "bg-amber-500" :
+    "bg-red-500";
+
+  const classifiedMap = new Map<string, any>(data.classifiedMap ?? []);
+
+  return (
+    <div className="rounded-xl border border-vira-neutral-200 dark:border-white/10 overflow-hidden text-sm">
+      {/* Score header */}
+      <div className="px-5 pt-5 pb-4">
+        {data.source && (
+          <p className="text-[11px] font-jetbrains text-vira-neutral-400 dark:text-zinc-600 mb-3 truncate">
+            {data.source}
+          </p>
+        )}
+        <div className="flex items-end gap-3 mb-3">
+          <span className={`text-4xl font-bold leading-none ${scoreColor}`}>{data.score}%</span>
+          <span className="text-xs text-vira-neutral-500 dark:text-zinc-500 mb-1">
+            {data.passed}/{data.total} checks passed
+          </span>
+        </div>
+        <div className="h-1.5 w-full bg-vira-neutral-200 dark:bg-zinc-700 rounded-full overflow-hidden">
+          <div
+            className={`h-full ${barColor} rounded-full`}
+            style={{ width: `${data.score}%` }}
+          />
+        </div>
+      </div>
+
+      {/* Category rows */}
+      {Object.entries(data.categories).map(([category, results]) => {
+        const catFailed = results.filter((r) => r.status === "fail").length;
+        const catPassed = results.filter((r) => r.status === "pass").length;
+        const isOpen = expanded === category;
+
+        return (
+          <div key={category} className="border-t border-vira-neutral-100 dark:border-white/5">
+            <button
+              onClick={() => setExpanded(isOpen ? null : category)}
+              className="w-full flex items-center justify-between px-5 py-2.5 hover:bg-vira-neutral-50 dark:hover:bg-zinc-800/50 transition-colors"
+            >
+              <span className="font-medium text-black dark:text-white">{category}</span>
+              <div className="flex items-center gap-2">
+                {catFailed > 0 && (
+                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-red-100 dark:bg-red-500/10 text-red-600 dark:text-red-400">
+                    ✗ {catFailed}
+                  </span>
+                )}
+                {catPassed > 0 && (
+                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-green-100 dark:bg-green-500/10 text-green-600 dark:text-green-400">
+                    ✓ {catPassed}
+                  </span>
+                )}
+                <svg
+                  className={`w-3.5 h-3.5 text-vira-neutral-400 dark:text-zinc-600 transition-transform ${isOpen ? "rotate-180" : ""}`}
+                  fill="none" viewBox="0 0 24 24" stroke="currentColor"
+                >
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </button>
+
+            {isOpen && (
+              <div className="px-5 pb-3 space-y-2.5 bg-vira-neutral-50/60 dark:bg-zinc-900/60 border-t border-vira-neutral-100 dark:border-white/5">
+                {results.filter((r) => r.status === "fail").map((r, i) => {
+                  const cls = classifiedMap.get(r.rule);
+                  return (
+                    <div key={i} className="pt-2 space-y-0.5">
+                      <p className="text-xs font-semibold text-black dark:text-zinc-200">✗ {r.rule}</p>
+                      <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 pl-3">{r.detail}</p>
+                      {r.suggestion && (
+                        <p className="text-xs font-jetbrains text-vira-primary-500 dark:text-vira-primary-400 pl-3">
+                          → {r.suggestion}
+                        </p>
+                      )}
+                      {cls && (
+                        <div className="pl-3 mt-1.5 space-y-1">
+                          <div className="flex items-center gap-1.5">
+                            <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                              cls.confidence >= 0.85
+                                ? "bg-green-100 dark:bg-green-500/10 text-green-700 dark:text-green-400"
+                                : cls.confidence >= 0.5
+                                ? "bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                                : "bg-red-100 dark:bg-red-500/10 text-red-700 dark:text-red-400"
+                            }`}>
+                              {Math.round(cls.confidence * 100)}% confident
+                            </span>
+                            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-vira-neutral-100 dark:bg-zinc-700 text-vira-neutral-600 dark:text-zinc-400 capitalize">
+                              {cls.fixType}
+                            </span>
+                          </div>
+                          <p className="text-[11px] text-vira-neutral-400 dark:text-zinc-600 leading-relaxed">
+                            {cls.reasoning}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {results.filter((r) => r.status === "pass").map((r, i) => (
+                  <p key={i} className="pt-1 text-xs text-green-600 dark:text-green-500 pl-0">✓ {r.rule}</p>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+
+      {/* Footer */}
+      <div className="px-5 py-2.5 border-t border-vira-neutral-100 dark:border-white/5 bg-vira-neutral-50 dark:bg-black/20">
+        <p className="text-xs text-vira-neutral-400 dark:text-zinc-600">
+          {data.failed === 0
+            ? "All checks passed"
+            : `${data.failed} violation${data.failed !== 1 ? "s" : ""} detected — click a category to expand`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function AgentSandbox() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
@@ -216,8 +371,11 @@ export function AgentSandbox() {
   const [uptime, setUptime] = useState("");
   const [mounted, setMounted] = useState(false);
   const { projectId } = useProject();
+  const [projectName, setProjectName] = useState<string | null>(null);
+  const [isClassifying, setIsClassifying] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const isFirstRender = useRef(true);
 
   // Load messages and projectId from localStorage on mount
   useEffect(() => {
@@ -249,6 +407,43 @@ export function AgentSandbox() {
   useEffect(() => {
     setShowCommandPalette(input === "/");
   }, [input]);
+
+  async function fetchProjectMeta(pid: string): Promise<{ name: string; tokenCount: number }> {
+    const [projRes, rulesRes] = await Promise.all([
+      fetch("/api/projects", { credentials: "include" }),
+      fetch(`/api/rules?projectId=${pid}`, { credentials: "include" }),
+    ]);
+    const projects = projRes.ok ? await projRes.json() : [];
+    const rules = rulesRes.ok ? await rulesRes.json() : [];
+    const project = projects.find((p: any) => p._id === pid);
+    const name = project?.name ?? "Unknown Project";
+    const tokenCount = Array.isArray(rules) ? rules.length : 0;
+    return { name, tokenCount };
+  }
+
+  useEffect(() => {
+    if (!projectId) return;
+
+    if (isFirstRender.current) {
+      // On initial mount: populate the badge only, no conversation message
+      isFirstRender.current = false;
+      fetchProjectMeta(projectId).then(({ name }) => setProjectName(name));
+      return;
+    }
+
+    // On subsequent project switches: update badge + append divider
+    fetchProjectMeta(projectId).then(({ name, tokenCount }) => {
+      setProjectName(name);
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: "system",
+          type: "project-switch",
+          content: `Switched to ${name} — auditing against ${tokenCount} token${tokenCount !== 1 ? "s" : ""}`,
+        },
+      ]);
+    });
+  }, [projectId]);
 
   function clearHistory() {
     if (confirm("Clear all conversation history? This cannot be undone.")) {
@@ -365,25 +560,6 @@ export function AgentSandbox() {
     }
   }
 
-  function buildCategoryReports(categories: Record<string, any[]>, classifiedMap: Map<string, any>): string {
-    return Object.entries(categories)
-      .map(([category, results]) => {
-        const items = results.map((r) => {
-          if (r.status === "pass") {
-            return `  ✓ ${r.rule}: ${r.detail}`;
-          }
-          const fix = r.suggestion ? `\n    → Replace with: ${r.suggestion}` : "";
-          const cls = classifiedMap.get(r.rule);
-          const ai = cls
-            ? `\n    → AI (${Math.round(cls.confidence * 100)}% · ${cls.fixType}): ${cls.reasoning}`
-            : "";
-          return `  ✗ ${r.rule}: ${r.detail}${fix}${ai}`;
-        }).join("\n");
-        return `\n── ${category} ──\n${items}`;
-      })
-      .join("\n");
-  }
-
   async function handleAuditSubmit(code: string) {
     setAuditMode(false);
 
@@ -409,29 +585,41 @@ export function AgentSandbox() {
 
       setMessages((prev) => {
         const updated = [...prev];
-        updated[updated.length - 1] = { ...updated[updated.length - 1], content: "⚙ Classifying violations with AI..." };
+        updated[updated.length - 1] = {
+          ...updated[updated.length - 1],
+          type: "audit-report",
+          content: "",
+          data: {
+            score: result.score,
+            passed: result.passed,
+            total: result.total,
+            failed: result.failed,
+            categories: result.categories,
+            classifiedMap: [],
+            source: "Code Sandbox",
+          },
+        };
         return updated;
       });
 
-      const classifiedMap = await classifyViolations(result.results, projectId);
-
-      const header = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-⚡ Compliance audit report
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-Score: ${result.score}% (${result.passed}/${result.total} checks passed)`;
-
-      const footer = `\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Audit complete. ${result.failed} violation${result.failed !== 1 ? "s" : ""} ${result.failed === 0 ? "— all checks passed." : "detected."}
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
-
-      const report = header + buildCategoryReports(result.categories, classifiedMap) + footer;
-
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1] = { ...updated[updated.length - 1], content: report };
-        return updated;
-      });
+      if (result.failed > 0) {
+        setIsClassifying(true);
+        classifyViolations(result.results, projectId)
+          .then((classifiedMap) => {
+            setMessages((prev) => {
+              const updated = [...prev];
+              const last = updated[updated.length - 1];
+              if (last?.type === "audit-report" && last.data) {
+                updated[updated.length - 1] = {
+                  ...last,
+                  data: { ...last.data, classifiedMap: Array.from(classifiedMap.entries()) },
+                };
+              }
+              return updated;
+            });
+          })
+          .finally(() => setIsClassifying(false));
+      }
 
     } catch (err: any) {
       setMessages((prev) => {
@@ -466,30 +654,44 @@ Audit complete. ${result.failed} violation${result.failed !== 1 ? "s" : ""} ${re
       if (!projectId) throw new Error("No project selected — please select a project first.");
 
       const result = await auditUrl(url, projectId);
-      const classifiedMap = await classifyViolations(result.results, projectId);
-
-      const header = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-🔍 Live URL inspection report
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-URL: ${url}
-
-Compliance Score: ${result.score}% (${result.passed}/${result.total} checks passed)`;
-
-      const footer = `\n\n━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Inspection complete. ${result.failed} violation${result.failed !== 1 ? "s" : ""} ${result.failed === 0 ? "— site is compliant!" : "detected."}
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
-
-      const report = header + buildCategoryReports(result.categories, classifiedMap) + footer;
 
       setMessages((prev) => {
         const updated = [...prev];
         updated[updated.length - 1] = {
           ...updated[updated.length - 1],
-          content: report
+          type: "audit-report",
+          content: "",
+          data: {
+            score: result.score,
+            passed: result.passed,
+            total: result.total,
+            failed: result.failed,
+            categories: result.categories,
+            classifiedMap: [],
+            source: url,
+          },
         };
         return updated;
       });
+
+      if (result.failed > 0) {
+        setIsClassifying(true);
+        classifyViolations(result.results, projectId)
+          .then((classifiedMap) => {
+            setMessages((prev) => {
+              const updated = [...prev];
+              const last = updated[updated.length - 1];
+              if (last?.type === "audit-report" && last.data) {
+                updated[updated.length - 1] = {
+                  ...last,
+                  data: { ...last.data, classifiedMap: Array.from(classifiedMap.entries()) },
+                };
+              }
+              return updated;
+            });
+          })
+          .finally(() => setIsClassifying(false));
+      }
 
     } catch (err: any) {
       setMessages((prev) => {
@@ -516,6 +718,14 @@ Inspection complete. ${result.failed} violation${result.failed !== 1 ? "s" : ""}
           <span className="text-xs font-semibold text-vira-primary-500 dark:text-vira-primary-400">
             Vira online
           </span>
+          {projectName && (
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-vira-neutral-100 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/5">
+              <span className="w-1.5 h-1.5 rounded-full bg-vira-primary-500 shrink-0" />
+              <span className="text-[11px] font-medium text-vira-neutral-600 dark:text-zinc-400">
+                {projectName}
+              </span>
+            </div>
+          )}
         </div>
         <div className="flex items-center gap-4">
           {mounted && (
@@ -562,7 +772,11 @@ Inspection complete. ${result.failed} violation${result.failed !== 1 ? "s" : ""}
           </div>
         )}
 
-        {messages.map((m, i) => (
+        {messages.map((m, i) => {
+          if (m.type === "project-switch") {
+            return <ProjectSwitchDivider key={i} content={m.content} />;
+          }
+          return (
           <div key={i} className={`flex gap-3 ${m.role === "user" ? "flex-row-reverse" : "flex-row"} max-w-3xl ${m.role === "user" ? "ml-auto" : ""}`}>
             <div className="shrink-0 mt-1">
               {m.role === "assistant" ? (
@@ -581,13 +795,28 @@ Inspection complete. ${result.failed} violation${result.failed !== 1 ? "s" : ""}
                 : "bg-vira-neutral-50 dark:bg-zinc-900 border border-vira-primary-500/20 text-black dark:text-zinc-100"
             }`}>
               {m.role === "assistant" ? (
-                m.content === "" && isLoading ? <TypingIndicator /> : <ViraMessage content={m.content} />
+                m.type === "audit-report" && m.data
+                  ? (
+                    <div className="space-y-2">
+                      <AuditReportCard data={m.data} />
+                      {isClassifying && i === messages.length - 1 && (
+                        <div className="flex items-center gap-2 px-1 pt-1 text-xs text-vira-neutral-400 dark:text-zinc-600">
+                          <span className="w-1.5 h-1.5 rounded-full bg-vira-primary-500 animate-pulse shrink-0" />
+                          Vira is reviewing violations...
+                        </div>
+                      )}
+                    </div>
+                  )
+                  : m.content === "" && isLoading
+                    ? <TypingIndicator />
+                    : <ViraMessage content={m.content} />
               ) : (
                 <p className="whitespace-pre-wrap">{m.content}</p>
               )}
             </div>
           </div>
-        ))}
+          );
+        })}
         <div ref={messagesEndRef} />
       </div>
 
