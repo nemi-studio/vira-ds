@@ -17,6 +17,13 @@ export default function AccountPage() {
   const [loadingFigma, setLoadingFigma] = useState(true);
   const [showSuccess, setShowSuccess] = useState(false);
 
+  // GitHub state
+  const [githubStatus, setGithubStatus] = useState<{
+    connected: boolean;
+    username?: string;
+  }>({ connected: false });
+  const [loadingGithub, setLoadingGithub] = useState(true);
+
   // Project state
   const [projects, setProjects] = useState<any[]>([]);
   const [loadingProjects, setLoadingProjects] = useState(true);
@@ -38,10 +45,11 @@ export default function AccountPage() {
 
   useEffect(() => {
     checkFigmaStatus();
+    checkGithubStatus();
     fetchProjects();
     fetchSubscription();
 
-    if (searchParams.get("figma") === "connected") {
+    if (searchParams.get("figma") === "connected" || searchParams.get("github") === "connected") {
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 5000);
     }
@@ -104,6 +112,32 @@ export default function AccountPage() {
       setFigmaStatus({ connected: false });
     } catch (err) {
       console.error("Failed to disconnect Figma:", err);
+    }
+  }
+
+  async function checkGithubStatus() {
+    try {
+      const res = await fetch("/api/github/status", { credentials: "include" });
+      const data = await res.json();
+      setGithubStatus(data);
+    } catch (err) {
+      console.error("Failed to check GitHub status:", err);
+    } finally {
+      setLoadingGithub(false);
+    }
+  }
+
+  async function connectGitHub() {
+    window.location.href = "/api/github/connect";
+  }
+
+  async function disconnectGitHub() {
+    if (!confirm("Disconnect GitHub? PR creation will be disabled.")) return;
+    try {
+      await fetch("/api/github/status", { method: "DELETE", credentials: "include" });
+      setGithubStatus({ connected: false });
+    } catch (err) {
+      console.error("Failed to disconnect GitHub:", err);
     }
   }
 
@@ -244,7 +278,7 @@ export default function AccountPage() {
                 </svg>
               </div>
               <span className="text-sm font-semibold text-green-700 dark:text-green-400">
-                Successfully connected to Figma!
+                {searchParams.get("github") === "connected" ? "Successfully connected to GitHub!" : "Successfully connected to Figma!"}
               </span>
             </div>
           </div>
@@ -450,6 +484,64 @@ export default function AccountPage() {
                 bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
             >
               Connect Figma
+            </button>
+          )}
+        </div>
+
+        {/* GitHub Integration */}
+        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">
+                GitHub Integration
+              </h2>
+              {!githubStatus.connected && (
+                <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+                  Open pull requests with auto-fixed design token violations
+                </p>
+              )}
+            </div>
+            <div className="shrink-0">
+              <svg className="w-8 h-8 text-black dark:text-white" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+              </svg>
+            </div>
+          </div>
+
+          {loadingGithub ? (
+            <div className="flex items-center gap-2 text-sm text-vira-neutral-500 dark:text-zinc-500">
+              <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+              Checking connection...
+            </div>
+          ) : githubStatus.connected ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-green-500" />
+                <span className="text-sm font-semibold text-black dark:text-white">
+                  Connected as @{githubStatus.username}
+                </span>
+              </div>
+              <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
+                Vira can now open PRs in any repo you have access to.
+              </p>
+              <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
+                <button
+                  onClick={disconnectGitHub}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold
+                    border border-red-500 text-red-600 dark:text-red-400
+                    hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                >
+                  Disconnect
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              onClick={connectGitHub}
+              className="px-4 py-2 rounded-lg text-sm font-semibold
+                bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+            >
+              Connect GitHub
             </button>
           )}
         </div>

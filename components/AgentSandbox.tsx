@@ -4,6 +4,12 @@ import { useState, useRef, useEffect } from "react";
 import { auditCode, auditUrl } from "@/app/actions/audit";
 import { useProject } from "@/lib/context/ProjectContext";
 
+type FixPreviewData = {
+  fixes: Array<{ violation: string; diff: string; linesChanged: number }>;
+  fixedCode: string;
+  summary: { total: number; applied: number; skipped: number };
+};
+
 type AuditReportData = {
   score: number;
   passed: number;
@@ -12,13 +18,15 @@ type AuditReportData = {
   categories: Record<string, Array<{ status: "pass" | "fail"; rule: string; detail: string; suggestion?: string; }>>;
   classifiedMap: [string, any][];
   source?: string;
+  sourceCode?: string;
 };
 
 type Message = {
   role: string;
   content: string;
-  type?: "project-switch" | "audit-report";
+  type?: "project-switch" | "audit-report" | "fix-preview";
   data?: AuditReportData;
+  fixData?: FixPreviewData;
 };
 
 const COMMANDS = [
@@ -234,8 +242,15 @@ function ProjectSwitchDivider({ content }: { content: string }) {
   );
 }
 
-function AuditReportCard({ data }: { data: AuditReportData }) {
+function AuditReportCard({
+  data,
+  onApplyFixes,
+}: {
+  data: AuditReportData;
+  onApplyFixes?: (violations: any[], sourceCode: string) => Promise<void>;
+}) {
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [isApplying, setIsApplying] = useState(false);
 
   const scoreColor =
     data.score >= 80 ? "text-green-500" :
@@ -247,6 +262,21 @@ function AuditReportCard({ data }: { data: AuditReportData }) {
     "bg-red-500";
 
   const classifiedMap = new Map<string, any>(data.classifiedMap ?? []);
+
+  const autoFixable = Array.from(classifiedMap.values()).filter(
+    (cls) => cls.fixType === "auto" && cls.confidence >= 0.85
+  );
+  const canAutoFix = autoFixable.length > 0 && !!data.sourceCode && !!onApplyFixes;
+
+  async function applyFixes() {
+    if (!canAutoFix || isApplying) return;
+    setIsApplying(true);
+    try {
+      await onApplyFixes!(autoFixable, data.sourceCode!);
+    } finally {
+      setIsApplying(false);
+    }
+  }
 
   return (
     <div className="rounded-xl border border-vira-neutral-200 dark:border-white/10 overflow-hidden text-sm">
@@ -351,12 +381,71 @@ function AuditReportCard({ data }: { data: AuditReportData }) {
       })}
 
       {/* Footer */}
-      <div className="px-5 py-2.5 border-t border-vira-neutral-100 dark:border-white/5 bg-vira-neutral-50 dark:bg-black/20">
+      <div className="px-5 py-2.5 border-t border-vira-neutral-100 dark:border-white/5 bg-vira-neutral-50 dark:bg-black/20 flex items-center justify-between gap-4">
         <p className="text-xs text-vira-neutral-400 dark:text-zinc-600">
           {data.failed === 0
             ? "All checks passed"
             : `${data.failed} violation${data.failed !== 1 ? "s" : ""} detected — click a category to expand`}
         </p>
+        {canAutoFix && (
+          <button
+            onClick={applyFixes}
+            disabled={isApplying}
+            className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold
+              bg-vira-primary-500 hover:bg-vira-primary-600 text-white
+              disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          >
+            {isApplying ? "Applying..." : `Apply ${autoFixable.length} auto-fix${autoFixable.length !== 1 ? "es" : ""}`}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function FixPreviewMessage({
+  fixData,
+  onOpenPR,
+  githubConnected,
+}: {
+  fixData: FixPreviewData;
+  onOpenPR: (data: FixPreviewData) => void;
+  githubConnected: boolean;
+}) {
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-black dark:text-zinc-100">
+        Applied <strong>{fixData.summary.applied}</strong> auto-fix{fixData.summary.applied !== 1 ? "es" : ""}
+        {fixData.summary.skipped > 0 ? ` · ${fixData.summary.skipped} skipped (no occurrences found)` : ""}
+      </p>
+
+      {fixData.fixes.map((f, i) => (
+        <div key={i}>
+          <p className="text-[11px] font-jetbrains text-vira-neutral-400 dark:text-zinc-600 mb-1">
+            {f.violation} — {f.linesChanged} line{f.linesChanged !== 1 ? "s" : ""} changed
+          </p>
+          <CodeBlock code={f.diff} language="diff" />
+        </div>
+      ))}
+
+      <div className="pt-1">
+        {githubConnected ? (
+          <button
+            onClick={() => onOpenPR(fixData)}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold
+              bg-zinc-900 dark:bg-white text-white dark:text-black
+              hover:bg-zinc-700 dark:hover:bg-zinc-100 transition-colors"
+          >
+            <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+            </svg>
+            Open PR on GitHub
+          </button>
+        ) : (
+          <p className="text-xs text-vira-neutral-400 dark:text-zinc-600">
+            Connect GitHub in Account Settings to open a pull request with these fixes.
+          </p>
+        )}
       </div>
     </div>
   );
@@ -373,6 +462,13 @@ export function AgentSandbox() {
   const { projectId } = useProject();
   const [projectName, setProjectName] = useState<string | null>(null);
   const [isClassifying, setIsClassifying] = useState(false);
+  const [githubConnected, setGithubConnected] = useState(false);
+  const [showPRModal, setShowPRModal] = useState(false);
+  const [pendingPRData, setPendingPRData] = useState<FixPreviewData | null>(null);
+  const [prRepoUrl, setPrRepoUrl] = useState("");
+  const [prFilePath, setPrFilePath] = useState("");
+  const [prLoading, setPrLoading] = useState(false);
+  const [prResultUrl, setPrResultUrl] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const isFirstRender = useRef(true);
@@ -381,6 +477,11 @@ export function AgentSandbox() {
   useEffect(() => {
     setUptime(new Date().toLocaleTimeString());
     setMounted(true);
+
+    fetch("/api/github/status", { credentials: "include" })
+      .then((r) => r.json())
+      .then((d) => setGithubConnected(!!d.connected))
+      .catch(() => {});
 
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
@@ -506,7 +607,7 @@ export function AgentSandbox() {
     }
   }
 
-  async function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.SyntheticEvent) {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
@@ -597,6 +698,7 @@ export function AgentSandbox() {
             categories: result.categories,
             classifiedMap: [],
             source: "Code Sandbox",
+            sourceCode: code,
           },
         };
         return updated;
@@ -708,6 +810,114 @@ export function AgentSandbox() {
     }
   }
 
+  async function handleApplyFixes(violations: any[], sourceCode: string) {
+    if (!projectId) return;
+
+    setMessages((prev) => [
+      ...prev,
+      { role: "assistant", content: "⚙ Applying auto-fixes..." },
+    ]);
+    setIsLoading(true);
+
+    try {
+      const res = await fetch("/api/audit/fix", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ violations, sourceCode, projectId }),
+      });
+
+      if (!res.ok) throw new Error(await res.text());
+      const { fixes, fixedCode, summary } = await res.json();
+
+      if (fixes.length === 0) {
+        setMessages((prev) => {
+          const updated = [...prev];
+          updated[updated.length - 1] = {
+            ...updated[updated.length - 1],
+            content: "No changes were needed — all auto-fixable values may already be correct.",
+          };
+          return updated;
+        });
+        return;
+      }
+
+      setMessages((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = {
+          ...updated[updated.length - 1],
+          type: "fix-preview",
+          content: "",
+          fixData: {
+            fixes: fixes.map((f: any) => ({
+              violation: f.violation,
+              diff: f.diff,
+              linesChanged: f.linesChanged,
+            })),
+            fixedCode,
+            summary,
+          },
+        };
+        return updated;
+      });
+    } catch (err: any) {
+      setMessages((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = {
+          ...updated[updated.length - 1],
+          content: `⚠ Fix engine error: ${err.message}`,
+        };
+        return updated;
+      });
+    } finally {
+      setIsLoading(false);
+      inputRef.current?.focus();
+    }
+  }
+
+  function handleOpenPR(data: FixPreviewData) {
+    setPendingPRData(data);
+    setPrResultUrl(null);
+    setShowPRModal(true);
+  }
+
+  async function submitPR() {
+    if (!pendingPRData || !prRepoUrl.trim() || !prFilePath.trim() || !projectId) return;
+    setPrLoading(true);
+    try {
+      const res = await fetch("/api/github/pr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          fixes: pendingPRData.fixes.map((f) => ({ violation: f.violation, linesChanged: f.linesChanged })),
+          fixedCode: pendingPRData.fixedCode,
+          filePath: prFilePath.trim(),
+          repoUrl: prRepoUrl.trim(),
+          projectId,
+        }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({}));
+        throw new Error(body.error ?? "PR creation failed");
+      }
+      const { prUrl } = await res.json();
+      setPrResultUrl(prUrl);
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: `PR opened: ${prUrl}` },
+      ]);
+    } catch (err: any) {
+      setMessages((prev) => [
+        ...prev,
+        { role: "assistant", content: `⚠ PR creation failed: ${err.message}` },
+      ]);
+      setShowPRModal(false);
+    } finally {
+      setPrLoading(false);
+    }
+  }
+
   return (
     <div className="flex flex-col h-full w-full bg-white dark:bg-zinc-950 text-black dark:text-zinc-100">
 
@@ -798,7 +1008,7 @@ export function AgentSandbox() {
                 m.type === "audit-report" && m.data
                   ? (
                     <div className="space-y-2">
-                      <AuditReportCard data={m.data} />
+                      <AuditReportCard data={m.data} onApplyFixes={handleApplyFixes} />
                       {isClassifying && i === messages.length - 1 && (
                         <div className="flex items-center gap-2 px-1 pt-1 text-xs text-vira-neutral-400 dark:text-zinc-600">
                           <span className="w-1.5 h-1.5 rounded-full bg-vira-primary-500 animate-pulse shrink-0" />
@@ -807,9 +1017,11 @@ export function AgentSandbox() {
                       )}
                     </div>
                   )
-                  : m.content === "" && isLoading
-                    ? <TypingIndicator />
-                    : <ViraMessage content={m.content} />
+                  : m.type === "fix-preview" && m.fixData
+                    ? <FixPreviewMessage fixData={m.fixData} onOpenPR={handleOpenPR} githubConnected={githubConnected} />
+                    : m.content === "" && isLoading
+                      ? <TypingIndicator />
+                      : <ViraMessage content={m.content} />
               ) : (
                 <p className="whitespace-pre-wrap">{m.content}</p>
               )}
@@ -871,6 +1083,110 @@ export function AgentSandbox() {
                 </button>
               )}
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* GitHub PR modal */}
+      {showPRModal && (
+        <div
+          className="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50"
+          onClick={() => { if (!prLoading) setShowPRModal(false); }}
+        >
+          <div
+            className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {prResultUrl ? (
+              <>
+                <div className="flex items-center gap-2 mb-4">
+                  <div className="w-8 h-8 rounded-full bg-green-100 dark:bg-green-500/10 flex items-center justify-center shrink-0">
+                    <svg className="w-4 h-4 text-green-600 dark:text-green-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M5 13l4 4L19 7" />
+                    </svg>
+                  </div>
+                  <h3 className="text-base font-semibold text-black dark:text-white">Pull request opened</h3>
+                </div>
+                <a
+                  href={prResultUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block w-full px-4 py-3 rounded-xl bg-vira-neutral-50 dark:bg-zinc-800
+                    border border-vira-neutral-200 dark:border-white/10 text-sm text-vira-primary-600
+                    dark:text-vira-primary-400 font-jetbrains truncate hover:underline mb-4"
+                >
+                  {prResultUrl}
+                </a>
+                <button
+                  onClick={() => setShowPRModal(false)}
+                  className="w-full px-4 py-2.5 rounded-xl text-sm font-semibold
+                    bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+                >
+                  Done
+                </button>
+              </>
+            ) : (
+              <>
+                <h3 className="text-base font-semibold text-black dark:text-white mb-1">Open PR on GitHub</h3>
+                <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mb-5">
+                  Vira will create a branch, commit the fixed file, and open a pull request.
+                </p>
+                <div className="space-y-3 mb-5">
+                  <div>
+                    <label className="block text-xs font-semibold text-black dark:text-white mb-1">
+                      Repository
+                    </label>
+                    <input
+                      type="text"
+                      value={prRepoUrl}
+                      onChange={(e) => setPrRepoUrl(e.target.value)}
+                      placeholder="github.com/owner/repo"
+                      disabled={prLoading}
+                      className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
+                        bg-white dark:bg-zinc-800 text-sm text-black dark:text-white
+                        focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none
+                        disabled:opacity-50"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-black dark:text-white mb-1">
+                      File path to update
+                    </label>
+                    <input
+                      type="text"
+                      value={prFilePath}
+                      onChange={(e) => setPrFilePath(e.target.value)}
+                      placeholder="src/styles/tokens.css"
+                      disabled={prLoading}
+                      className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
+                        bg-white dark:bg-zinc-800 text-sm text-black dark:text-white font-jetbrains
+                        focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none
+                        disabled:opacity-50"
+                    />
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setShowPRModal(false)}
+                    disabled={prLoading}
+                    className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold
+                      text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800
+                      transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={submitPR}
+                    disabled={prLoading || !prRepoUrl.trim() || !prFilePath.trim()}
+                    className="flex-1 px-4 py-2.5 rounded-xl text-sm font-semibold
+                      bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors
+                      disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {prLoading ? "Opening PR..." : "Open PR"}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}

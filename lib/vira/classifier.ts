@@ -57,7 +57,8 @@ export async function classifyViolations(
 
   let parsed: Array<{ name: string; confidence: number; fixType: FixType; reasoning: string }>;
   try {
-    parsed = JSON.parse(raw);
+    const clean = raw.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
+    parsed = JSON.parse(clean);
   } catch {
     throw new Error(`Classifier returned invalid JSON: ${raw.slice(0, 200)}`);
   }
