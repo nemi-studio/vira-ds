@@ -32,8 +32,7 @@ async function requireAuth() {
   return userId;
 }
 
-export async function auditCode(code: string, projectId: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
-  const userId = await requireAuth();
+export async function runAuditInternal(code: string, projectId: string, userId: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
   await connectToDB();
 
   const activeRules = await Rule.find({ userId, projectId });
@@ -42,7 +41,6 @@ export async function auditCode(code: string, projectId: string, target: string 
   const cleanCode = (code || "").toLowerCase().replace(/\s/g, "");
 
   activeRules.forEach((rule) => {
-    const lowerProp = (rule.property || "").toLowerCase();
     const lowerVal = (rule.value || "").toLowerCase();
     const category = rule.category || "General";
 
@@ -50,8 +48,8 @@ export async function auditCode(code: string, projectId: string, target: string 
     if (category === "Asset") {
       const imgRegex = /<img\s+[^>]*>/gi;
       const matches = code.match(imgRegex) || [];
-      const targetImg = matches.find(img => 
-        img.toLowerCase().includes(rule.name.toLowerCase()) || 
+      const targetImg = matches.find(img =>
+        img.toLowerCase().includes(rule.name.toLowerCase()) ||
         img.toLowerCase().includes("logo")
       );
 
@@ -84,24 +82,17 @@ export async function auditCode(code: string, projectId: string, target: string 
           category
         });
       }
-      return; 
+      return;
     }
 
     // --- 2. CSS & TAILWIND AUDIT ---
-    // Tokens are stored as name="color-accent-50", value="#74C69D"
     const cssVar = `--${rule.name}`;
     const cleanVar = cssVar.toLowerCase();
     const cleanVal = lowerVal.replace(/\s/g, "");
 
-    // Check 1: token CSS variable present in code (e.g. var(--color-accent-50) or --color-accent-50:)
     const usesTokenVar = cleanCode.includes(cleanVar);
-
-    // Check 2: matching Tailwind spacing class
     const tailwindEntry = Object.entries(tailwindSpacingMap).find(([_, px]) => px.toLowerCase() === lowerVal);
     const hasTailwindMatch = !!tailwindEntry && cleanCode.includes(tailwindEntry[0].toLowerCase());
-
-    // Check 3: hardcoded raw value present without using the token
-    // Require length >= 4 to avoid matching single px values too broadly
     const hardcodedInCode = cleanVal.length >= 4 && cleanCode.includes(cleanVal);
 
     if (usesTokenVar || hasTailwindMatch) {
@@ -122,7 +113,6 @@ export async function auditCode(code: string, projectId: string, target: string 
         tokenVar: cssVar,
       });
     }
-    // Tokens not referenced in the snippet at all are skipped — not actionable
   });
 
   // --- 3. FINAL SUMMARY ---
@@ -138,20 +128,18 @@ export async function auditCode(code: string, projectId: string, target: string 
     return acc;
   }, {});
 
-  // Save to AuditLog (for dashboard chart)
   try {
-    await AuditLog.create({ 
-      userId,
-      target, 
-      score, 
-      passed, 
-      failed 
-    });
+    await AuditLog.create({ userId, target, score, passed, failed });
   } catch (e) {
     console.error("Failed to save Audit Log", e);
   }
 
   return { score, passed, failed, total, results, categories: groupedCategories };
+}
+
+export async function auditCode(code: string, projectId: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
+  const userId = await requireAuth();
+  return runAuditInternal(code, projectId, userId, target);
 }
 
 // Resolve a stylesheet href to an absolute URL given the page's base URL
@@ -180,13 +168,11 @@ function extractStylesheetUrls(html: string, baseUrl: string, limit = 3): string
   return urls;
 }
 
-export async function auditUrl(url: string, projectId: string): Promise<AuditSummary> {
-  // 1. Fetch HTML
+export async function fetchAndAuditUrl(url: string, projectId: string, userId: string): Promise<AuditSummary> {
   const htmlRes = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!htmlRes.ok) throw new Error(`Failed to fetch URL (${htmlRes.status})`);
   const html = await htmlRes.text();
 
-  // 2. Fetch up to 3 external stylesheets in parallel
   const sheetUrls = extractStylesheetUrls(html, url, 3);
   console.log("[audit] stylesheets found:", sheetUrls);
 
@@ -206,7 +192,12 @@ export async function auditUrl(url: string, projectId: string): Promise<AuditSum
   const code = css ? `${html}\n\n/* --- External stylesheets (${sheetUrls.length}) --- */\n${css}` : html;
   console.log("[audit] total code length:", code.length);
 
-  return auditCode(code, projectId, `URL: ${url}`);
+  return runAuditInternal(code, projectId, userId, `URL: ${url}`);
+}
+
+export async function auditUrl(url: string, projectId: string): Promise<AuditSummary> {
+  const userId = await requireAuth();
+  return fetchAndAuditUrl(url, projectId, userId);
 }
 
 // Get recent audit logs for dashboard chart (uses AuditLog model)

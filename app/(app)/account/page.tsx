@@ -38,6 +38,17 @@ export default function AccountPage() {
   const [patSaving, setPatSaving] = useState(false);
   const [patError, setPatError] = useState<string | null>(null);
 
+  // Slack state
+  const [slackStatus, setSlackStatus] = useState<{
+    connected: boolean;
+    channelName?: string;
+  }>({ connected: false });
+  const [loadingSlack, setLoadingSlack] = useState(true);
+  const [slackWebhookInput, setSlackWebhookInput] = useState("");
+  const [slackChannelInput, setSlackChannelInput] = useState("");
+  const [slackSaving, setSlackSaving] = useState(false);
+  const [slackError, setSlackError] = useState<string | null>(null);
+
   // New: Project menu state
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [editingProject, setEditingProject] = useState<string | null>(null);
@@ -46,6 +57,7 @@ export default function AccountPage() {
   useEffect(() => {
     checkFigmaStatus();
     checkGithubStatus();
+    checkSlackStatus();
     fetchProjects();
     fetchSubscription();
 
@@ -138,6 +150,55 @@ export default function AccountPage() {
       setGithubStatus({ connected: false });
     } catch (err) {
       console.error("Failed to disconnect GitHub:", err);
+    }
+  }
+
+  // Slack functions
+  async function checkSlackStatus() {
+    try {
+      const res = await fetch("/api/slack", { credentials: "include" });
+      const data = await res.json();
+      setSlackStatus(data);
+    } catch (err) {
+      console.error("Failed to check Slack status:", err);
+    } finally {
+      setLoadingSlack(false);
+    }
+  }
+
+  async function saveSlack() {
+    if (!slackWebhookInput.trim()) return;
+    setSlackSaving(true);
+    setSlackError(null);
+    try {
+      const res = await fetch("/api/slack", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          webhookUrl: slackWebhookInput.trim(),
+          channelName: slackChannelInput.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to save webhook");
+      setSlackWebhookInput("");
+      setSlackChannelInput("");
+      await checkSlackStatus();
+    } catch (err: any) {
+      setSlackError(err.message);
+    } finally {
+      setSlackSaving(false);
+    }
+  }
+
+  async function removeSlack() {
+    if (!confirm("Remove Slack integration? Automated audit notifications will stop.")) return;
+    try {
+      await fetch("/api/slack", { method: "DELETE", credentials: "include" });
+      setSlackStatus({ connected: false });
+    } catch (err) {
+      console.error("Failed to remove Slack:", err);
     }
   }
 
@@ -543,6 +604,101 @@ export default function AccountPage() {
             >
               Connect GitHub
             </button>
+          )}
+        </div>
+
+        {/* Slack Integration */}
+        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
+          <div className="flex items-start justify-between mb-4">
+            <div>
+              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">
+                Slack Notifications
+              </h2>
+              {!slackStatus.connected && (
+                <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+                  Receive automated brand audit alerts in Slack
+                </p>
+              )}
+            </div>
+            <div className="shrink-0">
+              <svg className="w-8 h-8" viewBox="0 0 54 54" fill="none">
+                <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#36C5F0"/>
+                <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#2EB67D"/>
+                <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#ECB22E"/>
+                <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.387 5.381 5.381 0 0 0-5.376 5.387" fill="#E01E5A"/>
+              </svg>
+            </div>
+          </div>
+
+          {loadingSlack ? (
+            <div className="flex items-center gap-2 text-sm text-vira-neutral-500 dark:text-zinc-500">
+              <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+              Checking connection...
+            </div>
+          ) : slackStatus.connected ? (
+            <div className="space-y-4">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-green-500" />
+                <span className="text-sm font-semibold text-black dark:text-white">
+                  Connected{slackStatus.channelName ? ` to #${slackStatus.channelName}` : ""} ✓
+                </span>
+              </div>
+              <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
+                Vira will post audit results to your Slack channel after each scheduled scan.
+              </p>
+              <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
+                <button
+                  onClick={removeSlack}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold
+                    border border-red-500 text-red-600 dark:text-red-400
+                    hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
+                Create an incoming webhook at{" "}
+                <span className="font-mono bg-vira-neutral-100 dark:bg-zinc-800 px-1 rounded">api.slack.com/apps</span>
+                {" "}→ paste the URL here.
+              </p>
+              <div className="space-y-2">
+                <input
+                  type="url"
+                  value={slackWebhookInput}
+                  onChange={(e) => { setSlackWebhookInput(e.target.value); setSlackError(null); }}
+                  placeholder="https://hooks.slack.com/services/…"
+                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
+                    bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
+                    focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={slackChannelInput}
+                    onChange={(e) => setSlackChannelInput(e.target.value)}
+                    placeholder="channel-name (optional)"
+                    className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
+                      bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
+                      focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  />
+                  <button
+                    onClick={saveSlack}
+                    disabled={slackSaving || !slackWebhookInput.trim()}
+                    className="px-4 py-2 rounded-lg text-sm font-semibold
+                      bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors
+                      disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {slackSaving ? "Saving…" : "Save"}
+                  </button>
+                </div>
+              </div>
+              {slackError && (
+                <p className="text-xs text-red-600 dark:text-red-400">{slackError}</p>
+              )}
+            </div>
           )}
         </div>
 

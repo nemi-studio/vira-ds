@@ -11,7 +11,7 @@ export function Auditor() {
   const handleAudit = async () => {
     setLoading(true);
     try {
-      const report = await auditCode(input);
+      const report = await auditCode(input, "");
       setResults(report);
     } catch (err) {
       console.error("Audit failed", err);
