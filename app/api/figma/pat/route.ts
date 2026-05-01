@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import FigmaConnection from "@/models/FigmaConnection";
+import { encrypt } from "@/lib/crypto";
 
 export async function POST(req: NextRequest) {
   try {
@@ -20,7 +21,7 @@ export async function POST(req: NextRequest) {
 
     const result = await FigmaConnection.findOneAndUpdate(
       { userId },
-      { $set: { figmaPat } },
+      { $set: { figmaPat: encrypt(figmaPat) } },
       { upsert: true, new: true }
     );
     console.log("[pat] saved PAT preview:", figmaPat.slice(0, 10), "for userId:", userId, "doc id:", result?._id);

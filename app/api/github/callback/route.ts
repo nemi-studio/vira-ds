@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import GitHubConnection from "@/models/GitHubConnection";
+import { encrypt } from "@/lib/crypto";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -53,7 +54,7 @@ export async function GET(req: NextRequest) {
       { userId },
       {
         userId,
-        accessToken: tokenData.access_token,
+        accessToken: encrypt(tokenData.access_token),
         githubUserId: userData.id,
         githubUsername: userData.login,
         githubEmail: userData.email ?? null,

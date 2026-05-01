@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import FigmaConnection from "@/models/FigmaConnection";
+import { encrypt } from "@/lib/crypto";
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -58,8 +59,8 @@ export async function GET(req: NextRequest) {
       { userId },
       {
         userId,
-        accessToken: tokenData.access_token,
-        refreshToken: tokenData.refresh_token,
+        accessToken: encrypt(tokenData.access_token),
+        refreshToken: tokenData.refresh_token ? encrypt(tokenData.refresh_token) : null,
         expiresAt: tokenData.expires_in ? new Date(Date.now() + tokenData.expires_in * 1000) : null,
         figmaUserId: userData.id,
         figmaEmail: userData.email,

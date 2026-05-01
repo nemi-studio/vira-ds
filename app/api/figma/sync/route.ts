@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import FigmaConnection from "@/models/FigmaConnection";
 import Rule from "@/models/Rule";
+import { decrypt } from "@/lib/crypto";
 
 export const maxDuration = 300;
 
@@ -65,9 +66,9 @@ export async function POST(req: NextRequest) {
     console.log("[sync] connection.figmaPat exists:", !!connection.figmaPat);
     console.log("[sync] connection.figmaPat preview:", connection.figmaPat?.slice(0, 10));
 
-    const oauthHeaders = { Authorization: `Bearer ${connection.accessToken}` };
+    const oauthHeaders = { Authorization: `Bearer ${decrypt(connection.accessToken)}` };
     const patHeaders = connection.figmaPat
-      ? { "X-Figma-Token": connection.figmaPat }
+      ? { "X-Figma-Token": decrypt(connection.figmaPat) }
       : null;
 
     let tokens: { name: string; value: string; category: string; description: string }[] = [];
