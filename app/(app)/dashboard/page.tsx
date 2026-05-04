@@ -20,7 +20,7 @@ export default async function DashboardPage() {
             Dashboard
           </h1>
           <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-            Design system health and compliance metrics
+            Design system health and Pulse metrics
           </p>
         </div>
 
@@ -52,19 +52,19 @@ export default async function DashboardPage() {
 
           <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-vira-neutral-100 dark:border-white/5 shadow-sm">
             <h3 className="text-label text-vira-neutral-400 dark:text-zinc-500 mb-2">
-              Audits Run
+              Watches Run
             </h3>
             <p className="text-5xl font-bold tracking-tight mb-1 text-blue-500">
               {stats.totalAudits}
             </p>
             <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
-              Compliance checks performed
+              Watch checks performed
             </p>
           </div>
 
           <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-vira-neutral-100 dark:border-white/5 shadow-sm">
             <h3 className="text-label text-vira-neutral-400 dark:text-zinc-500 mb-2">
-              Avg Compliance
+              Avg Pulse
             </h3>
             <p className={`text-5xl font-bold tracking-tight mb-1 ${
               stats.avgScore >= 80 ? "text-green-500" :

@@ -267,7 +267,7 @@ export default function SourcePage() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-h1 text-black dark:text-white mb-1">Rule Vault</h1>
+            <h1 className="text-h1 text-black dark:text-white mb-1">Memory</h1>
             <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
               {rules.length} design system rules
             </p>

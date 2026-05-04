@@ -42,9 +42,16 @@
 @layer base {
   body {
     @apply bg-white text-black;
+    font-family: var(--font-lora), Georgia, serif;
   }
-  
+
   .dark body {
     @apply bg-zinc-950 text-zinc-100;
+  }
+
+  h1, h2, h3, h4, h5, h6,
+  .text-h1, .text-h2, .text-h3,
+  .text-vira-display-lg, .text-vira-display-sm {
+    font-family: var(--font-jakarta), system-ui, sans-serif;
   }
 }
