@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useProject } from "@/lib/context/ProjectContext";
 
 interface Rule {
@@ -11,11 +11,35 @@ interface Rule {
   description?: string;
 }
 
-export default function SourcePage() {
+const CATEGORY_COLORS: Record<string, string> = {
+  Colors: "bg-vira-primary-50 text-vira-primary-700 dark:bg-vira-primary-500/10 dark:text-vira-primary-400",
+  Typography: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
+  Spacing: "bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-400",
+  Layout: "bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-400",
+};
+
+function getCategoryColor(cat: string) {
+  return CATEGORY_COLORS[cat] ?? "bg-vira-neutral-100 text-vira-neutral-600 dark:bg-white/5 dark:text-zinc-400";
+}
+
+const FigmaIcon = () => (
+  <svg className="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 38 57" fill="none">
+    <path d="M19 28.5C19 23.2533 23.2533 19 28.5 19C33.7467 19 38 23.2533 38 28.5C38 33.7467 33.7467 38 28.5 38C23.2533 38 19 33.7467 19 28.5Z" fill="#1ABCFE" />
+    <path d="M0 47.5C0 42.2533 4.25329 38 9.5 38H19V47.5C19 52.7467 14.7467 57 9.5 57C4.25329 57 0 52.7467 0 47.5Z" fill="#0ACF83" />
+    <path d="M19 0V19H28.5C33.7467 19 38 14.7467 38 9.5C38 4.25329 33.7467 0 28.5 0H19Z" fill="#FF7262" />
+    <path d="M0 9.5C0 14.7467 4.25329 19 9.5 19H19V0H9.5C4.25329 0 0 4.25329 0 9.5Z" fill="#F24E1E" />
+    <path d="M0 28.5C0 33.7467 4.25329 38 9.5 38H19V19H9.5C4.25329 19 0 23.2533 0 28.5Z" fill="#A259FF" />
+  </svg>
+);
+
+export default function MemoryPage() {
   const { projectId } = useProject();
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [showImportMenu, setShowImportMenu] = useState(false);
+  const importMenuRef = useRef<HTMLDivElement>(null);
 
   // Modals
   const [showNewModal, setShowNewModal] = useState(false);
@@ -51,6 +75,16 @@ export default function SourcePage() {
     if (projectId) fetchRules();
     else setLoading(false);
   }, [projectId]);
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (importMenuRef.current && !importMenuRef.current.contains(e.target as Node)) {
+        setShowImportMenu(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
 
   async function fetchRules() {
     try {
@@ -169,14 +203,6 @@ export default function SourcePage() {
     }
   }
 
-  function toggleSelectAll() {
-    if (selectedRules.size === rules.length) {
-      setSelectedRules(new Set());
-    } else {
-      setSelectedRules(new Set(rules.map((r) => r._id)));
-    }
-  }
-
   function toggleRule(id: string) {
     const newSet = new Set(selectedRules);
     if (newSet.has(id)) newSet.delete(id);
@@ -197,10 +223,6 @@ export default function SourcePage() {
     }
   }
 
-  async function connectFigma() {
-    window.location.href = "/api/figma/auth";
-  }
-
   function extractFileKey(input: string): string {
     if (!input.includes("/")) return input.trim();
     const match = input.match(/figma\.com\/(?:design|file)\/([a-zA-Z0-9]+)/);
@@ -210,7 +232,6 @@ export default function SourcePage() {
   async function syncFromFigma() {
     const extractedKey = extractFileKey(fileKey);
     if (!extractedKey) { alert("Please enter a valid Figma file URL or key"); return; }
-
     if (!projectId) { alert("Please select a project first"); return; }
 
     setSyncing(true);
@@ -255,142 +276,161 @@ export default function SourcePage() {
     checkFigmaStatus();
   }
 
-  const rulesByCategory = rules.reduce((acc, rule) => {
-    if (!acc[rule.category]) acc[rule.category] = [];
-    acc[rule.category].push(rule);
-    return acc;
-  }, {} as Record<string, Rule[]>);
+  function handleCopyRule(value: string, id: string) {
+    navigator.clipboard.writeText(value);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 2000);
+  }
+
+  const isHexColor = (v: string) => /^#[0-9A-Fa-f]{3,8}$/.test(v);
 
   return (
     <div className="p-8">
       <div className="max-w-7xl mx-auto space-y-6">
+
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-start justify-between">
           <div>
             <h1 className="text-h1 text-black dark:text-white mb-1">Memory</h1>
             <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-              {rules.length} design system rules
+              {rules.length} design system {rules.length === 1 ? "rule" : "rules"}
             </p>
           </div>
           <div className="flex items-center gap-2">
             {selectedRules.size > 0 ? (
               <button
                 onClick={deleteSelected}
-                className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                className="px-4 py-2 rounded-xl text-sm font-semibold border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
               >
-                Delete ({selectedRules.size})
+                Delete {selectedRules.size}
               </button>
             ) : rules.length > 0 && (
               <button
                 onClick={deleteAll}
-                className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                className="px-4 py-2 rounded-xl text-sm font-semibold border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
               >
                 Clear all
               </button>
             )}
-            <button
-              onClick={openFigmaImport}
-              className="px-4 py-2 rounded-lg text-sm font-semibold border border-vira-neutral-200 dark:border-white/10 text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors flex items-center gap-2"
-            >
-              <svg className="w-4 h-4" viewBox="0 0 38 57" fill="none">
-                <path d="M19 28.5C19 23.2533 23.2533 19 28.5 19C33.7467 19 38 23.2533 38 28.5C38 33.7467 33.7467 38 28.5 38C23.2533 38 19 33.7467 19 28.5Z" fill="#1ABCFE" />
-                <path d="M0 47.5C0 42.2533 4.25329 38 9.5 38H19V47.5C19 52.7467 14.7467 57 9.5 57C4.25329 57 0 52.7467 0 47.5Z" fill="#0ACF83" />
-                <path d="M19 0V19H28.5C33.7467 19 38 14.7467 38 9.5C38 4.25329 33.7467 0 28.5 0H19Z" fill="#FF7262" />
-                <path d="M0 9.5C0 14.7467 4.25329 19 9.5 19H19V0H9.5C4.25329 0 0 4.25329 0 9.5Z" fill="#F24E1E" />
-                <path d="M0 28.5C0 33.7467 4.25329 38 9.5 38H19V19H9.5C4.25329 19 0 23.2533 0 28.5Z" fill="#A259FF" />
-              </svg>
-              Import from Figma
-            </button>
-            <button
-              onClick={() => setShowBulkImport(true)}
-              className="px-4 py-2 rounded-lg text-sm font-semibold border border-vira-neutral-200 dark:border-white/10 text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
-            >
-              Bulk Import
-            </button>
+
+            {/* Import dropdown */}
+            <div className="relative" ref={importMenuRef}>
+              <button
+                onClick={() => setShowImportMenu(!showImportMenu)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold border border-vira-neutral-200 dark:border-white/10 text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors flex items-center gap-1.5"
+              >
+                Import
+                <span className="material-icons text-[14px] leading-none">expand_more</span>
+              </button>
+              {showImportMenu && (
+                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-100 dark:border-white/10 shadow-xl z-20 overflow-hidden py-1">
+                  <button
+                    onClick={() => { openFigmaImport(); setShowImportMenu(false); }}
+                    className="w-full text-left px-4 py-2.5 text-sm font-semibold text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors flex items-center gap-2.5"
+                  >
+                    <FigmaIcon />
+                    Import from Figma
+                  </button>
+                  <button
+                    onClick={() => { setShowBulkImport(true); setShowImportMenu(false); }}
+                    className="w-full text-left px-4 py-2.5 text-sm font-semibold text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                  >
+                    Bulk import
+                  </button>
+                </div>
+              )}
+            </div>
+
             <button
               onClick={() => setShowNewModal(true)}
-              className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+              className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-neutral-700 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-vira-neutral-900 dark:hover:bg-white transition-colors"
             >
-              + New Rule
+              + New rule
             </button>
           </div>
         </div>
 
-        {/* Rules List */}
+        {/* Rules grid */}
         {loading ? (
-          <div className="flex items-center justify-center py-12">
+          <div className="flex items-center justify-center py-16">
             <div className="w-8 h-8 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
           </div>
         ) : rules.length === 0 ? (
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-200 dark:border-white/10 p-12 text-center">
-            <p className="text-vira-neutral-500 dark:text-zinc-500 mb-4">
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-100 dark:border-white/5 p-16 text-center">
+            <p className="text-vira-neutral-500 dark:text-zinc-500 mb-6">
               No rules yet. Import from Figma or add manually.
             </p>
             <div className="flex items-center justify-center gap-2">
-              <button onClick={openFigmaImport} className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors">
+              <button
+                onClick={openFigmaImport}
+                className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+              >
                 Import from Figma
               </button>
-              <button onClick={() => setShowNewModal(true)} className="px-4 py-2 rounded-lg text-sm font-semibold border border-vira-neutral-200 dark:border-white/10 text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors">
-                Add First Rule
+              <button
+                onClick={() => setShowNewModal(true)}
+                className="px-4 py-2 rounded-xl text-sm font-semibold border border-vira-neutral-200 dark:border-white/10 text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+              >
+                Add first rule
               </button>
             </div>
           </div>
         ) : (
-          <div className="space-y-6">
-            <div className="flex items-center gap-2 px-1">
-              <input
-                type="checkbox"
-                checked={selectedRules.size === rules.length && rules.length > 0}
-                onChange={toggleSelectAll}
-                className="w-4 h-4 rounded border-vira-neutral-300 dark:border-zinc-600 text-vira-primary-500 focus:ring-vira-primary-500"
-              />
-              <span className="text-xs text-vira-neutral-500 dark:text-zinc-500">
-                {selectedRules.size > 0 ? `${selectedRules.size} of ${rules.length} selected` : "Select all"}
-              </span>
-            </div>
-            {Object.entries(rulesByCategory).map(([category, categoryRules]) => (
-              <div key={category} className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-200 dark:border-white/10 p-6">
-                <h2 className="text-sm font-bold text-vira-neutral-500 dark:text-zinc-500 uppercase tracking-wider mb-4">
-                  {category} ({categoryRules.length})
-                </h2>
-                <div className="space-y-2">
-                  {categoryRules.map((rule) => (
-                    <div
-                      key={rule._id}
-                      className={`flex items-start gap-3 p-3 rounded-lg border transition-colors ${
-                        selectedRules.has(rule._id)
-                          ? "border-vira-primary-500 bg-vira-primary-50 dark:bg-vira-primary-500/10"
-                          : "border-vira-neutral-200 dark:border-white/10 hover:bg-vira-neutral-50 dark:hover:bg-zinc-800"
-                      }`}
-                    >
-                      <input
-                        type="checkbox"
-                        checked={selectedRules.has(rule._id)}
-                        onChange={() => toggleRule(rule._id)}
-                        className="mt-0.5 w-4 h-4 rounded border-vira-neutral-300 dark:border-zinc-600 text-vira-primary-500 focus:ring-vira-primary-500"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-black dark:text-white">{rule.name}</p>
-                        <div className="flex items-center gap-2 mt-1">
-                          {rule.value.startsWith("#") && (
-                            <span
-                              className="w-3 h-3 rounded-full border border-black/10 dark:border-white/10 flex-shrink-0"
-                              style={{ backgroundColor: rule.value }}
-                            />
-                          )}
-                          <span className="text-xs font-mono text-vira-neutral-600 dark:text-zinc-400">
-                            {rule.value}
-                          </span>
-                          {rule.description && (
-                            <span className="text-xs text-vira-neutral-400 dark:text-zinc-500 truncate">
-                              • {rule.description}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {rules.map((rule) => (
+              <div
+                key={rule._id}
+                onClick={() => toggleRule(rule._id)}
+                className={`group relative bg-white dark:bg-zinc-900 rounded-2xl border p-5 cursor-pointer transition-all ${
+                  selectedRules.has(rule._id)
+                    ? "border-vira-primary-500/50 ring-2 ring-vira-primary-500/20"
+                    : "border-vira-neutral-100 dark:border-white/5 hover:border-vira-neutral-200 dark:hover:border-white/10"
+                }`}
+              >
+                {/* Top row: category pill + copy button */}
+                <div className="flex items-start justify-between gap-2 mb-3">
+                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${getCategoryColor(rule.category)}`}>
+                    {rule.category}
+                  </span>
+                  <button
+                    onClick={(e) => { e.stopPropagation(); handleCopyRule(rule.value, rule._id); }}
+                    className="opacity-0 group-hover:opacity-100 transition-opacity px-2 py-1 rounded-lg text-xs font-semibold bg-vira-neutral-50 dark:bg-zinc-800 text-vira-neutral-600 dark:text-zinc-400 hover:bg-vira-neutral-100 dark:hover:bg-zinc-700 whitespace-nowrap"
+                  >
+                    {copiedId === rule._id ? "Copied!" : "Copy"}
+                  </button>
                 </div>
+
+                {/* Rule name */}
+                <p className="text-sm font-semibold text-black dark:text-white mb-2 leading-snug">
+                  {rule.name}
+                </p>
+
+                {/* Value row */}
+                <div className="flex items-center gap-2">
+                  {isHexColor(rule.value) && (
+                    <span
+                      className="w-4 h-4 rounded-full border border-black/10 dark:border-white/10 flex-shrink-0"
+                      style={{ backgroundColor: rule.value }}
+                    />
+                  )}
+                  <span className="text-xs font-mono text-vira-neutral-400 dark:text-zinc-500 truncate">
+                    {rule.value || "—"}
+                  </span>
+                </div>
+
+                {/* Description */}
+                {rule.description && (
+                  <p className="text-xs text-vira-neutral-400 dark:text-zinc-600 mt-2 truncate">
+                    {rule.description}
+                  </p>
+                )}
+
+                {/* Selected indicator */}
+                {selectedRules.has(rule._id) && (
+                  <div className="absolute top-3 left-3 w-4 h-4 rounded-full bg-vira-primary-500 flex items-center justify-center">
+                    <span className="material-icons text-white text-[10px]">check</span>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -405,7 +445,7 @@ export default function SourcePage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-black dark:text-white mb-1">Category</label>
-                <select value={newRule.category} onChange={(e) => setNewRule({ ...newRule, category: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none">
+                <select value={newRule.category} onChange={(e) => setNewRule({ ...newRule, category: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none">
                   <option value="colors">Colors</option>
                   <option value="typography">Typography</option>
                   <option value="spacing">Spacing</option>
@@ -416,19 +456,19 @@ export default function SourcePage() {
               </div>
               <div>
                 <label className="block text-sm font-semibold text-black dark:text-white mb-1">Rule</label>
-                <textarea autoFocus value={newRule.rule} onChange={(e) => setNewRule({ ...newRule, rule: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none" rows={3} placeholder="e.g., Only use colors from the approved palette" />
+                <textarea autoFocus value={newRule.rule} onChange={(e) => setNewRule({ ...newRule, rule: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none" rows={3} placeholder="e.g., Only use colors from the approved palette" />
               </div>
               <div>
                 <label className="block text-sm font-semibold text-black dark:text-white mb-1">Severity</label>
-                <select value={newRule.severity} onChange={(e) => setNewRule({ ...newRule, severity: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none">
+                <select value={newRule.severity} onChange={(e) => setNewRule({ ...newRule, severity: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none">
                   <option value="error">Error</option>
                   <option value="warning">Warning</option>
                   <option value="info">Info</option>
                 </select>
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowNewModal(false)} className="px-4 py-2 rounded-lg text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
-                <button onClick={createRule} disabled={!newRule.rule.trim()} className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Create Rule</button>
+                <button type="button" onClick={() => setShowNewModal(false)} className="px-4 py-2 rounded-xl text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
+                <button onClick={createRule} disabled={!newRule.rule.trim()} className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Create rule</button>
               </div>
             </div>
           </div>
@@ -443,11 +483,11 @@ export default function SourcePage() {
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-black dark:text-white mb-1">Paste rules (one per line)</label>
-                <textarea autoFocus value={bulkText} onChange={(e) => setBulkText(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm font-mono focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none" rows={10} placeholder="Use approved color palette only&#10;Maintain 16px minimum spacing&#10;Follow 8px grid system" />
+                <textarea autoFocus value={bulkText} onChange={(e) => setBulkText(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm font-mono focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none" rows={10} placeholder="Use approved color palette only&#10;Maintain 16px minimum spacing&#10;Follow 8px grid system" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowBulkImport(false)} className="px-4 py-2 rounded-lg text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
-                <button onClick={bulkImportRules} disabled={!bulkText.trim()} className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Import Rules</button>
+                <button type="button" onClick={() => setShowBulkImport(false)} className="px-4 py-2 rounded-xl text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
+                <button onClick={bulkImportRules} disabled={!bulkText.trim()} className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Import rules</button>
               </div>
             </div>
           </div>
@@ -469,7 +509,7 @@ export default function SourcePage() {
                 <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
                   Connect your Figma account to import design tokens automatically.
                 </p>
-                <button onClick={connectFigma} className="w-full px-4 py-3 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors">
+                <button onClick={() => { window.location.href = "/api/figma/auth"; }} className="w-full px-4 py-3 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors">
                   Connect Figma
                 </button>
               </div>
@@ -488,12 +528,12 @@ export default function SourcePage() {
                       </span>
                     </div>
                     <p className="text-xs text-green-600 dark:text-green-300 ml-7">
-                      {syncResult.imported} new, {syncResult.updated} updated from "{syncResult.fileName}"
+                      {syncResult.imported} new, {syncResult.updated} updated from &ldquo;{syncResult.fileName}&rdquo;
                     </p>
                   </div>
                 )}
 
-                <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-500/10 rounded-lg">
+                <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-500/10 rounded-xl">
                   <div className="w-2 h-2 rounded-full bg-green-500" />
                   <span className="text-sm text-green-700 dark:text-green-400">
                     Connected to {figmaStatus.email}
@@ -501,42 +541,36 @@ export default function SourcePage() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">
-                    Figma File URL
-                  </label>
+                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">Figma File URL</label>
                   <input
                     type="text"
                     value={fileKey}
                     onChange={(e) => setFileKey(e.target.value)}
                     placeholder="https://www.figma.com/file/abc123/My-Design-System"
-                    className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                    className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
                   />
                   <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-1">
-                    Open your file in Figma → copy the URL from your browser bar → paste it here
+                    Open your file in Figma → copy the URL → paste it here
                   </p>
                 </div>
 
                 {syncing && (
-                  <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-xl p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-5 h-5 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin shrink-0" />
-                      <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">
-                        Syncing design tokens…
-                      </p>
-                    </div>
+                  <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-xl p-4 flex items-center gap-3">
+                    <div className="w-5 h-5 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin shrink-0" />
+                    <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">Syncing design tokens…</p>
                   </div>
                 )}
 
                 <div className="flex justify-end gap-2 pt-2">
-                  <button type="button" onClick={() => setShowFigmaImport(false)} className="px-4 py-2 rounded-lg text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">
+                  <button type="button" onClick={() => setShowFigmaImport(false)} className="px-4 py-2 rounded-xl text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">
                     Cancel
                   </button>
                   <button
                     onClick={syncFromFigma}
                     disabled={syncing || !fileKey.trim()}
-                    className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {syncing ? "Syncing…" : "Import Tokens"}
+                    {syncing ? "Syncing…" : "Import tokens"}
                   </button>
                 </div>
               </div>
