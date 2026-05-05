@@ -97,7 +97,7 @@ export function Inspector() {
             </div>
             <div className="flex flex-col pb-v-0.5">
               <span className="text-vira-label font-black uppercase tracking-widest text-vira-neutral-300">
-                Compliance
+                Pulse
               </span>
               <span className="text-vira-body-sm font-bold text-vira-primary-600">
                 {results.passed} Passed / {results.failed} Failed

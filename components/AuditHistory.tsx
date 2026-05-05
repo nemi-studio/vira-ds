@@ -74,7 +74,7 @@ export function AuditHistory({ userId }: { userId: string }) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `audit-history-${new Date().toISOString().split("T")[0]}.csv`;
+    a.download = `watch-history-${new Date().toISOString().split("T")[0]}.csv`;
     a.click();
   }
 
@@ -92,10 +92,10 @@ export function AuditHistory({ userId }: { userId: string }) {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-lg font-semibold text-black dark:text-white mb-1">
-            Audit History
+            Watch History
           </h2>
           <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-            Complete audit records and compliance tracking
+            Complete Watch records and Pulse tracking
           </p>
         </div>
         {audits.length > 0 && (
@@ -113,10 +113,10 @@ export function AuditHistory({ userId }: { userId: string }) {
       {audits.length === 0 ? (
         <div className="text-center py-12">
           <p className="text-vira-neutral-500 dark:text-zinc-500 mb-2">
-            No audit history yet
+            No Watch history yet
           </p>
           <p className="text-sm text-vira-neutral-400 dark:text-zinc-600">
-            Run your first audit in Vira Console
+            Run your first Watch in Counsel
           </p>
         </div>
       ) : (
@@ -124,7 +124,7 @@ export function AuditHistory({ userId }: { userId: string }) {
           {/* Stats */}
           <div className="grid grid-cols-3 gap-4">
             <div className="p-4 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10">
-              <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mb-1">Total Audits</p>
+              <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mb-1">Total Watches</p>
               <p className="text-2xl font-bold text-black dark:text-white">{stats.total}</p>
             </div>
             <div className="p-4 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10">

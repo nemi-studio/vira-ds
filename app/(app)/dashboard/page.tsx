@@ -94,7 +94,7 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        {/* Audit History */}
+        {/* Watch History */}
         <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-100 dark:border-white/5 shadow-sm p-6">
           <AuditHistory userId={userId} />
         </div>

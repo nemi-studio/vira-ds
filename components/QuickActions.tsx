@@ -13,8 +13,8 @@ interface QuickActionsProps {
 export function QuickActions({ stats }: QuickActionsProps) {
   const actions = [
     {
-      label: "Run Audit",
-      href: "/sandbox",
+      label: "Run Watch",
+      href: "/counsel",
       icon: (
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
@@ -26,7 +26,7 @@ export function QuickActions({ stats }: QuickActionsProps) {
     },
     {
       label: "Add Rules",
-      href: "/source",
+      href: "/memory",
       icon: (
         <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
@@ -56,7 +56,7 @@ export function QuickActions({ stats }: QuickActionsProps) {
       ),
       color: "bg-green-500",
       enabled: stats.totalAudits > 0,
-      disabledMessage: "Run an audit first",
+      disabledMessage: "Run a Watch first",
     },
   ];
 

@@ -30,7 +30,7 @@ type Message = {
 };
 
 const COMMANDS = [
-  { cmd: "/audit",   desc: "Paste code to audit against vault rules" },
+  { cmd: "/watch",   desc: "Paste code to Watch against Memory rules" },
   { cmd: "/inspect", desc: "Inspect a live URL for design drift" },
 ];
 
@@ -224,7 +224,7 @@ function AuditPanel({ onSubmit, onCancel }: { onSubmit: (code: string) => void; 
         className="w-full py-2.5 rounded-xl bg-vira-primary-500 hover:bg-vira-primary-600 disabled:opacity-30
           font-semibold text-sm text-white transition-colors"
       >
-        Run audit
+        Run Watch
       </button>
     </div>
   );
@@ -611,7 +611,7 @@ export function AgentSandbox() {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
 
-    if (input.trim() === "/audit") {
+    if (input.trim() === "/watch") {
       setAuditMode(true);
       setInput("");
       setShowCommandPalette(false);
@@ -622,7 +622,7 @@ export function AgentSandbox() {
   }
 
   function handleCommandSelect(cmd: string) {
-    if (cmd === "/audit") {
+    if (cmd === "/watch") {
       setAuditMode(true);
       setInput("");
       setShowCommandPalette(false);
@@ -640,7 +640,7 @@ export function AgentSandbox() {
         name: r.rule,
         foundValue: r.foundValue,
         expectedValue: `var(${r.tokenVar})`,
-        file: "Vira Console",
+        file: "Counsel",
         line: 0,
       }));
 
@@ -671,18 +671,18 @@ export function AgentSandbox() {
 
     const userMsg: Message = {
       role: "user",
-      content: `/audit\n\`\`\`\n${code.slice(0, 150)}${code.length > 150 ? "..." : ""}\n\`\`\``
+      content: `/watch\n\`\`\`\n${code.slice(0, 150)}${code.length > 150 ? "..." : ""}\n\`\`\``
     };
 
     setMessages((prev) => [
       ...prev,
       userMsg,
-      { role: "assistant", content: "⚙ Running compliance audit against vault rules..." }
+      { role: "assistant", content: "⚙ Running Watch against Memory rules..." }
     ]);
     setIsLoading(true);
 
     try {
-      const result = await auditCode(code, projectId, "Vira Console");
+      const result = await auditCode(code, projectId, "Counsel");
 
       setMessages((prev) => {
         const updated = [...prev];
@@ -728,7 +728,7 @@ export function AgentSandbox() {
         const updated = [...prev];
         updated[updated.length - 1] = {
           ...updated[updated.length - 1],
-          content: `⚠ Audit failed: ${err.message}\n\nEnsure your vault has active rules and try again.`,
+          content: `⚠ Watch failed: ${err.message}\n\nEnsure your Memory has active rules and try again.`,
         };
         return updated;
       });
@@ -961,7 +961,7 @@ export function AgentSandbox() {
           <div className="h-full flex flex-col items-center justify-center gap-8 select-none max-w-2xl mx-auto">
             <div className="text-center space-y-3">
               <p className="text-6xl opacity-10">◈</p>
-              <h2 className="text-2xl font-semibold text-black dark:text-white">Welcome to Vira Console</h2>
+              <h2 className="text-2xl font-semibold text-black dark:text-white">Welcome to Counsel</h2>
               <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
                 What would you like to work on today?
               </p>

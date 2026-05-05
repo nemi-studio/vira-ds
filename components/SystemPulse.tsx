@@ -67,7 +67,7 @@ export function SystemPulse() {
       <div className={`w-full h-64 rounded-2xl border flex items-center justify-center
         ${dark ? "bg-zinc-900 border-white/5" : "bg-vira-bone border-vira-neutral-50"}`}>
         <span className="text-vira-body-sm font-bold uppercase tracking-widest text-vira-neutral-300 dark:text-zinc-600">
-          Run an audit to generate System Pulse
+          Run a Watch to generate System Pulse
         </span>
       </div>
     );
@@ -113,7 +113,7 @@ export function SystemPulse() {
             System Pulse
           </h2>
           <p className="text-vira-body-md font-bold" style={{ color: colors.subheading }}>
-            Historical Compliance Trend
+            Historical Pulse Trend
           </p>
         </div>
         <div className="text-right">
@@ -122,7 +122,7 @@ export function SystemPulse() {
             {data[data.length - 1]?.score}%
           </p>
           <p className="text-vira-label font-black uppercase tracking-widest text-vira-primary-500 mt-1">
-            Current Score
+            Current Pulse
           </p>
         </div>
       </div>

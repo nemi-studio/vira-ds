@@ -42,7 +42,7 @@ export function RecentActivity({ userId }: { userId: string }) {
     return (
       <div className="text-center py-8">
         <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-          No recent activity. Run your first audit in Vira Console!
+          No recent activity. Run your first Watch in Counsel!
         </p>
       </div>
     );
