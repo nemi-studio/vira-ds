@@ -46,7 +46,10 @@ export default function AccountPage() {
   const [newKeyName, setNewKeyName] = useState("");
   const [newKeyProjectId, setNewKeyProjectId] = useState("");
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
+  const [generatedKeyProjectId, setGeneratedKeyProjectId] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
+  const [copiedGeneratedProjectId, setCopiedGeneratedProjectId] = useState(false);
+  const [copiedListProjectId, setCopiedListProjectId] = useState<string | null>(null);
 
   // Success banner
   const [showSuccess, setShowSuccess] = useState(false);
@@ -259,6 +262,7 @@ export default function AccountPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to generate key");
       setGeneratedKey(data.key);
+      setGeneratedKeyProjectId(newKeyProjectId);
       setNewKeyName("");
       setNewKeyProjectId("");
       setShowNewKeyModal(false);
@@ -582,11 +586,12 @@ export default function AccountPage() {
           </div>
 
           {generatedKey && (
-            <div className="mb-4 p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 rounded-xl">
-              <p className="text-xs font-semibold text-vira-primary-700 dark:text-vira-primary-400 mb-2">
+            <div className="mb-4 p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 rounded-xl space-y-2">
+              <p className="text-xs font-semibold text-vira-primary-700 dark:text-vira-primary-400">
                 Copy this key now — it won&apos;t be shown again
               </p>
               <div className="flex items-center gap-2">
+                <span className="text-xs text-vira-primary-600 dark:text-vira-primary-400 w-20 shrink-0">API Key</span>
                 <code className="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate">
                   {generatedKey}
                 </code>
@@ -601,6 +606,24 @@ export default function AccountPage() {
                   {copiedKey ? "Copied!" : "Copy"}
                 </button>
               </div>
+              {generatedKeyProjectId && (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-vira-primary-600 dark:text-vira-primary-400 w-20 shrink-0">Project ID</span>
+                  <code className="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate">
+                    {generatedKeyProjectId}
+                  </code>
+                  <button
+                    onClick={() => {
+                      navigator.clipboard.writeText(generatedKeyProjectId);
+                      setCopiedGeneratedProjectId(true);
+                      setTimeout(() => setCopiedGeneratedProjectId(false), 2000);
+                    }}
+                    className="px-3 py-2 rounded-lg text-xs font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors whitespace-nowrap"
+                  >
+                    {copiedGeneratedProjectId ? "Copied!" : "Copy"}
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -617,15 +640,30 @@ export default function AccountPage() {
                   key={k._id}
                   className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10"
                 >
-                  <div>
+                  <div className="flex-1 min-w-0">
                     <p className="text-sm font-semibold text-black dark:text-white">{k.name}</p>
                     <p className="text-xs font-mono text-vira-neutral-500 dark:text-zinc-500">
-                      {k.keyPreview} · project {k.projectId.slice(-8)}
+                      {k.keyPreview}
                     </p>
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <span className="text-xs font-mono text-vira-neutral-400 dark:text-zinc-600 truncate">
+                        project ID: {k.projectId}
+                      </span>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(k.projectId);
+                          setCopiedListProjectId(k._id);
+                          setTimeout(() => setCopiedListProjectId(null), 2000);
+                        }}
+                        className="text-xs font-semibold text-vira-primary-500 hover:text-vira-primary-600 whitespace-nowrap shrink-0"
+                      >
+                        {copiedListProjectId === k._id ? "Copied!" : "Copy ID"}
+                      </button>
+                    </div>
                   </div>
                   <button
                     onClick={() => revokeApiKey(k._id)}
-                    className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                    className="ml-3 px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors shrink-0"
                   >
                     Revoke
                   </button>
