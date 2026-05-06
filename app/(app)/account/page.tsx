@@ -7,16 +7,6 @@ export default function AccountPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
 
-  // Figma state
-  const [figmaStatus, setFigmaStatus] = useState<{
-    connected: boolean;
-    email?: string;
-    lastSynced?: string;
-    hasPat?: boolean;
-  }>({ connected: false });
-  const [loadingFigma, setLoadingFigma] = useState(true);
-  const [showSuccess, setShowSuccess] = useState(false);
-
   // GitHub state
   const [githubStatus, setGithubStatus] = useState<{
     connected: boolean;
@@ -32,11 +22,6 @@ export default function AccountPage() {
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
   const [newProjectDescription, setNewProjectDescription] = useState("");
-  
-  // PAT state
-  const [patInput, setPatInput] = useState("");
-  const [patSaving, setPatSaving] = useState(false);
-  const [patError, setPatError] = useState<string | null>(null);
 
   // Slack state
   const [slackStatus, setSlackStatus] = useState<{
@@ -49,83 +34,35 @@ export default function AccountPage() {
   const [slackSaving, setSlackSaving] = useState(false);
   const [slackError, setSlackError] = useState<string | null>(null);
 
-  // New: Project menu state
+  // Project menu state
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const [editingProject, setEditingProject] = useState<string | null>(null);
   const [editName, setEditName] = useState("");
 
+  // API Keys state
+  const [apiKeys, setApiKeys] = useState<{ _id: string; name: string; keyPreview: string; projectId: string; createdAt: string }[]>([]);
+  const [loadingKeys, setLoadingKeys] = useState(true);
+  const [showNewKeyModal, setShowNewKeyModal] = useState(false);
+  const [newKeyName, setNewKeyName] = useState("");
+  const [newKeyProjectId, setNewKeyProjectId] = useState("");
+  const [generatedKey, setGeneratedKey] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState(false);
+
+  // Success banner
+  const [showSuccess, setShowSuccess] = useState(false);
+
   useEffect(() => {
-    checkFigmaStatus();
     checkGithubStatus();
     checkSlackStatus();
     fetchProjects();
     fetchSubscription();
+    fetchApiKeys();
 
-    if (searchParams.get("figma") === "connected" || searchParams.get("github") === "connected") {
+    if (searchParams.get("github") === "connected") {
       setShowSuccess(true);
       setTimeout(() => setShowSuccess(false), 5000);
     }
   }, [searchParams]);
-
-  // Figma functions
-  async function checkFigmaStatus() {
-    try {
-      const res = await fetch("/api/figma/status", { credentials: "include" });
-      const data = await res.json();
-      setFigmaStatus(data);
-    } catch (err) {
-      console.error("Failed to check Figma status:", err);
-    } finally {
-      setLoadingFigma(false);
-    }
-  }
-
-  async function connectFigma() {
-    window.location.href = "/api/figma/auth";
-  }
-
-  async function savePat() {
-    if (!patInput.trim()) return;
-    setPatSaving(true);
-    setPatError(null);
-    try {
-      const res = await fetch("/api/figma/pat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ figmaPat: patInput.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Failed to save PAT");
-      setPatInput("");
-      await checkFigmaStatus();
-    } catch (err: any) {
-      setPatError(err.message);
-    } finally {
-      setPatSaving(false);
-    }
-  }
-
-  async function removePat() {
-    if (!confirm("Remove Figma PAT? Variables API access will be disabled.")) return;
-    try {
-      await fetch("/api/figma/pat", { method: "DELETE", credentials: "include" });
-      await checkFigmaStatus();
-    } catch (err) {
-      console.error("Failed to remove PAT:", err);
-    }
-  }
-
-  async function disconnectFigma() {
-    if (!confirm("Disconnect Figma? This will stop syncing design tokens.")) return;
-
-    try {
-      await fetch("/api/figma/disconnect", { method: "POST" });
-      setFigmaStatus({ connected: false });
-    } catch (err) {
-      console.error("Failed to disconnect Figma:", err);
-    }
-  }
 
   async function checkGithubStatus() {
     try {
@@ -153,7 +90,6 @@ export default function AccountPage() {
     }
   }
 
-  // Slack functions
   async function checkSlackStatus() {
     try {
       const res = await fetch("/api/slack", { credentials: "include" });
@@ -202,7 +138,6 @@ export default function AccountPage() {
     }
   }
 
-  // Project functions
   async function fetchProjects() {
     try {
       const res = await fetch("/api/projects");
@@ -229,7 +164,6 @@ export default function AccountPage() {
 
   async function createProject() {
     if (!newProjectName.trim()) return;
-
     try {
       const res = await fetch("/api/projects", {
         method: "POST",
@@ -239,18 +173,15 @@ export default function AccountPage() {
           description: newProjectDescription.trim(),
         }),
       });
-
       if (!res.ok) {
         const error = await res.json();
         if (error.upgrade) {
-          // Show styled upgrade modal instead of alert
           setShowNewProjectModal(false);
           setShowUpgradeModal(true);
           return;
         }
         throw new Error(error.error || "Failed to create project");
       }
-
       await fetchProjects();
       setShowNewProjectModal(false);
       setNewProjectName("");
@@ -261,41 +192,30 @@ export default function AccountPage() {
   }
 
   async function renameProject(projectId: string) {
-    if (!editName.trim()) {
-      setEditingProject(null);
-      return;
-    }
-
+    if (!editName.trim()) { setEditingProject(null); return; }
     try {
       const res = await fetch(`/api/projects/${projectId}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: editName.trim() }),
       });
-
       if (!res.ok) throw new Error("Failed to rename");
-
       await fetchProjects();
       setEditingProject(null);
       setActiveMenu(null);
-    } catch (err) {
+    } catch {
       alert("Failed to rename project");
     }
   }
 
   async function deleteProject(projectId: string) {
     if (!confirm("Delete this project? All rules and assets will be removed.")) return;
-
     try {
-      const res = await fetch(`/api/projects?id=${projectId}`, {
-        method: "DELETE",
-      });
-
+      const res = await fetch(`/api/projects?id=${projectId}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Failed to delete");
-
       await fetchProjects();
       setActiveMenu(null);
-    } catch (err) {
+    } catch {
       alert("Failed to delete project");
     }
   }
@@ -307,13 +227,54 @@ export default function AccountPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ setAsDefault: true }),
       });
-
       if (!res.ok) throw new Error("Failed to set as default");
-
       await fetchProjects();
       setActiveMenu(null);
-    } catch (err) {
+    } catch {
       alert("Failed to set as default");
+    }
+  }
+
+  async function fetchApiKeys() {
+    try {
+      const res = await fetch("/api/keys", { credentials: "include" });
+      const data = await res.json();
+      setApiKeys(data);
+    } catch (err) {
+      console.error("Failed to fetch API keys:", err);
+    } finally {
+      setLoadingKeys(false);
+    }
+  }
+
+  async function generateApiKey() {
+    if (!newKeyName.trim() || !newKeyProjectId) return;
+    try {
+      const res = await fetch("/api/keys", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ name: newKeyName.trim(), projectId: newKeyProjectId }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Failed to generate key");
+      setGeneratedKey(data.key);
+      setNewKeyName("");
+      setNewKeyProjectId("");
+      setShowNewKeyModal(false);
+      await fetchApiKeys();
+    } catch (err: any) {
+      alert(err.message);
+    }
+  }
+
+  async function revokeApiKey(id: string) {
+    if (!confirm("Revoke this API key? The Figma plugin will stop working until a new key is generated.")) return;
+    try {
+      await fetch(`/api/keys?id=${id}`, { method: "DELETE", credentials: "include" });
+      await fetchApiKeys();
+    } catch (err) {
+      console.error("Failed to revoke key:", err);
     }
   }
 
@@ -339,7 +300,7 @@ export default function AccountPage() {
                 </svg>
               </div>
               <span className="text-sm font-semibold text-green-700 dark:text-green-400">
-                {searchParams.get("github") === "connected" ? "Successfully connected to GitHub!" : "Successfully connected to Figma!"}
+                Successfully connected to GitHub!
               </span>
             </div>
           </div>
@@ -349,9 +310,7 @@ export default function AccountPage() {
         <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">
-                Projects
-              </h2>
+              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Projects</h2>
               <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
                 {subscription?.plan === "pro" ? "Unlimited projects" : `${projects.length}/3 projects used`}
               </p>
@@ -360,9 +319,7 @@ export default function AccountPage() {
               {atProjectLimit && subscription?.plan !== "pro" && (
                 <button
                   onClick={() => router.push("/pricing")}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold
-                    border border-vira-primary-500 text-vira-primary-600 dark:text-vira-primary-400
-                    hover:bg-vira-primary-50 dark:hover:bg-vira-primary-500/10 transition-colors"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold border border-vira-primary-500 text-vira-primary-600 dark:text-vira-primary-400 hover:bg-vira-primary-50 dark:hover:bg-vira-primary-500/10 transition-colors"
                 >
                   Upgrade to add more
                 </button>
@@ -370,9 +327,7 @@ export default function AccountPage() {
               <button
                 onClick={() => setShowNewProjectModal(true)}
                 disabled={atProjectLimit && subscription?.plan !== "pro"}
-                className="px-4 py-2 rounded-lg text-sm font-semibold
-                  bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors
-                  disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 + New project
               </button>
@@ -386,8 +341,7 @@ export default function AccountPage() {
               {projects.map((project) => (
                 <div
                   key={project._id}
-                  className="flex items-center justify-between p-3 rounded-lg
-                    bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10"
+                  className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10"
                 >
                   <div className="flex-1">
                     {editingProject === project._id ? (
@@ -401,8 +355,7 @@ export default function AccountPage() {
                           if (e.key === "Escape") setEditingProject(null);
                         }}
                         autoFocus
-                        className="w-full px-2 py-1 text-sm border border-vira-primary-500 rounded
-                          bg-white dark:bg-zinc-800 text-black dark:text-white outline-none"
+                        className="w-full px-2 py-1 text-sm border border-vira-primary-500 rounded bg-white dark:bg-zinc-800 text-black dark:text-white outline-none"
                       />
                     ) : (
                       <div>
@@ -411,8 +364,7 @@ export default function AccountPage() {
                             {project.name}
                           </span>
                           {project.isDefault && (
-                            <span className="px-2 py-0.5 rounded text-xs font-semibold
-                              bg-vira-neutral-200 dark:bg-zinc-700 text-vira-neutral-600 dark:text-zinc-400">
+                            <span className="px-2 py-0.5 rounded text-xs font-semibold bg-vira-neutral-200 dark:bg-zinc-700 text-vira-neutral-600 dark:text-zinc-400">
                               Default
                             </span>
                           )}
@@ -425,8 +377,7 @@ export default function AccountPage() {
                       </div>
                     )}
                   </div>
-                  
-                  {/* Three-dot menu */}
+
                   <div className="relative">
                     <button
                       onClick={() => setActiveMenu(activeMenu === project._id ? null : project._id)}
@@ -442,33 +393,24 @@ export default function AccountPage() {
                     {activeMenu === project._id && (
                       <>
                         <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
-                        <div className="absolute right-0 mt-1 w-48 bg-white dark:bg-zinc-900 
-                          border border-vira-neutral-200 dark:border-white/10 rounded-lg shadow-lg z-20 overflow-hidden">
+                        <div className="absolute right-0 mt-1 w-48 bg-white dark:bg-zinc-900 border border-vira-neutral-200 dark:border-white/10 rounded-lg shadow-lg z-20 overflow-hidden">
                           <button
-                            onClick={() => {
-                              setEditingProject(project._id);
-                              setEditName(project.name);
-                              setActiveMenu(null);
-                            }}
-                            className="w-full text-left px-3 py-2 text-sm
-                              text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                            onClick={() => { setEditingProject(project._id); setEditName(project.name); setActiveMenu(null); }}
+                            className="w-full text-left px-3 py-2 text-sm text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
                           >
                             Rename
                           </button>
-                          
                           {!project.isDefault && (
                             <>
                               <button
                                 onClick={() => setDefaultProject(project._id)}
-                                className="w-full text-left px-3 py-2 text-sm
-                                  text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                                className="w-full text-left px-3 py-2 text-sm text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
                               >
                                 Set as default
                               </button>
                               <button
                                 onClick={() => deleteProject(project._id)}
-                                className="w-full text-left px-3 py-2 text-sm
-                                  text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                                className="w-full text-left px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                               >
                                 Delete
                               </button>
@@ -484,78 +426,11 @@ export default function AccountPage() {
           )}
         </div>
 
-        {/* Figma Integration */}
-        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
-          <div className="flex items-start justify-between mb-4">
-            <div>
-              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">
-                Figma Integration
-              </h2>
-              {!figmaStatus.connected && (
-                <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-                  Sync design tokens from Figma
-                </p>
-              )}
-            </div>
-            <div className="shrink-0">
-              <svg className="w-8 h-8" viewBox="0 0 38 57" fill="none">
-                <path d="M19 28.5C19 23.2533 23.2533 19 28.5 19C33.7467 19 38 23.2533 38 28.5C38 33.7467 33.7467 38 28.5 38C23.2533 38 19 33.7467 19 28.5Z" fill="#1ABCFE" />
-                <path d="M0 47.5C0 42.2533 4.25329 38 9.5 38H19V47.5C19 52.7467 14.7467 57 9.5 57C4.25329 57 0 52.7467 0 47.5Z" fill="#0ACF83" />
-                <path d="M19 0V19H28.5C33.7467 19 38 14.7467 38 9.5C38 4.25329 33.7467 0 28.5 0H19Z" fill="#FF7262" />
-                <path d="M0 9.5C0 14.7467 4.25329 19 9.5 19H19V0H9.5C4.25329 0 0 4.25329 0 9.5Z" fill="#F24E1E" />
-                <path d="M0 28.5C0 33.7467 4.25329 38 9.5 38H19V19H9.5C4.25329 19 0 23.2533 0 28.5Z" fill="#A259FF" />
-              </svg>
-            </div>
-          </div>
-
-          {loadingFigma ? (
-            <div className="flex items-center gap-2 text-sm text-vira-neutral-500 dark:text-zinc-500">
-              <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
-              Checking connection...
-            </div>
-          ) : figmaStatus.connected ? (
-            <div className="space-y-4">
-              <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-green-500" />
-                <span className="text-sm font-semibold text-black dark:text-white">
-                  Connected as {figmaStatus.email}
-                </span>
-              </div>
-              {figmaStatus.lastSynced && (
-                <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
-                  Last synced: {new Date(figmaStatus.lastSynced).toLocaleString()}
-                </p>
-              )}
-
-              <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
-                <button
-                  onClick={disconnectFigma}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold
-                    border border-red-500 text-red-600 dark:text-red-400
-                    hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
-                >
-                  Disconnect
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              onClick={connectFigma}
-              className="px-4 py-2 rounded-lg text-sm font-semibold
-                bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
-            >
-              Connect Figma
-            </button>
-          )}
-        </div>
-
         {/* GitHub Integration */}
         <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
           <div className="flex items-start justify-between mb-4">
             <div>
-              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">
-                GitHub Integration
-              </h2>
+              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">GitHub Integration</h2>
               {!githubStatus.connected && (
                 <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
                   Open pull requests with auto-fixed design token violations
@@ -588,9 +463,7 @@ export default function AccountPage() {
               <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
                 <button
                   onClick={disconnectGitHub}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold
-                    border border-red-500 text-red-600 dark:text-red-400
-                    hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                 >
                   Disconnect
                 </button>
@@ -599,21 +472,18 @@ export default function AccountPage() {
           ) : (
             <button
               onClick={connectGitHub}
-              className="px-4 py-2 rounded-lg text-sm font-semibold
-                bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+              className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
             >
               Connect GitHub
             </button>
           )}
         </div>
 
-        {/* Slack Integration */}
+        {/* Slack Notifications */}
         <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
           <div className="flex items-start justify-between mb-4">
             <div>
-              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">
-                Slack Notifications
-              </h2>
+              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Slack Notifications</h2>
               {!slackStatus.connected && (
                 <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
                   Receive automated brand audit alerts in Slack
@@ -649,9 +519,7 @@ export default function AccountPage() {
               <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
                 <button
                   onClick={removeSlack}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold
-                    border border-red-500 text-red-600 dark:text-red-400
-                    hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                 >
                   Remove
                 </button>
@@ -670,9 +538,7 @@ export default function AccountPage() {
                   value={slackWebhookInput}
                   onChange={(e) => { setSlackWebhookInput(e.target.value); setSlackError(null); }}
                   placeholder="https://hooks.slack.com/services/…"
-                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
-                    bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
-                    focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
                 />
                 <div className="flex gap-2">
                   <input
@@ -680,16 +546,12 @@ export default function AccountPage() {
                     value={slackChannelInput}
                     onChange={(e) => setSlackChannelInput(e.target.value)}
                     placeholder="channel-name (optional)"
-                    className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
-                      bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
-                      focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                    className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
                   />
                   <button
                     onClick={saveSlack}
                     disabled={slackSaving || !slackWebhookInput.trim()}
-                    className="px-4 py-2 rounded-lg text-sm font-semibold
-                      bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors
-                      disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     {slackSaving ? "Saving…" : "Save"}
                   </button>
@@ -702,67 +564,76 @@ export default function AccountPage() {
           )}
         </div>
 
-        {/* Figma Variables Access (PAT) — only shown when Figma is connected */}
-        {figmaStatus.connected && (
-          <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
-            <div className="mb-4">
-              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">
-                Figma Variables Access
-              </h2>
+        {/* Plugin API Keys */}
+        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Plugin API Keys</h2>
               <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-                A Personal Access Token unlocks the Figma Variables API so Vira can sync all your design tokens, not just colour styles.
+                Used to authenticate the Vira Figma plugin
               </p>
             </div>
+            <button
+              onClick={() => setShowNewKeyModal(true)}
+              className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+            >
+              Generate key
+            </button>
+          </div>
 
-            {figmaStatus.hasPat ? (
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <div className="w-2 h-2 rounded-full bg-green-500" />
-                  <span className="text-sm font-semibold text-black dark:text-white">
-                    Variables access enabled
-                  </span>
-                </div>
+          {generatedKey && (
+            <div className="mb-4 p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 rounded-xl">
+              <p className="text-xs font-semibold text-vira-primary-700 dark:text-vira-primary-400 mb-2">
+                Copy this key now — it won&apos;t be shown again
+              </p>
+              <div className="flex items-center gap-2">
+                <code className="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate">
+                  {generatedKey}
+                </code>
                 <button
-                  onClick={removePat}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold
-                    border border-red-500 text-red-600 dark:text-red-400
-                    hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                  onClick={() => {
+                    navigator.clipboard.writeText(generatedKey);
+                    setCopiedKey(true);
+                    setTimeout(() => setCopiedKey(false), 2000);
+                  }}
+                  className="px-3 py-2 rounded-lg text-xs font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors whitespace-nowrap"
                 >
-                  Remove
+                  {copiedKey ? "Copied!" : "Copy"}
                 </button>
               </div>
-            ) : (
-              <div className="space-y-3">
-                <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
-                  Generate a PAT in Figma → Settings → Security with the <code className="font-mono bg-vira-neutral-100 dark:bg-zinc-800 px-1 rounded">file_content:read</code> scope. It will start with <code className="font-mono bg-vira-neutral-100 dark:bg-zinc-800 px-1 rounded">figd_</code>.
-                </p>
-                <div className="flex gap-2">
-                  <input
-                    type="password"
-                    value={patInput}
-                    onChange={(e) => { setPatInput(e.target.value); setPatError(null); }}
-                    placeholder="figd_••••••••••••••••"
-                    className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
-                      bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
-                      focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                  />
+            </div>
+          )}
+
+          {loadingKeys ? (
+            <div className="text-sm text-vira-neutral-500 dark:text-zinc-500">Loading...</div>
+          ) : apiKeys.length === 0 ? (
+            <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+              No keys yet. Generate one to connect the Figma plugin.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {apiKeys.map((k) => (
+                <div
+                  key={k._id}
+                  className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10"
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-black dark:text-white">{k.name}</p>
+                    <p className="text-xs font-mono text-vira-neutral-500 dark:text-zinc-500">
+                      {k.keyPreview} · project {k.projectId.slice(-8)}
+                    </p>
+                  </div>
                   <button
-                    onClick={savePat}
-                    disabled={patSaving || !patInput.trim()}
-                    className="px-4 py-2 rounded-lg text-sm font-semibold
-                      bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors
-                      disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={() => revokeApiKey(k._id)}
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
                   >
-                    {patSaving ? "Saving…" : "Save"}
+                    Revoke
                   </button>
                 </div>
-                {patError && (
-                  <p className="text-xs text-red-600 dark:text-red-400">{patError}</p>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </div>
       </div>
 
       {/* Upgrade Modal */}
@@ -770,35 +641,81 @@ export default function AccountPage() {
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowUpgradeModal(false)}>
           <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-md w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
             <div className="text-center mb-6">
-              <div className="w-12 h-12 rounded-full bg-vira-primary-100 dark:bg-vira-primary-500/10 
-                flex items-center justify-center mx-auto mb-4">
+              <div className="w-12 h-12 rounded-full bg-vira-primary-100 dark:bg-vira-primary-500/10 flex items-center justify-center mx-auto mb-4">
                 <svg className="w-6 h-6 text-vira-primary-600 dark:text-vira-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h2 className="text-xl font-semibold text-black dark:text-white mb-2">
-                Project Limit Reached
-              </h2>
+              <h2 className="text-xl font-semibold text-black dark:text-white mb-2">Project Limit Reached</h2>
               <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-                You've reached your limit of 3 projects. Upgrade to add unlimited projects.
+                You&apos;ve reached your limit of 3 projects. Upgrade to add unlimited projects.
               </p>
             </div>
-
             <div className="flex gap-2">
               <button
                 onClick={() => setShowUpgradeModal(false)}
-                className="flex-1 px-4 py-2 rounded-lg text-sm font-semibold
-                  text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors"
+                className="flex-1 px-4 py-2 rounded-lg text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors"
               >
                 Cancel
               </button>
               <button
                 onClick={() => router.push("/pricing")}
-                className="flex-1 px-4 py-2 rounded-lg text-sm font-semibold
-                  bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+                className="flex-1 px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
               >
                 View Plans
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* New API Key Modal */}
+      {showNewKeyModal && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewKeyModal(false)}>
+          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
+            <h2 className="text-h2 text-black dark:text-white mb-4">Generate API key</h2>
+            <div className="space-y-4">
+              <div>
+                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Key name</label>
+                <input
+                  type="text"
+                  autoFocus
+                  value={newKeyName}
+                  onChange={(e) => setNewKeyName(e.target.value)}
+                  onKeyDown={(e) => { if (e.key === "Enter" && newKeyName.trim() && newKeyProjectId) generateApiKey(); }}
+                  placeholder="e.g., Figma Plugin – Marketing"
+                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Project</label>
+                <select
+                  value={newKeyProjectId}
+                  onChange={(e) => setNewKeyProjectId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                >
+                  <option value="">Select a project…</option>
+                  {projects.map((p) => (
+                    <option key={p._id} value={p._id}>{p.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => { setShowNewKeyModal(false); setNewKeyName(""); setNewKeyProjectId(""); }}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={generateApiKey}
+                  disabled={!newKeyName.trim() || !newKeyProjectId}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Generate
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -811,51 +728,38 @@ export default function AccountPage() {
             <h2 className="text-h2 text-black dark:text-white mb-4">Create new project</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-black dark:text-white mb-1">
-                  Project name
-                </label>
+                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Project name</label>
                 <input
                   type="text"
                   autoFocus
                   value={newProjectName}
                   onChange={(e) => setNewProjectName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
-                    bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
-                    focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
                   placeholder="e.g., Marketing Website"
                 />
               </div>
-
               <div>
-                <label className="block text-sm font-semibold text-black dark:text-white mb-1">
-                  Description (optional)
-                </label>
+                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Description (optional)</label>
                 <textarea
                   value={newProjectDescription}
                   onChange={(e) => setNewProjectDescription(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10
-                    bg-white dark:bg-zinc-800 text-black dark:text-white text-sm
-                    focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none"
+                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none"
                   rows={3}
                   placeholder="What is this project for?"
                 />
               </div>
-
               <div className="flex justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowNewProjectModal(false)}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold
-                    text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={createProject}
                   disabled={!newProjectName.trim()}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold
-                    bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors
-                    disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Create project
                 </button>

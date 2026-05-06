@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif;
+      background: #0a0a0b;
+      color: #fafafa;
+      font-size: 13px;
+      width: 340px;
+      height: 480px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+      flex-shrink: 0;
+    }
+    .logo {
+      font-size: 18px;
+      font-weight: 800;
+      color: #74c69d;
+      letter-spacing: -0.4px;
+    }
+    .token-count {
+      font-size: 11px;
+      color: #3f3f46;
+      margin-top: 3px;
+      transition: color 0.2s;
+    }
+    .token-count.ready { color: #71717a; }
+
+    .body {
+      padding: 18px 20px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      overflow-y: auto;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+
+    label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #71717a;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    input {
+      background: #18181b;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 7px;
+      padding: 9px 11px;
+      color: #fafafa;
+      font-size: 12px;
+      font-family: inherit;
+      outline: none;
+      transition: border-color 0.15s;
+      width: 100%;
+    }
+    input:focus { border-color: #74c69d; }
+    input::placeholder { color: #3f3f46; }
+
+    .hint {
+      font-size: 10px;
+      color: #3f3f46;
+      line-height: 1.4;
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(255,255,255,0.06);
+      margin: 2px 0;
+    }
+
+    .status {
+      padding: 9px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.4;
+      display: none;
+    }
+    .status.success {
+      background: rgba(116,198,157,0.1);
+      border: 1px solid rgba(116,198,157,0.2);
+      color: #74c69d;
+      display: block;
+    }
+    .status.error {
+      background: rgba(239,68,68,0.08);
+      border: 1px solid rgba(239,68,68,0.2);
+      color: #f87171;
+      display: block;
+    }
+
+    .btn {
+      background: #74c69d;
+      color: #0a0a0b;
+      border: none;
+      border-radius: 7px;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 700;
+      font-family: inherit;
+      cursor: pointer;
+      width: 100%;
+      transition: background 0.15s, opacity 0.15s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+    }
+    .btn:hover:not(:disabled) { background: #5cb585; }
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .spinner {
+      width: 13px;
+      height: 13px;
+      border: 2px solid rgba(10,10,11,0.25);
+      border-top-color: #0a0a0b;
+      border-radius: 50%;
+      animation: spin 0.55s linear infinite;
+      flex-shrink: 0;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">Vira</div>
+    <div class="token-count" id="token-count">Collecting tokens…</div>
+  </div>
+
+  <div class="body">
+    <div class="field">
+      <label>API Key</label>
+      <input
+        type="password"
+        id="api-key"
+        placeholder="vira_xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <span class="hint">Generate in Vira → Settings → Plugin API Keys</span>
+    </div>
+
+    <div class="field">
+      <label>Project ID</label>
+      <input
+        type="text"
+        id="project-id"
+        placeholder="6507d8e4f3b2a1c9d0e5f6a7"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <span class="hint">Copy from Vira → Settings → Projects</span>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="status" id="status"></div>
+
+    <button class="btn" id="sync-btn" disabled>Sync to Vira</button>
+  </div>
+
+  <script>
+    var tokens = [];
+    var fileName = "";
+
+    var apiKeyInput   = document.getElementById("api-key");
+    var projectInput  = document.getElementById("project-id");
+    var syncBtn       = document.getElementById("sync-btn");
+    var statusEl      = document.getElementById("status");
+    var countEl       = document.getElementById("token-count");
+
+    // Restore saved credentials
+    apiKeyInput.value  = localStorage.getItem("viraApiKey")     || "";
+    projectInput.value = localStorage.getItem("viraProjectId")  || "";
+
+    function setStatus(type, text) {
+      statusEl.className = "status" + (type ? " " + type : "");
+      statusEl.textContent = text;
+    }
+
+    function refreshBtn() {
+      syncBtn.disabled = (
+        tokens.length === 0 ||
+        !apiKeyInput.value.trim() ||
+        !projectInput.value.trim()
+      );
+    }
+
+    apiKeyInput.addEventListener("input", function() { refreshBtn(); setStatus("", ""); });
+    projectInput.addEventListener("input", function() { refreshBtn(); setStatus("", ""); });
+
+    // Receive tokens from main thread
+    window.onmessage = function(event) {
+      var msg = event.data.pluginMessage;
+      if (!msg) return;
+
+      if (msg.type === "tokens") {
+        tokens   = msg.tokens   || [];
+        fileName = msg.fileName || "Untitled";
+        countEl.textContent = "Found " + tokens.length + " token" + (tokens.length !== 1 ? "s" : "") + " in “" + fileName + "”";
+        countEl.className = "token-count ready";
+        refreshBtn();
+      }
+    };
+
+    syncBtn.addEventListener("click", async function() {
+      var apiKey    = apiKeyInput.value.trim();
+      var projectId = projectInput.value.trim();
+      if (!apiKey || !projectId || tokens.length === 0) return;
+
+      // Persist credentials for next run
+      localStorage.setItem("viraApiKey",    apiKey);
+      localStorage.setItem("viraProjectId", projectId);
+
+      // Loading state
+      syncBtn.disabled = true;
+      syncBtn.innerHTML = "<div class=\"spinner\"></div>Syncing…";
+      setStatus("", "");
+
+      try {
+        var res = await fetch("https://app.vira.tools/api/figma/plugin", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ tokens: tokens, projectId: projectId, apiKey: apiKey }),
+        });
+
+        var data = await res.json();
+
+        if (!res.ok) throw new Error(data.error || "Sync failed (" + res.status + ")");
+
+        setStatus("success", data.total + " tokens synced to Vira ✓");
+      } catch (err) {
+        setStatus("error", err.message || "Sync failed. Check your API key and Project ID.");
+      } finally {
+        syncBtn.innerHTML = "Sync to Vira";
+        refreshBtn();
+      }
+    });
+  </script>
+</body>
+</html>

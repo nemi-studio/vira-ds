@@ -1,0 +1,79 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
+import { randomUUID } from "crypto";
+import { connectToDB } from "@/lib/mongoose";
+import ViraApiKey from "@/models/ViraApiKey";
+
+// GET — list keys for current user (name + 12-char preview only, never the full key)
+export async function GET() {
+  try {
+    const { userId } = await auth();
+    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    await connectToDB();
+    const keys = await ViraApiKey.find({ userId }).sort({ createdAt: -1 }).lean() as any[];
+
+    return NextResponse.json(
+      keys.map((k) => ({
+        _id: String(k._id),
+        name: k.name,
+        projectId: k.projectId,
+        keyPreview: k.key.substring(0, 12) + "…",
+        createdAt: k.createdAt,
+      }))
+    );
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+// POST — generate a new key
+export async function POST(req: NextRequest) {
+  try {
+    const { userId } = await auth();
+    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const { name, projectId } = await req.json();
+    if (!name?.trim()) return NextResponse.json({ error: "name is required" }, { status: 400 });
+    if (!projectId) return NextResponse.json({ error: "projectId is required" }, { status: 400 });
+
+    await connectToDB();
+
+    const key = `vira_${randomUUID()}`;
+    const record = await ViraApiKey.create({ userId, key, projectId, name: name.trim() });
+
+    // Return the full key once — it will never be shown again
+    return NextResponse.json({
+      _id: String(record._id),
+      name: record.name,
+      projectId: record.projectId,
+      key,
+      keyPreview: key.substring(0, 12) + "…",
+      createdAt: record.createdAt,
+    });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}
+
+// DELETE — revoke a key by id
+export async function DELETE(req: NextRequest) {
+  try {
+    const { userId } = await auth();
+    if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+    const id = new URL(req.url).searchParams.get("id");
+    if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+
+    await connectToDB();
+    const result = await ViraApiKey.deleteOne({ _id: id, userId });
+
+    if (result.deletedCount === 0) {
+      return NextResponse.json({ error: "Key not found" }, { status: 404 });
+    }
+
+    return NextResponse.json({ success: true });
+  } catch (err: any) {
+    return NextResponse.json({ error: err.message }, { status: 500 });
+  }
+}

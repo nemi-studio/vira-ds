@@ -1,0 +1,10 @@
+{
+  "name": "Vira",
+  "id": "vira-design-system",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "networkAccess": {
+    "allowedDomains": ["https://app.vira.tools"]
+  }
+}

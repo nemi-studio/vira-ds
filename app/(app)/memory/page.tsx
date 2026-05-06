@@ -22,16 +22,6 @@ function getCategoryColor(cat: string) {
   return CATEGORY_COLORS[cat] ?? "bg-vira-neutral-100 text-vira-neutral-600 dark:bg-white/5 dark:text-zinc-400";
 }
 
-const FigmaIcon = () => (
-  <svg className="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 38 57" fill="none">
-    <path d="M19 28.5C19 23.2533 23.2533 19 28.5 19C33.7467 19 38 23.2533 38 28.5C38 33.7467 33.7467 38 28.5 38C23.2533 38 19 33.7467 19 28.5Z" fill="#1ABCFE" />
-    <path d="M0 47.5C0 42.2533 4.25329 38 9.5 38H19V47.5C19 52.7467 14.7467 57 9.5 57C4.25329 57 0 52.7467 0 47.5Z" fill="#0ACF83" />
-    <path d="M19 0V19H28.5C33.7467 19 38 14.7467 38 9.5C38 4.25329 33.7467 0 28.5 0H19Z" fill="#FF7262" />
-    <path d="M0 9.5C0 14.7467 4.25329 19 9.5 19H19V0H9.5C4.25329 0 0 4.25329 0 9.5Z" fill="#F24E1E" />
-    <path d="M0 28.5C0 33.7467 4.25329 38 9.5 38H19V19H9.5C4.25329 19 0 23.2533 0 28.5Z" fill="#A259FF" />
-  </svg>
-);
-
 export default function MemoryPage() {
   const { projectId } = useProject();
   const [rules, setRules] = useState<Rule[]>([]);
@@ -44,7 +34,6 @@ export default function MemoryPage() {
   // Modals
   const [showNewModal, setShowNewModal] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
-  const [showFigmaImport, setShowFigmaImport] = useState(false);
 
   // New rule form
   const [newRule, setNewRule] = useState({
@@ -55,21 +44,6 @@ export default function MemoryPage() {
 
   // Bulk import
   const [bulkText, setBulkText] = useState("");
-
-  // Figma state
-  const [figmaStatus, setFigmaStatus] = useState<{
-    connected: boolean;
-    email?: string;
-  }>({ connected: false });
-  const [loadingFigma, setLoadingFigma] = useState(false);
-  const [syncing, setSyncing] = useState(false);
-  const [fileKey, setFileKey] = useState("");
-  const [syncResult, setSyncResult] = useState<{
-    fileName: string;
-    imported: number;
-    updated: number;
-    total: number;
-  } | null>(null);
 
   useEffect(() => {
     if (projectId) fetchRules();
@@ -210,72 +184,6 @@ export default function MemoryPage() {
     setSelectedRules(newSet);
   }
 
-  async function checkFigmaStatus() {
-    setLoadingFigma(true);
-    try {
-      const res = await fetch("/api/figma/status", { credentials: "include" });
-      const data = await res.json();
-      setFigmaStatus(data);
-    } catch (err) {
-      console.error("Failed to check Figma status:", err);
-    } finally {
-      setLoadingFigma(false);
-    }
-  }
-
-  function extractFileKey(input: string): string {
-    if (!input.includes("/")) return input.trim();
-    const match = input.match(/figma\.com\/(?:design|file)\/([a-zA-Z0-9]+)/);
-    return match ? match[1] : input.trim();
-  }
-
-  async function syncFromFigma() {
-    const extractedKey = extractFileKey(fileKey);
-    if (!extractedKey) { alert("Please enter a valid Figma file URL or key"); return; }
-    if (!projectId) { alert("Please select a project first"); return; }
-
-    setSyncing(true);
-    setSyncResult(null);
-
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 5 * 60 * 1000);
-
-    try {
-      const res = await fetch("/api/figma/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        signal: controller.signal,
-        body: JSON.stringify({ fileKey: extractedKey, projectId }),
-      });
-
-      if (!res.ok) {
-        const error = await res.json();
-        throw new Error(error.error || "Sync failed");
-      }
-
-      const result = await res.json();
-      setSyncResult(result);
-      await fetchRules();
-
-      setTimeout(() => {
-        setShowFigmaImport(false);
-        setSyncResult(null);
-        setFileKey("");
-      }, 3000);
-    } catch (err: any) {
-      alert(`Sync failed: ${err.message}`);
-    } finally {
-      clearTimeout(timeout);
-      setSyncing(false);
-    }
-  }
-
-  function openFigmaImport() {
-    setShowFigmaImport(true);
-    checkFigmaStatus();
-  }
-
   function handleCopyRule(value: string, id: string) {
     navigator.clipboard.writeText(value);
     setCopiedId(id);
@@ -291,8 +199,8 @@ export default function MemoryPage() {
         {/* Header */}
         <div className="flex items-start justify-between">
           <div>
-            <h1 className="text-h1 text-black dark:text-white mb-1">Memory</h1>
-            <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+            <h1 className="text-h1 mb-1" style={{ color: "var(--ui-text-1)" }}>Memory</h1>
+            <p className="text-sm" style={{ color: "var(--ui-text-muted)" }}>
               {rules.length} design system {rules.length === 1 ? "rule" : "rules"}
             </p>
           </div>
@@ -323,14 +231,7 @@ export default function MemoryPage() {
                 <span className="material-icons text-[14px] leading-none">expand_more</span>
               </button>
               {showImportMenu && (
-                <div className="absolute right-0 top-full mt-1.5 w-48 bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-100 dark:border-white/10 shadow-xl z-20 overflow-hidden py-1">
-                  <button
-                    onClick={() => { openFigmaImport(); setShowImportMenu(false); }}
-                    className="w-full text-left px-4 py-2.5 text-sm font-semibold text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors flex items-center gap-2.5"
-                  >
-                    <FigmaIcon />
-                    Import from Figma
-                  </button>
+                <div className="absolute right-0 top-full mt-1.5 w-44 bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-100 dark:border-white/10 shadow-xl z-20 overflow-hidden py-1">
                   <button
                     onClick={() => { setShowBulkImport(true); setShowImportMenu(false); }}
                     className="w-full text-left px-4 py-2.5 text-sm font-semibold text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
@@ -358,14 +259,14 @@ export default function MemoryPage() {
         ) : rules.length === 0 ? (
           <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-100 dark:border-white/5 p-16 text-center">
             <p className="text-vira-neutral-500 dark:text-zinc-500 mb-6">
-              No rules yet. Import from Figma or add manually.
+              No rules yet. Import via CSV or add manually.
             </p>
             <div className="flex items-center justify-center gap-2">
               <button
-                onClick={openFigmaImport}
+                onClick={() => setShowBulkImport(true)}
                 className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
               >
-                Import from Figma
+                Bulk import
               </button>
               <button
                 onClick={() => setShowNewModal(true)}
@@ -441,7 +342,7 @@ export default function MemoryPage() {
       {showNewModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewModal(false)}>
           <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-h2 text-black dark:text-white mb-4">New Rule</h2>
+            <h2 className="text-h2 text-black dark:text-white mb-4">New rule</h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-black dark:text-white mb-1">Category</label>
@@ -479,102 +380,17 @@ export default function MemoryPage() {
       {showBulkImport && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowBulkImport(false)}>
           <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-h2 text-black dark:text-white mb-4">Bulk Import Rules</h2>
+            <h2 className="text-h2 text-black dark:text-white mb-4">Bulk import rules</h2>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-semibold text-black dark:text-white mb-1">Paste rules (one per line)</label>
-                <textarea autoFocus value={bulkText} onChange={(e) => setBulkText(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm font-mono focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none" rows={10} placeholder="Use approved color palette only&#10;Maintain 16px minimum spacing&#10;Follow 8px grid system" />
+                <textarea autoFocus value={bulkText} onChange={(e) => setBulkText(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm font-mono focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none" rows={10} placeholder="Use approved color palette only&#10;Maintain 16px minimum spacing&#10;--color-primary: #10b981;" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setShowBulkImport(false)} className="px-4 py-2 rounded-xl text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
                 <button onClick={bulkImportRules} disabled={!bulkText.trim()} className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Import rules</button>
               </div>
             </div>
-          </div>
-        </div>
-      )}
-
-      {/* Figma Import Modal */}
-      {showFigmaImport && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowFigmaImport(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-h2 text-black dark:text-white mb-4">Import from Figma</h2>
-
-            {loadingFigma ? (
-              <div className="flex items-center justify-center py-8">
-                <div className="w-8 h-8 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
-              </div>
-            ) : !figmaStatus.connected ? (
-              <div className="space-y-4">
-                <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-                  Connect your Figma account to import design tokens automatically.
-                </p>
-                <button onClick={() => { window.location.href = "/api/figma/auth"; }} className="w-full px-4 py-3 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors">
-                  Connect Figma
-                </button>
-              </div>
-            ) : (
-              <div className="space-y-4">
-                {syncResult && (
-                  <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 rounded-xl p-4">
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
-                        <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                        </svg>
-                      </div>
-                      <span className="text-sm font-semibold text-green-700 dark:text-green-400">
-                        Successfully imported {syncResult.total} design tokens!
-                      </span>
-                    </div>
-                    <p className="text-xs text-green-600 dark:text-green-300 ml-7">
-                      {syncResult.imported} new, {syncResult.updated} updated from &ldquo;{syncResult.fileName}&rdquo;
-                    </p>
-                  </div>
-                )}
-
-                <div className="flex items-center gap-2 p-3 bg-green-50 dark:bg-green-500/10 rounded-xl">
-                  <div className="w-2 h-2 rounded-full bg-green-500" />
-                  <span className="text-sm text-green-700 dark:text-green-400">
-                    Connected to {figmaStatus.email}
-                  </span>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-black dark:text-white mb-1">Figma File URL</label>
-                  <input
-                    type="text"
-                    value={fileKey}
-                    onChange={(e) => setFileKey(e.target.value)}
-                    placeholder="https://www.figma.com/file/abc123/My-Design-System"
-                    className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                  />
-                  <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-1">
-                    Open your file in Figma → copy the URL → paste it here
-                  </p>
-                </div>
-
-                {syncing && (
-                  <div className="bg-blue-50 dark:bg-blue-500/10 border border-blue-200 dark:border-blue-500/20 rounded-xl p-4 flex items-center gap-3">
-                    <div className="w-5 h-5 border-2 border-blue-500/30 border-t-blue-500 rounded-full animate-spin shrink-0" />
-                    <p className="text-sm font-semibold text-blue-700 dark:text-blue-400">Syncing design tokens…</p>
-                  </div>
-                )}
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button type="button" onClick={() => setShowFigmaImport(false)} className="px-4 py-2 rounded-xl text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">
-                    Cancel
-                  </button>
-                  <button
-                    onClick={syncFromFigma}
-                    disabled={syncing || !fileKey.trim()}
-                    className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    {syncing ? "Syncing…" : "Import tokens"}
-                  </button>
-                </div>
-              </div>
-            )}
           </div>
         </div>
       )}
