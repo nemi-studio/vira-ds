@@ -17,10 +17,13 @@ function inferCategory(name, resolvedType) {
 figma.showUI(__html__, { width: 340, height: 480 });
 
 async function collectAndSend() {
+  console.log("collectAndSend started");
   var tokens = [];
 
   try {
+    console.log("trying getLocalVariablesAsync...");
     var variables = await figma.variables.getLocalVariablesAsync();
+    console.log("variables found:", variables.length);
     for (var i = 0; i < variables.length; i++) {
       var variable = variables[i];
       var modes = Object.keys(variable.valuesByMode);
@@ -45,9 +48,11 @@ async function collectAndSend() {
       tokens.push({ name: name, value: value, category: inferCategory(name, resolvedType), type: resolvedType });
     }
   } catch(e) {
-    // fallback to sync API for older Figma versions
+    console.log("getLocalVariablesAsync failed:", e.message);
     try {
+      console.log("trying sync getLocalVariables...");
       var variables = figma.variables.getLocalVariables();
+      console.log("sync variables found:", variables.length);
       for (var i = 0; i < variables.length; i++) {
         var variable = variables[i];
         var modes = Object.keys(variable.valuesByMode);
@@ -71,11 +76,15 @@ async function collectAndSend() {
         var name = variable.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
         tokens.push({ name: name, value: value, category: inferCategory(name, resolvedType), type: resolvedType });
       }
-    } catch(e2) {}
+    } catch(e2) {
+      console.log("sync also failed:", e2.message);
+    }
   }
 
   // Paint styles
+  console.log("collecting paint styles...");
   var paintStyles = figma.getLocalPaintStyles();
+  console.log("paint styles found:", paintStyles.length);
   for (var i = 0; i < paintStyles.length; i++) {
     var style = paintStyles[i];
     var solid = null;
@@ -89,7 +98,9 @@ async function collectAndSend() {
   }
 
   // Text styles
+  console.log("collecting text styles...");
   var textStyles = figma.getLocalTextStyles();
+  console.log("text styles found:", textStyles.length);
   for (var i = 0; i < textStyles.length; i++) {
     var style = textStyles[i];
     var name = style.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
@@ -97,6 +108,7 @@ async function collectAndSend() {
     if (style.fontName) tokens.push({ name: name + "-family", value: style.fontName.family, category: "Typography", type: "TEXT_STYLE" });
   }
 
+  console.log("total tokens collected:", tokens.length);
   figma.ui.postMessage({ type: "tokens", tokens: tokens, fileName: figma.root.name });
 }
 
