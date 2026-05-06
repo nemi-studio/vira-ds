@@ -27,7 +27,7 @@ export default function ThemeToggle() {
       {/* Toggle Circle */}
       <div
         className={`absolute top-0.5 w-5 h-5 rounded-full transition-all duration-200
-          bg-white dark:bg-zinc-900 shadow-sm
+          bg-white dark:bg-zinc-900
           ${isDark ? "left-6.5" : "left-0.5"}`}
       >
         {/* Icon inside circle */}

@@ -53,8 +53,8 @@ export function SystemPulse() {
 
   if (!isLoaded || loading) {
     return (
-      <div className={`w-full h-64 rounded-2xl border flex items-center justify-center animate-pulse
-        ${dark ? "bg-zinc-900 border-white/5" : "bg-vira-bone border-vira-neutral-50"}`}>
+      <div className="w-full h-64 rounded-2xl border flex items-center justify-center animate-pulse"
+        style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <span className="text-vira-body-sm font-bold uppercase tracking-widest text-vira-neutral-300 dark:text-zinc-600">
           Loading Pulse...
         </span>
@@ -64,11 +64,42 @@ export function SystemPulse() {
 
   if (data.length === 0) {
     return (
-      <div className={`w-full h-64 rounded-2xl border flex items-center justify-center
-        ${dark ? "bg-zinc-900 border-white/5" : "bg-vira-bone border-vira-neutral-50"}`}>
-        <span className="text-vira-body-sm font-bold uppercase tracking-widest text-vira-neutral-300 dark:text-zinc-600">
-          Run a Watch to generate System Pulse
-        </span>
+      <div className="w-full h-64 flex flex-col items-center justify-center gap-5">
+        <svg width="120" height="40" viewBox="0 0 120 40" fill="none" aria-hidden="true">
+          <path
+            d="M0 20 H48 C52 20 54 8 60 8 C66 8 68 20 72 20 H120"
+            stroke="var(--color-border)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <div className="text-center max-w-xs">
+          <p
+            className="font-medium mb-1.5"
+            style={{ fontFamily: "var(--font-sans)", fontSize: "15px", color: "var(--ui-text-1)" }}
+          >
+            No pulse yet
+          </p>
+          <p
+            className="mb-3 leading-relaxed"
+            style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-muted)" }}
+          >
+            Run a Watch audit to start tracking your brand&apos;s compliance over time.
+          </p>
+          <a
+            href="/counsel"
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: "14px",
+              fontWeight: 500,
+              color: "var(--color-vira-primary-500)",
+              textDecoration: "none",
+            }}
+          >
+            Go to Watch →
+          </a>
+        </div>
       </div>
     );
   }
@@ -79,7 +110,7 @@ export function SystemPulse() {
     return (
       <div
         style={{ backgroundColor: colors.tooltipBg, borderColor: colors.tooltipBorder }}
-        className="p-3 rounded-xl border shadow-xl"
+        className="p-3 rounded-xl border"
       >
         <p className="text-vira-label font-black uppercase tracking-widest mb-1"
           style={{ color: colors.tick }}>

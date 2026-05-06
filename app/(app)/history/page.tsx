@@ -15,7 +15,7 @@ export default async function HistoryPage() {
             All Watch records and Pulse tracking
           </p>
         </div>
-        <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-100 dark:border-white/5 shadow-sm p-6">
+        <div className="rounded-2xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
           <AuditHistory userId={userId} />
         </div>
       </div>

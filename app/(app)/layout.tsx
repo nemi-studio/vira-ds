@@ -2,7 +2,6 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import ProjectSelector from "@/components/ProjectSelector";
-import ThemeToggle from "@/components/ThemeToggle";
 import Image from "next/image";
 import { ProjectProvider } from "@/lib/context/ProjectContext";
 
@@ -60,10 +59,6 @@ export default async function AppLayout({
         </div>
       </div>
 
-      {/* Theme toggle — fixed top-right of viewport (always within main content area) */}
-      <div className="fixed top-4 right-4 z-40">
-        <ThemeToggle />
-      </div>
     </ProjectProvider>
   );
 }

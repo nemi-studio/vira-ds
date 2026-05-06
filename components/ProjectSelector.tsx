@@ -138,8 +138,8 @@ export default function ProjectSelector() {
       {showDropdown && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setShowDropdown(false)} />
-          <div className="absolute top-full left-0 mt-2 w-full bg-white dark:bg-zinc-900 
-            border border-vira-neutral-200 dark:border-white/10 rounded-xl shadow-lg z-20 overflow-hidden">
+          <div className="absolute top-full left-0 mt-2 w-full bg-white dark:bg-zinc-900
+            border border-vira-neutral-200 dark:border-white/10 rounded-xl z-20 overflow-hidden">
             <div className="p-2 space-y-1 max-h-64 overflow-y-auto">
               {projects.map((project) => (
                 <button

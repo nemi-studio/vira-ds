@@ -72,12 +72,12 @@ function TextWithSwatches({ text }: { text: string }) {
   const hexRegex = /(#[0-9A-Fa-f]{6}|#[0-9A-Fa-f]{3})/g;
   const segments = text.split(hexRegex);
   return (
-    <p className="whitespace-pre-wrap leading-relaxed text-sm">
+    <p className="whitespace-pre-wrap">
       {segments.map((seg, i) =>
         hexRegex.test(seg) ? (
           <span key={i} className="inline-flex items-center gap-1 mx-0.5">
             <span
-              className="inline-block w-3 h-3 rounded-full border border-vira-neutral-300 dark:border-white/20 shadow-sm flex-shrink-0"
+              className="inline-block w-3 h-3 rounded-full border border-vira-neutral-300 dark:border-white/20 flex-shrink-0"
               style={{ backgroundColor: seg }}
             />
             <span className="font-jetbrains text-xs opacity-90">{seg}</span>
@@ -184,14 +184,18 @@ function ViraMessage({ content }: { content: string }) {
   );
 }
 
-function TypingIndicator() {
+function ViraThinking() {
   return (
-    <div className="flex items-center gap-1 px-1 py-2">
+    <div className="flex items-center gap-2 py-2">
       {[0, 1, 2].map((i) => (
         <span
           key={i}
-          className="w-1.5 h-1.5 rounded-full bg-vira-primary-500 opacity-60 animate-bounce"
-          style={{ animationDelay: `${i * 0.15}s` }}
+          className="w-2 h-2 rounded-full"
+          style={{
+            backgroundColor: "var(--color-vira-primary-500)",
+            animation: "viraThinkPulse 1.4s ease-in-out infinite",
+            animationDelay: `${i * 0.2}s`,
+          }}
         />
       ))}
     </div>
@@ -469,8 +473,9 @@ export function AgentSandbox() {
   const [prFilePath, setPrFilePath] = useState("");
   const [prLoading, setPrLoading] = useState(false);
   const [prResultUrl, setPrResultUrl] = useState<string | null>(null);
+  const [inputFocused, setInputFocused] = useState(false);
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const isFirstRender = useRef(true);
 
   // Load messages and projectId from localStorage on mount
@@ -507,6 +512,13 @@ export function AgentSandbox() {
 
   useEffect(() => {
     setShowCommandPalette(input === "/");
+  }, [input]);
+
+  useEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
   }, [input]);
 
   async function fetchProjectMeta(pid: string): Promise<{ name: string; tokenCount: number }> {
@@ -924,7 +936,7 @@ export function AgentSandbox() {
       {/* Status bar */}
       <div className="flex items-center justify-between px-8 py-3 border-b border-vira-neutral-200 dark:border-white/5 bg-vira-neutral-50 dark:bg-black/30 shrink-0">
         <div className="flex items-center gap-3">
-          <span className="w-2 h-2 rounded-full bg-vira-primary-500 animate-pulse shadow-[0_0_6px_#10b981]" />
+          <span className="w-2 h-2 rounded-full bg-vira-primary-500 animate-pulse" />
           <span className="text-xs font-semibold text-vira-primary-500 dark:text-vira-primary-400">
             Vira online
           </span>
@@ -986,47 +998,54 @@ export function AgentSandbox() {
           if (m.type === "project-switch") {
             return <ProjectSwitchDivider key={i} content={m.content} />;
           }
+
+          if (m.role === "user") {
+            return (
+              <div key={i} className="flex justify-end">
+                <p
+                  className="whitespace-pre-wrap"
+                  style={{
+                    backgroundColor: "var(--color-surface-1)",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: "var(--radius-lg)",
+                    padding: "10px 14px",
+                    maxWidth: "80%",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "15px",
+                    lineHeight: "1.6",
+                    color: "var(--ui-text-1)",
+                  }}
+                >
+                  {m.content}
+                </p>
+              </div>
+            );
+          }
+
           return (
-          <div key={i} className={`flex gap-3 ${m.role === "user" ? "flex-row-reverse" : "flex-row"} max-w-3xl ${m.role === "user" ? "ml-auto" : ""}`}>
-            <div className="shrink-0 mt-1">
-              {m.role === "assistant" ? (
-                <div className="w-7 h-7 rounded-lg bg-vira-primary-500/20 border border-vira-primary-500/40 flex items-center justify-center">
-                  <span className="text-vira-primary-500 dark:text-vira-primary-400 text-xs font-bold">V</span>
-                </div>
-              ) : (
-                <div className="w-7 h-7 rounded-lg bg-vira-neutral-200 dark:bg-zinc-700 border border-vira-neutral-300 dark:border-zinc-600 flex items-center justify-center">
-                  <span className="text-vira-neutral-600 dark:text-zinc-300 text-xs font-bold">U</span>
-                </div>
-              )}
+            <div key={i} className="max-w-3xl">
+              <div style={{ borderLeft: "2px solid rgba(16, 185, 129, 0.4)", paddingLeft: "12px" }}>
+                {m.type === "audit-report" && m.data ? (
+                  <div className="space-y-2">
+                    <AuditReportCard data={m.data} onApplyFixes={handleApplyFixes} />
+                    {isClassifying && i === messages.length - 1 && (
+                      <div className="flex items-center gap-2 pt-1 text-xs" style={{ color: "var(--ui-text-muted)" }}>
+                        <span className="w-1.5 h-1.5 rounded-full bg-vira-primary-500 animate-pulse shrink-0" />
+                        Vira is reviewing violations...
+                      </div>
+                    )}
+                  </div>
+                ) : m.type === "fix-preview" && m.fixData ? (
+                  <FixPreviewMessage fixData={m.fixData} onOpenPR={handleOpenPR} githubConnected={githubConnected} />
+                ) : m.content === "" && isLoading ? (
+                  <ViraThinking />
+                ) : (
+                  <div style={{ fontFamily: "var(--font-serif)", fontSize: "15px", lineHeight: "1.7", color: "var(--ui-text-1)" }}>
+                    <ViraMessage content={m.content} />
+                  </div>
+                )}
+              </div>
             </div>
-            <div className={`flex-1 rounded-xl px-4 py-3 text-sm leading-relaxed ${
-              m.role === "user"
-                ? "bg-vira-neutral-100 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-zinc-700 text-vira-neutral-700 dark:text-zinc-200 font-jetbrains"
-                : "bg-vira-neutral-50 dark:bg-zinc-900 border border-vira-primary-500/20 text-black dark:text-zinc-100"
-            }`}>
-              {m.role === "assistant" ? (
-                m.type === "audit-report" && m.data
-                  ? (
-                    <div className="space-y-2">
-                      <AuditReportCard data={m.data} onApplyFixes={handleApplyFixes} />
-                      {isClassifying && i === messages.length - 1 && (
-                        <div className="flex items-center gap-2 px-1 pt-1 text-xs text-vira-neutral-400 dark:text-zinc-600">
-                          <span className="w-1.5 h-1.5 rounded-full bg-vira-primary-500 animate-pulse shrink-0" />
-                          Vira is reviewing violations...
-                        </div>
-                      )}
-                    </div>
-                  )
-                  : m.type === "fix-preview" && m.fixData
-                    ? <FixPreviewMessage fixData={m.fixData} onOpenPR={handleOpenPR} githubConnected={githubConnected} />
-                    : m.content === "" && isLoading
-                      ? <TypingIndicator />
-                      : <ViraMessage content={m.content} />
-              ) : (
-                <p className="whitespace-pre-wrap">{m.content}</p>
-              )}
-            </div>
-          </div>
           );
         })}
         <div ref={messagesEndRef} />
@@ -1059,30 +1078,60 @@ export function AgentSandbox() {
           onCancel={() => { setAuditMode(false); inputRef.current?.focus(); }}
         />
       ) : (
-        <div className="shrink-0 border-t border-vira-neutral-200 dark:border-white/5 bg-white dark:bg-zinc-900">
-          <div className="max-w-3xl mx-auto px-8 py-5">
-            <form onSubmit={handleSubmit} className="flex items-center gap-3">
-              <input
+        <div className="shrink-0 border-t" style={{ borderColor: "var(--color-border)", backgroundColor: "var(--ui-bg-1)" }}>
+          <div className="max-w-3xl mx-auto px-8 py-4">
+            <div
+              className="relative rounded-2xl border transition-colors duration-150"
+              style={{
+                backgroundColor: "var(--color-surface-1)",
+                borderColor: inputFocused ? "rgba(16, 185, 129, 0.6)" : "var(--color-border)",
+              }}
+            >
+              <textarea
                 ref={inputRef}
                 value={input}
+                rows={1}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask me anything, or type / for commands..."
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSubmit(e);
+                  }
+                }}
+                onFocus={() => setInputFocused(true)}
+                onBlur={() => setInputFocused(false)}
+                placeholder="Ask Vira anything about your brand..."
                 autoComplete="off"
-                className="flex-1 bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10 rounded-xl px-4 py-3 text-sm text-black dark:text-zinc-100 placeholder-vira-neutral-400 dark:placeholder-zinc-600
-                  outline-none focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 transition-all"
+                className="w-full resize-none outline-none bg-transparent py-3 pl-4 pr-12 placeholder-vira-neutral-400 dark:placeholder-zinc-500"
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "15px",
+                  lineHeight: "1.6",
+                  color: "var(--ui-text-1)",
+                  maxHeight: "200px",
+                  overflowY: "auto",
+                  display: "block",
+                }}
               />
-              {input.trim() && (
-                <button
-                  type="submit"
-                  disabled={isLoading}
-                  className="shrink-0 px-5 py-3 rounded-xl text-sm font-semibold
-                    bg-vira-primary-500 text-white hover:bg-vira-primary-400 transition-colors
-                    disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isLoading ? "Thinking..." : "Send"}
-                </button>
-              )}
-            </form>
+              <button
+                onClick={(e) => { handleSubmit(e); }}
+                disabled={isLoading || !input.trim()}
+                aria-label="Send message"
+                className="absolute right-3 bottom-2.5 w-8 h-8 flex items-center justify-center rounded-lg transition-all duration-150"
+                style={{
+                  opacity: input.trim() ? 1 : 0,
+                  pointerEvents: input.trim() ? "auto" : "none",
+                  color: "var(--color-vira-primary-500)",
+                }}
+              >
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
+            <p className="text-[11px] mt-1.5 text-center" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+              Enter to send · Shift+Enter for new line
+            </p>
           </div>
         </div>
       )}

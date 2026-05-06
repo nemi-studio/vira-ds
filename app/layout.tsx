@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Plus_Jakarta_Sans, Lora } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ThemeProvider } from "next-themes";
+import MobileWall from "@/components/MobileWall";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -44,8 +45,11 @@ export default function RootLayout({
           />
         </head>
         <body>
-          <ThemeProvider attribute="class" defaultTheme="dark">
-            {children}
+          <ThemeProvider attribute="class" defaultTheme="light" storageKey="vira-theme">
+            <MobileWall />
+            <div className="desktop-only">
+              {children}
+            </div>
           </ThemeProvider>
         </body>
       </html>

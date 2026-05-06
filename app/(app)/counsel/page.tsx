@@ -14,7 +14,7 @@ export default function SandboxPage() {
       </div>
 
       {/* Terminal */}
-      <div className="flex-1 min-h-0 rounded-2xl overflow-hidden border border-vira-neutral-200 dark:border-white/5 shadow-lg">
+      <div className="flex-1 min-h-0 rounded-2xl overflow-hidden border border-vira-neutral-200 dark:border-white/5">
         <AgentSandbox />
       </div>
     </div>

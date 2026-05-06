@@ -127,6 +127,21 @@
   --ui-text-muted: #52525b;
 }
 
+/* ── Counsel animations ───────────────────────────────────────────── */
+@keyframes viraThinkPulse {
+  0%, 100% { opacity: 0.2; }
+  50%       { opacity: 1;   }
+}
+
+/* ── Mobile wall ──────────────────────────────────────────────────── */
+.mobile-only  { display: none; }
+.desktop-only { display: block; }
+
+@media (max-width: 767px) {
+  .mobile-only  { display: flex; }
+  .desktop-only { display: none; }
+}
+
 @layer base {
   html {
     background-color: var(--ui-bg-2);

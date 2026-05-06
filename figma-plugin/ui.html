@@ -34,6 +34,11 @@
       margin-top: 3px;
     }
     .token-count.ready { color: #71717a; }
+    .token-breakdown {
+      font-size: 10px;
+      color: #3f3f46;
+      margin-top: 2px;
+    }
 
     .body {
       padding: 18px 20px;
@@ -149,10 +154,11 @@
   <div class="header">
     <div class="logo">Vira</div>
     <div class="token-count" id="token-count">Ready to collect</div>
+    <div class="token-breakdown" id="token-breakdown"></div>
   </div>
 
   <div class="body">
-    <button class="btn btn-secondary" id="collect-btn">Collect tokens</button>
+    <button class="btn btn-secondary" id="collect-btn">Collect variables &amp; styles</button>
 
     <div class="divider"></div>
 
@@ -191,12 +197,13 @@
     var tokens = [];
     var fileName = "";
 
-    var collectBtn   = document.getElementById("collect-btn");
-    var apiKeyInput  = document.getElementById("api-key");
-    var projectInput = document.getElementById("project-id");
-    var syncBtn      = document.getElementById("sync-btn");
-    var statusEl     = document.getElementById("status");
-    var countEl      = document.getElementById("token-count");
+    var collectBtn    = document.getElementById("collect-btn");
+    var apiKeyInput   = document.getElementById("api-key");
+    var projectInput  = document.getElementById("project-id");
+    var syncBtn       = document.getElementById("sync-btn");
+    var statusEl      = document.getElementById("status");
+    var countEl       = document.getElementById("token-count");
+    var breakdownEl   = document.getElementById("token-breakdown");
 
     parent.postMessage({ pluginMessage: { type: "getStorage" } }, "*");
 
@@ -219,8 +226,9 @@
     collectBtn.addEventListener("click", function() {
       collectBtn.disabled = true;
       collectBtn.innerHTML = "<div class=\"spinner\"></div>Collecting...";
-      countEl.textContent = "Collecting tokens...";
+      countEl.textContent = "Collecting...";
       countEl.className = "token-count";
+      breakdownEl.textContent = "";
       tokens = [];
       refreshSyncBtn();
       setStatus("", "");
@@ -242,14 +250,18 @@
         fileName = msg.fileName || "Untitled";
 
         collectBtn.disabled = false;
-        collectBtn.innerHTML = "Collect tokens";
+        collectBtn.innerHTML = "Collect variables & styles";
 
         if (tokens.length === 0) {
-          countEl.textContent = "No tokens found in \"" + fileName + "\"";
+          countEl.textContent = "No items found in \"" + fileName + "\"";
           countEl.className = "token-count";
+          breakdownEl.textContent = "";
         } else {
-          countEl.textContent = "Found " + tokens.length + " token" + (tokens.length !== 1 ? "s" : "") + " in \"" + fileName + "\"";
+          countEl.textContent = "Found " + tokens.length + " items in \"" + fileName + "\"";
           countEl.className = "token-count ready";
+          if (msg.counts) {
+            breakdownEl.textContent = msg.counts.variables + " variables · " + msg.counts.paintStyles + " paint styles · " + msg.counts.textStyles + " text styles";
+          }
         }
 
         refreshSyncBtn();

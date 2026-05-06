@@ -129,11 +129,7 @@ export function AuditHistory({ userId }: { userId: string }) {
             </div>
             <div className="p-4 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10">
               <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mb-1">Avg Score</p>
-              <p className={`text-2xl font-bold ${
-                stats.avgScore >= 80 ? "text-green-500" :
-                stats.avgScore >= 60 ? "text-yellow-500" :
-                "text-red-500"
-              }`}>{stats.avgScore}%</p>
+              <p className="text-2xl font-bold" style={{ color: stats.avgScore >= 80 ? "var(--color-vira-primary-500)" : stats.avgScore >= 60 ? "var(--color-vira-accent-500)" : "#ef4444" }}>{stats.avgScore}%</p>
             </div>
             <div className="p-4 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10">
               <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mb-1">Total Violations</p>
@@ -167,11 +163,7 @@ export function AuditHistory({ userId }: { userId: string }) {
                 className="flex items-center gap-4 p-4 rounded-lg border border-vira-neutral-200 dark:border-white/10
                   hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer"
               >
-                <div className={`w-2 h-2 rounded-full shrink-0 ${
-                  audit.complianceScore >= 80 ? "bg-green-500" :
-                  audit.complianceScore >= 60 ? "bg-yellow-500" :
-                  "bg-red-500"
-                }`} />
+                <div className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: audit.complianceScore >= 80 ? "var(--color-vira-primary-500)" : audit.complianceScore >= 60 ? "var(--color-vira-accent-500)" : "#ef4444" }} />
                 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-1">
@@ -187,11 +179,7 @@ export function AuditHistory({ userId }: { userId: string }) {
                   </p>
                 </div>
 
-                <div className={`text-lg font-bold shrink-0 ${
-                  audit.complianceScore >= 80 ? "text-green-500" :
-                  audit.complianceScore >= 60 ? "text-yellow-500" :
-                  "text-red-500"
-                }`}>
+                <div className="text-lg font-bold shrink-0" style={{ color: audit.complianceScore >= 80 ? "var(--color-vira-primary-500)" : audit.complianceScore >= 60 ? "var(--color-vira-accent-500)" : "#ef4444" }}>
                   {audit.complianceScore}%
                 </div>
               </div>

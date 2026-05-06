@@ -6,6 +6,7 @@ const ProjectSchema = new mongoose.Schema({
   description: { type: String },
   isDefault: { type: Boolean, default: false },
   monitoredUrl: { type: String, default: "" },
+  orgId: { type: mongoose.Schema.Types.ObjectId, ref: "Organisation" },
 }, { timestamps: true });
 
 // Ensure each user has at least one default project

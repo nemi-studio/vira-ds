@@ -31,7 +31,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { name, description } = await req.json();
+    const { name, description, url, orgId } = await req.json();
 
     if (!name?.trim()) {
       return NextResponse.json({ error: "Project name required" }, { status: 400 });
@@ -46,10 +46,10 @@ export async function POST(req: NextRequest) {
     const limit = subscription?.projectLimit || 1;
 
     if (projectCount >= limit) {
-      return NextResponse.json({ 
-        error: "Project limit reached", 
+      return NextResponse.json({
+        error: "Project limit reached",
         limit,
-        upgrade: true 
+        upgrade: true
       }, { status: 403 });
     }
 
@@ -58,7 +58,9 @@ export async function POST(req: NextRequest) {
       userId,
       name: name.trim(),
       description: description?.trim() || "",
-      isDefault: projectCount === 0, // First project is default
+      isDefault: projectCount === 0,
+      ...(url ? { monitoredUrl: url.trim() } : {}),
+      ...(orgId ? { orgId } : {}),
     });
 
     return NextResponse.json(project);

@@ -8,7 +8,13 @@ const isPublicRoute = createRouteMatcher([
   '/api/test-sync',
 ]);
 
+const isOnboardingGatedPage = createRouteMatcher([
+  '/',
+  '/dashboard(.*)',
+]);
+
 export default clerkMiddleware(async (auth, request) => {
+  // CORS pass-through for Figma plugin
   if (request.nextUrl.pathname === '/api/figma/plugin') {
     const response = NextResponse.next();
     response.headers.set('Access-Control-Allow-Origin', '*');
@@ -17,8 +23,30 @@ export default clerkMiddleware(async (auth, request) => {
     return response;
   }
 
+  // Protect all non-public routes
   if (!isPublicRoute(request)) {
     await auth.protect();
+  }
+
+  // Onboarding redirect — only for page routes, never for /onboarding itself
+  if (
+    isOnboardingGatedPage(request) &&
+    request.nextUrl.pathname !== '/onboarding'
+  ) {
+    try {
+      const meUrl = new URL('/api/me', request.url);
+      const meRes = await fetch(meUrl.toString(), {
+        headers: { cookie: request.headers.get('cookie') ?? '' },
+      });
+      if (meRes.ok) {
+        const me = await meRes.json();
+        if (!me.onboardingComplete || !me.orgId) {
+          return NextResponse.redirect(new URL('/onboarding', request.url));
+        }
+      }
+    } catch {
+      // If the check fails, allow through — don't block the app on a redirect check error
+    }
   }
 });
 

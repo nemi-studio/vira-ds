@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
+import { useTheme } from "next-themes";
 
 export default function AccountPage() {
   const searchParams = useSearchParams();
@@ -50,6 +51,9 @@ export default function AccountPage() {
   const [copiedKey, setCopiedKey] = useState(false);
   const [copiedGeneratedProjectId, setCopiedGeneratedProjectId] = useState(false);
   const [copiedListProjectId, setCopiedListProjectId] = useState<string | null>(null);
+
+  // Theme
+  const { theme, setTheme } = useTheme();
 
   // Success banner
   const [showSuccess, setShowSuccess] = useState(false);
@@ -311,7 +315,7 @@ export default function AccountPage() {
         )}
 
         {/* Projects Section */}
-        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
+        <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Projects</h2>
@@ -397,7 +401,7 @@ export default function AccountPage() {
                     {activeMenu === project._id && (
                       <>
                         <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
-                        <div className="absolute right-0 mt-1 w-48 bg-white dark:bg-zinc-900 border border-vira-neutral-200 dark:border-white/10 rounded-lg shadow-lg z-20 overflow-hidden">
+                        <div className="absolute right-0 mt-1 w-48 rounded-lg z-20 overflow-hidden border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
                           <button
                             onClick={() => { setEditingProject(project._id); setEditName(project.name); setActiveMenu(null); }}
                             className="w-full text-left px-3 py-2 text-sm text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
@@ -431,7 +435,7 @@ export default function AccountPage() {
         </div>
 
         {/* GitHub Integration */}
-        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
+        <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
           <div className="flex items-start justify-between mb-4">
             <div>
               <h2 className="text-lg font-semibold text-black dark:text-white mb-1">GitHub Integration</h2>
@@ -484,7 +488,7 @@ export default function AccountPage() {
         </div>
 
         {/* Slack Notifications */}
-        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
+        <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
           <div className="flex items-start justify-between mb-4">
             <div>
               <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Slack Notifications</h2>
@@ -569,7 +573,7 @@ export default function AccountPage() {
         </div>
 
         {/* Plugin API Keys */}
-        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 p-6">
+        <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Plugin API Keys</h2>
@@ -672,12 +676,34 @@ export default function AccountPage() {
             </div>
           )}
         </div>
+
+        {/* Appearance */}
+        <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+          <h2 className="text-lg font-semibold mb-1" style={{ color: "var(--ui-text-1)" }}>Appearance</h2>
+          <p className="text-sm mb-4" style={{ color: "var(--ui-text-muted)" }}>Choose how Vira looks on this device</p>
+          <div className="flex gap-3">
+            {(["light", "dark", "system"] as const).map((t) => (
+              <button
+                key={t}
+                onClick={() => setTheme(t)}
+                className="flex-1 py-2 rounded-lg text-sm font-semibold border transition-colors capitalize"
+                style={
+                  theme === t
+                    ? { backgroundColor: "var(--ui-text-1)", color: "var(--ui-bg-1)", borderColor: "var(--ui-text-1)" }
+                    : { backgroundColor: "transparent", color: "var(--ui-text-muted)", borderColor: "var(--color-border)" }
+                }
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* Upgrade Modal */}
       {showUpgradeModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowUpgradeModal(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-md w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
+          <div className="rounded-2xl max-w-md w-full p-6 border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
             <div className="text-center mb-6">
               <div className="w-12 h-12 rounded-full bg-vira-primary-100 dark:bg-vira-primary-500/10 flex items-center justify-center mx-auto mb-4">
                 <svg className="w-6 h-6 text-vira-primary-600 dark:text-vira-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -710,7 +736,7 @@ export default function AccountPage() {
       {/* New API Key Modal */}
       {showNewKeyModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewKeyModal(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
+          <div className="rounded-2xl max-w-lg w-full p-6 border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
             <h2 className="text-h2 text-black dark:text-white mb-4">Generate API key</h2>
             <div className="space-y-4">
               <div>
@@ -762,7 +788,7 @@ export default function AccountPage() {
       {/* New Project Modal */}
       {showNewProjectModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewProjectModal(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
+          <div className="rounded-2xl max-w-lg w-full p-6 border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
             <h2 className="text-h2 text-black dark:text-white mb-4">Create new project</h2>
             <div className="space-y-4">
               <div>

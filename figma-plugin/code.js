@@ -19,6 +19,9 @@ figma.showUI(__html__, { width: 340, height: 480 });
 async function collectAndSend() {
   console.log("collectAndSend started");
   var tokens = [];
+  var variableCount = 0;
+  var paintStyleCount = 0;
+  var textStyleCount = 0;
 
   try {
     console.log("trying getLocalVariablesAsync...");
@@ -44,8 +47,9 @@ async function collectAndSend() {
         continue;
       }
 
-      var name = variable.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
+      var name = variable.name.replace(/\//g, "-").replace(/,/g, "-").replace(/\s+/g, "-").toLowerCase();
       tokens.push({ name: name, value: value, category: inferCategory(name, resolvedType), type: resolvedType });
+      variableCount++;
     }
   } catch(e) {
     console.log("getLocalVariablesAsync failed:", e.message);
@@ -73,8 +77,9 @@ async function collectAndSend() {
           continue;
         }
 
-        var name = variable.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
+        var name = variable.name.replace(/\//g, "-").replace(/,/g, "-").replace(/\s+/g, "-").toLowerCase();
         tokens.push({ name: name, value: value, category: inferCategory(name, resolvedType), type: resolvedType });
+        variableCount++;
       }
     } catch(e2) {
       console.log("sync also failed:", e2.message);
@@ -95,6 +100,7 @@ async function collectAndSend() {
     var name = style.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
     var a = solid.opacity !== undefined ? solid.opacity : 1;
     tokens.push({ name: name, value: rgbaToHex(solid.color.r, solid.color.g, solid.color.b, a), category: "Colors", type: "PAINT_STYLE" });
+    paintStyleCount++;
   }
 
   // Text styles
@@ -106,10 +112,16 @@ async function collectAndSend() {
     var name = style.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
     if (style.fontSize) tokens.push({ name: name + "-size", value: style.fontSize + "px", category: "Typography", type: "TEXT_STYLE" });
     if (style.fontName) tokens.push({ name: name + "-family", value: style.fontName.family, category: "Typography", type: "TEXT_STYLE" });
+    if (style.fontSize || style.fontName) textStyleCount++;
   }
 
   console.log("total tokens collected:", tokens.length);
-  figma.ui.postMessage({ type: "tokens", tokens: tokens, fileName: figma.root.name });
+  figma.ui.postMessage({
+    type: "tokens",
+    tokens: tokens,
+    fileName: figma.root.name,
+    counts: { variables: variableCount, paintStyles: paintStyleCount, textStyles: textStyleCount }
+  });
 }
 
 figma.ui.onmessage = function(msg) {

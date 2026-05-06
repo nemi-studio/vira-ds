@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     const { userId } = keyRecord;
 
     const ops = tokens
-      .filter((t: any) => t.name && t.value)
+      .filter((t: any) => t.name && t.value !== undefined && t.value !== null && t.value !== "")
       .map((t: any) => ({
         updateOne: {
           filter: { userId, projectId, name: t.name },

@@ -13,12 +13,29 @@ export default function DashboardPage() {
   const { user, isLoaded } = useUser();
   const [stats, setStats] = useState<Stats | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("Overview");
+  const [showWelcome, setShowWelcome] = useState(false);
 
   useEffect(() => {
     if (isLoaded && user?.id) {
       getDashboardStats(user.id).then(setStats);
     }
   }, [isLoaded, user?.id]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    if (
+      params.get("welcome") === "1" &&
+      localStorage.getItem("vira-welcome-dismissed") !== "1"
+    ) {
+      setShowWelcome(true);
+    }
+  }, []);
+
+  function dismissWelcome() {
+    localStorage.setItem("vira-welcome-dismissed", "1");
+    setShowWelcome(false);
+  }
 
   if (!isLoaded || !stats) {
     return (
@@ -28,6 +45,8 @@ export default function DashboardPage() {
     );
   }
 
+  const hasAuditData = stats.totalAudits > 0;
+
   return (
     <div className="p-8">
       <div className="max-w-7xl mx-auto space-y-8">
@@ -36,6 +55,33 @@ export default function DashboardPage() {
         <div className="border-b border-vira-neutral-100 dark:border-white/5 pb-4">
           <h1 className="text-h1" style={{ color: "var(--ui-text-1)" }}>Pulse</h1>
         </div>
+
+        {/* Welcome banner */}
+        {showWelcome && (
+          <div
+            className="relative rounded-xl p-4 pl-5"
+            style={{
+              backgroundColor: "rgba(16, 185, 129, 0.08)",
+              border: "1px solid rgba(16, 185, 129, 0.3)",
+              borderLeft: "3px solid var(--color-vira-primary-500)",
+            }}
+          >
+            <p
+              className="text-sm font-medium pr-8"
+              style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+            >
+              Your workspace is ready — here&apos;s what Vira found during setup.
+            </p>
+            <button
+              onClick={dismissWelcome}
+              className="absolute top-3.5 right-4 text-xl leading-none transition-opacity hover:opacity-60"
+              style={{ color: "var(--ui-text-muted)" }}
+              aria-label="Dismiss"
+            >
+              ×
+            </button>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="flex gap-1 w-fit">
@@ -59,7 +105,8 @@ export default function DashboardPage() {
           <>
             {/* KPI Cards */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-vira-neutral-100 dark:border-white/5 shadow-sm">
+
+              <div className="p-6 rounded-2xl border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
                 <h3
                   className="mb-2 font-normal"
                   style={{ fontSize: "var(--text-body-4)", color: "var(--ui-text-muted)" }}
@@ -68,16 +115,16 @@ export default function DashboardPage() {
                 </h3>
                 <p
                   className="text-5xl font-bold tracking-tight mb-1"
-                  style={{ color: "var(--ui-text-1)" }}
+                  style={{ color: stats.totalRules === 0 ? "var(--ui-text-muted)" : "var(--ui-text-1)" }}
                 >
-                  {stats.totalRules}
+                  {stats.totalRules === 0 ? "—" : stats.totalRules}
                 </p>
                 <p className="text-xs" style={{ color: "var(--ui-text-muted)" }}>
                   Design system specifications
                 </p>
               </div>
 
-              <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-vira-neutral-100 dark:border-white/5 shadow-sm">
+              <div className="p-6 rounded-2xl border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
                 <h3
                   className="mb-2 font-normal"
                   style={{ fontSize: "var(--text-body-4)", color: "var(--ui-text-muted)" }}
@@ -86,44 +133,58 @@ export default function DashboardPage() {
                 </h3>
                 <p
                   className="text-5xl font-bold tracking-tight mb-1"
-                  style={{ color: "var(--ui-text-1)" }}
+                  style={{ color: stats.totalAudits === 0 ? "var(--ui-text-muted)" : "var(--ui-text-1)" }}
                 >
-                  {stats.totalAudits}
+                  {stats.totalAudits === 0 ? "—" : stats.totalAudits}
                 </p>
                 <p className="text-xs" style={{ color: "var(--ui-text-muted)" }}>
                   Watch checks performed
                 </p>
               </div>
 
-              <div className="bg-white dark:bg-zinc-900 p-6 rounded-2xl border border-vira-neutral-100 dark:border-white/5 shadow-sm">
+              <div className="p-6 rounded-2xl border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
                 <h3
                   className="mb-2 font-normal"
                   style={{ fontSize: "var(--text-body-4)", color: "var(--ui-text-muted)" }}
                 >
                   Avg pulse
                 </h3>
-                <p className={`text-5xl font-bold tracking-tight mb-1 ${
-                  stats.avgScore >= 80 ? "text-green-500" :
-                  stats.avgScore >= 60 ? "text-yellow-500" :
-                  "text-red-500"
-                }`}>
-                  {stats.avgScore}%
+                <p
+                  className="text-5xl font-bold tracking-tight mb-1"
+                  style={{
+                    color: !hasAuditData
+                      ? "var(--ui-text-muted)"
+                      : stats.avgScore >= 80
+                      ? "var(--color-vira-primary-500)"
+                      : stats.avgScore >= 60
+                      ? "var(--color-vira-accent-500)"
+                      : "#ef4444",
+                  }}
+                >
+                  {!hasAuditData ? "—" : `${stats.avgScore}%`}
                 </p>
                 <p className="text-xs" style={{ color: "var(--ui-text-muted)" }}>
-                  {stats.avgScore >= 80 ? "Excellent" : stats.avgScore >= 60 ? "Good" : "Needs work"}
+                  {!hasAuditData
+                    ? "No audits yet"
+                    : stats.avgScore >= 80
+                    ? "Excellent"
+                    : stats.avgScore >= 60
+                    ? "Good"
+                    : "Needs work"}
                 </p>
               </div>
+
             </div>
 
             {/* Full-width System Pulse chart */}
-            <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-100 dark:border-white/5 shadow-sm p-6">
+            <div className="rounded-2xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
               <SystemPulse />
             </div>
           </>
         )}
 
         {activeTab === "History" && (
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl border border-vira-neutral-100 dark:border-white/5 shadow-sm p-6">
+          <div className="rounded-2xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
             <AuditHistory userId={user!.id} />
           </div>
         )}
