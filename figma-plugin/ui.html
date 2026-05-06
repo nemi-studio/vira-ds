@@ -32,7 +32,6 @@
       font-size: 11px;
       color: #3f3f46;
       margin-top: 3px;
-      transition: color 0.2s;
     }
     .token-count.ready { color: #71717a; }
 
@@ -123,6 +122,13 @@
     .btn:hover:not(:disabled) { background: #5cb585; }
     .btn:disabled { opacity: 0.35; cursor: not-allowed; }
 
+    .btn-secondary {
+      background: #18181b;
+      color: #fafafa;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .btn-secondary:hover:not(:disabled) { background: #27272a; }
+
     .spinner {
       width: 13px;
       height: 13px;
@@ -132,16 +138,24 @@
       animation: spin 0.55s linear infinite;
       flex-shrink: 0;
     }
+    .btn-secondary .spinner {
+      border-color: rgba(255,255,255,0.15);
+      border-top-color: #fafafa;
+    }
     @keyframes spin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
   <div class="header">
     <div class="logo">Vira</div>
-    <div class="token-count" id="token-count">Collecting tokens…</div>
+    <div class="token-count" id="token-count">Ready to collect</div>
   </div>
 
   <div class="body">
+    <button class="btn btn-secondary" id="collect-btn">Collect tokens</button>
+
+    <div class="divider"></div>
+
     <div class="field">
       <label>API Key</label>
       <input
@@ -177,22 +191,23 @@
     var tokens = [];
     var fileName = "";
 
-    var apiKeyInput   = document.getElementById("api-key");
-    var projectInput  = document.getElementById("project-id");
-    var syncBtn       = document.getElementById("sync-btn");
-    var statusEl      = document.getElementById("status");
-    var countEl       = document.getElementById("token-count");
+    var collectBtn  = document.getElementById("collect-btn");
+    var apiKeyInput = document.getElementById("api-key");
+    var projectInput = document.getElementById("project-id");
+    var syncBtn     = document.getElementById("sync-btn");
+    var statusEl    = document.getElementById("status");
+    var countEl     = document.getElementById("token-count");
 
     // Restore saved credentials
-    apiKeyInput.value  = localStorage.getItem("viraApiKey")     || "";
-    projectInput.value = localStorage.getItem("viraProjectId")  || "";
+    apiKeyInput.value  = localStorage.getItem("viraApiKey")    || "";
+    projectInput.value = localStorage.getItem("viraProjectId") || "";
 
     function setStatus(type, text) {
       statusEl.className = "status" + (type ? " " + type : "");
       statusEl.textContent = text;
     }
 
-    function refreshBtn() {
+    function refreshSyncBtn() {
       syncBtn.disabled = (
         tokens.length === 0 ||
         !apiKeyInput.value.trim() ||
@@ -200,8 +215,20 @@
       );
     }
 
-    apiKeyInput.addEventListener("input", function() { refreshBtn(); setStatus("", ""); });
-    projectInput.addEventListener("input", function() { refreshBtn(); setStatus("", ""); });
+    apiKeyInput.addEventListener("input", function() { refreshSyncBtn(); setStatus("", ""); });
+    projectInput.addEventListener("input", function() { refreshSyncBtn(); setStatus("", ""); });
+
+    // Step 1: collect
+    collectBtn.addEventListener("click", function() {
+      collectBtn.disabled = true;
+      collectBtn.innerHTML = "<div class=\"spinner\"></div>Collecting…";
+      countEl.textContent = "Collecting tokens…";
+      countEl.className = "token-count";
+      tokens = [];
+      refreshSyncBtn();
+      setStatus("", "");
+      parent.postMessage({ pluginMessage: { type: "collect" } }, "*");
+    });
 
     // Receive tokens from main thread
     window.onmessage = function(event) {
@@ -211,22 +238,31 @@
       if (msg.type === "tokens") {
         tokens   = msg.tokens   || [];
         fileName = msg.fileName || "Untitled";
-        countEl.textContent = "Found " + tokens.length + " token" + (tokens.length !== 1 ? "s" : "") + " in “" + fileName + "”";
-        countEl.className = "token-count ready";
-        refreshBtn();
+
+        collectBtn.disabled = false;
+        collectBtn.innerHTML = "Collect tokens";
+
+        if (tokens.length === 0) {
+          countEl.textContent = "No tokens found in "" + fileName + """;
+          countEl.className = "token-count";
+        } else {
+          countEl.textContent = "Found " + tokens.length + " token" + (tokens.length !== 1 ? "s" : "") + " in “" + fileName + "”";
+          countEl.className = "token-count ready";
+        }
+
+        refreshSyncBtn();
       }
     };
 
+    // Step 2: sync
     syncBtn.addEventListener("click", async function() {
       var apiKey    = apiKeyInput.value.trim();
       var projectId = projectInput.value.trim();
       if (!apiKey || !projectId || tokens.length === 0) return;
 
-      // Persist credentials for next run
       localStorage.setItem("viraApiKey",    apiKey);
       localStorage.setItem("viraProjectId", projectId);
 
-      // Loading state
       syncBtn.disabled = true;
       syncBtn.innerHTML = "<div class=\"spinner\"></div>Syncing…";
       setStatus("", "");
@@ -239,7 +275,6 @@
         });
 
         var data = await res.json();
-
         if (!res.ok) throw new Error(data.error || "Sync failed (" + res.status + ")");
 
         setStatus("success", data.total + " tokens synced to Vira ✓");
@@ -247,7 +282,7 @@
         setStatus("error", err.message || "Sync failed. Check your API key and Project ID.");
       } finally {
         syncBtn.innerHTML = "Sync to Vira";
-        refreshBtn();
+        refreshSyncBtn();
       }
     });
   </script>

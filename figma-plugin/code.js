@@ -100,8 +100,7 @@ async function collectAndSend() {
   figma.ui.postMessage({ type: "tokens", tokens: tokens, fileName: figma.root.name });
 }
 
-collectAndSend();
-
 figma.ui.onmessage = function(msg) {
+  if (msg.type === "collect") collectAndSend();
   if (msg.type === "close") figma.closePlugin();
 };
