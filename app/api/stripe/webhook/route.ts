@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
           {
             plan: "free",
             status: "canceled",
-            projectLimit: 1,
+            projectLimit: 3,
             stripeSubscriptionId: null,
           }
         );

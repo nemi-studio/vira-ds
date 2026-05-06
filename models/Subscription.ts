@@ -16,7 +16,7 @@ const SubscriptionSchema = new mongoose.Schema({
     default: "active"
   },
   currentPeriodEnd: { type: Date },
-  projectLimit: { type: Number, default: 1 }, // Free: 1, Pro: 999, Enterprise: 9999
+  projectLimit: { type: Number, default: 3 }, // Free: 3, Pro: 999, Enterprise: 9999
 }, { timestamps: true });
 
 export default mongoose.models.Subscription || mongoose.model("Subscription", SubscriptionSchema);

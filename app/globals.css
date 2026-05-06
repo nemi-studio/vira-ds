@@ -93,6 +93,9 @@
   --ui-text-1: #09090b;
   --ui-text-muted: #737373;
 
+  /* Search overlay backdrop */
+  --color-overlay: rgba(245, 245, 244, 0.97);
+
   /* Radius scale */
   --radius-xs: 6px;
   --radius-sm: 8px;
@@ -107,6 +110,9 @@
 
 /* ── Dark mode tokens (.dark applied by next-themes to <html>) ────── */
 .dark {
+  /* Search overlay backdrop */
+  --color-overlay: rgba(9, 9, 11, 0.97);
+
   /* Legacy */
   --color-bg: #09090b;
   --color-surface-1: #18181b;

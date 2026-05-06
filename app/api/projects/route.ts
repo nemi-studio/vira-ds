@@ -43,7 +43,9 @@ export async function POST(req: NextRequest) {
     const subscription = await Subscription.findOne({ userId });
     const projectCount = await Project.countDocuments({ userId });
 
-    const limit = subscription?.projectLimit || 1;
+    // Treat legacy documents that were seeded with limit 1 as 3
+    const storedLimit = subscription?.projectLimit || 3;
+    const limit = storedLimit === 1 ? 3 : storedLimit;
 
     if (projectCount >= limit) {
       return NextResponse.json({
