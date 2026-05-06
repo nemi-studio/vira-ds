@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
-import ThemeToggle from "@/components/ThemeToggle";
 
 const links = [
   { href: "/dashboard", label: "Pulse",    icon: "bolt" },
@@ -31,11 +30,25 @@ export default function Sidebar() {
             <li key={href}>
               <Link
                 href={href}
-                className={`flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-semibold transition-colors
-                  ${active
-                    ? "bg-vira-primary-50 dark:bg-vira-primary-500/10 text-vira-primary-600 dark:text-vira-primary-400"
-                    : "text-vira-neutral-500 dark:text-zinc-400 hover:bg-vira-neutral-50 dark:hover:bg-white/5 hover:text-black dark:hover:text-white"
-                  }`}
+                className="flex items-center gap-3 px-3 py-2 transition-colors"
+                style={
+                  active
+                    ? {
+                        background: "var(--ui-bg-3)",
+                        color: "var(--ui-text-1)",
+                        borderRadius: "var(--radius-xs)",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-body-3)",
+                        fontWeight: 500,
+                      }
+                    : {
+                        color: "var(--ui-text-muted)",
+                        borderRadius: "var(--radius-xs)",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-body-3)",
+                        fontWeight: 500,
+                      }
+                }
               >
                 <span className="material-icons text-[18px] leading-none">{icon}</span>
                 {label}
@@ -45,28 +58,33 @@ export default function Sidebar() {
         })}
       </ul>
 
-      {/* Theme toggle */}
-      <div className="flex items-center justify-between px-3 py-2 mt-2">
-        <span className="text-xs font-semibold text-vira-neutral-400 dark:text-zinc-600">Theme</span>
-        <ThemeToggle />
-      </div>
-
       {/* User footer */}
       {user && (
-        <div className="border-t border-vira-neutral-100 dark:border-white/5 pt-3 mt-1">
-          <div className="flex items-center gap-2.5 px-2 py-2 rounded-xl hover:bg-vira-neutral-50 dark:hover:bg-white/5 transition-colors cursor-pointer">
+        <div className="border-t pt-3 mt-1" style={{ borderColor: "var(--color-border)" }}>
+          <div
+            className="flex items-center gap-2.5 px-2 py-2 rounded-md cursor-pointer transition-colors hover:bg-[var(--ui-bg-3)]"
+          >
             <div className="w-7 h-7 rounded-full bg-vira-primary-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
               {initials}
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-semibold text-black dark:text-white truncate leading-tight">
+              <p
+                className="text-xs font-semibold truncate leading-tight"
+                style={{ color: "var(--ui-text-1)" }}
+              >
                 {displayName}
               </p>
-              <p className="text-xs text-vira-neutral-400 dark:text-zinc-500 truncate leading-tight">
+              <p
+                className="text-xs truncate leading-tight"
+                style={{ color: "var(--ui-text-muted)" }}
+              >
                 {email}
               </p>
             </div>
-            <span className="material-icons text-[18px] text-vira-neutral-400 dark:text-zinc-600 flex-shrink-0">
+            <span
+              className="material-icons text-[18px] flex-shrink-0"
+              style={{ color: "var(--ui-text-muted)" }}
+            >
               more_horiz
             </span>
           </div>

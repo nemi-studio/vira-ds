@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import ProjectSelector from "@/components/ProjectSelector";
+import ThemeToggle from "@/components/ThemeToggle";
 import Image from "next/image";
 import { ProjectProvider } from "@/lib/context/ProjectContext";
 
@@ -18,9 +19,15 @@ export default async function AppLayout({
 
   return (
     <ProjectProvider>
-      <div className="flex h-screen bg-vira-neutral-50 dark:bg-black">
+      <div className="flex h-screen">
         {/* Sidebar */}
-        <div className="w-64 border-r border-vira-neutral-100 dark:border-white/5 bg-white dark:bg-zinc-950 flex flex-col">
+        <div
+          className="w-64 flex flex-col border-r flex-shrink-0"
+          style={{
+            backgroundColor: "var(--ui-bg-1)",
+            borderColor: "var(--color-border)",
+          }}
+        >
           <div className="p-6 pb-4">
             <Image
               src="/vira-logo-dark.svg"
@@ -48,9 +55,14 @@ export default async function AppLayout({
         </div>
 
         {/* Main content */}
-        <div className="flex-1 overflow-auto">
+        <div className="flex-1 overflow-auto relative">
           {children}
         </div>
+      </div>
+
+      {/* Theme toggle — fixed top-right of viewport (always within main content area) */}
+      <div className="fixed top-4 right-4 z-40">
+        <ThemeToggle />
       </div>
     </ProjectProvider>
   );

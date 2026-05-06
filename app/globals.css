@@ -67,8 +67,9 @@
 
 @variant dark (.dark &);
 
-/* ── Semantic tokens ────────────────────────────────────────────── */
+/* ── Light mode tokens ────────────────────────────────────────────── */
 :root {
+  /* Legacy surface tokens */
   --color-bg: #ffffff;
   --color-surface-1: #fafaf9;
   --color-surface-2: #f5f5f5;
@@ -77,12 +78,36 @@
   --color-text-1: #09090b;
   --color-text-2: #404040;
   --color-text-3: #a3a3a3;
+
+  /* Font references */
   --font-sans: var(--font-jakarta), system-ui, sans-serif;
   --font-serif: var(--font-lora), Georgia, serif;
   --font-mono: 'JetBrains Mono', monospace;
+
+  /* UI background scale — sidebar vs content panel separation */
+  --ui-bg-1: #ffffff;
+  --ui-bg-2: #f5f5f4;
+  --ui-bg-3: #e8e8e8;
+
+  /* UI text scale */
+  --ui-text-1: #09090b;
+  --ui-text-muted: #737373;
+
+  /* Radius scale */
+  --radius-xs: 6px;
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  /* Type scale (px-to-rem) */
+  --text-body-3: 0.875rem;
+  --text-body-4: 0.75rem;
 }
 
+/* ── Dark mode tokens (.dark applied by next-themes to <html>) ────── */
 .dark {
+  /* Legacy */
   --color-bg: #09090b;
   --color-surface-1: #18181b;
   --color-surface-2: #27272a;
@@ -91,21 +116,27 @@
   --color-text-1: #fafafa;
   --color-text-2: #d4d4d4;
   --color-text-3: #52525b;
+
+  /* UI backgrounds */
+  --ui-bg-1: #111113;
+  --ui-bg-2: #09090b;
+  --ui-bg-3: #27272a;
+
+  /* UI text */
+  --ui-text-1: #fafafa;
+  --ui-text-muted: #52525b;
 }
 
 @layer base {
   body {
-    @apply bg-white text-black;
-    font-family: var(--font-serif);
-  }
-
-  .dark body {
-    @apply bg-zinc-950 text-zinc-100;
+    background-color: var(--ui-bg-2);
+    color: var(--ui-text-1);
+    font-family: var(--font-jakarta), system-ui, sans-serif;
   }
 
   h1, h2, h3, h4, h5, h6,
   .text-h1, .text-h2, .text-h3,
   .text-vira-display-lg, .text-vira-display-md, .text-vira-display-sm {
-    font-family: var(--font-sans);
+    font-family: var(--font-jakarta), system-ui, sans-serif;
   }
 }
