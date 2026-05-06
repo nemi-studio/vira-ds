@@ -19,6 +19,10 @@ const lora = Lora({
 export const metadata: Metadata = {
   title: "Vira | Design System Authority",
   description: "Govern your design system with AI-powered Pulse",
+  icons: {
+    icon: "/vira-favicon-32.png",
+    apple: "/vira-favicon-256.png",
+  },
 };
 
 export default function RootLayout({

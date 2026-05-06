@@ -84,8 +84,14 @@ function collectTokens() {
 
 figma.showUI(__html__, { width: 340, height: 480 });
 
-var tokens = collectTokens();
-figma.ui.postMessage({ type: "tokens", tokens: tokens, fileName: figma.root.name });
+setTimeout(function() {
+  try {
+    var tokens = collectTokens();
+    figma.ui.postMessage({ type: "tokens", tokens: tokens, fileName: figma.root.name });
+  } catch(e) {
+    figma.ui.postMessage({ type: "tokens", tokens: [], fileName: figma.root.name, error: e.message });
+  }
+}, 100);
 
 figma.ui.onmessage = function(msg) {
   if (msg.type === "close") figma.closePlugin();
