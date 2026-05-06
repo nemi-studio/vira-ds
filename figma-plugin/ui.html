@@ -165,7 +165,7 @@
         autocomplete="off"
         spellcheck="false"
       />
-      <span class="hint">Generate in Vira → Settings → Plugin API Keys</span>
+      <span class="hint">Generate in Vira &gt; Settings &gt; Plugin API Keys</span>
     </div>
 
     <div class="field">
@@ -177,7 +177,7 @@
         autocomplete="off"
         spellcheck="false"
       />
-      <span class="hint">Copy from Vira → Settings → Projects</span>
+      <span class="hint">Copy from Vira &gt; Settings &gt; Projects</span>
     </div>
 
     <div class="divider"></div>
@@ -191,14 +191,13 @@
     var tokens = [];
     var fileName = "";
 
-    var collectBtn  = document.getElementById("collect-btn");
-    var apiKeyInput = document.getElementById("api-key");
+    var collectBtn   = document.getElementById("collect-btn");
+    var apiKeyInput  = document.getElementById("api-key");
     var projectInput = document.getElementById("project-id");
-    var syncBtn     = document.getElementById("sync-btn");
-    var statusEl    = document.getElementById("status");
-    var countEl     = document.getElementById("token-count");
+    var syncBtn      = document.getElementById("sync-btn");
+    var statusEl     = document.getElementById("status");
+    var countEl      = document.getElementById("token-count");
 
-    // Restore saved credentials
     apiKeyInput.value  = localStorage.getItem("viraApiKey")    || "";
     projectInput.value = localStorage.getItem("viraProjectId") || "";
 
@@ -218,11 +217,10 @@
     apiKeyInput.addEventListener("input", function() { refreshSyncBtn(); setStatus("", ""); });
     projectInput.addEventListener("input", function() { refreshSyncBtn(); setStatus("", ""); });
 
-    // Step 1: collect
     collectBtn.addEventListener("click", function() {
       collectBtn.disabled = true;
-      collectBtn.innerHTML = "<div class=\"spinner\"></div>Collecting…";
-      countEl.textContent = "Collecting tokens…";
+      collectBtn.innerHTML = "<div class=\"spinner\"></div>Collecting...";
+      countEl.textContent = "Collecting tokens...";
       countEl.className = "token-count";
       tokens = [];
       refreshSyncBtn();
@@ -230,7 +228,6 @@
       parent.postMessage({ pluginMessage: { type: "collect" } }, "*");
     });
 
-    // Receive tokens from main thread
     window.onmessage = function(event) {
       var msg = event.data.pluginMessage;
       if (!msg) return;
@@ -243,10 +240,10 @@
         collectBtn.innerHTML = "Collect tokens";
 
         if (tokens.length === 0) {
-          countEl.textContent = "No tokens found in "" + fileName + """;
+          countEl.textContent = "No tokens found in \"" + fileName + "\"";
           countEl.className = "token-count";
         } else {
-          countEl.textContent = "Found " + tokens.length + " token" + (tokens.length !== 1 ? "s" : "") + " in “" + fileName + "”";
+          countEl.textContent = "Found " + tokens.length + " token" + (tokens.length !== 1 ? "s" : "") + " in \"" + fileName + "\"";
           countEl.className = "token-count ready";
         }
 
@@ -254,7 +251,6 @@
       }
     };
 
-    // Step 2: sync
     syncBtn.addEventListener("click", async function() {
       var apiKey    = apiKeyInput.value.trim();
       var projectId = projectInput.value.trim();
@@ -264,7 +260,7 @@
       localStorage.setItem("viraProjectId", projectId);
 
       syncBtn.disabled = true;
-      syncBtn.innerHTML = "<div class=\"spinner\"></div>Syncing…";
+      syncBtn.innerHTML = "<div class=\"spinner\"></div>Syncing...";
       setStatus("", "");
 
       try {
@@ -277,7 +273,7 @@
         var data = await res.json();
         if (!res.ok) throw new Error(data.error || "Sync failed (" + res.status + ")");
 
-        setStatus("success", data.total + " tokens synced to Vira ✓");
+        setStatus("success", data.total + " tokens synced to Vira");
       } catch (err) {
         setStatus("error", err.message || "Sync failed. Check your API key and Project ID.");
       } finally {
