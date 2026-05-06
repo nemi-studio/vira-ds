@@ -198,8 +198,7 @@
     var statusEl     = document.getElementById("status");
     var countEl      = document.getElementById("token-count");
 
-    apiKeyInput.value  = localStorage.getItem("viraApiKey")    || "";
-    projectInput.value = localStorage.getItem("viraProjectId") || "";
+    parent.postMessage({ pluginMessage: { type: "getStorage" } }, "*");
 
     function setStatus(type, text) {
       statusEl.className = "status" + (type ? " " + type : "");
@@ -232,6 +231,12 @@
       var msg = event.data.pluginMessage;
       if (!msg) return;
 
+      if (msg.type === "storage") {
+        apiKeyInput.value  = msg.apiKey    || "";
+        projectInput.value = msg.projectId || "";
+        refreshSyncBtn();
+      }
+
       if (msg.type === "tokens") {
         tokens   = msg.tokens   || [];
         fileName = msg.fileName || "Untitled";
@@ -256,8 +261,7 @@
       var projectId = projectInput.value.trim();
       if (!apiKey || !projectId || tokens.length === 0) return;
 
-      localStorage.setItem("viraApiKey",    apiKey);
-      localStorage.setItem("viraProjectId", projectId);
+      parent.postMessage({ pluginMessage: { type: "setStorage", apiKey: apiKey, projectId: projectId } }, "*");
 
       syncBtn.disabled = true;
       syncBtn.innerHTML = "<div class=\"spinner\"></div>Syncing...";

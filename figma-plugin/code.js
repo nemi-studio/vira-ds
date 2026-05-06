@@ -113,6 +113,18 @@ async function collectAndSend() {
 }
 
 figma.ui.onmessage = function(msg) {
+  if (msg.type === "getStorage") {
+    Promise.all([
+      figma.clientStorage.getAsync("apiKey"),
+      figma.clientStorage.getAsync("projectId")
+    ]).then(function(values) {
+      figma.ui.postMessage({ type: "storage", apiKey: values[0] || "", projectId: values[1] || "" });
+    });
+  }
+  if (msg.type === "setStorage") {
+    figma.clientStorage.setAsync("apiKey", msg.apiKey);
+    figma.clientStorage.setAsync("projectId", msg.projectId);
+  }
   if (msg.type === "collect") collectAndSend();
   if (msg.type === "close") figma.closePlugin();
 };
