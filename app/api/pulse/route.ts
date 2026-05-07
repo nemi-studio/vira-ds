@@ -85,16 +85,12 @@ export async function GET() {
     .map(([category, count]) => ({ category, count }))
     .sort((a, b) => b.count - a.count);
 
-  // Last audit delta
-  let lastAuditDelta: { current: number; previous: number | null; delta: number | null } | null = null;
-  if (twoRecent.length >= 1) {
+  // Last audit delta — null when fewer than 2 records exist
+  let lastAuditDelta: { current: number; previous: number; delta: number } | null = null;
+  if (twoRecent.length >= 2) {
     const current = (twoRecent[0] as any).score as number;
-    const previous = twoRecent.length >= 2 ? ((twoRecent[1] as any).score as number) : null;
-    lastAuditDelta = {
-      current,
-      previous,
-      delta: previous !== null ? current - previous : null,
-    };
+    const previous = (twoRecent[1] as any).score as number;
+    lastAuditDelta = { current, previous, delta: current - previous };
   }
 
   return NextResponse.json({

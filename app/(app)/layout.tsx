@@ -4,6 +4,7 @@ import Sidebar from "@/components/Sidebar";
 import ProjectSelector from "@/components/ProjectSelector";
 import SidebarLogo from "@/components/SidebarLogo";
 import SearchOverlay from "@/components/SearchOverlay";
+import { FloatingCounsel } from "@/components/FloatingCounsel";
 import { ProjectProvider } from "@/lib/context/ProjectContext";
 import { SearchProvider } from "@/lib/context/SearchContext";
 
@@ -48,6 +49,7 @@ export default async function AppLayout({
         </div>
 
         <SearchOverlay />
+        <FloatingCounsel />
       </ProjectProvider>
     </SearchProvider>
   );
