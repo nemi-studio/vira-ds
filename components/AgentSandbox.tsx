@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { auditCode, auditUrl } from "@/app/actions/audit";
+import { auditCode, auditUrl, patchAuditViolationClassifications } from "@/app/actions/audit";
 import { useProject } from "@/lib/context/ProjectContext";
 import ViraThinking from "@/components/ViraThinking";
 
@@ -714,6 +714,12 @@ export function AgentSandbox() {
               }
               return updated;
             });
+            if (result.auditHistoryId && classifiedMap.size > 0) {
+              patchAuditViolationClassifications(
+                result.auditHistoryId,
+                Array.from(classifiedMap.values())
+              ).catch((e) => console.error("Failed to persist classifications:", e));
+            }
           })
           .finally(() => setIsClassifying(false));
       }
@@ -786,6 +792,12 @@ export function AgentSandbox() {
               }
               return updated;
             });
+            if (result.auditHistoryId && classifiedMap.size > 0) {
+              patchAuditViolationClassifications(
+                result.auditHistoryId,
+                Array.from(classifiedMap.values())
+              ).catch((e) => console.error("Failed to persist classifications:", e));
+            }
           })
           .finally(() => setIsClassifying(false));
       }

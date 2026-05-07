@@ -24,6 +24,7 @@ interface AuditSummary {
   total: number;
   results: AuditResult[];
   categories: Record<string, AuditResult[]>;
+  auditHistoryId?: string;
 }
 
 async function requireAuth() {
@@ -134,7 +135,44 @@ export async function runAuditInternal(code: string, projectId: string, userId: 
     console.error("Failed to save Audit Log", e);
   }
 
-  return { score, passed, failed, total, results, categories: groupedCategories };
+  const violationsByCategory = results
+    .filter((r) => r.status === "fail")
+    .reduce((acc: Record<string, number>, r) => {
+      const cat = r.category || "Other";
+      acc[cat] = (acc[cat] || 0) + 1;
+      return acc;
+    }, {});
+
+  const isUrl = target.startsWith("URL:") || target.startsWith("http");
+  const targetType: "code" | "url" = isUrl ? "url" : "code";
+  const targetIdentifier = isUrl ? target.replace(/^URL:\s*/, "") : target;
+
+  let auditHistoryId: string | undefined;
+  try {
+    const histResult = await saveAuditToHistory(userId, projectId, {
+      targetType,
+      targetIdentifier,
+      complianceScore: score,
+      totalViolations: failed,
+      violationsByCategory,
+      violations: results
+        .filter((r) => r.status === "fail")
+        .map((r) => ({
+          rule: r.rule,
+          category: r.category || "Other",
+          severity: "medium" as const,
+          message: r.detail,
+          suggestion: r.suggestion,
+        })),
+      aiSummary: "",
+      aiRecommendations: [],
+    });
+    auditHistoryId = histResult.id;
+  } catch (e) {
+    console.error("Failed to save audit history", e);
+  }
+
+  return { score, passed, failed, total, results, categories: groupedCategories, auditHistoryId };
 }
 
 export async function auditCode(code: string, projectId: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
@@ -241,7 +279,7 @@ export async function getDetailedAuditHistory(userId: string, projectId?: string
 // Save audit to detailed history (uses AuditHistory model)
 export async function saveAuditToHistory(
   userId: string,
-  projectId: string,
+  projectId: string | undefined,
   auditData: {
     targetType: "code" | "url" | "file";
     targetIdentifier: string;
@@ -252,19 +290,45 @@ export async function saveAuditToHistory(
     aiSummary: string;
     aiRecommendations: string[];
   }
-) {
+): Promise<{ success: boolean; id?: string }> {
   try {
     await connectToDB();
-    
-    await AuditHistory.create({
+
+    const doc = await AuditHistory.create({
       userId,
-      projectId,
+      ...(projectId ? { projectId } : {}),
       ...auditData,
     });
-    
-    return { success: true };
+
+    return { success: true, id: doc._id.toString() };
   } catch (error: any) {
     console.error("Failed to save audit history:", error);
-    return { success: false, error: error.message };
+    return { success: false };
+  }
+}
+
+// Patch violation confidence + fixType after classifier runs
+export async function patchAuditViolationClassifications(
+  auditHistoryId: string,
+  classifications: Array<{ name: string; confidence: number; fixType: string }>
+): Promise<void> {
+  try {
+    await connectToDB();
+    const doc = await AuditHistory.findById(auditHistoryId);
+    if (!doc) return;
+
+    for (const v of doc.violations) {
+      const cls = classifications.find((c) => c.name === v.rule);
+      if (cls) {
+        v.confidence = cls.confidence;
+        v.fixType = cls.fixType;
+        v.severity =
+          cls.confidence >= 0.8 ? "high" : cls.confidence >= 0.5 ? "medium" : "low";
+      }
+    }
+
+    await doc.save();
+  } catch (e) {
+    console.error("Failed to patch audit violation classifications:", e);
   }
 }

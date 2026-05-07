@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 const AuditHistorySchema = new mongoose.Schema({
   userId: { type: String, required: true, index: true },
-  projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", required: true, index: true },
+  projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", index: true },
   
   // Audit metadata
   targetType: { 
@@ -25,6 +25,8 @@ const AuditHistorySchema = new mongoose.Schema({
     message: { type: String },
     suggestion: { type: String },
     lineNumber: { type: Number },
+    confidence: { type: Number },
+    fixType: { type: String },
   }],
   
   // AI suggestions

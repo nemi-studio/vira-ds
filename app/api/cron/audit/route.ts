@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { connectToDB } from "@/lib/mongoose";
 import Project from "@/models/Project";
-import AuditHistory from "@/models/AuditHistory";
 import SlackConnection from "@/models/SlackConnection";
 import { fetchAndAuditUrl } from "@/app/actions/audit";
 import { sendAuditNotification } from "@/lib/vira/slack";
@@ -36,32 +35,6 @@ export async function GET(req: NextRequest) {
     try {
       console.log(`[cron/audit] auditing project=${projectId} url=${url}`);
       const summary = await fetchAndAuditUrl(url, projectId, userId);
-
-      const violationsByCategory: Record<string, number> = {};
-      for (const [cat, items] of Object.entries(summary.categories)) {
-        violationsByCategory[cat] = items.filter(r => r.status === "fail").length;
-      }
-
-      await AuditHistory.create({
-        userId,
-        projectId,
-        targetType: "url",
-        targetIdentifier: url,
-        complianceScore: summary.score,
-        totalViolations: summary.failed,
-        violationsByCategory,
-        violations: summary.results
-          .filter(r => r.status === "fail")
-          .map(r => ({
-            rule: r.rule,
-            category: r.category,
-            severity: "medium",
-            message: r.detail,
-            suggestion: r.suggestion,
-          })),
-        aiSummary: "",
-        aiRecommendations: [],
-      });
 
       // Notify via Slack if connected
       const slackConn = await SlackConnection.findOne({ userId });
