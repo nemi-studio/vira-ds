@@ -30,11 +30,6 @@ type Message = {
   fixData?: FixPreviewData;
 };
 
-const COMMANDS = [
-  { cmd: "/watch",   desc: "Paste code to Watch against Memory rules" },
-  { cmd: "/inspect", desc: "Inspect a live URL for design drift" },
-];
-
 const STORAGE_KEY = "vira-console-history";
 
 function CodeBlock({ code, language }: { code: string; language?: string }) {
@@ -185,37 +180,6 @@ function ViraMessage({ content }: { content: string }) {
   );
 }
 
-function AuditPanel({ onSubmit, onCancel }: { onSubmit: (code: string) => void; onCancel: () => void }) {
-  const [code, setCode] = useState("");
-  return (
-    <div className="shrink-0 border-t border-vira-neutral-200 dark:border-white/5 bg-vira-neutral-50 dark:bg-black/30 p-6 space-y-3">
-      <div className="flex items-center justify-between">
-        <span className="text-sm text-vira-primary-500 dark:text-vira-primary-400 font-semibold">
-          Paste your code below
-        </span>
-        <button onClick={onCancel} className="text-xs text-vira-neutral-500 dark:text-zinc-500 hover:text-vira-neutral-700 dark:hover:text-zinc-300 transition-colors">
-          Cancel
-        </button>
-      </div>
-      <textarea
-        autoFocus
-        value={code}
-        onChange={(e) => setCode(e.target.value)}
-        placeholder="// Paste your CSS, Tailwind classes, or component code here..."
-        className="w-full h-36 bg-white dark:bg-zinc-900 border border-vira-neutral-200 dark:border-white/10 rounded-xl p-3 font-jetbrains text-xs text-black dark:text-zinc-200
-          placeholder-vira-neutral-400 dark:placeholder-zinc-600 outline-none focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 resize-none transition-all"
-      />
-      <button
-        onClick={() => code.trim() && onSubmit(code)}
-        disabled={!code.trim()}
-        className="w-full py-2.5 rounded-xl bg-vira-primary-500 hover:bg-vira-primary-600 disabled:opacity-30
-          font-semibold text-sm text-white transition-colors"
-      >
-        Run Watch
-      </button>
-    </div>
-  );
-}
 
 function ProjectSwitchDivider({ content }: { content: string }) {
   return (
@@ -438,12 +402,208 @@ function FixPreviewMessage({
   );
 }
 
+// ─── Inspect panel ───────────────────────────────────────────────────────────
+
+type InspectTab = "url" | "code" | "copy" | "image";
+
+const STUB_COPY = "Coming soon — Vira will inspect copy against your ToV rules.";
+const STUB_IMAGE = "Coming soon — Vira will inspect images against your visual brand guidelines.";
+
+function InspectPanel({
+  onUrlInspect,
+  onCodeInspect,
+}: {
+  onUrlInspect: (url: string) => Promise<void>;
+  onCodeInspect: (code: string) => Promise<void>;
+}) {
+  const [tab, setTab] = useState<InspectTab>("url");
+  const [urlInput, setUrlInput] = useState("");
+  const [codeInput, setCodeInput] = useState("");
+  const [isRunning, setIsRunning] = useState(false);
+  const [urlError, setUrlError] = useState("");
+  const codeRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    const el = codeRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
+  }, [codeInput]);
+
+  function switchTab(next: InspectTab) {
+    setTab(next);
+    setUrlError("");
+  }
+
+  async function submitUrl() {
+    const url = urlInput.trim();
+    if (!url || isRunning) return;
+    try { new URL(url); } catch {
+      setUrlError("Please enter a valid URL including https://");
+      return;
+    }
+    setUrlError("");
+    setIsRunning(true);
+    try {
+      await onUrlInspect(url);
+      setUrlInput("");
+    } finally {
+      setIsRunning(false);
+    }
+  }
+
+  async function submitCode() {
+    const code = codeInput.trim();
+    if (!code || isRunning) return;
+    setIsRunning(true);
+    try {
+      await onCodeInspect(code);
+      setCodeInput("");
+    } finally {
+      setIsRunning(false);
+    }
+  }
+
+  const tabs: Array<{ id: InspectTab; label: string; stub?: boolean }> = [
+    { id: "url",   label: "URL" },
+    { id: "code",  label: "Code" },
+    { id: "copy",  label: "Copy",  stub: true },
+    { id: "image", label: "Image", stub: true },
+  ];
+
+  const stubMessage = tab === "copy" ? STUB_COPY : tab === "image" ? STUB_IMAGE : null;
+
+  const btnStyle = (disabled: boolean): React.CSSProperties => ({
+    fontFamily: "var(--font-sans)",
+    fontSize: "14px",
+    fontWeight: 500,
+    borderRadius: "var(--radius-sm)",
+    backgroundColor: disabled ? "rgba(16,185,129,0.25)" : "var(--color-vira-primary-500)",
+    color: "#fff",
+    cursor: disabled ? "default" : "pointer",
+    width: "100%",
+    padding: "10px 0",
+    border: "none",
+  });
+
+  const fieldStyle: React.CSSProperties = {
+    fontFamily: "var(--font-sans)",
+    fontSize: "14px",
+    color: "var(--ui-text-1)",
+    padding: "8px 12px",
+    border: "1px solid var(--color-border)",
+    borderRadius: "var(--radius-sm)",
+    backgroundColor: "var(--color-surface-1)",
+    width: "100%",
+    outline: "none",
+    display: "block",
+  };
+
+  return (
+    <div
+      className="shrink-0"
+      style={{
+        borderTop: "1px solid var(--color-border)",
+        borderBottom: "1px solid var(--color-border)",
+        backgroundColor: "var(--ui-bg-1)",
+        padding: "16px",
+      }}
+    >
+      {/* Label + tab row */}
+      <div className="flex items-center gap-3 mb-3">
+        <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-muted)", flexShrink: 0 }}>
+          Inspect
+        </span>
+        <div className="flex items-center gap-0.5">
+          {tabs.map(({ id, label, stub }) => {
+            const active = tab === id;
+            return (
+              <button
+                key={id}
+                onClick={() => switchTab(id)}
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "13px",
+                  fontWeight: 500,
+                  padding: "3px 10px",
+                  borderRadius: "var(--radius-xs)",
+                  transition: "all 0.15s",
+                  color: active ? "var(--color-vira-primary-500)" : "var(--ui-text-muted)",
+                  backgroundColor: active && !stub ? "rgba(16,185,129,0.08)" : "transparent",
+                  opacity: stub ? 0.4 : 1,
+                  cursor: "pointer",
+                  border: "none",
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Stub message */}
+      {stubMessage && (
+        <p style={{ fontFamily: "var(--font-serif)", fontSize: "13px", color: "var(--ui-text-muted)", fontStyle: "italic" }}>
+          {stubMessage}
+        </p>
+      )}
+
+      {/* URL tab */}
+      {tab === "url" && (
+        <div className="space-y-2">
+          <input
+            type="url"
+            value={urlInput}
+            onChange={(e) => { setUrlInput(e.target.value); setUrlError(""); }}
+            onKeyDown={(e) => { if (e.key === "Enter") submitUrl(); }}
+            placeholder="https://"
+            disabled={isRunning}
+            style={{ ...fieldStyle, borderColor: urlError ? "rgba(239,68,68,0.5)" : "var(--color-border)", opacity: isRunning ? 0.5 : 1 }}
+          />
+          {urlError && (
+            <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "#ef4444" }}>{urlError}</p>
+          )}
+          <button onClick={submitUrl} disabled={isRunning || !urlInput.trim()} style={btnStyle(isRunning || !urlInput.trim())}>
+            {isRunning ? "Inspecting…" : "Inspect URL →"}
+          </button>
+        </div>
+      )}
+
+      {/* Code tab */}
+      {tab === "code" && (
+        <div className="space-y-2">
+          <textarea
+            ref={codeRef}
+            value={codeInput}
+            onChange={(e) => setCodeInput(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submitCode(); } }}
+            placeholder="// Paste CSS, Tailwind classes, or component code..."
+            disabled={isRunning}
+            style={{
+              ...fieldStyle,
+              fontFamily: "var(--font-mono)",
+              fontSize: "12px",
+              resize: "none",
+              minHeight: "120px",
+              maxHeight: "200px",
+              overflowY: "auto",
+              opacity: isRunning ? 0.5 : 1,
+            }}
+          />
+          <button onClick={submitCode} disabled={isRunning || !codeInput.trim()} style={btnStyle(isRunning || !codeInput.trim())}>
+            {isRunning ? "Running…" : "Run inspection →"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function AgentSandbox() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [showCommandPalette, setShowCommandPalette] = useState(false);
-  const [auditMode, setAuditMode] = useState(false);
   const [uptime, setUptime] = useState("");
   const [mounted, setMounted] = useState(false);
   const { projectId } = useProject();
@@ -492,10 +652,6 @@ export function AgentSandbox() {
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
-
-  useEffect(() => {
-    setShowCommandPalette(input === "/");
-  }, [input]);
 
   useEffect(() => {
     const el = inputRef.current;
@@ -549,13 +705,6 @@ export function AgentSandbox() {
   }
 
   async function sendMessage(content: string) {
-    // Check if this is an /inspect command
-    if (content.startsWith("/inspect ")) {
-      const url = content.replace("/inspect ", "").trim();
-      await handleInspect(url);
-      return;
-    }
-
     // Regular chat message
     const userMsg: Message = { role: "user", content };
     setMessages((prev) => [...prev, userMsg, { role: "assistant", content: "" }]);
@@ -605,27 +754,7 @@ export function AgentSandbox() {
   async function handleSubmit(e: React.SyntheticEvent) {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
-
-    if (input.trim() === "/watch") {
-      setAuditMode(true);
-      setInput("");
-      setShowCommandPalette(false);
-      return;
-    }
-
     await sendMessage(input.trim());
-  }
-
-  function handleCommandSelect(cmd: string) {
-    if (cmd === "/watch") {
-      setAuditMode(true);
-      setInput("");
-      setShowCommandPalette(false);
-    } else if (cmd === "/inspect") {
-      setInput("/inspect ");
-      setShowCommandPalette(false);
-      inputRef.current?.focus();
-    }
   }
 
   async function classifyViolations(results: any[], pid: string): Promise<Map<string, any>> {
@@ -657,8 +786,6 @@ export function AgentSandbox() {
   }
 
   async function handleAuditSubmit(code: string) {
-    setAuditMode(false);
-
     if (!projectId) {
       setMessages((prev) => [...prev, { role: "assistant", content: "⚠ No project selected. Please select a project first." }]);
       return;
@@ -970,21 +1097,8 @@ export function AgentSandbox() {
               <p className="text-6xl opacity-10">◈</p>
               <h2 className="text-2xl font-semibold text-black dark:text-white">Welcome to Counsel</h2>
               <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-                What would you like to work on today?
+                Ask anything, or use the Inspect panel below to audit a URL or code.
               </p>
-            </div>
-            <div className="flex gap-3">
-              {COMMANDS.map(({ cmd, desc }) => (
-                <button
-                  key={cmd}
-                  onClick={() => handleCommandSelect(cmd)}
-                  className="flex flex-col items-start gap-1 px-5 py-4 rounded-xl border border-vira-neutral-200 dark:border-white/10
-                    hover:border-vira-primary-500/40 hover:bg-vira-primary-500/5 transition-all text-left bg-white dark:bg-zinc-900"
-                >
-                  <span className="text-sm font-semibold text-vira-primary-500 dark:text-vira-primary-400">{cmd}</span>
-                  <span className="text-xs text-vira-neutral-500 dark:text-zinc-500">{desc}</span>
-                </button>
-              ))}
             </div>
           </div>
         )}
@@ -1046,34 +1160,14 @@ export function AgentSandbox() {
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Command palette */}
-      {showCommandPalette && (
-        <div className="shrink-0 border-t border-vira-neutral-200 dark:border-white/5 bg-vira-neutral-50 dark:bg-zinc-900 px-8 py-4">
-          <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 font-semibold mb-2">Commands</p>
-          <div className="flex gap-2">
-            {COMMANDS.map(({ cmd, desc }) => (
-              <button
-                key={cmd}
-                onClick={() => handleCommandSelect(cmd)}
-                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/5
-                  hover:border-vira-primary-500/40 hover:bg-vira-primary-500/5 transition-all"
-              >
-                <span className="text-xs font-semibold text-vira-primary-500 dark:text-vira-primary-400">{cmd}</span>
-                <span className="text-xs text-vira-neutral-400 dark:text-zinc-500">{desc}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* Inspect panel */}
+      <InspectPanel
+        onUrlInspect={handleInspect}
+        onCodeInspect={handleAuditSubmit}
+      />
 
-      {/* Audit panel OR normal input */}
-      {auditMode ? (
-        <AuditPanel
-          onSubmit={handleAuditSubmit}
-          onCancel={() => { setAuditMode(false); inputRef.current?.focus(); }}
-        />
-      ) : (
-        <div className="shrink-0 border-t" style={{ borderColor: "var(--color-border)", backgroundColor: "var(--ui-bg-1)" }}>
+      {/* Chat input */}
+      <div className="shrink-0 border-t" style={{ borderColor: "var(--color-border)", backgroundColor: "var(--ui-bg-1)" }}>
           <div className="max-w-3xl mx-auto px-8 py-4">
             <div
               className="relative rounded-2xl border transition-colors duration-150"
@@ -1129,7 +1223,6 @@ export function AgentSandbox() {
             </p>
           </div>
         </div>
-      )}
 
       {/* GitHub PR modal */}
       {showPRModal && (

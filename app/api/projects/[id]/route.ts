@@ -16,7 +16,7 @@ export async function PATCH(
     await connectToDB();
 
     const { id } = await params;
-    const { name, description, setAsDefault } = await request.json();
+    const { name, description, setAsDefault, monitoredUrl, scheduleEnabled, scheduleFrequency } = await request.json();
 
     const project = await Project.findOne({ _id: id, userId });
     if (!project) {
@@ -25,13 +25,24 @@ export async function PATCH(
 
     if (name) project.name = name;
     if (description !== undefined) project.description = description;
-    
+
+    if (monitoredUrl !== undefined) {
+      if (monitoredUrl !== "") {
+        try { new URL(monitoredUrl); } catch { return NextResponse.json({ error: "Invalid URL" }, { status: 400 }); }
+        if (!monitoredUrl.startsWith("https://")) return NextResponse.json({ error: "URL must start with https://" }, { status: 400 });
+      }
+      project.monitoredUrl = monitoredUrl;
+    }
+
+    if (scheduleEnabled !== undefined) project.scheduleEnabled = scheduleEnabled;
+
+    if (scheduleFrequency !== undefined) {
+      if (!["daily", "weekly"].includes(scheduleFrequency)) return NextResponse.json({ error: "Invalid frequency" }, { status: 400 });
+      project.scheduleFrequency = scheduleFrequency;
+    }
+
     if (setAsDefault) {
-      // Remove default from all other projects
-      await Project.updateMany(
-        { userId, _id: { $ne: id } },
-        { $set: { isDefault: false } }
-      );
+      await Project.updateMany({ userId, _id: { $ne: id } }, { $set: { isDefault: false } });
       project.isDefault = true;
     }
 

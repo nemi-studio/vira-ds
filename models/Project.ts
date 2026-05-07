@@ -6,6 +6,9 @@ const ProjectSchema = new mongoose.Schema({
   description: { type: String },
   isDefault: { type: Boolean, default: false },
   monitoredUrl: { type: String, default: "" },
+  scheduleEnabled: { type: Boolean, default: false },
+  scheduleFrequency: { type: String, enum: ["daily", "weekly"], default: "weekly" },
+  lastAuditedAt: { type: Date },
   orgId: { type: mongoose.Schema.Types.ObjectId, ref: "Organisation" },
 }, { timestamps: true });
 

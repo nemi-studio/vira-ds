@@ -19,6 +19,7 @@ export async function GET(req: NextRequest) {
 
   const projects = await Project.find({
     monitoredUrl: { $exists: true, $ne: "" },
+    scheduleEnabled: true,
   }).lean();
 
   console.log(`[cron/audit] found ${projects.length} monitored projects`);
@@ -35,6 +36,7 @@ export async function GET(req: NextRequest) {
     try {
       console.log(`[cron/audit] auditing project=${projectId} url=${url}`);
       const summary = await fetchAndAuditUrl(url, projectId, userId);
+      await Project.findByIdAndUpdate(projectId, { lastAuditedAt: new Date() });
 
       // Notify via Slack if connected
       const slackConn = await SlackConnection.findOne({ userId });

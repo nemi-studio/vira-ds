@@ -21,7 +21,7 @@ interface AuditRecord {
   createdAt: string;
 }
 
-export function AuditHistory({ userId }: { userId: string }) {
+export function AuditHistory({ userId, refreshTrigger }: { userId: string; refreshTrigger?: number }) {
   const { projectId } = useProject();
   const [audits, setAudits] = useState<AuditRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -30,7 +30,7 @@ export function AuditHistory({ userId }: { userId: string }) {
 
   useEffect(() => {
     fetchHistory();
-  }, [projectId]);
+  }, [projectId, refreshTrigger]);
 
   async function fetchHistory() {
     try {
@@ -111,12 +111,14 @@ export function AuditHistory({ userId }: { userId: string }) {
       </div>
 
       {audits.length === 0 ? (
-        <div className="text-center py-12">
-          <p className="text-vira-neutral-500 dark:text-zinc-500 mb-2">
-            No Watch history yet
-          </p>
-          <p className="text-sm text-vira-neutral-400 dark:text-zinc-600">
-            Run your first Watch in Counsel
+        <div className="flex flex-col items-center justify-center py-16 gap-3">
+          <svg width="40" height="40" viewBox="0 0 40 40" fill="none" style={{ opacity: 0.3 }}>
+            <circle cx="20" cy="20" r="18" stroke="currentColor" strokeWidth="2" />
+            <path d="M20 12v9l5 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+          </svg>
+          <p className="text-sm font-medium" style={{ color: "var(--ui-text-1)" }}>No watch history yet</p>
+          <p className="text-xs" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-serif)", fontStyle: "italic" }}>
+            Configure a URL above and enable scheduling — or trigger a manual scan.
           </p>
         </div>
       ) : (
@@ -190,8 +192,8 @@ export function AuditHistory({ userId }: { userId: string }) {
 
       {/* Detail Modal */}
       {selectedAudit && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setSelectedAudit(null)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-3xl w-full max-h-[80vh] overflow-auto p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 flex items-center justify-center p-4 z-50" style={{ backgroundColor: "var(--color-overlay)" }} onClick={() => setSelectedAudit(null)}>
+          <div className="rounded-2xl max-w-3xl w-full max-h-[80vh] overflow-auto p-6 border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between mb-6">
               <div>
                 <h3 className="text-xl font-semibold text-black dark:text-white mb-1">
@@ -201,11 +203,10 @@ export function AuditHistory({ userId }: { userId: string }) {
                   {new Date(selectedAudit.createdAt).toLocaleString()}
                 </p>
               </div>
-              <div className={`text-3xl font-bold ${
-                selectedAudit.complianceScore >= 80 ? "text-green-500" :
-                selectedAudit.complianceScore >= 60 ? "text-yellow-500" :
-                "text-red-500"
-              }`}>
+              <div
+                className="text-3xl font-bold"
+                style={{ color: selectedAudit.complianceScore >= 80 ? "var(--color-vira-primary-500)" : selectedAudit.complianceScore >= 60 ? "var(--color-vira-accent-500)" : "#ef4444" }}
+              >
                 {selectedAudit.complianceScore}%
               </div>
             </div>
@@ -224,13 +225,16 @@ export function AuditHistory({ userId }: { userId: string }) {
                       {categoryViolations.map((violation, idx) => (
                         <div key={idx} className="text-sm">
                           <div className="flex items-start gap-2 mb-1">
-                            <span className={`px-2 py-0.5 rounded text-xs font-semibold shrink-0 ${
-                              violation.severity === "error"
-                                ? "bg-red-100 dark:bg-red-500/10 text-red-700 dark:text-red-400"
-                                : violation.severity === "warning"
-                                ? "bg-yellow-100 dark:bg-yellow-500/10 text-yellow-700 dark:text-yellow-400"
-                                : "bg-blue-100 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400"
-                            }`}>
+                            <span
+                              className="px-2 py-0.5 rounded text-xs font-semibold shrink-0"
+                              style={
+                                violation.severity === "high"
+                                  ? { background: "color-mix(in srgb, #ef4444 12%, transparent)", color: "#ef4444" }
+                                  : violation.severity === "medium"
+                                  ? { background: "color-mix(in srgb, var(--color-vira-accent-500) 12%, transparent)", color: "var(--color-vira-accent-500)" }
+                                  : { background: "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)", color: "var(--color-vira-primary-500)" }
+                              }
+                            >
                               {violation.severity}
                             </span>
                             <p className="text-black dark:text-white">{violation.message}</p>
