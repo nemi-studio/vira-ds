@@ -6,6 +6,18 @@ import AuditLog from "@/models/AuditLog";
 import AuditHistory from "@/models/AuditHistory";
 import { connectToDB } from "@/lib/mongoose";
 import { tailwindSpacingMap } from "@/lib/tailwindMap";
+import type { TokenCategory } from "@/lib/inferCategory";
+
+function normaliseCategory(cat: string): TokenCategory {
+  const legacyMap: Record<string, TokenCategory> = {
+    Layout: "Spacing",
+    Components: "Other",
+    Accessibility: "Other",
+    Performance: "Other",
+    General: "Other",
+  };
+  return (legacyMap[cat] ?? cat) as TokenCategory;
+}
 
 interface AuditResult {
   rule: string;
@@ -43,10 +55,10 @@ export async function runAuditInternal(code: string, projectId: string, userId: 
 
   activeRules.forEach((rule) => {
     const lowerVal = (rule.value || "").toLowerCase();
-    const category = rule.category || "General";
+    const category = normaliseCategory(rule.category || "Other");
 
     // --- 1. ASSET AUDIT ---
-    if (category === "Asset") {
+    if (rule.category === "Asset") {
       const imgRegex = /<img\s+[^>]*>/gi;
       const matches = code.match(imgRegex) || [];
       const targetImg = matches.find(img =>
@@ -123,7 +135,7 @@ export async function runAuditInternal(code: string, projectId: string, userId: 
   const score = total > 0 ? Math.round((passed / total) * 100) : 0;
 
   const groupedCategories = results.reduce((acc: Record<string, AuditResult[]>, res) => {
-    const cat = res.category || "General";
+    const cat = normaliseCategory(res.category || "Other");
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(res);
     return acc;
@@ -138,7 +150,7 @@ export async function runAuditInternal(code: string, projectId: string, userId: 
   const violationsByCategory = results
     .filter((r) => r.status === "fail")
     .reduce((acc: Record<string, number>, r) => {
-      const cat = r.category || "Other";
+      const cat = normaliseCategory(r.category || "Other");
       acc[cat] = (acc[cat] || 0) + 1;
       return acc;
     }, {});
@@ -159,7 +171,7 @@ export async function runAuditInternal(code: string, projectId: string, userId: 
         .filter((r) => r.status === "fail")
         .map((r) => ({
           rule: r.rule,
-          category: r.category || "Other",
+          category: normaliseCategory(r.category || "Other"),
           severity: "medium" as const,
           message: r.detail,
           suggestion: r.suggestion,

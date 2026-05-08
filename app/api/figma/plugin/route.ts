@@ -51,13 +51,24 @@ export async function POST(req: NextRequest) {
 
     const { userId } = keyRecord;
 
-    const ops = tokens
-      .filter((t: any) => t.name && t.value !== undefined && t.value !== null && t.value !== "")
-      .map((t: any) => ({
+    type IncomingToken = {
+      name: string;
+      value: string;
+      category?: string;
+      properties?: Array<{ key: string; value: string }>;
+    };
+
+    const ops = (tokens as IncomingToken[])
+      .filter((t) => t.name && t.value !== undefined && t.value !== null && t.value !== "")
+      .map((t) => ({
         updateOne: {
           filter: { userId, projectId, name: t.name },
           update: {
-            $set: { value: String(t.value), category: t.category ?? "Other" },
+            $set: {
+              value: String(t.value),
+              category: t.category ?? "Other",
+              properties: t.properties ?? [],
+            },
             $setOnInsert: { userId, projectId, name: t.name },
           },
           upsert: true,

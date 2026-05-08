@@ -8,16 +8,40 @@ function rgbaToHex(r: number, g: number, b: number, a?: number): string {
   return hex;
 }
 
-function inferCategory(name: string, resolvedType: string): string {
-  if (resolvedType === "COLOR") return "Colors";
+// Source of truth: lib/inferCategory.ts — keep in sync with that file.
+// The plugin runs in Figma's sandbox and cannot import from lib/.
+type TokenCategory = "Colors" | "Typography" | "Size" | "Spacing" | "Radius" | "Motion" | "Other";
+function inferCategory(name: string, resolvedType?: string): TokenCategory {
   const n = name.toLowerCase();
-  if (n.includes("font") || n.includes("text") || n.includes("type") || n.includes("heading") || n.includes("size")) return "Typography";
-  if (n.includes("space") || n.includes("gap") || n.includes("padding") || n.includes("margin")) return "Spacing";
-  if (n.includes("radius") || n.includes("border") || n.includes("shadow") || n.includes("breakpoint") || n.includes("grid")) return "Layout";
+  if (resolvedType === "COLOR") return "Colors";
+  if (/color|colour|bg|background|fill|brand|primary|secondary|neutral|danger|success|warning|palette|hue|tint|shade|stroke|surface|foreground|on-/.test(n)) return "Colors";
+  if (/font-family|font-weight|font-style|-family|-weight|typeface|letterform/.test(n)) return "Typography";
+  if (/font-size|line-height|letter-spacing|text-size|-size|-scale|-leading|-tracking/.test(n)) return "Size";
+  if (/spacing|space|gap|padding|margin|indent|inset|offset/.test(n)) return "Spacing";
+  if (/radius|rounded|corner/.test(n)) return "Radius";
+  if (/duration|easing|transition|animation|motion|delay|timing/.test(n)) return "Motion";
   return "Other";
 }
 
-type Token = { name: string; value: string; category: string; type: string };
+type Property = { key: string; value: string };
+type Token = { name: string; value: string; category: string; type: string; properties?: Property[] };
+interface FigmaFontName { family: string; style: string; }
+
+function inferPropertyKey(name: string): string {
+  const n = name.toLowerCase();
+  if (n.includes("font-family") || n.includes("-family")) return "font-family";
+  if (n.includes("font-weight") || n.includes("-weight")) return "font-weight";
+  if (n.includes("font-size")   || n.includes("-size"))   return "font-size";
+  if (n.includes("line-height") || n.includes("-leading")) return "line-height";
+  if (n.includes("letter-spacing") || n.includes("-tracking")) return "letter-spacing";
+  if (n.includes("border-radius") || n.includes("radius")) return "border-radius";
+  if (n.includes("gap") || n.includes("spacing") || n.includes("space")) return "gap";
+  if (n.includes("padding")) return "padding";
+  if (n.includes("margin"))  return "margin";
+  if (n.includes("duration")) return "animation-duration";
+  if (n.includes("easing"))   return "animation-timing-function";
+  return "value";
+}
 
 async function collectTokens(): Promise<Token[]> {
   const tokens: Token[] = [];
@@ -48,7 +72,11 @@ async function collectTokens(): Promise<Token[]> {
       }
 
       const name = variable.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
-      tokens.push({ name, value, category: inferCategory(name, resolvedType), type: resolvedType });
+      const category = inferCategory(name, resolvedType);
+      const properties: Property[] = resolvedType !== "COLOR"
+        ? [{ key: inferPropertyKey(name), value }]
+        : [];
+      tokens.push({ name, value, category, type: resolvedType, ...(properties.length ? { properties } : {}) });
     }
   } catch {
     // Variables API may not be available on all Figma plans — continue gracefully
@@ -67,12 +95,35 @@ async function collectTokens(): Promise<Token[]> {
   // ── Local Text Styles (Typography) ──────────────────────────────────────
   for (const style of figma.getLocalTextStyles()) {
     const name = style.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
-    if (style.fontSize) {
-      tokens.push({ name: `${name}-size`, value: `${style.fontSize}px`, category: "Typography", type: "TEXT_STYLE" });
-    }
-    if (style.fontName) {
-      tokens.push({ name: `${name}-family`, value: (style.fontName as FontName).family, category: "Typography", type: "TEXT_STYLE" });
-    }
+    const family = style.fontName ? (style.fontName as FigmaFontName).family : "";
+    if (!family && !style.fontSize) continue;
+
+    const lh = style.lineHeight as any;
+    const lineHeightValue: string =
+      lh?.unit === "PERCENT" ? `${lh.value}%` :
+      lh?.unit === "PIXELS"  ? `${lh.value}px` :
+      "normal";
+
+    const ls = style.letterSpacing as any;
+    const letterSpacingValue: string = ls
+      ? ls.unit === "PERCENT" ? `${ls.value}%` : `${ls.value}px`
+      : "0px";
+
+    const properties: Property[] = [
+      { key: "font-family",    value: family },
+      { key: "font-size",      value: style.fontSize ? `${style.fontSize}px` : "" },
+      { key: "font-weight",    value: style.fontName ? (style.fontName as FigmaFontName).style : "" },
+      { key: "line-height",    value: lineHeightValue },
+      { key: "letter-spacing", value: letterSpacingValue },
+    ].filter((p) => p.value !== "");
+
+    tokens.push({
+      name,
+      value: family,
+      category: inferCategory(name, "TEXT_STYLE"),
+      type: "TEXT_STYLE",
+      properties,
+    });
   }
 
   return tokens;

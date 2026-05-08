@@ -3,40 +3,505 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
+import { inferCategory } from "@/lib/inferCategory";
 
-// TODO: Replace with real Figma community plugin ID before launch
 const FIGMA_PLUGIN_URL = "https://www.figma.com/community/plugin/vira-design-system";
 
+interface Property { key: string; value: string; }
 interface Rule {
   _id: string;
   name: string;
   value: string;
   category: string;
   description?: string;
+  properties?: Property[];
   updatedAt?: string;
 }
 
-const CATEGORY_COLORS: Record<string, string> = {
-  Colors: "bg-vira-primary-50 text-vira-primary-700 dark:bg-vira-primary-500/10 dark:text-vira-primary-400",
-  Typography: "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-400",
-  Spacing: "bg-purple-50 text-purple-700 dark:bg-purple-500/10 dark:text-purple-400",
-  Layout: "bg-orange-50 text-orange-700 dark:bg-orange-500/10 dark:text-orange-400",
+const FILTER_CATEGORIES = ["All", "Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"];
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function relativeTime(d: Date): string {
+  const m = Math.floor((Date.now() - d.getTime()) / 60_000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+
+function parsePx(v: string): number {
+  const n = parseFloat(v);
+  return isNaN(n) ? 0 : n;
+}
+
+function hexLuminance(hex: string): number {
+  const h = hex.replace("#", "");
+  if (h.length < 6) return 1;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function isHex(v: string) { return /^#[0-9A-Fa-f]{6,8}$/.test(v); }
+
+function isCompound(r: Rule) {
+  return Array.isArray(r.properties) && r.properties.length > 0;
+}
+
+function buildCopyText(r: Rule): string {
+  if (!isCompound(r)) return r.value;
+  return r.properties!.map((p) => `--${r.name}-${p.key}: ${p.value};`).join("\n");
+}
+
+function getProp(r: Rule, key: string): string {
+  return r.properties?.find((p) => p.key === key)?.value ?? "";
+}
+
+// ── Card shared pieces ────────────────────────────────────────────────────────
+
+function SelectedDot() {
+  return (
+    <div className="absolute top-2.5 left-2.5 w-4 h-4 rounded-full bg-vira-primary-500 flex items-center justify-center z-10">
+      <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
+        <path d="M1.5 4l2 2 3-3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
+  );
+}
+
+function CopyBtn({ copied, onCopy }: { copied: boolean; onCopy: (e: React.MouseEvent) => void }) {
+  return (
+    <button
+      onClick={onCopy}
+      className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold"
+      style={{ backgroundColor: "var(--ui-bg-3)", color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
+    >
+      {copied ? "Copied!" : "Copy"}
+    </button>
+  );
+}
+
+type CardProps = {
+  rule: Rule;
+  copied: boolean;
+  onCopy: () => void;
+  selected: boolean;
+  onToggle: () => void;
 };
 
-function getCategoryColor(cat: string) {
-  return CATEGORY_COLORS[cat] ?? "bg-vira-neutral-100 text-vira-neutral-600 dark:bg-white/5 dark:text-zinc-400";
+function cardClass(selected: boolean) {
+  return `group relative rounded-2xl border cursor-pointer transition-all overflow-hidden ${
+    selected
+      ? "ring-2 ring-vira-primary-500/30 border-vira-primary-500/40"
+      : "border-[var(--color-border)] hover:border-[var(--color-border-subtle)]"
+  }`;
 }
 
-function relativeTime(date: Date): string {
-  const diff = Date.now() - date.getTime();
-  const minutes = Math.floor(diff / 60_000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
-  const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
-  const days = Math.floor(hours / 24);
-  return `${days}d ago`;
+// ── Category card types ───────────────────────────────────────────────────────
+
+function ColorCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
+  const light = isHex(rule.value) && hexLuminance(rule.value) > 0.85;
+  return (
+    <div
+      onClick={onToggle}
+      className={cardClass(selected)}
+      style={{ backgroundColor: "var(--ui-bg-1)" }}
+    >
+      <div
+        className="h-16 w-full"
+        style={{
+          backgroundColor: isHex(rule.value) ? rule.value : "var(--ui-bg-2)",
+          boxShadow: light ? "inset 0 0 0 1px rgba(0,0,0,0.08)" : undefined,
+        }}
+      />
+      <div className="p-3 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
+          <p className="text-[11px] mt-0.5 truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
+        </div>
+        <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+      </div>
+      {selected && <SelectedDot />}
+    </div>
+  );
 }
+
+function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
+  const family = getProp(rule, "font-family") || rule.value;
+  const size   = getProp(rule, "font-size") || "16px";
+  const weight = getProp(rule, "font-weight") || "400";
+  const lh     = getProp(rule, "line-height");
+  const ls     = getProp(rule, "letter-spacing");
+
+  return (
+    <div
+      onClick={onToggle}
+      className={cardClass(selected)}
+      style={{ backgroundColor: "var(--ui-bg-1)" }}
+    >
+      <div className="px-4 pt-3 pb-2" style={{ backgroundColor: "var(--ui-bg-2)" }}>
+        <p
+          style={{
+            fontFamily: family,
+            fontSize: `${Math.min(parsePx(size), 28)}px`,
+            fontWeight: weight,
+            lineHeight: lh || "1.2",
+            letterSpacing: ls || "0",
+            color: "var(--ui-text-1)",
+            overflow: "hidden",
+            whiteSpace: "nowrap",
+            textOverflow: "ellipsis",
+          }}
+        >
+          Aa
+        </p>
+      </div>
+      <div className="p-3">
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
+          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+        </div>
+        {isCompound(rule) && (
+          <div className="space-y-0.5">
+            {rule.properties!.slice(0, 4).map((p) => (
+              <div key={p.key} className="flex items-center gap-2">
+                <span className="text-[10px] w-20 shrink-0 truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{p.key}</span>
+                <span className="text-[10px] truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{p.value}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      {selected && <SelectedDot />}
+    </div>
+  );
+}
+
+function SizeCard({ rule, min, max, copied, onCopy, selected, onToggle }: CardProps & { min: number; max: number }) {
+  const px = parsePx(rule.value);
+  const pct = max > min ? Math.max(4, ((px - min) / (max - min)) * 96 + 4) : 50;
+  return (
+    <div
+      onClick={onToggle}
+      className={cardClass(selected)}
+      style={{ backgroundColor: "var(--ui-bg-1)" }}
+    >
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
+          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+        </div>
+        <div className="h-1.5 rounded-full mb-2" style={{ backgroundColor: "var(--ui-bg-2)" }}>
+          <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: "var(--color-vira-primary-500)", opacity: 0.65 }} />
+        </div>
+        <p className="text-[11px]" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
+      </div>
+      {selected && <SelectedDot />}
+    </div>
+  );
+}
+
+function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle }: CardProps & { min: number; max: number }) {
+  const px = parsePx(rule.value);
+  const pct = max > min ? Math.max(4, ((px - min) / (max - min)) * 96 + 4) : 50;
+  return (
+    <div
+      onClick={onToggle}
+      className={cardClass(selected)}
+      style={{ backgroundColor: "var(--ui-bg-1)" }}
+    >
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
+          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+        </div>
+        <div className="flex items-center gap-1 mb-2">
+          <div
+            className="h-3 rounded-sm"
+            style={{
+              width: `${pct}%`,
+              backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
+              border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 60%, transparent)",
+            }}
+          />
+        </div>
+        <p className="text-[11px]" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
+      </div>
+      {selected && <SelectedDot />}
+    </div>
+  );
+}
+
+function RadiusCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
+  const px = Math.min(parsePx(rule.value), 32);
+  return (
+    <div
+      onClick={onToggle}
+      className={cardClass(selected)}
+      style={{ backgroundColor: "var(--ui-bg-1)" }}
+    >
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
+          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+        </div>
+        <div className="flex items-end gap-3">
+          <div
+            className="w-9 h-9 border-2 shrink-0"
+            style={{
+              borderRadius: `${px}px`,
+              borderColor: "var(--color-vira-primary-500)",
+              opacity: 0.6,
+              backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 10%, transparent)",
+            }}
+          />
+          <p className="text-[11px] mb-0.5" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
+        </div>
+      </div>
+      {selected && <SelectedDot />}
+    </div>
+  );
+}
+
+function MotionCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
+  const dur = getProp(rule, "animation-duration") || rule.value;
+  const ease = getProp(rule, "animation-timing-function") || "";
+  return (
+    <div
+      onClick={onToggle}
+      className={`${cardClass(selected)} motion-card`}
+      style={{
+        backgroundColor: "var(--ui-bg-1)",
+        ...({ "--m-dur": dur, "--m-ease": ease || "ease" } as React.CSSProperties),
+      }}
+    >
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
+          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+        </div>
+        <div className="relative h-4 mb-2 rounded-full overflow-hidden" style={{ backgroundColor: "var(--ui-bg-2)" }}>
+          <div
+            className="motion-dot absolute top-1/2 w-3 h-3 rounded-full"
+            style={{ backgroundColor: "var(--color-vira-primary-500)", left: "4px" }}
+          />
+        </div>
+        <p className="text-[11px]" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{dur}{ease ? ` · ${ease}` : ""}</p>
+      </div>
+      {selected && <SelectedDot />}
+    </div>
+  );
+}
+
+function OtherCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
+  return (
+    <div
+      onClick={onToggle}
+      className={cardClass(selected)}
+      style={{ backgroundColor: "var(--ui-bg-1)" }}
+    >
+      <div className="p-4">
+        <div className="flex items-start justify-between gap-2 mb-2">
+          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
+          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+        </div>
+        <p className="text-[11px] truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value || "—"}</p>
+      </div>
+      {selected && <SelectedDot />}
+    </div>
+  );
+}
+
+function RuleCard(props: CardProps & { sectionRules?: Rule[] }) {
+  const { rule, sectionRules = [] } = props;
+  const pxVals = sectionRules.map((r) => parsePx(r.value)).filter((n) => n > 0);
+  const min = pxVals.length ? Math.min(...pxVals) : 0;
+  const max = pxVals.length ? Math.max(...pxVals) : 100;
+
+  switch (rule.category) {
+    case "Colors":     return <ColorCard {...props} />;
+    case "Typography": return <TypographyCard {...props} />;
+    case "Size":       return <SizeCard {...props} min={min} max={max} />;
+    case "Spacing":    return <SpacingCard {...props} min={min} max={max} />;
+    case "Radius":     return <RadiusCard {...props} />;
+    case "Motion":     return <MotionCard {...props} />;
+    default:           return <OtherCard {...props} />;
+  }
+}
+
+// ── Category summary strip ────────────────────────────────────────────────────
+
+const CAT_PREVIEW_COLORS: Record<string, string> = {
+  Colors:     "#10b981",
+  Typography: "#6366f1",
+  Size:       "#f59e0b",
+  Spacing:    "#8b5cf6",
+  Radius:     "#ec4899",
+  Motion:     "#14b8a6",
+  Other:      "#94a3b8",
+};
+
+function SummaryStrip({
+  rules,
+  activeCategory,
+  onSelect,
+}: {
+  rules: Rule[];
+  activeCategory: string;
+  onSelect: (cat: string) => void;
+}) {
+  const cats = FILTER_CATEGORIES.slice(1).map((cat) => ({
+    cat,
+    count: rules.filter((r) => r.category === cat).length,
+    samples: rules.filter((r) => r.category === cat).slice(0, 4),
+  })).filter(({ count }) => count > 0);
+
+  if (cats.length === 0) return null;
+
+  return (
+    <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
+      {cats.map(({ cat, count, samples }) => {
+        const active = activeCategory === cat;
+        const accent = CAT_PREVIEW_COLORS[cat] ?? "#94a3b8";
+        return (
+          <button
+            key={cat}
+            onClick={() => onSelect(active ? "All" : cat)}
+            className="shrink-0 rounded-xl border p-3 text-left transition-all"
+            style={{
+              width: "160px",
+              height: "80px",
+              backgroundColor: active
+                ? `color-mix(in srgb, ${accent} 10%, var(--ui-bg-1))`
+                : "var(--ui-bg-2)",
+              borderColor: active ? accent : "var(--color-border)",
+              boxShadow: active ? `0 0 0 1px ${accent}40` : undefined,
+            }}
+          >
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-[11px] font-semibold" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>{cat}</span>
+              <span className="text-[10px] font-semibold tabular-nums" style={{ color: active ? accent : "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{count}</span>
+            </div>
+            {/* Mini-preview */}
+            {cat === "Colors" ? (
+              <div className="flex gap-1">
+                {samples.map((r) => (
+                  <div
+                    key={r._id}
+                    className="w-4 h-4 rounded-full border border-black/10"
+                    style={{ backgroundColor: isHex(r.value) ? r.value : accent }}
+                  />
+                ))}
+              </div>
+            ) : cat === "Typography" ? (
+              <p className="text-lg font-bold leading-none" style={{ color: accent, opacity: 0.7 }}>Aa</p>
+            ) : cat === "Radius" ? (
+              <div className="flex gap-1.5 items-end">
+                {[4, 8, 16].map((r) => (
+                  <div key={r} className="w-4 h-4 border" style={{ borderRadius: `${r}px`, borderColor: accent, opacity: 0.6 }} />
+                ))}
+              </div>
+            ) : cat === "Motion" ? (
+              <div className="relative h-3 rounded-full overflow-hidden" style={{ backgroundColor: "var(--color-border)" }}>
+                <div className="h-full w-2/3 rounded-full" style={{ backgroundColor: accent, opacity: 0.6 }} />
+              </div>
+            ) : (
+              <div className="flex gap-1 items-end">
+                {[30, 50, 80, 60].map((h, i) => (
+                  <div key={i} className="w-2 rounded-sm" style={{ height: `${h * 0.2}px`, backgroundColor: accent, opacity: 0.5 }} />
+                ))}
+              </div>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+// ── Collapsible section ───────────────────────────────────────────────────────
+
+function CategorySection({
+  cat,
+  sectionRules,
+  collapsed,
+  onToggle,
+  copiedId,
+  selectedRules,
+  onCopyRule,
+  onToggleRule,
+}: {
+  cat: string;
+  sectionRules: Rule[];
+  collapsed: boolean;
+  onToggle: () => void;
+  copiedId: string | null;
+  selectedRules: Set<string>;
+  onCopyRule: (rule: Rule) => void;
+  onToggleRule: (id: string) => void;
+}) {
+  return (
+    <div>
+      <button
+        onClick={onToggle}
+        className="flex items-center gap-2 mb-3 w-full text-left group/sec"
+      >
+        <span
+          className="text-[11px] font-semibold uppercase tracking-wider"
+          style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)", letterSpacing: "0.06em" }}
+        >
+          {cat}
+        </span>
+        <span
+          className="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md"
+          style={{
+            color: "var(--ui-text-muted)",
+            backgroundColor: "var(--ui-bg-2)",
+            fontFamily: "var(--font-mono)",
+          }}
+        >
+          {sectionRules.length}
+        </span>
+        <div className="flex-1" />
+        <svg
+          width="12"
+          height="12"
+          viewBox="0 0 12 12"
+          fill="none"
+          className="transition-transform duration-200"
+          style={{ transform: collapsed ? "rotate(-90deg)" : "rotate(0deg)", color: "var(--ui-text-muted)" }}
+        >
+          <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+
+      <div
+        className="transition-[grid-template-rows] duration-300 ease-in-out"
+        style={{ display: "grid", gridTemplateRows: collapsed ? "0fr" : "1fr" }}
+      >
+        <div className="overflow-hidden">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 pb-6">
+            {sectionRules.map((rule) => (
+              <RuleCard
+                key={rule._id}
+                rule={rule}
+                sectionRules={sectionRules}
+                copied={copiedId === rule._id}
+                onCopy={() => onCopyRule(rule)}
+                selected={selectedRules.has(rule._id)}
+                onToggle={() => onToggleRule(rule._id)}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function MemoryPage() {
   const { projectId } = useProject();
@@ -45,39 +510,30 @@ export default function MemoryPage() {
   const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showImportMenu, setShowImportMenu] = useState(false);
+  const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
   const importMenuRef = useRef<HTMLDivElement>(null);
-
-  // Figma banner
-  const [bannerCollapsed, setBannerCollapsed] = useState(false);
   const bannerRef = useRef<HTMLDivElement>(null);
 
-  // Sync from Figma notice
+  const [bannerCollapsed, setBannerCollapsed] = useState(false);
   const [showSyncNotice, setShowSyncNotice] = useState(false);
   const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Modals
   const [showNewModal, setShowNewModal] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
 
-  // New rule form
-  const [newRule, setNewRule] = useState({
-    category: "colors",
-    rule: "",
-    severity: "error",
-  });
-
-  // Bulk import
+  const [newRule, setNewRule] = useState({ name: "", value: "", category: "Other" });
   const [bulkText, setBulkText] = useState("");
 
-  // Filter state
   const [filterText, setFilterText] = useState("");
   const [filterCategory, setFilterCategory] = useState("All");
 
-  const FILTER_CATEGORIES = ["All", "Colors", "Typography", "Spacing", "Layout", "Other"];
-
-  // Load banner collapse state from localStorage
   useEffect(() => {
     setBannerCollapsed(localStorage.getItem("vira-figma-banner-collapsed") === "1");
+    const map: Record<string, boolean> = {};
+    for (const cat of FILTER_CATEGORIES.slice(1)) {
+      map[cat] = localStorage.getItem(`vira-memory-collapsed-${cat}`) === "1";
+    }
+    setCollapsedMap(map);
   }, []);
 
   useEffect(() => {
@@ -90,7 +546,6 @@ export default function MemoryPage() {
     setFilterCategory("All");
   }, [projectId]);
 
-  // Close import menu and sync notice on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       if (importMenuRef.current && !importMenuRef.current.contains(e.target as Node)) {
@@ -102,11 +557,8 @@ export default function MemoryPage() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
 
-  // Cleanup sync notice timer on unmount
   useEffect(() => {
-    return () => {
-      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
-    };
+    return () => { if (syncTimerRef.current) clearTimeout(syncTimerRef.current); };
   }, []);
 
   async function fetchRules() {
@@ -123,19 +575,24 @@ export default function MemoryPage() {
   }
 
   async function createRule() {
-    if (!newRule.rule.trim()) return;
+    if (!newRule.name.trim()) return;
     try {
       if (!projectId) { alert("Please select a project first"); return; }
       const res = await fetch("/api/rules", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ ...newRule, projectId }),
+        body: JSON.stringify({
+          name: newRule.name.trim(),
+          value: newRule.value.trim(),
+          category: newRule.category,
+          projectId,
+        }),
       });
       if (!res.ok) throw new Error("Failed to create rule");
       await fetchRules();
       setShowNewModal(false);
-      setNewRule({ category: "colors", rule: "", severity: "error" });
+      setNewRule({ name: "", value: "", category: "Other" });
     } catch (err) {
       console.error("Failed to create rule:", err);
     }
@@ -154,29 +611,17 @@ export default function MemoryPage() {
       .replace(/^-|-$/g, "");
   }
 
-  function inferCategory(name: string): Rule["category"] {
-    const n = name.toLowerCase();
-    if (n.includes("color") || n.includes("colour") || n.includes("bg") || n.includes("background") || n.includes("fill") || n.includes("text") || n.includes("brand") || n.includes("primary") || n.includes("secondary") || n.includes("neutral") || n.includes("danger") || n.includes("success") || n.includes("warning")) return "Colors";
-    if (n.includes("font") || n.includes("type") || n.includes("size")) return "Typography";
-    if (n.includes("space") || n.includes("gap") || n.includes("padding") || n.includes("margin")) return "Spacing";
-    if (n.includes("radius") || n.includes("border") || n.includes("shadow")) return "Layout";
-    return "Other";
-  }
-
   async function bulkImportRules() {
     if (!bulkText.trim()) return;
     try {
       if (!projectId) { alert("Please select a project first"); return; }
-      const lines = bulkText.split("\n").filter((line) => line.trim());
-      const newRules = lines.map((line) => {
-        const trimmed = line.trim();
-        const cssMatch = trimmed.match(CSS_VAR_RE);
-        if (cssMatch) {
-          const name = normalizeCssVarName(cssMatch[1].trim());
-          const value = cssMatch[2].trim();
-          return { name, value, category: inferCategory(name), projectId };
+      const newRules = bulkText.split("\n").filter((l) => l.trim()).map((line) => {
+        const m = line.trim().match(CSS_VAR_RE);
+        if (m) {
+          const name = normalizeCssVarName(m[1].trim());
+          return { name, value: m[2].trim(), category: inferCategory(name), projectId };
         }
-        return { name: trimmed, value: "", category: "Other" as const, projectId };
+        return { name: line.trim(), value: "", category: "Other" as const, projectId };
       });
       for (const rule of newRules) {
         await fetch("/api/rules", {
@@ -196,13 +641,10 @@ export default function MemoryPage() {
 
   async function deleteSelected() {
     if (selectedRules.size === 0) return;
-    if (!confirm(`Delete ${selectedRules.size} rules?`)) return;
+    if (!confirm(`Delete ${selectedRules.size} tokens?`)) return;
     try {
       const ids = Array.from(selectedRules).join(",");
-      await fetch(`/api/rules?ids=${ids}&projectId=${projectId}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
+      await fetch(`/api/rules?ids=${ids}&projectId=${projectId}`, { method: "DELETE", credentials: "include" });
       await fetchRules();
       setSelectedRules(new Set());
     } catch (err) {
@@ -212,13 +654,10 @@ export default function MemoryPage() {
 
   async function deleteAll() {
     if (rules.length === 0) return;
-    if (!confirm(`Delete all ${rules.length} rules? This cannot be undone.`)) return;
-    const ids = rules.map((r) => r._id).join(",");
+    if (!confirm(`Delete all ${rules.length} tokens? This cannot be undone.`)) return;
     try {
-      await fetch(`/api/rules?ids=${ids}&projectId=${projectId}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
+      const ids = rules.map((r) => r._id).join(",");
+      await fetch(`/api/rules?ids=${ids}&projectId=${projectId}`, { method: "DELETE", credentials: "include" });
       await fetchRules();
       setSelectedRules(new Set());
     } catch (err) {
@@ -227,15 +666,14 @@ export default function MemoryPage() {
   }
 
   function toggleRule(id: string) {
-    const newSet = new Set(selectedRules);
-    if (newSet.has(id)) newSet.delete(id);
-    else newSet.add(id);
-    setSelectedRules(newSet);
+    const next = new Set(selectedRules);
+    if (next.has(id)) next.delete(id); else next.add(id);
+    setSelectedRules(next);
   }
 
-  function handleCopyRule(value: string, id: string) {
-    navigator.clipboard.writeText(value);
-    setCopiedId(id);
+  function handleCopyRule(rule: Rule) {
+    navigator.clipboard.writeText(buildCopyText(rule));
+    setCopiedId(rule._id);
     setTimeout(() => setCopiedId(null), 2000);
   }
 
@@ -243,6 +681,12 @@ export default function MemoryPage() {
     const next = !bannerCollapsed;
     setBannerCollapsed(next);
     localStorage.setItem("vira-figma-banner-collapsed", next ? "1" : "0");
+  }
+
+  function toggleCollapsed(cat: string) {
+    const next = !collapsedMap[cat];
+    setCollapsedMap((m) => ({ ...m, [cat]: next }));
+    localStorage.setItem(`vira-memory-collapsed-${cat}`, next ? "1" : "0");
   }
 
   function handleSyncFromFigma() {
@@ -255,61 +699,67 @@ export default function MemoryPage() {
   function scrollToBanner() {
     setBannerCollapsed(false);
     localStorage.setItem("vira-figma-banner-collapsed", "0");
-    setTimeout(() => {
-      bannerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 50);
+    setTimeout(() => bannerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }
 
-  const isHexColor = (v: string) => /^#[0-9A-Fa-f]{3,8}$/.test(v);
-
   const filteredRules = rules.filter((rule) => {
-    const matchesCategory = filterCategory === "All" || rule.category === filterCategory;
+    const matchesCat = filterCategory === "All" || rule.category === filterCategory;
     const q = filterText.toLowerCase().trim();
-    const matchesText =
-      !q ||
-      rule.name.toLowerCase().includes(q) ||
-      rule.value.toLowerCase().includes(q) ||
-      rule.category.toLowerCase().includes(q);
-    return matchesCategory && matchesText;
+    const matchesText = !q || rule.name.toLowerCase().includes(q) || rule.value.toLowerCase().includes(q);
+    return matchesCat && matchesText;
   });
 
   const isFiltering = filterText.trim() !== "" || filterCategory !== "All";
 
-  // Last synced: max updatedAt across all rules
+  const groupedSections = FILTER_CATEGORIES.slice(1).map((cat) => ({
+    cat,
+    sectionRules: filteredRules.filter((r) => r.category === cat),
+  })).filter(({ sectionRules }) => sectionRules.length > 0);
+
   const lastSynced: string | null = (() => {
-    if (rules.length === 0) return null;
-    const timestamps = rules
-      .map((r) => r.updatedAt ? new Date(r.updatedAt).getTime() : 0)
-      .filter((t) => t > 0);
-    if (timestamps.length === 0) return null;
-    return relativeTime(new Date(Math.max(...timestamps)));
+    const ts = rules.map((r) => (r.updatedAt ? new Date(r.updatedAt).getTime() : 0)).filter((t) => t > 0);
+    return ts.length ? relativeTime(new Date(Math.max(...ts))) : null;
   })();
+
+  const inputStyle = {
+    backgroundColor: "var(--ui-bg-1)",
+    borderColor: "var(--color-border)",
+    color: "var(--ui-text-1)",
+    fontFamily: "var(--font-sans)",
+  };
 
   return (
     <div className="p-8">
+      {/* Motion card CSS */}
+      <style>{`
+        .motion-dot {
+          transition: left 0ms;
+          transform: translateY(-50%);
+        }
+        .motion-card:hover .motion-dot {
+          left: calc(100% - 16px) !important;
+          transition: left var(--m-dur, 300ms) var(--m-ease, ease);
+        }
+      `}</style>
+
       <div className="max-w-7xl mx-auto space-y-6">
 
-        {/* ── Header ─────────────────────────────────────────────── */}
+        {/* ── Header ───────────────────────────────────────────────── */}
         <div className="flex items-start justify-between">
           <div>
             <h1 className="text-h1 mb-1" style={{ color: "var(--ui-text-1)" }}>Memory</h1>
             <div className="flex items-center gap-3">
               <p className="text-sm" style={{ color: "var(--ui-text-muted)" }}>
-                {rules.length} design system {rules.length === 1 ? "rule" : "rules"}
+                {rules.length} design {rules.length === 1 ? "token" : "tokens"}
               </p>
               {lastSynced && (
-                <p
-                  style={{
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "12px",
-                    color: "var(--ui-text-muted)",
-                  }}
-                >
+                <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-muted)" }}>
                   · Last synced {lastSynced}
                 </p>
               )}
             </div>
           </div>
+
           <div className="flex items-center gap-2">
             {selectedRules.size > 0 ? (
               <button
@@ -336,60 +786,44 @@ export default function MemoryPage() {
                 Import
                 <span className="material-icons text-[14px] leading-none">expand_more</span>
               </button>
+
               {showImportMenu && (
-                <div className="absolute right-0 top-full mt-1.5 w-48 rounded-xl border z-20 overflow-hidden py-1"
-                  style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-                  <button
-                    onClick={handleSyncFromFigma}
-                    className="w-full text-left px-4 py-2.5 text-sm font-semibold transition-colors"
-                    style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--ui-bg-2)")}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                  >
-                    Sync from Figma
-                  </button>
-                  <button
-                    onClick={() => { setShowBulkImport(true); setShowImportMenu(false); }}
-                    className="w-full text-left px-4 py-2.5 text-sm font-semibold transition-colors"
-                    style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--ui-bg-2)")}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                  >
-                    Bulk import
-                  </button>
+                <div
+                  className="absolute right-0 top-full mt-1.5 w-48 rounded-xl border z-20 overflow-hidden py-1"
+                  style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+                >
+                  {[
+                    ["Sync from Figma", handleSyncFromFigma],
+                    ["Bulk import", () => { setShowBulkImport(true); setShowImportMenu(false); }],
+                  ].map(([label, action]) => (
+                    <button
+                      key={label as string}
+                      onClick={action as () => void}
+                      className="w-full text-left px-4 py-2.5 text-sm font-semibold transition-colors"
+                      style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--ui-bg-2)")}
+                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
+                    >
+                      {label as string}
+                    </button>
+                  ))}
                 </div>
               )}
 
-              {/* Sync from Figma notice */}
               {showSyncNotice && (
                 <div
                   className="absolute right-0 top-full mt-1.5 w-72 rounded-xl border z-20 p-3"
                   style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
                 >
                   <div className="flex items-start justify-between gap-2 mb-1">
-                    <p
-                      style={{
-                        fontFamily: "var(--font-sans)",
-                        fontSize: "13px",
-                        color: "var(--ui-text-1)",
-                        lineHeight: 1.5,
-                      }}
-                    >
+                    <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
                       Open the Figma plugin and click Sync — tokens will appear here automatically.
                     </p>
-                    <button
-                      onClick={() => setShowSyncNotice(false)}
-                      style={{ color: "var(--ui-text-muted)", fontSize: "16px", lineHeight: 1, flexShrink: 0 }}
-                    >
-                      ×
-                    </button>
+                    <button onClick={() => setShowSyncNotice(false)} style={{ color: "var(--ui-text-muted)", fontSize: "16px", lineHeight: 1, flexShrink: 0 }}>×</button>
                   </div>
                   <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-muted)" }}>
                     Need an API key?{" "}
-                    <Link
-                      href="/account"
-                      style={{ color: "var(--color-vira-primary-500)", fontWeight: 500 }}
-                    >
+                    <Link href="/account" style={{ color: "var(--color-vira-primary-500)", fontWeight: 500 }}>
                       Get one in Account →
                     </Link>
                   </p>
@@ -401,114 +835,57 @@ export default function MemoryPage() {
               onClick={() => setShowNewModal(true)}
               className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-neutral-700 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-vira-neutral-900 dark:hover:bg-white transition-colors"
             >
-              + New rule
+              + New token
             </button>
           </div>
         </div>
 
-        {/* ── Figma connect banner ────────────────────────────────── */}
+        {/* ── Figma connect banner ──────────────────────────────────── */}
         <div
           ref={bannerRef}
           className="rounded-xl border overflow-hidden"
           style={{ backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)" }}
         >
-          {/* Collapsed state */}
           {bannerCollapsed ? (
-            <div
-              className="flex items-center justify-between px-5"
-              style={{ height: "48px" }}
-            >
+            <div className="flex items-center justify-between px-5" style={{ height: "48px" }}>
               <div className="flex items-center gap-3">
-                <span
-                  style={{
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "11px",
-                    fontWeight: 500,
-                    color: "var(--ui-text-muted)",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.06em",
-                  }}
-                >
+                <span style={{ fontFamily: "var(--font-sans)", fontSize: "11px", fontWeight: 500, color: "var(--ui-text-muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
                   Figma Plugin
                 </span>
-                <span
-                  style={{
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "13px",
-                    color: "var(--ui-text-muted)",
-                  }}
-                >
+                <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)" }}>
                   Sync tokens from Figma →
                 </span>
               </div>
-              <button
-                onClick={toggleBanner}
-                style={{ color: "var(--ui-text-muted)", padding: "4px" }}
-                aria-label="Expand"
-              >
+              <button onClick={toggleBanner} style={{ color: "var(--ui-text-muted)", padding: "4px" }} aria-label="Expand">
                 <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                   <path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                 </svg>
               </button>
             </div>
           ) : (
-            /* Expanded state */
             <div className="flex gap-6 p-5">
-              {/* Left: text + steps */}
               <div className="flex-1 min-w-0 space-y-3">
                 <div className="space-y-1">
-                  <p
-                    style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "11px",
-                      fontWeight: 500,
-                      color: "var(--ui-text-muted)",
-                      textTransform: "uppercase",
-                      letterSpacing: "0.06em",
-                    }}
-                  >
+                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "11px", fontWeight: 500, color: "var(--ui-text-muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
                     Figma Plugin
                   </p>
-                  <p
-                    style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "15px",
-                      fontWeight: 500,
-                      color: "var(--ui-text-1)",
-                    }}
-                  >
+                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)" }}>
                     Sync your design tokens to Memory
                   </p>
-                  <p
-                    style={{
-                      fontFamily: "var(--font-serif)",
-                      fontSize: "13px",
-                      color: "var(--ui-text-muted)",
-                      lineHeight: 1.6,
-                    }}
-                  >
+                  <p style={{ fontFamily: "var(--font-serif)", fontSize: "13px", color: "var(--ui-text-muted)", lineHeight: 1.6 }}>
                     Install the Vira Figma plugin, add your API key, and sync your variables and styles directly into Memory.
                   </p>
                 </div>
-
                 <ol className="space-y-1.5 list-none">
                   {[
                     "Install the plugin from Figma Community",
                     "Go to Account → API Keys and generate a key for this project",
                     "Paste the key into the plugin and click Sync",
                   ].map((step, i) => (
-                    <li
-                      key={i}
-                      className="flex items-start gap-2"
-                      style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-muted)" }}
-                    >
+                    <li key={i} className="flex items-start gap-2" style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-muted)" }}>
                       <span
                         className="shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-semibold"
-                        style={{
-                          backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)",
-                          color: "var(--color-vira-primary-500)",
-                          marginTop: "1px",
-                        }}
+                        style={{ backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)", color: "var(--color-vira-primary-500)", marginTop: "1px" }}
                       >
                         {i + 1}
                       </span>
@@ -517,48 +894,25 @@ export default function MemoryPage() {
                   ))}
                 </ol>
               </div>
-
-              {/* Right: CTAs + collapse toggle */}
               <div className="flex flex-col items-end gap-2 shrink-0 w-44">
-                <button
-                  onClick={toggleBanner}
-                  style={{ color: "var(--ui-text-muted)", padding: "2px", alignSelf: "flex-end" }}
-                  aria-label="Collapse"
-                >
+                <button onClick={toggleBanner} style={{ color: "var(--ui-text-muted)", padding: "2px", alignSelf: "flex-end" }} aria-label="Collapse">
                   <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
                     <path d="M3 9l4-4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
                   </svg>
                 </button>
-
                 <a
                   href={FIGMA_PLUGIN_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full text-center px-4 py-2 rounded-lg transition-opacity hover:opacity-90"
-                  style={{
-                    backgroundColor: "var(--color-vira-primary-500)",
-                    color: "#fff",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "13px",
-                    fontWeight: 500,
-                    textDecoration: "none",
-                  }}
+                  style={{ backgroundColor: "var(--color-vira-primary-500)", color: "#fff", fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, textDecoration: "none" }}
                 >
-                  Install Figma plugin →
+                  Install plugin →
                 </a>
-
                 <Link
                   href="/account"
                   className="w-full text-center px-4 py-2 rounded-lg border transition-colors hover:opacity-90"
-                  style={{
-                    backgroundColor: "var(--ui-bg-2)",
-                    borderColor: "var(--color-border)",
-                    color: "var(--ui-text-1)",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "13px",
-                    fontWeight: 500,
-                    textDecoration: "none",
-                  }}
+                  style={{ backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, textDecoration: "none" }}
                 >
                   Get API key →
                 </Link>
@@ -567,7 +921,7 @@ export default function MemoryPage() {
           )}
         </div>
 
-        {/* ── Filter bar — always visible ─────────────────────────── */}
+        {/* ── Filter bar ───────────────────────────────────────────── */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
           <div className="relative flex-1 max-w-sm">
             <input
@@ -577,24 +931,20 @@ export default function MemoryPage() {
               placeholder="Filter tokens..."
               className="w-full pl-3 pr-8 py-2 rounded-xl border text-sm outline-none transition-colors"
               style={{
-                backgroundColor: "var(--ui-bg-1)",
-                borderColor: filterText ? "rgba(16, 185, 129, 0.4)" : "var(--color-border)",
-                color: "var(--ui-text-1)",
-                fontFamily: "var(--font-sans)",
+                ...inputStyle,
+                borderColor: filterText ? "rgba(16,185,129,0.4)" : "var(--color-border)",
               }}
             />
             {filterText && (
               <button
                 onClick={() => setFilterText("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-base leading-none transition-opacity hover:opacity-70"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-base leading-none hover:opacity-70"
                 style={{ color: "var(--ui-text-muted)" }}
-                aria-label="Clear search"
               >
                 ×
               </button>
             )}
           </div>
-
           <div className="flex items-center gap-1.5 flex-wrap">
             {FILTER_CATEGORIES.map((cat) => {
               const active = filterCategory === cat;
@@ -604,11 +954,11 @@ export default function MemoryPage() {
                   onClick={() => setFilterCategory(cat)}
                   className="px-3 py-1.5 rounded-lg border transition-colors"
                   style={{
-                    fontSize: "13px",
+                    fontSize: "12px",
                     fontFamily: "var(--font-sans)",
                     color: active ? "var(--color-vira-primary-500)" : "var(--ui-text-muted)",
-                    backgroundColor: active ? "rgba(16, 185, 129, 0.1)" : "var(--ui-bg-2)",
-                    borderColor: active ? "rgba(16, 185, 129, 0.3)" : "var(--color-border)",
+                    backgroundColor: active ? "rgba(16,185,129,0.1)" : "var(--ui-bg-2)",
+                    borderColor: active ? "rgba(16,185,129,0.3)" : "var(--color-border)",
                   }}
                 >
                   {cat}
@@ -618,9 +968,8 @@ export default function MemoryPage() {
             {isFiltering && (
               <button
                 onClick={() => { setFilterText(""); setFilterCategory("All"); }}
-                className="px-2 py-1.5 rounded-lg text-xs transition-opacity hover:opacity-70"
+                className="px-2 py-1.5 rounded-lg text-xs hover:opacity-70"
                 style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
-                aria-label="Clear filters"
               >
                 × Clear
               </button>
@@ -628,15 +977,13 @@ export default function MemoryPage() {
           </div>
         </div>
 
-        {/* ── Rules grid / states ─────────────────────────────────── */}
+        {/* ── Content ──────────────────────────────────────────────── */}
         {loading ? (
           <div className="flex items-center justify-center py-16">
             <div className="w-8 h-8 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
           </div>
         ) : rules.length === 0 ? (
-          /* Empty state */
           <div className="flex flex-col items-center justify-center py-20 gap-4">
-            {/* 2×2 grid SVG */}
             <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
               <rect x="1" y="1" width="16" height="16" rx="2" stroke="var(--color-border)" strokeWidth="1.5" />
               <rect x="25" y="1" width="16" height="16" rx="2" stroke="var(--color-border)" strokeWidth="1.5" />
@@ -644,59 +991,26 @@ export default function MemoryPage() {
               <rect x="25" y="25" width="16" height="16" rx="2" stroke="var(--color-border)" strokeWidth="1.5" />
             </svg>
             <div className="text-center space-y-2">
-              <p
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "15px",
-                  fontWeight: 500,
-                  color: "var(--ui-text-1)",
-                }}
-              >
+              <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)" }}>
                 Memory is empty
               </p>
-              <p
-                style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "14px",
-                  color: "var(--ui-text-muted)",
-                  maxWidth: "320px",
-                  lineHeight: 1.6,
-                }}
-              >
-                Your design tokens will appear here once you sync from Figma or add rules manually.
+              <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-muted)", maxWidth: "320px", lineHeight: 1.6 }}>
+                Your design tokens will appear here once you sync from Figma or add them manually.
               </p>
             </div>
             <div className="flex items-center gap-4">
               <button
                 onClick={scrollToBanner}
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "14px",
-                  fontWeight: 500,
-                  color: "var(--color-vira-primary-500)",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  padding: 0,
-                }}
+                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
               >
                 Sync from Figma →
               </button>
               <span style={{ color: "var(--color-border)" }}>·</span>
               <button
                 onClick={() => setShowNewModal(true)}
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "14px",
-                  fontWeight: 500,
-                  color: "var(--color-vira-primary-500)",
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  padding: 0,
-                }}
+                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
               >
-                Add a rule manually →
+                Add a token manually →
               </button>
             </div>
           </div>
@@ -707,118 +1021,140 @@ export default function MemoryPage() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredRules.map((rule) => (
-              <div
-                key={rule._id}
-                onClick={() => toggleRule(rule._id)}
-                className={`group relative bg-white dark:bg-zinc-900 rounded-2xl border p-5 cursor-pointer transition-all ${
-                  selectedRules.has(rule._id)
-                    ? "border-vira-primary-500/50 ring-2 ring-vira-primary-500/20"
-                    : "border-vira-neutral-100 dark:border-white/5 hover:border-vira-neutral-200 dark:hover:border-white/10"
-                }`}
-              >
-                {/* Top row: category pill + copy button */}
-                <div className="flex items-start justify-between gap-2 mb-3">
-                  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${getCategoryColor(rule.category)}`}>
-                    {rule.category}
-                  </span>
-                  <button
-                    onClick={(e) => { e.stopPropagation(); handleCopyRule(rule.value, rule._id); }}
-                    className="opacity-0 group-hover:opacity-100 transition-opacity px-2 py-1 rounded-lg text-xs font-semibold bg-vira-neutral-50 dark:bg-zinc-800 text-vira-neutral-600 dark:text-zinc-400 hover:bg-vira-neutral-100 dark:hover:bg-zinc-700 whitespace-nowrap"
-                  >
-                    {copiedId === rule._id ? "Copied!" : "Copy"}
-                  </button>
-                </div>
+          <div className="space-y-6">
+            {/* Summary strip — only when not filtering by a specific category */}
+            {filterCategory === "All" && !filterText && (
+              <SummaryStrip
+                rules={rules}
+                activeCategory={filterCategory}
+                onSelect={setFilterCategory}
+              />
+            )}
 
-                {/* Rule name */}
-                <p className="text-sm font-semibold text-black dark:text-white mb-2 leading-snug">
-                  {rule.name}
-                </p>
-
-                {/* Value row */}
-                <div className="flex items-center gap-2">
-                  {isHexColor(rule.value) && (
-                    <span
-                      className="w-4 h-4 rounded-full border border-black/10 dark:border-white/10 flex-shrink-0"
-                      style={{ backgroundColor: rule.value }}
-                    />
-                  )}
-                  <span className="text-xs font-mono text-vira-neutral-400 dark:text-zinc-500 truncate">
-                    {rule.value || "—"}
-                  </span>
-                </div>
-
-                {/* Description */}
-                {rule.description && (
-                  <p className="text-xs text-vira-neutral-400 dark:text-zinc-600 mt-2 truncate">
-                    {rule.description}
-                  </p>
-                )}
-
-                {/* Selected indicator */}
-                {selectedRules.has(rule._id) && (
-                  <div className="absolute top-3 left-3 w-4 h-4 rounded-full bg-vira-primary-500 flex items-center justify-center">
-                    <span className="material-icons text-white text-[10px]">check</span>
-                  </div>
-                )}
-              </div>
+            {/* Grouped sections (always show grouped; filtering narrows within groups) */}
+            {groupedSections.map(({ cat, sectionRules }) => (
+              <CategorySection
+                key={cat}
+                cat={cat}
+                sectionRules={sectionRules}
+                collapsed={!!collapsedMap[cat]}
+                onToggle={() => toggleCollapsed(cat)}
+                copiedId={copiedId}
+                selectedRules={selectedRules}
+                onCopyRule={handleCopyRule}
+                onToggleRule={toggleRule}
+              />
             ))}
           </div>
         )}
       </div>
 
-      {/* ── New Rule Modal ──────────────────────────────────────────── */}
+      {/* ── New Token Modal ───────────────────────────────────────────── */}
       {showNewModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewModal(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-h2 text-black dark:text-white mb-4">New rule</h2>
+          <div
+            className="rounded-2xl max-w-lg w-full p-6 border"
+            style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-h2 mb-4" style={{ color: "var(--ui-text-1)" }}>New token</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Category</label>
-                <select value={newRule.category} onChange={(e) => setNewRule({ ...newRule, category: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none">
-                  <option value="colors">Colors</option>
-                  <option value="typography">Typography</option>
-                  <option value="spacing">Spacing</option>
-                  <option value="layout">Layout</option>
-                  <option value="components">Components</option>
-                  <option value="general">General</option>
-                </select>
+                <label className="block text-sm font-semibold mb-1" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>Name</label>
+                <input
+                  autoFocus
+                  type="text"
+                  value={newRule.name}
+                  onChange={(e) => setNewRule({ ...newRule, name: e.target.value })}
+                  placeholder="e.g. color-primary-500"
+                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
+                  style={{ ...inputStyle, fontFamily: "var(--font-mono)" }}
+                />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Rule</label>
-                <textarea autoFocus value={newRule.rule} onChange={(e) => setNewRule({ ...newRule, rule: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none" rows={3} placeholder="e.g., Only use colors from the approved palette" />
+                <label className="block text-sm font-semibold mb-1" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>Value</label>
+                <input
+                  type="text"
+                  value={newRule.value}
+                  onChange={(e) => setNewRule({ ...newRule, value: e.target.value })}
+                  placeholder="e.g. #10b981"
+                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
+                  style={{ ...inputStyle, fontFamily: "var(--font-mono)" }}
+                />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Severity</label>
-                <select value={newRule.severity} onChange={(e) => setNewRule({ ...newRule, severity: e.target.value })} className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none">
-                  <option value="error">Error</option>
-                  <option value="warning">Warning</option>
-                  <option value="info">Info</option>
+                <label className="block text-sm font-semibold mb-1" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>Category</label>
+                <select
+                  value={newRule.category}
+                  onChange={(e) => setNewRule({ ...newRule, category: e.target.value })}
+                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
+                  style={inputStyle}
+                >
+                  {FILTER_CATEGORIES.slice(1).map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
                 </select>
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowNewModal(false)} className="px-4 py-2 rounded-xl text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
-                <button onClick={createRule} disabled={!newRule.rule.trim()} className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Create rule</button>
+                <button
+                  type="button"
+                  onClick={() => setShowNewModal(false)}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-70 transition-opacity"
+                  style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={createRule}
+                  disabled={!newRule.name.trim()}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Create token
+                </button>
               </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* ── Bulk Import Modal ───────────────────────────────────────── */}
+      {/* ── Bulk Import Modal ─────────────────────────────────────────── */}
       {showBulkImport && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowBulkImport(false)}>
-          <div className="bg-white dark:bg-zinc-900 rounded-2xl max-w-lg w-full p-6 border border-vira-neutral-200 dark:border-white/10" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-h2 text-black dark:text-white mb-4">Bulk import rules</h2>
+          <div
+            className="rounded-2xl max-w-lg w-full p-6 border"
+            style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 className="text-h2 mb-1" style={{ color: "var(--ui-text-1)" }}>Bulk import</h2>
+            <p className="text-sm mb-4" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+              Paste CSS custom properties — one per line. Categories are inferred from token names.
+            </p>
             <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Paste rules (one per line)</label>
-                <textarea autoFocus value={bulkText} onChange={(e) => setBulkText(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm font-mono focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none" rows={10} placeholder="Use approved color palette only&#10;Maintain 16px minimum spacing&#10;--color-primary: #10b981;" />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowBulkImport(false)} className="px-4 py-2 rounded-xl text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
-                <button onClick={bulkImportRules} disabled={!bulkText.trim()} className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Import rules</button>
+              <textarea
+                autoFocus
+                value={bulkText}
+                onChange={(e) => setBulkText(e.target.value)}
+                className="w-full px-3 py-2 rounded-xl border text-sm outline-none resize-none"
+                style={{ ...inputStyle, fontFamily: "var(--font-mono)" }}
+                rows={10}
+                placeholder="--color-primary: #10b981;&#10;--spacing-4: 16px;&#10;--radius-md: 12px;"
+              />
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowBulkImport(false)}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-70 transition-opacity"
+                  style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={bulkImportRules}
+                  disabled={!bulkText.trim()}
+                  className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Import tokens
+                </button>
               </div>
             </div>
           </div>

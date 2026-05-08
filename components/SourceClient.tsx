@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { deleteRule } from "@/app/actions/rules";
+import { inferCategory } from "@/lib/inferCategory";
 
 interface Rule {
   _id: string;
@@ -14,16 +15,7 @@ interface Rule {
   updatedAt: Date;
 }
 
-const CATEGORIES = [
-  "Colors",
-  "Typography",
-  "Spacing",
-  "Layout",
-  "Components",
-  "Accessibility",
-  "Performance",
-  "Other"
-];
+const CATEGORIES = ["Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"];
 
 export default function SourceClient() {
   const [rules, setRules] = useState<Rule[]>([]);
@@ -98,19 +90,7 @@ export default function SourceClient() {
         if (cssVarMatch) {
           const [, varName, varValue] = cssVarMatch;
 
-          // Infer category from variable name
-          let category = "Other";
-          const lowerName = varName.toLowerCase();
-
-          if (lowerName.includes("color") || lowerName.includes("bg") || lowerName.includes("border")) {
-            category = "Colors";
-          } else if (lowerName.includes("font") || lowerName.includes("text") || lowerName.includes("letter") || lowerName.includes("line")) {
-            category = "Typography";
-          } else if (lowerName.includes("spacing") || lowerName.includes("margin") || lowerName.includes("padding") || lowerName.includes("gap")) {
-            category = "Spacing";
-          } else if (lowerName.includes("width") || lowerName.includes("height") || lowerName.includes("size") || lowerName.includes("radius")) {
-            category = "Layout";
-          }
+          const category = inferCategory(varName);
 
           rulesToCreate.push({
             name: varName,

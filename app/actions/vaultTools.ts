@@ -3,6 +3,7 @@
 import { auth } from "@clerk/nextjs/server";
 import Rule from "@/models/Rule";
 import { connectToDB } from "@/lib/mongoose";
+import { inferCategory } from "@/lib/inferCategory";
 
 // Type definitions
 type VaultActionResult = {
@@ -12,28 +13,6 @@ type VaultActionResult = {
   rules?: { name: string; value: string; category: string }[];
   count?: number;
 };
-
-// Helper function to infer category from rule name
-function inferCategory(name: string, providedCategory?: string): string {
-  if (providedCategory) return providedCategory;
-  
-  const lowerName = name.toLowerCase();
-  
-  if (lowerName.includes("color") || lowerName.includes("bg") || lowerName.includes("border")) {
-    return "Colors";
-  }
-  if (lowerName.includes("font") || lowerName.includes("text") || lowerName.includes("letter") || lowerName.includes("line")) {
-    return "Typography";
-  }
-  if (lowerName.includes("spacing") || lowerName.includes("margin") || lowerName.includes("padding") || lowerName.includes("gap")) {
-    return "Spacing";
-  }
-  if (lowerName.includes("width") || lowerName.includes("height") || lowerName.includes("size") || lowerName.includes("radius")) {
-    return "Layout";
-  }
-  
-  return "Other";
-}
 
 // Add a new rule to the vault
 export async function addRuleToVault(params: {
@@ -47,7 +26,7 @@ export async function addRuleToVault(params: {
 
   await connectToDB();
 
-  const category = inferCategory(params.name, params.category);
+  const category = params.category ?? inferCategory(params.name);
 
   // Create rule with the correct schema fields
   const newRule = await Rule.create({
