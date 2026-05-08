@@ -4,6 +4,7 @@ import { connectToDB } from "@/lib/mongoose";
 import User from "@/models/User";
 import Organisation, { slugify } from "@/models/Organisation";
 import Membership from "@/models/Membership";
+import { logAuditEvent } from "@/lib/logAuditEvent";
 
 export async function POST(req: NextRequest) {
   try {
@@ -42,6 +43,8 @@ export async function POST(req: NextRequest) {
       role: "owner",
       status: "active",
     });
+
+    logAuditEvent(userId, "org.created", { orgId: String(org._id) });
 
     return NextResponse.json({ org, membership }, { status: 201 });
   } catch (err: any) {

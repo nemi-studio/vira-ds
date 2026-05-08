@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { randomUUID } from "crypto";
 import { connectToDB } from "@/lib/mongoose";
 import ViraApiKey from "@/models/ViraApiKey";
+import { logAuditEvent } from "@/lib/logAuditEvent";
 
 // GET — list keys for current user (name + 12-char preview only, never the full key)
 export async function GET() {
@@ -42,6 +43,8 @@ export async function POST(req: NextRequest) {
     const key = `vira_${randomUUID()}`;
     const record = await ViraApiKey.create({ userId, key, projectId, name: name.trim() });
 
+    logAuditEvent(userId, "key.generated", { projectId });
+
     // Return the full key once — it will never be shown again
     return NextResponse.json({
       _id: String(record._id),
@@ -71,6 +74,8 @@ export async function DELETE(req: NextRequest) {
     if (result.deletedCount === 0) {
       return NextResponse.json({ error: "Key not found" }, { status: 404 });
     }
+
+    logAuditEvent(userId, "key.revoked", { keyId: id });
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

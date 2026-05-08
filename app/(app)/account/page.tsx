@@ -58,6 +58,12 @@ export default function AccountPage() {
   // Success banner
   const [showSuccess, setShowSuccess] = useState(false);
 
+  // Data deletion
+  const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteSuccess, setDeleteSuccess] = useState(false);
+
   useEffect(() => {
     checkGithubStatus();
     checkSlackStatus();
@@ -283,6 +289,23 @@ export default function AccountPage() {
       await fetchApiKeys();
     } catch (err) {
       console.error("Failed to revoke key:", err);
+    }
+  }
+
+  async function deleteAllData() {
+    setDeleteLoading(true);
+    setDeleteError(null);
+    try {
+      const res = await fetch("/api/user/delete-data", { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to delete data");
+      }
+      setDeleteSuccess(true);
+    } catch (err: any) {
+      setDeleteError(err.message);
+    } finally {
+      setDeleteLoading(false);
     }
   }
 
@@ -698,6 +721,52 @@ export default function AccountPage() {
             ))}
           </div>
         </div>
+
+        {/* Data & Privacy */}
+        <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+          <h2
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: "15px",
+              fontWeight: 500,
+              color: "var(--ui-text-1)",
+              marginBottom: "12px",
+            }}
+          >
+            Data &amp; Privacy
+          </h2>
+          <p
+            style={{
+              fontFamily: "var(--font-serif)",
+              fontSize: "14px",
+              color: "var(--ui-text-muted)",
+              lineHeight: 1.6,
+              marginBottom: "16px",
+            }}
+          >
+            You can request deletion of all your Vira data at any time. This includes your audit
+            history, Memory rules, API keys, and project data. This action cannot be undone.
+          </p>
+          <button
+            onClick={() => { setShowDeleteModal(true); setDeleteError(null); setDeleteSuccess(false); }}
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: "14px",
+              fontWeight: 500,
+              color: "var(--ui-text-1)",
+              backgroundColor: "var(--color-surface, var(--ui-bg-2))",
+              border: "1px solid var(--color-border)",
+              borderRadius: "8px",
+              padding: "8px 16px",
+              cursor: "pointer",
+              transition: "opacity 150ms",
+            }}
+            onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.7")}
+            onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
+          >
+            Delete all my data
+          </button>
+        </div>
       </div>
 
       {/* Upgrade Modal */}
@@ -781,6 +850,110 @@ export default function AccountPage() {
                 </button>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Delete Data Confirmation Modal */}
+      {showDeleteModal && (
+        <div
+          className="fixed inset-0 flex items-center justify-center p-4 z-50"
+          style={{ backgroundColor: "var(--color-overlay, rgba(0,0,0,0.5))" }}
+          onClick={() => !deleteLoading && setShowDeleteModal(false)}
+        >
+          <div
+            className="rounded-2xl max-w-md w-full p-6 border"
+            style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: "15px",
+                fontWeight: 500,
+                color: "var(--ui-text-1)",
+                marginBottom: "12px",
+              }}
+            >
+              Delete all your data?
+            </h2>
+            <p
+              style={{
+                fontFamily: "var(--font-serif)",
+                fontSize: "14px",
+                color: "var(--ui-text-muted)",
+                lineHeight: 1.6,
+                marginBottom: "20px",
+              }}
+            >
+              This will permanently delete your audit history, Memory rules, API keys, and all
+              project data. Your Vira account will remain active but empty. This cannot be undone.
+            </p>
+
+            {deleteError && (
+              <p
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "13px",
+                  color: "var(--color-vira-accent-500, #ef4444)",
+                  marginBottom: "16px",
+                }}
+              >
+                {deleteError}
+              </p>
+            )}
+
+            {deleteSuccess ? (
+              <p
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "14px",
+                  color: "var(--ui-text-1)",
+                }}
+              >
+                Your data has been deleted.
+              </p>
+            ) : (
+              <div className="flex justify-end gap-2">
+                <button
+                  onClick={() => setShowDeleteModal(false)}
+                  disabled={deleteLoading}
+                  style={{
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "14px",
+                    fontWeight: 500,
+                    color: "var(--ui-text-muted)",
+                    background: "none",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: "8px 16px",
+                    borderRadius: "8px",
+                    opacity: deleteLoading ? 0.5 : 1,
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={deleteAllData}
+                  disabled={deleteLoading}
+                  style={{
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "14px",
+                    fontWeight: 500,
+                    color: "var(--ui-text-1)",
+                    backgroundColor: "var(--color-surface, var(--ui-bg-2))",
+                    border: "1px solid var(--color-border)",
+                    borderRadius: "8px",
+                    padding: "8px 16px",
+                    cursor: deleteLoading ? "not-allowed" : "pointer",
+                    opacity: deleteLoading ? 0.5 : 1,
+                    transition: "opacity 150ms",
+                  }}
+                >
+                  {deleteLoading ? "Deleting…" : "Yes, delete everything"}
+                </button>
+              </div>
+            )}
           </div>
         </div>
       )}

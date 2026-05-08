@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import Membership from "@/models/Membership";
 import { getOrgMembership } from "@/lib/getOrgMembership";
+import { logAuditEvent } from "@/lib/logAuditEvent";
 
 export async function POST(
   req: NextRequest,
@@ -47,6 +48,8 @@ export async function POST(
     });
 
     console.log(`Invite email would be sent to: ${normalised}`);
+
+    logAuditEvent(userId, "member.invited", { email: normalised, orgId });
 
     return NextResponse.json(invite, { status: 201 });
   } catch (err: any) {

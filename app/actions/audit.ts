@@ -320,6 +320,9 @@ export async function patchAuditViolationClassifications(
     for (const v of doc.violations) {
       const cls = classifications.find((c) => c.name === v.rule);
       if (cls) {
+        // reasoning intentionally excluded from persistence —
+        // free-text classifier output may contain reflected
+        // customer CSS content. Display only, not stored.
         v.confidence = cls.confidence;
         v.fixType = cls.fixType;
         v.severity =

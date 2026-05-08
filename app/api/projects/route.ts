@@ -37,6 +37,22 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Project name required" }, { status: 400 });
     }
 
+    // SOC 2 — URL validated before storage to prevent
+    // malformed or non-https URLs entering the monitored URL field.
+    if (url) {
+      const trimmed = url.trim();
+      let valid = trimmed.startsWith("https://");
+      if (valid) {
+        try { new URL(trimmed); } catch { valid = false; }
+      }
+      if (!valid) {
+        return NextResponse.json(
+          { error: "Invalid URL — must be a valid https:// address" },
+          { status: 400 }
+        );
+      }
+    }
+
     await connectToDB();
 
     // Check subscription limits

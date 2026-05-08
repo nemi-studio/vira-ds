@@ -27,6 +27,9 @@ const AuditHistorySchema = new mongoose.Schema({
     lineNumber: { type: Number },
     confidence: { type: Number },
     fixType: { type: String },
+    // reasoning intentionally excluded from persistence —
+    // free-text classifier output may contain reflected
+    // customer CSS content. Display only, not stored.
   }],
   
   // AI suggestions
@@ -38,5 +41,9 @@ const AuditHistorySchema = new mongoose.Schema({
 // Indexes for querying
 AuditHistorySchema.index({ userId: 1, projectId: 1, createdAt: -1 });
 AuditHistorySchema.index({ userId: 1, createdAt: -1 });
+
+// SOC 2 — data retention policy: audit records expire after
+// 90 days. Update expireAfterSeconds if retention policy changes.
+AuditHistorySchema.index({ createdAt: 1 }, { expireAfterSeconds: 7776000 });
 
 export default mongoose.models.AuditHistory || mongoose.model("AuditHistory", AuditHistorySchema);
