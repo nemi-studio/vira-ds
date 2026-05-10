@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
+import { useClerk, useUser } from "@clerk/nextjs";
 
 export default function AccountPage() {
   const searchParams = useSearchParams();
@@ -54,6 +55,8 @@ export default function AccountPage() {
 
   // Theme
   const { theme, setTheme } = useTheme();
+  const { user } = useUser();
+  const clerk = useClerk();
 
   // Success banner
   const [showSuccess, setShowSuccess] = useState(false);
@@ -720,6 +723,52 @@ export default function AccountPage() {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Sign out */}
+        <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+          <h2
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: "15px",
+              fontWeight: 500,
+              color: "var(--ui-text-1)",
+              marginBottom: "12px",
+            }}
+          >
+            Session
+          </h2>
+          {user?.primaryEmailAddress?.emailAddress && (
+            <p
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: "13px",
+                color: "var(--ui-text-muted)",
+                marginBottom: "16px",
+              }}
+            >
+              Signed in as {user.primaryEmailAddress.emailAddress}
+            </p>
+          )}
+          <button
+            onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: "13px",
+              fontWeight: 500,
+              color: "var(--ui-text-1)",
+              backgroundColor: "var(--color-surface-1, var(--ui-bg-2))",
+              border: "1px solid var(--color-border)",
+              borderRadius: "8px",
+              padding: "8px 16px",
+              cursor: "pointer",
+              transition: "opacity 150ms",
+            }}
+            onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.7")}
+            onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
+          >
+            Sign out
+          </button>
         </div>
 
         {/* Data & Privacy */}

@@ -59,6 +59,16 @@ function getProp(r: Rule, key: string): string {
   return r.properties?.find((p) => p.key === key)?.value ?? "";
 }
 
+const TYPO_PROP_ORDER = ["font-family", "font-size", "font-weight", "line-height", "letter-spacing"];
+
+function sortedTypoProps(props: Property[]): Property[] {
+  const ordered = TYPO_PROP_ORDER
+    .map((k) => props.find((p) => p.key === k))
+    .filter((p): p is Property => p !== undefined);
+  const rest = props.filter((p) => !TYPO_PROP_ORDER.includes(p.key));
+  return [...ordered, ...rest];
+}
+
 // ── Card shared pieces ────────────────────────────────────────────────────────
 
 function SelectedDot() {
@@ -102,26 +112,70 @@ function cardClass(selected: boolean) {
 // ── Category card types ───────────────────────────────────────────────────────
 
 function ColorCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
-  const light = isHex(rule.value) && hexLuminance(rule.value) > 0.85;
+  const modes = (rule.properties ?? []).filter((p) => isHex(p.value));
+  const isMultiMode = modes.length > 1;
+  const light = !isMultiMode && isHex(rule.value) && hexLuminance(rule.value) > 0.85;
+
   return (
     <div
       onClick={onToggle}
       className={cardClass(selected)}
       style={{ backgroundColor: "var(--ui-bg-1)" }}
     >
-      <div
-        className="h-16 w-full"
-        style={{
-          backgroundColor: isHex(rule.value) ? rule.value : "var(--ui-bg-2)",
-          boxShadow: light ? "inset 0 0 0 1px rgba(0,0,0,0.08)" : undefined,
-        }}
-      />
-      <div className="p-3 flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
-          <p className="text-[11px] mt-0.5 truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
+      {/* Swatch */}
+      {isMultiMode ? (
+        <div className="h-16 w-full flex overflow-hidden">
+          {modes.map((mode) => {
+            const lum = isHex(mode.value) ? hexLuminance(mode.value) : 0.5;
+            return (
+              <div
+                key={mode.key}
+                className="flex-1 relative"
+                style={{
+                  backgroundColor: mode.value,
+                  boxShadow: lum > 0.85 ? "inset 0 0 0 1px rgba(0,0,0,0.08)" : undefined,
+                }}
+              >
+                <span
+                  className="absolute bottom-1 left-0 right-0 text-center text-[9px] leading-none"
+                  style={{
+                    fontFamily: "var(--font-sans)",
+                    color: lum > 0.45 ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.5)",
+                  }}
+                >
+                  {mode.key}
+                </span>
+              </div>
+            );
+          })}
         </div>
-        <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+      ) : (
+        <div
+          className="h-16 w-full"
+          style={{
+            backgroundColor: isHex(rule.value) ? rule.value : "var(--ui-bg-2)",
+            boxShadow: light ? "inset 0 0 0 1px rgba(0,0,0,0.08)" : undefined,
+          }}
+        />
+      )}
+
+      <div className="p-3">
+        <div className="flex items-start justify-between gap-2 mb-1.5">
+          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
+          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+        </div>
+        {isMultiMode ? (
+          <div className="space-y-0.5">
+            {modes.map((mode) => (
+              <div key={mode.key} className="flex items-center gap-2">
+                <span className="text-[10px] shrink-0 w-8 truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>{mode.key}</span>
+                <span className="text-[10px] truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{mode.value}</span>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-[11px] truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
+        )}
       </div>
       {selected && <SelectedDot />}
     </div>
@@ -129,11 +183,10 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
 }
 
 function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
-  const family = getProp(rule, "font-family") || rule.value;
-  const size   = getProp(rule, "font-size") || "16px";
-  const weight = getProp(rule, "font-weight") || "400";
-  const lh     = getProp(rule, "line-height");
-  const ls     = getProp(rule, "letter-spacing");
+  const family  = getProp(rule, "font-family") || rule.value;
+  const weight  = getProp(rule, "font-weight") || "400";
+  const compound = isCompound(rule);
+  const props   = compound ? sortedTypoProps(rule.properties!) : [];
 
   return (
     <div
@@ -141,14 +194,13 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps)
       className={cardClass(selected)}
       style={{ backgroundColor: "var(--ui-bg-1)" }}
     >
+      {/* Preview */}
       <div className="px-4 pt-3 pb-2" style={{ backgroundColor: "var(--ui-bg-2)" }}>
         <p
           style={{
             fontFamily: family,
-            fontSize: `${Math.min(parsePx(size), 28)}px`,
+            fontSize: "18px",
             fontWeight: weight,
-            lineHeight: lh || "1.2",
-            letterSpacing: ls || "0",
             color: "var(--ui-text-1)",
             overflow: "hidden",
             whiteSpace: "nowrap",
@@ -158,20 +210,44 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps)
           Aa
         </p>
       </div>
+
       <div className="p-3">
         <div className="flex items-start justify-between gap-2 mb-2">
           <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
-          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+          <button
+            onClick={(e) => { e.stopPropagation(); onCopy(); }}
+            className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold"
+            style={{ backgroundColor: "var(--ui-bg-3)", color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
+          >
+            {copied ? "Copied!" : compound ? "Copy all" : "Copy"}
+          </button>
         </div>
-        {isCompound(rule) && (
-          <div className="space-y-0.5">
-            {rule.properties!.slice(0, 4).map((p) => (
-              <div key={p.key} className="flex items-center gap-2">
-                <span className="text-[10px] w-20 shrink-0 truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{p.key}</span>
-                <span className="text-[10px] truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{p.value}</span>
+
+        {compound ? (
+          <div>
+            {props.map((p, i) => (
+              <div
+                key={p.key}
+                className="flex items-center gap-3"
+                style={{
+                  paddingTop: "3px",
+                  paddingBottom: "3px",
+                  borderBottom: i < props.length - 1
+                    ? "1px solid color-mix(in srgb, var(--color-border) 50%, transparent)"
+                    : undefined,
+                }}
+              >
+                <span className="w-24 shrink-0 truncate text-[11px]" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                  {p.key}
+                </span>
+                <span className="truncate text-[11px]" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>
+                  {p.value}
+                </span>
               </div>
             ))}
           </div>
+        ) : (
+          <p className="text-[11px] truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
         )}
       </div>
       {selected && <SelectedDot />}

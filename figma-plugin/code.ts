@@ -27,6 +27,17 @@ type Property = { key: string; value: string };
 type Token = { name: string; value: string; category: string; type: string; properties?: Property[] };
 interface FigmaFontName { family: string; style: string; }
 
+function resolveValue(raw: unknown, resolvedType: string): string {
+  if (raw && typeof raw === "object" && "type" in raw && (raw as any).type === "VARIABLE_ALIAS") return "";
+  if (resolvedType === "COLOR") {
+    const c = raw as RGBA;
+    return rgbaToHex(c.r, c.g, c.b, c.a);
+  }
+  if (resolvedType === "FLOAT") return `${raw}px`;
+  if (resolvedType === "STRING" || resolvedType === "BOOLEAN") return String(raw);
+  return "";
+}
+
 function inferPropertyKey(name: string): string {
   const n = name.toLowerCase();
   if (n.includes("font-family") || n.includes("-family")) return "font-family";
@@ -50,33 +61,42 @@ async function collectTokens(): Promise<Token[]> {
   try {
     const variables = figma.variables.getLocalVariables();
     for (const variable of variables) {
-      const modes = Object.keys(variable.valuesByMode);
-      if (modes.length === 0) continue;
-      const raw = variable.valuesByMode[modes[0]];
+      const modeIds = Object.keys(variable.valuesByMode);
+      if (modeIds.length === 0) continue;
 
-      // Skip variable aliases
-      if (raw && typeof raw === "object" && "type" in raw && (raw as any).type === "VARIABLE_ALIAS") continue;
+      const firstRaw = variable.valuesByMode[modeIds[0]];
+      // Skip if primary mode is an alias
+      if (firstRaw && typeof firstRaw === "object" && "type" in firstRaw && (firstRaw as any).type === "VARIABLE_ALIAS") continue;
 
-      let value = "";
       const { resolvedType } = variable;
-
-      if (resolvedType === "COLOR") {
-        const c = raw as RGBA;
-        value = rgbaToHex(c.r, c.g, c.b, c.a);
-      } else if (resolvedType === "FLOAT") {
-        value = `${raw}px`;
-      } else if (resolvedType === "STRING" || resolvedType === "BOOLEAN") {
-        value = String(raw);
-      } else {
-        continue;
-      }
+      const firstValue = resolveValue(firstRaw, resolvedType);
+      if (!firstValue) continue; // unsupported resolvedType
 
       const name = variable.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
       const category = inferCategory(name, resolvedType);
-      const properties: Property[] = resolvedType !== "COLOR"
-        ? [{ key: inferPropertyKey(name), value }]
-        : [];
-      tokens.push({ name, value, category, type: resolvedType, ...(properties.length ? { properties } : {}) });
+
+      const collection = figma.variables.getVariableCollectionById(variable.variableCollectionId);
+      const collectionModes = collection?.modes ?? [];
+
+      let properties: Property[];
+
+      if (collectionModes.length <= 1) {
+        // Single mode — keep existing behaviour
+        properties = resolvedType !== "COLOR"
+          ? [{ key: inferPropertyKey(name), value: firstValue }]
+          : [];
+      } else {
+        // Multiple modes — one property per mode
+        properties = collectionModes
+          .map((mode: { modeId: string; name: string }): Property | null => {
+            const raw = variable.valuesByMode[mode.modeId];
+            const v = resolveValue(raw, resolvedType);
+            return v ? { key: mode.name.toLowerCase().replace(/\s+/g, "-"), value: v } : null;
+          })
+          .filter((p: Property | null): p is Property => p !== null);
+      }
+
+      tokens.push({ name, value: firstValue, category, type: resolvedType, ...(properties.length ? { properties } : {}) });
     }
   } catch {
     // Variables API may not be available on all Figma plans — continue gracefully
