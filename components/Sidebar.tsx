@@ -7,6 +7,7 @@ import { useUser } from "@clerk/nextjs";
 const links = [
   { href: "/dashboard", label: "Pulse",    icon: "bolt" },
   { href: "/counsel",   label: "Counsel",  icon: "play_arrow" },
+  { href: "/fixes",     label: "Fixes",    icon: "auto_fix_high" },
   { href: "/memory",    label: "Memory",   icon: "memory" },
   { href: "/history",   label: "Watch",    icon: "visibility" },
   { href: "/account",   label: "Settings", icon: "settings" },

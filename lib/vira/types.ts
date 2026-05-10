@@ -1,4 +1,4 @@
-export type FixType = "auto" | "review" | "escalate";
+export type FixType = "auto" | "review" | "escalate" | "intentional";
 
 export interface Violation {
   name: string;           // token name, e.g. "color-accent-50"

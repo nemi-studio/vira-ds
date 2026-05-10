@@ -6,6 +6,7 @@ import AuditLog from "@/models/AuditLog";
 import AuditHistory from "@/models/AuditHistory";
 import { connectToDB } from "@/lib/mongoose";
 import { tailwindSpacingMap } from "@/lib/tailwindMap";
+import { getActiveTolerance } from "@/lib/getActiveTolerance";
 import type { TokenCategory } from "@/lib/inferCategory";
 
 function normaliseCategory(cat: string): TokenCategory {
@@ -19,14 +20,66 @@ function normaliseCategory(cat: string): TokenCategory {
   return (legacyMap[cat] ?? cat) as TokenCategory;
 }
 
+// ── Colour helpers ────────────────────────────────────────────────────────────
+
+function parseHex(hex: string): [number, number, number] | null {
+  const h = hex.replace(/^#/, "");
+  if (h.length !== 6) return null;
+  const r = parseInt(h.slice(0, 2), 16);
+  const g = parseInt(h.slice(2, 4), 16);
+  const b = parseInt(h.slice(4, 6), 16);
+  if (isNaN(r) || isNaN(g) || isNaN(b)) return null;
+  return [r, g, b];
+}
+
+function hexDistance(hex1: string, hex2: string): number {
+  const c1 = parseHex(hex1);
+  const c2 = parseHex(hex2);
+  if (!c1 || !c2) return 100;
+  const [r1, g1, b1] = c1;
+  const [r2, g2, b2] = c2;
+  return Math.sqrt(((r1 - r2) ** 2 + (g1 - g2) ** 2 + (b1 - b2) ** 2) / (3 * 255 ** 2)) * 100;
+}
+
+function extractHexValues(code: string): string[] {
+  return [...new Set(code.match(/#[0-9a-f]{6}/gi) ?? [])];
+}
+
+// ── Numeric helpers ───────────────────────────────────────────────────────────
+
+function parseUnitValue(value: string): { num: number; unit: string } | null {
+  const m = value.match(/^([0-9]+(?:\.[0-9]+)?)(px|rem|em|%)$/i);
+  if (!m) return null;
+  return { num: parseFloat(m[1]), unit: m[2].toLowerCase() };
+}
+
+function extractNumericsByUnit(code: string, unit: string): number[] {
+  const re = new RegExp(`([0-9]+(?:\\.[0-9]+)?)${unit}`, "gi");
+  const found = new Set<number>();
+  let m;
+  while ((m = re.exec(code)) !== null) {
+    found.add(parseFloat(m[1]));
+  }
+  return [...found];
+}
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
 interface AuditResult {
   rule: string;
-  status: "pass" | "fail";
+  status: "pass" | "fail" | "within-latitude";
   detail: string;
   suggestion?: string;
   category?: string;
-  foundValue?: string;  // raw hardcoded value, used by classifier
-  tokenVar?: string;    // e.g. "--color-accent-50", used by classifier
+  foundValue?: string;
+  tokenVar?: string;
+  deviation?: number;   // % deviation (colour distance or numeric %)
+}
+
+interface LatitudeInfo {
+  withinLatitude: number;
+  activeContext: string | null;
+  tolerances: Record<string, number>;
 }
 
 interface AuditSummary {
@@ -37,6 +90,7 @@ interface AuditSummary {
   results: AuditResult[];
   categories: Record<string, AuditResult[]>;
   auditHistoryId?: string;
+  latitudeInfo: LatitudeInfo;
 }
 
 async function requireAuth() {
@@ -45,10 +99,19 @@ async function requireAuth() {
   return userId;
 }
 
-export async function runAuditInternal(code: string, projectId: string, userId: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
+export async function runAuditInternal(
+  code: string,
+  projectId: string,
+  userId: string,
+  target: string = "Code Sandbox"
+): Promise<AuditSummary> {
   await connectToDB();
 
-  const activeRules = await Rule.find({ userId, projectId });
+  const [activeRules, { tolerances: activeTolerance, activeContextName }] = await Promise.all([
+    Rule.find({ userId, projectId }),
+    getActiveTolerance(projectId, userId),
+  ]);
+
   console.log("[audit] rules found:", activeRules.length);
   const results: AuditResult[] = [];
   const cleanCode = (code || "").toLowerCase().replace(/\s/g, "");
@@ -57,11 +120,11 @@ export async function runAuditInternal(code: string, projectId: string, userId: 
     const lowerVal = (rule.value || "").toLowerCase();
     const category = normaliseCategory(rule.category || "Other");
 
-    // --- 1. ASSET AUDIT ---
+    // ── ASSET AUDIT ───────────────────────────────────────────────────────────
     if (rule.category === "Asset") {
       const imgRegex = /<img\s+[^>]*>/gi;
       const matches = code.match(imgRegex) || [];
-      const targetImg = matches.find(img =>
+      const targetImg = matches.find((img) =>
         img.toLowerCase().includes(rule.name.toLowerCase()) ||
         img.toLowerCase().includes("logo")
       );
@@ -72,33 +135,21 @@ export async function runAuditInternal(code: string, projectId: string, userId: 
         const actualValue = attrMatch ? attrMatch[1] : null;
 
         if (actualValue?.toLowerCase().includes(lowerVal)) {
-          results.push({
-            rule: rule.name,
-            status: "pass",
-            detail: `Confirmed: ${rule.property} matches brand truth.`,
-            category
-          });
+          results.push({ rule: rule.name, status: "pass", detail: `Confirmed: ${rule.property} matches brand truth.`, category });
         } else {
           results.push({
-            rule: rule.name,
-            status: "fail",
+            rule: rule.name, status: "fail",
             detail: `Asset Drift: Expected ${rule.property} to contain "${rule.value}".`,
-            suggestion: `<img ${rule.property}="${rule.value}" ... />`,
-            category
+            suggestion: `<img ${rule.property}="${rule.value}" ... />`, category,
           });
         }
       } else {
-        results.push({
-          rule: rule.name,
-          status: "fail",
-          detail: `Asset "${rule.name}" not found in snippet.`,
-          category
-        });
+        results.push({ rule: rule.name, status: "fail", detail: `Asset "${rule.name}" not found in snippet.`, category });
       }
       return;
     }
 
-    // --- 2. CSS & TAILWIND AUDIT ---
+    // ── CSS & TAILWIND AUDIT ──────────────────────────────────────────────────
     const cssVar = `--${rule.name}`;
     const cleanVar = cssVar.toLowerCase();
     const cleanVal = lowerVal.replace(/\s/g, "");
@@ -108,30 +159,146 @@ export async function runAuditInternal(code: string, projectId: string, userId: 
     const hasTailwindMatch = !!tailwindEntry && cleanCode.includes(tailwindEntry[0].toLowerCase());
     const hardcodedInCode = cleanVal.length >= 4 && cleanCode.includes(cleanVal);
 
+    // Token var or Tailwind class → always passes regardless of layer
     if (usesTokenVar || hasTailwindMatch) {
+      results.push({ rule: rule.name, status: "pass", detail: `Token ${cssVar} in use.`, category });
+      return;
+    }
+
+    const ruleLayer: number = rule.layer ?? 2;
+    const effectiveTolerance: number =
+      rule.tolerance !== null && rule.tolerance !== undefined
+        ? rule.tolerance
+        : (activeTolerance[category] ?? 0);
+
+    const useProximity = ruleLayer > 1 && effectiveTolerance > 0;
+    const layer1Suffix = ruleLayer === 1 ? " [Core token — no tolerance applied]" : "";
+
+    // ── COLOUR PROXIMITY ─────────────────────────────────────────────────────
+    if (category === "Colors" && useProximity) {
+      const hexesInCode = extractHexValues(code);
+
+      if (hexesInCode.length === 0) {
+        // Fall back silently to exact match
+        if (hardcodedInCode) {
+          results.push({
+            rule: rule.name, status: "fail",
+            detail: `Hardcoded ${rule.value} found — replace with var(${cssVar})`,
+            suggestion: `var(${cssVar})`, category, foundValue: rule.value, tokenVar: cssVar,
+          });
+        }
+        return;
+      }
+
+      // Find the hex closest to the token value, within a 40% practical max
+      let closestDist = 101;
+      let closestHex = "";
+      for (const hex of hexesInCode) {
+        const d = hexDistance(rule.value, hex);
+        if (d < closestDist) { closestDist = d; closestHex = hex; }
+      }
+
+      if (closestDist > 40) {
+        // No related hex found — no result for this rule
+        return;
+      }
+
+      if (closestDist === 0) {
+        results.push({ rule: rule.name, status: "pass", detail: `Token ${cssVar} value in use.`, category });
+      } else if (closestDist <= effectiveTolerance) {
+        results.push({
+          rule: rule.name, status: "within-latitude",
+          detail: `${closestHex} is ${closestDist.toFixed(1)}% from ${rule.value} — within ${effectiveTolerance}% latitude`,
+          category, deviation: closestDist,
+        });
+      } else {
+        results.push({
+          rule: rule.name, status: "fail",
+          detail: `Colour drift: ${closestHex} is ${closestDist.toFixed(1)}% from token ${cssVar} (${rule.value}) — tolerance: ${effectiveTolerance}%`,
+          suggestion: `var(${cssVar})`, category, foundValue: closestHex, tokenVar: cssVar, deviation: closestDist,
+        });
+      }
+      return;
+    }
+
+    // ── NUMERIC PROXIMITY (Size, Spacing, Radius) ─────────────────────────────
+    if ((category === "Size" || category === "Spacing" || category === "Radius") && useProximity) {
+      const parsed = parseUnitValue(rule.value);
+
+      if (!parsed) {
+        if (hardcodedInCode) {
+          results.push({
+            rule: rule.name, status: "fail",
+            detail: `Hardcoded ${rule.value} found — replace with var(${cssVar})${layer1Suffix}`,
+            suggestion: `var(${cssVar})`, category, foundValue: rule.value, tokenVar: cssVar,
+          });
+        }
+        return;
+      }
+
+      const { num: expected, unit } = parsed;
+      const foundNums = extractNumericsByUnit(code, unit);
+
+      if (foundNums.length === 0) {
+        if (hardcodedInCode) {
+          results.push({
+            rule: rule.name, status: "fail",
+            detail: `Hardcoded ${rule.value} found — replace with var(${cssVar})`,
+            suggestion: `var(${cssVar})`, category, foundValue: rule.value, tokenVar: cssVar,
+          });
+        }
+        return;
+      }
+
+      // Find closest numeric value, within 50% practical max
+      let closestDev = 101;
+      let closestNum = -1;
+      for (const n of foundNums) {
+        const dev = expected > 0
+          ? (Math.abs(n - expected) / expected) * 100
+          : n === 0 ? 0 : 100;
+        if (dev < closestDev) { closestDev = dev; closestNum = n; }
+      }
+
+      if (closestDev > 50) {
+        return; // No related value found
+      }
+
+      if (closestDev === 0) {
+        results.push({ rule: rule.name, status: "pass", detail: `Token ${cssVar} value in use.`, category });
+      } else if (closestDev <= effectiveTolerance) {
+        results.push({
+          rule: rule.name, status: "within-latitude",
+          detail: `${closestNum}${unit} is ${closestDev.toFixed(1)}% from ${rule.value} — within ${effectiveTolerance}% latitude`,
+          category, deviation: closestDev,
+        });
+      } else {
+        results.push({
+          rule: rule.name, status: "fail",
+          detail: `Found ${closestNum}${unit}, expected ${expected}${unit} (${closestDev.toFixed(1)}% deviation, tolerance: ${effectiveTolerance}%)`,
+          suggestion: `var(${cssVar})`, category, foundValue: `${closestNum}${unit}`, tokenVar: cssVar, deviation: closestDev,
+        });
+      }
+      return;
+    }
+
+    // ── DEFAULT EXACT MATCH (Typography, Other, Layer 1, zero tolerance) ──────
+    if (hardcodedInCode) {
+      const detail = `Hardcoded ${rule.value} found — replace with var(${cssVar})${layer1Suffix}`;
       results.push({
-        rule: rule.name,
-        status: "pass",
-        detail: `Token ${cssVar} in use.`,
-        category,
-      });
-    } else if (hardcodedInCode) {
-      results.push({
-        rule: rule.name,
-        status: "fail",
-        detail: `Hardcoded ${rule.value} found — replace with var(${cssVar})`,
-        suggestion: `var(${cssVar})`,
-        category,
-        foundValue: rule.value,
-        tokenVar: cssVar,
+        rule: rule.name, status: "fail",
+        detail,
+        suggestion: `var(${cssVar})`, category, foundValue: rule.value, tokenVar: cssVar,
       });
     }
   });
 
-  // --- 3. FINAL SUMMARY ---
-  const passed = results.filter(r => r.status === "pass").length;
-  const failed = results.filter(r => r.status === "fail").length;
-  const total = results.length;
+  // ── SUMMARY ───────────────────────────────────────────────────────────────
+  const passed = results.filter((r) => r.status === "pass").length;
+  const failed = results.filter((r) => r.status === "fail").length;
+  const withinLatitude = results.filter((r) => r.status === "within-latitude").length;
+  const total = passed + failed; // within-latitude not counted as failures
+
   const score = total > 0 ? Math.round((passed / total) * 100) : 0;
 
   const groupedCategories = results.reduce((acc: Record<string, AuditResult[]>, res) => {
@@ -184,15 +351,21 @@ export async function runAuditInternal(code: string, projectId: string, userId: 
     console.error("Failed to save audit history", e);
   }
 
-  return { score, passed, failed, total, results, categories: groupedCategories, auditHistoryId };
+  return {
+    score, passed, failed, total, results, categories: groupedCategories, auditHistoryId,
+    latitudeInfo: { withinLatitude, activeContext: activeContextName, tolerances: activeTolerance },
+  };
 }
 
-export async function auditCode(code: string, projectId: string, target: string = "Code Sandbox"): Promise<AuditSummary> {
+export async function auditCode(
+  code: string,
+  projectId: string,
+  target: string = "Code Sandbox"
+): Promise<AuditSummary> {
   const userId = await requireAuth();
   return runAuditInternal(code, projectId, userId, target);
 }
 
-// Resolve a stylesheet href to an absolute URL given the page's base URL
 function resolveHref(href: string, baseUrl: string): string | null {
   try {
     if (href.startsWith("http://") || href.startsWith("https://")) return href;
@@ -203,7 +376,6 @@ function resolveHref(href: string, baseUrl: string): string | null {
   }
 }
 
-// Parse up to `limit` external stylesheet URLs from HTML
 function extractStylesheetUrls(html: string, baseUrl: string, limit = 3): string[] {
   const urls: string[] = [];
   const linkRe = /<link[^>]+>/gi;
@@ -250,37 +422,25 @@ export async function auditUrl(url: string, projectId: string): Promise<AuditSum
   return fetchAndAuditUrl(url, projectId, userId);
 }
 
-// Get recent audit logs for dashboard chart (uses AuditLog model)
 export async function getRecentAuditLogs(userId: string) {
   await connectToDB();
-  
   const logs = await AuditLog.find({ userId }).sort({ timestamp: -1 }).limit(15);
-  
   return logs.reverse().map((log) => ({
     id: log._id.toString(),
     score: log.score,
     target: log.target || "System",
     passed: log.passed,
     failed: log.failed,
-    date: new Date(log.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" })
+    date: new Date(log.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
   }));
 }
 
-// Get detailed audit history (uses AuditHistory model)
 export async function getDetailedAuditHistory(userId: string, projectId?: string, limit = 50) {
   try {
     await connectToDB();
-    
     const query: any = { userId };
-    if (projectId) {
-      query.projectId = projectId;
-    }
-    
-    const history = await AuditHistory.find(query)
-      .sort({ createdAt: -1 })
-      .limit(limit)
-      .lean();
-    
+    if (projectId) query.projectId = projectId;
+    const history = await AuditHistory.find(query).sort({ createdAt: -1 }).limit(limit).lean();
     return JSON.parse(JSON.stringify(history));
   } catch (error: any) {
     console.error("Failed to fetch audit history:", error);
@@ -288,7 +448,6 @@ export async function getDetailedAuditHistory(userId: string, projectId?: string
   }
 }
 
-// Save audit to detailed history (uses AuditHistory model)
 export async function saveAuditToHistory(
   userId: string,
   projectId: string | undefined,
@@ -305,13 +464,11 @@ export async function saveAuditToHistory(
 ): Promise<{ success: boolean; id?: string }> {
   try {
     await connectToDB();
-
     const doc = await AuditHistory.create({
       userId,
       ...(projectId ? { projectId } : {}),
       ...auditData,
     });
-
     return { success: true, id: doc._id.toString() };
   } catch (error: any) {
     console.error("Failed to save audit history:", error);
@@ -319,7 +476,6 @@ export async function saveAuditToHistory(
   }
 }
 
-// Patch violation confidence + fixType after classifier runs
 export async function patchAuditViolationClassifications(
   auditHistoryId: string,
   classifications: Array<{ name: string; confidence: number; fixType: string }>

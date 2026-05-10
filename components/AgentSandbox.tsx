@@ -9,6 +9,13 @@ type FixPreviewData = {
   fixes: Array<{ violation: string; diff: string; linesChanged: number }>;
   fixedCode: string;
   summary: { total: number; applied: number; skipped: number };
+  suggestedFixId?: string;
+};
+
+type LatitudeInfo = {
+  withinLatitude: number;
+  activeContext: string | null;
+  tolerances: Record<string, number>;
 };
 
 type AuditReportData = {
@@ -16,10 +23,11 @@ type AuditReportData = {
   passed: number;
   total: number;
   failed: number;
-  categories: Record<string, Array<{ status: "pass" | "fail"; rule: string; detail: string; suggestion?: string; }>>;
+  categories: Record<string, Array<{ status: "pass" | "fail" | "within-latitude"; rule: string; detail: string; suggestion?: string; deviation?: number; }>>;
   classifiedMap: [string, any][];
   source?: string;
   sourceCode?: string;
+  latitudeInfo?: LatitudeInfo;
 };
 
 type Message = {
@@ -181,6 +189,45 @@ function ViraMessage({ content }: { content: string }) {
 }
 
 
+function generateAuditSummary(result: {
+  score: number;
+  passed: number;
+  failed: number;
+  categories: Record<string, Array<{ status: string }>>;
+}): string {
+  const totalChecks = result.passed + result.failed;
+  const topCategory = Object.entries(result.categories)
+    .map(([cat, items]) => ({ cat, failed: items.filter((r) => r.status === "fail").length }))
+    .sort((a, b) => b.failed - a.failed)
+    .find((x) => x.failed > 0)?.cat ?? null;
+  const top = topCategory ? ` — mainly in ${topCategory}` : "";
+  const topWith = topCategory ? `, with ${topCategory} accounting for most of it` : "";
+  const topOffender = topCategory ? ` — ${topCategory} is the main offender` : "";
+
+  if (result.failed === 0) {
+    return `Everything passed — ${result.passed} checks, nothing to flag. Your tokens are consistent with Memory on this one.`;
+  }
+  if (result.score >= 80) {
+    return `Looking mostly clean. ${result.failed} of ${totalChecks} checks flagged a drift${top}. Worth a look but nothing urgent.`;
+  }
+  if (result.score >= 50) {
+    return `There's some drift to address here. ${result.failed} of ${totalChecks} checks failed${topWith}. The detail is below — the fixes are straightforward.`;
+  }
+  return `Significant drift. ${result.failed} of ${totalChecks} checks failed${topOffender}. This usually means tokens aren't being pulled from Memory in production. The full breakdown is below.`;
+}
+
+function softenReasoning(text: string): string {
+  return text
+    .replace(/^(The|This|A|An)\s+(classifier|model|system|check|rule|analysis)\s+/i, "")
+    .replace(/\bdetected\b/gi, "found")
+    .replace(/\bidentified\b/gi, "noticed")
+    .replace(/\bcompliance violation\b/gi, "drift")
+    .replace(/\bnon-compliant\b/gi, "inconsistent")
+    .replace(/\bexpected value\b/gi, "token value")
+    .replace(/\bactual value\b/gi, "current value")
+    .trim();
+}
+
 function ProjectSwitchDivider({ content }: { content: string }) {
   return (
     <div className="flex items-center gap-3 py-2 select-none">
@@ -201,6 +248,7 @@ function AuditReportCard({
   onApplyFixes?: (violations: any[], sourceCode: string) => Promise<void>;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [latitudeOpen, setLatitudeOpen] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
 
   const scoreColor =
@@ -219,6 +267,9 @@ function AuditReportCard({
   );
   const canAutoFix = autoFixable.length > 0 && !!data.sourceCode && !!onApplyFixes;
 
+  const lat = data.latitudeInfo;
+  const withinLatitudeItems = Object.values(data.categories).flat().filter((r) => r.status === "within-latitude");
+
   async function applyFixes() {
     if (!canAutoFix || isApplying) return;
     setIsApplying(true);
@@ -231,6 +282,24 @@ function AuditReportCard({
 
   return (
     <div className="rounded-xl border border-vira-neutral-200 dark:border-white/10 overflow-hidden text-sm">
+
+      {/* Active campaign context banner */}
+      {lat?.activeContext && (
+        <div
+          className="px-5 py-2.5 flex items-center gap-2 text-xs"
+          style={{
+            background: "color-mix(in srgb, var(--color-vira-primary-500) 6%, transparent)",
+            borderLeft: "2px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
+            fontFamily: "var(--font-sans)",
+          }}
+        >
+          <span className="material-icons text-[13px]" style={{ color: "var(--color-vira-primary-500)" }}>campaign</span>
+          <span style={{ color: "var(--color-vira-primary-500)", fontWeight: 500 }}>
+            Campaign context active: {lat.activeContext} — tolerances adjusted
+          </span>
+        </div>
+      )}
+
       {/* Score header */}
       <div className="px-5 pt-5 pb-4">
         {data.source && (
@@ -245,17 +314,25 @@ function AuditReportCard({
           </span>
         </div>
         <div className="h-1.5 w-full bg-vira-neutral-200 dark:bg-zinc-700 rounded-full overflow-hidden">
-          <div
-            className={`h-full ${barColor} rounded-full`}
-            style={{ width: `${data.score}%` }}
-          />
+          <div className={`h-full ${barColor} rounded-full`} style={{ width: `${data.score}%` }} />
         </div>
+
+        {/* Within latitude inline note (no active context) */}
+        {!lat?.activeContext && lat && lat.withinLatitude > 0 && (
+          <p
+            className="mt-2 text-xs"
+            style={{ fontFamily: "var(--font-serif)", color: "var(--color-vira-neutral-500)", fontStyle: "italic" }}
+          >
+            {lat.withinLatitude} deviation{lat.withinLatitude !== 1 ? "s" : ""} within your configured tolerance — not flagged as violations.
+          </p>
+        )}
       </div>
 
       {/* Category rows */}
       {Object.entries(data.categories).map(([category, results]) => {
         const catFailed = results.filter((r) => r.status === "fail").length;
         const catPassed = results.filter((r) => r.status === "pass").length;
+        const catLatitude = results.filter((r) => r.status === "within-latitude").length;
         const isOpen = expanded === category;
 
         return (
@@ -269,6 +346,11 @@ function AuditReportCard({
                 {catFailed > 0 && (
                   <span className="px-2 py-0.5 rounded text-xs font-semibold bg-red-100 dark:bg-red-500/10 text-red-600 dark:text-red-400">
                     ✗ {catFailed}
+                  </span>
+                )}
+                {catLatitude > 0 && (
+                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400">
+                    ~ {catLatitude}
                   </span>
                 )}
                 {catPassed > 0 && (
@@ -302,7 +384,9 @@ function AuditReportCard({
                         <div className="pl-3 mt-1.5 space-y-1">
                           <div className="flex items-center gap-1.5">
                             <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
-                              cls.confidence >= 0.85
+                              cls.fixType === "intentional"
+                                ? "bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                                : cls.confidence >= 0.85
                                 ? "bg-green-100 dark:bg-green-500/10 text-green-700 dark:text-green-400"
                                 : cls.confidence >= 0.5
                                 ? "bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400"
@@ -311,17 +395,23 @@ function AuditReportCard({
                               {Math.round(cls.confidence * 100)}% confident
                             </span>
                             <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-vira-neutral-100 dark:bg-zinc-700 text-vira-neutral-600 dark:text-zinc-400 capitalize">
-                              {cls.fixType}
+                              {cls.fixType === "intentional" ? "Within latitude" : cls.fixType}
                             </span>
                           </div>
                           <p className="text-[11px] text-vira-neutral-400 dark:text-zinc-600 leading-relaxed">
-                            {cls.reasoning}
+                            {softenReasoning(cls.reasoning)}
                           </p>
                         </div>
                       )}
                     </div>
                   );
                 })}
+                {results.filter((r) => r.status === "within-latitude").map((r, i) => (
+                  <div key={`lat-${i}`} className="pt-2 space-y-0.5">
+                    <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">~ {r.rule}</p>
+                    <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 pl-3">{r.detail}</p>
+                  </div>
+                ))}
                 {results.filter((r) => r.status === "pass").map((r, i) => (
                   <p key={i} className="pt-1 text-xs text-green-600 dark:text-green-500 pl-0">✓ {r.rule}</p>
                 ))}
@@ -330,6 +420,41 @@ function AuditReportCard({
           </div>
         );
       })}
+
+      {/* Within latitude collapsed section */}
+      {withinLatitudeItems.length > 0 && (
+        <div className="border-t border-vira-neutral-100 dark:border-white/5">
+          <button
+            onClick={() => setLatitudeOpen((v) => !v)}
+            className="w-full flex items-center justify-between px-5 py-2.5 hover:bg-vira-neutral-50 dark:hover:bg-zinc-800/50 transition-colors"
+          >
+            <span className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+              Within latitude ({withinLatitudeItems.length})
+            </span>
+            <svg
+              className={`w-3.5 h-3.5 text-vira-neutral-400 dark:text-zinc-600 transition-transform ${latitudeOpen ? "rotate-180" : ""}`}
+              fill="none" viewBox="0 0 24 24" stroke="currentColor"
+            >
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+            </svg>
+          </button>
+          {latitudeOpen && (
+            <div className="px-5 pb-3 space-y-2 bg-amber-50/30 dark:bg-amber-900/5 border-t border-amber-100 dark:border-amber-500/10">
+              {withinLatitudeItems.map((r, i) => (
+                <div key={i} className="pt-2 space-y-0.5">
+                  <p className="text-xs font-semibold text-amber-700 dark:text-amber-400">~ {r.rule}</p>
+                  <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 pl-3">{r.detail}</p>
+                  {r.deviation !== undefined && (
+                    <p className="text-[11px] text-amber-600 dark:text-amber-500 pl-3">
+                      {r.deviation.toFixed(1)}% deviation
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Footer */}
       <div className="px-5 py-2.5 border-t border-vira-neutral-100 dark:border-white/5 bg-vira-neutral-50 dark:bg-black/20 flex items-center justify-between gap-4">
@@ -809,21 +934,28 @@ export function AgentSandbox() {
       setMessages((prev) => {
         const updated = [...prev];
         updated[updated.length - 1] = {
-          ...updated[updated.length - 1],
-          type: "audit-report",
-          content: "",
-          data: {
-            score: result.score,
-            passed: result.passed,
-            total: result.total,
-            failed: result.failed,
-            categories: result.categories,
-            classifiedMap: [],
-            source: "Code Sandbox",
-            sourceCode: code,
-          },
+          role: "assistant",
+          content: generateAuditSummary(result),
         };
-        return updated;
+        return [
+          ...updated,
+          {
+            role: "assistant",
+            type: "audit-report" as const,
+            content: "",
+            data: {
+              score: result.score,
+              passed: result.passed,
+              total: result.total,
+              failed: result.failed,
+              categories: result.categories,
+              classifiedMap: [],
+              source: "Code Sandbox",
+              sourceCode: code,
+              latitudeInfo: result.latitudeInfo,
+            },
+          },
+        ];
       });
 
       if (result.failed > 0) {
@@ -888,20 +1020,27 @@ export function AgentSandbox() {
       setMessages((prev) => {
         const updated = [...prev];
         updated[updated.length - 1] = {
-          ...updated[updated.length - 1],
-          type: "audit-report",
-          content: "",
-          data: {
-            score: result.score,
-            passed: result.passed,
-            total: result.total,
-            failed: result.failed,
-            categories: result.categories,
-            classifiedMap: [],
-            source: url,
-          },
+          role: "assistant",
+          content: generateAuditSummary(result),
         };
-        return updated;
+        return [
+          ...updated,
+          {
+            role: "assistant",
+            type: "audit-report" as const,
+            content: "",
+            data: {
+              score: result.score,
+              passed: result.passed,
+              total: result.total,
+              failed: result.failed,
+              categories: result.categories,
+              classifiedMap: [],
+              source: url,
+              latitudeInfo: result.latitudeInfo,
+            },
+          },
+        ];
       });
 
       if (result.failed > 0) {
@@ -962,7 +1101,7 @@ export function AgentSandbox() {
       });
 
       if (!res.ok) throw new Error(await res.text());
-      const { fixes, fixedCode, summary } = await res.json();
+      const { fixes, fixedCode, summary, suggestedFixId } = await res.json();
 
       if (fixes.length === 0) {
         setMessages((prev) => {
@@ -990,6 +1129,7 @@ export function AgentSandbox() {
             })),
             fixedCode,
             summary,
+            suggestedFixId,
           },
         };
         return updated;
@@ -1029,6 +1169,7 @@ export function AgentSandbox() {
           filePath: prFilePath.trim(),
           repoUrl: prRepoUrl.trim(),
           projectId,
+          suggestedFixId: pendingPRData.suggestedFixId,
         }),
       });
       if (!res.ok) {

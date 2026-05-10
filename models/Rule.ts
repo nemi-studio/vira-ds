@@ -15,6 +15,10 @@ const RuleSchema = new mongoose.Schema({
     key:   { type: String, required: true },
     value: { type: String, required: true },
   }],
+  // Layer 1 = Core (non-negotiable), 2 = System (configurable), 3 = Expression (campaign-flexible)
+  layer: { type: Number, enum: [1, 2, 3], default: 2 },
+  // null = inherit from ProjectTolerance; 0 = exact match required
+  tolerance: { type: Number, min: 0, max: 100, default: null },
 }, { timestamps: true });
 
 RuleSchema.index({ userId: 1, projectId: 1, name: 1 }); // Compound index

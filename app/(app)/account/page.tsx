@@ -1,13 +1,42 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useClerk, useUser } from "@clerk/nextjs";
+import { useProject } from "@/lib/context/ProjectContext";
+
+const CATEGORIES = ["Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"] as const;
+type Category = typeof CATEGORIES[number];
+
+const CATEGORY_LAYERS: Record<Category, { layer: number; label: string }> = {
+  Colors:     { layer: 1, label: "Core" },
+  Typography: { layer: 1, label: "Core" },
+  Size:       { layer: 2, label: "System" },
+  Spacing:    { layer: 2, label: "System" },
+  Radius:     { layer: 2, label: "System" },
+  Motion:     { layer: 3, label: "Expression" },
+  Other:      { layer: 2, label: "System" },
+};
+
+const DEFAULT_TOLERANCES: Record<Category, number> = {
+  Colors: 0, Typography: 0, Size: 5, Spacing: 10, Radius: 10, Motion: 20, Other: 0,
+};
+
+interface BrandContext {
+  _id: string;
+  name: string;
+  description?: string;
+  startDate: string;
+  endDate: string;
+  active: boolean;
+  tolerances: Partial<Record<Category, number | null>>;
+}
 
 export default function AccountPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
+  const { projectId } = useProject();
 
   // GitHub state
   const [githubStatus, setGithubStatus] = useState<{
@@ -67,6 +96,23 @@ export default function AccountPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteSuccess, setDeleteSuccess] = useState(false);
 
+  // Brand Latitude
+  const [tolerances, setTolerances] = useState<Record<Category, number>>({ ...DEFAULT_TOLERANCES });
+  const [toleranceLoading, setToleranceLoading] = useState(false);
+  const [toleranceSavedFor, setToleranceSavedFor] = useState<Category | null>(null);
+  const [contexts, setContexts] = useState<BrandContext[]>([]);
+  const [contextsLoading, setContextsLoading] = useState(false);
+  const [showContextForm, setShowContextForm] = useState(false);
+  const [ctxName, setCtxName] = useState("");
+  const [ctxDescription, setCtxDescription] = useState("");
+  const [ctxStartDate, setCtxStartDate] = useState("");
+  const [ctxEndDate, setCtxEndDate] = useState("");
+  const [ctxTolerances, setCtxTolerances] = useState<Partial<Record<Category, number>>>({});
+  const [ctxSaving, setCtxSaving] = useState(false);
+  const [ctxError, setCtxError] = useState<string | null>(null);
+  const [deletingContextId, setDeletingContextId] = useState<string | null>(null);
+  const debounceRefs = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
   useEffect(() => {
     checkGithubStatus();
     checkSlackStatus();
@@ -79,6 +125,105 @@ export default function AccountPage() {
       setTimeout(() => setShowSuccess(false), 5000);
     }
   }, [searchParams]);
+
+  const fetchTolerance = useCallback(async (pid: string) => {
+    setToleranceLoading(true);
+    try {
+      const res = await fetch(`/api/projects/${pid}/tolerance`, { credentials: "include" });
+      if (!res.ok) return;
+      const { categories } = await res.json();
+      setTolerances((prev) => ({ ...prev, ...categories }));
+    } catch {
+      // non-fatal
+    } finally {
+      setToleranceLoading(false);
+    }
+  }, []);
+
+  const fetchContexts = useCallback(async (pid: string) => {
+    setContextsLoading(true);
+    try {
+      const res = await fetch(`/api/projects/${pid}/contexts`, { credentials: "include" });
+      if (!res.ok) return;
+      const { contexts: data } = await res.json();
+      setContexts(data);
+    } catch {
+      // non-fatal
+    } finally {
+      setContextsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!projectId) return;
+    fetchTolerance(projectId);
+    fetchContexts(projectId);
+  }, [projectId, fetchTolerance, fetchContexts]);
+
+  function handleSliderChange(cat: Category, value: number) {
+    setTolerances((prev) => ({ ...prev, [cat]: value }));
+    clearTimeout(debounceRefs.current[cat]);
+    debounceRefs.current[cat] = setTimeout(async () => {
+      if (!projectId) return;
+      try {
+        await fetch(`/api/projects/${projectId}/tolerance`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ categories: { [cat]: value } }),
+        });
+        setToleranceSavedFor(cat);
+        setTimeout(() => setToleranceSavedFor(null), 1800);
+      } catch {
+        // non-fatal
+      }
+    }, 500);
+  }
+
+  async function saveContext() {
+    if (!projectId || !ctxName.trim() || !ctxStartDate || !ctxEndDate) return;
+    setCtxSaving(true);
+    setCtxError(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/contexts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name: ctxName.trim(),
+          description: ctxDescription.trim() || undefined,
+          startDate: ctxStartDate,
+          endDate: ctxEndDate,
+          tolerances: ctxTolerances,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? "Failed to save context");
+      }
+      setShowContextForm(false);
+      setCtxName(""); setCtxDescription(""); setCtxStartDate(""); setCtxEndDate(""); setCtxTolerances({});
+      await fetchContexts(projectId);
+    } catch (err: any) {
+      setCtxError(err.message);
+    } finally {
+      setCtxSaving(false);
+    }
+  }
+
+  async function deleteContext(contextId: string) {
+    if (!projectId || !confirm("Delete this campaign context?")) return;
+    setDeletingContextId(contextId);
+    try {
+      await fetch(`/api/projects/${projectId}/contexts/${contextId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      await fetchContexts(projectId);
+    } finally {
+      setDeletingContextId(null);
+    }
+  }
 
   async function checkGithubStatus() {
     try {
@@ -723,6 +868,307 @@ export default function AccountPage() {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Brand Latitude */}
+        <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+          <h2 className="text-lg font-semibold mb-1" style={{ color: "var(--ui-text-1)" }}>Brand Latitude</h2>
+          <p className="text-sm mb-5" style={{ fontFamily: "var(--font-serif)", color: "var(--ui-text-muted)" }}>
+            Configure how strictly Vira enforces each token category. Layer 1 tokens are always enforced. Layer 2 and 3 tokens respect these tolerances.
+          </p>
+
+          {!projectId ? (
+            <p className="text-sm" style={{ color: "var(--ui-text-muted)" }}>Select a project to configure tolerances.</p>
+          ) : toleranceLoading ? (
+            <p className="text-sm" style={{ color: "var(--ui-text-muted)" }}>Loading…</p>
+          ) : (
+            <div className="space-y-4">
+              {CATEGORIES.map((cat) => {
+                const { layer, label } = CATEGORY_LAYERS[cat];
+                const val = tolerances[cat] ?? DEFAULT_TOLERANCES[cat];
+                const pct = val;
+                const isExpression = layer === 3;
+                const savedHere = toleranceSavedFor === cat;
+                return (
+                  <div key={cat} className="flex items-center gap-4">
+                    {/* Category + badge */}
+                    <div className="flex items-center gap-2 w-36 shrink-0">
+                      <span className="text-sm font-medium" style={{ fontFamily: "var(--font-sans)", color: "var(--ui-text-1)" }}>
+                        {cat}
+                      </span>
+                      <span
+                        className="text-[10px] px-1.5 py-0.5 rounded border"
+                        style={{
+                          fontFamily: "var(--font-sans)",
+                          background: isExpression
+                            ? "color-mix(in srgb, var(--color-vira-primary-500) 10%, transparent)"
+                            : "var(--ui-bg-2)",
+                          color: isExpression
+                            ? "color-mix(in srgb, var(--color-vira-primary-500) 70%, transparent)"
+                            : "var(--ui-text-muted)",
+                          borderColor: isExpression
+                            ? "color-mix(in srgb, var(--color-vira-primary-500) 30%, transparent)"
+                            : "var(--color-border)",
+                        }}
+                      >
+                        {label}
+                      </span>
+                    </div>
+
+                    {/* Slider */}
+                    <div className="flex-1">
+                      <input
+                        type="range"
+                        min={0}
+                        max={100}
+                        step={5}
+                        value={val}
+                        onChange={(e) => handleSliderChange(cat, Number(e.target.value))}
+                        className="w-full h-1 rounded-full appearance-none cursor-pointer"
+                        style={{
+                          background: `linear-gradient(to right, var(--color-vira-primary-500) 0%, var(--color-vira-primary-500) ${pct}%, var(--color-border) ${pct}%, var(--color-border) 100%)`,
+                        }}
+                      />
+                    </div>
+
+                    {/* Value */}
+                    <div className="w-14 text-right shrink-0">
+                      {savedHere ? (
+                        <span className="text-xs" style={{ color: "var(--color-vira-primary-500)", fontFamily: "var(--font-sans)" }}>Saved</span>
+                      ) : (
+                        <span className="text-sm font-medium tabular-nums" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>
+                          ±{val}%
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Campaign contexts */}
+          {projectId && (
+            <div className="mt-8">
+              <div className="mb-1">
+                <span className="text-sm font-semibold" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>
+                  Campaign contexts
+                </span>
+              </div>
+              <p className="text-xs mb-4" style={{ fontFamily: "var(--font-serif)", color: "var(--ui-text-muted)", fontStyle: "italic" }}>
+                Override tolerances for a specific campaign or time period. Active contexts take precedence over your base settings.
+              </p>
+
+              {contextsLoading ? (
+                <p className="text-xs" style={{ color: "var(--ui-text-muted)" }}>Loading…</p>
+              ) : (
+                <div className="space-y-2">
+                  {contexts.map((ctx) => {
+                    const now = new Date();
+                    const start = new Date(ctx.startDate);
+                    const end = new Date(ctx.endDate);
+                    const isCurrentlyActive = ctx.active && start <= now && end >= now;
+                    const overrides = Object.entries(ctx.tolerances).filter(([, v]) => v !== null && v !== undefined) as [string, number][];
+                    return (
+                      <div
+                        key={ctx._id}
+                        className="rounded-lg p-3"
+                        style={{ background: "var(--ui-bg-2)", border: "1px solid var(--color-border)" }}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-sm font-medium" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>
+                                {ctx.name}
+                              </span>
+                              {isCurrentlyActive && (
+                                <span
+                                  className="text-[10px] px-1.5 py-0.5 rounded"
+                                  style={{
+                                    background: "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)",
+                                    color: "var(--color-vira-primary-500)",
+                                    fontFamily: "var(--font-sans)",
+                                    fontWeight: 500,
+                                  }}
+                                >
+                                  Active
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-xs mt-0.5" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                              {start.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                              {" — "}
+                              {end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                            </p>
+                            {overrides.length > 0 && (
+                              <p className="text-xs mt-1" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                                {overrides.map(([cat, v]) => `${cat}: ±${v}%`).join(" · ")}
+                              </p>
+                            )}
+                          </div>
+                          <button
+                            onClick={() => deleteContext(ctx._id)}
+                            disabled={deletingContextId === ctx._id}
+                            className="shrink-0 text-xs px-2 py-1 rounded border transition-opacity disabled:opacity-40"
+                            style={{
+                              fontFamily: "var(--font-sans)",
+                              color: "#ef4444",
+                              borderColor: "rgba(239,68,68,0.2)",
+                              background: "transparent",
+                            }}
+                          >
+                            {deletingContextId === ctx._id ? "…" : "Delete"}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+
+                  {contexts.length === 0 && !showContextForm && (
+                    <p className="text-xs" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                      No campaign contexts yet.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* Add context form */}
+              {showContextForm ? (
+                <div
+                  className="mt-3 rounded-lg p-4 space-y-3"
+                  style={{ background: "var(--ui-bg-2)", border: "1px solid var(--color-border)" }}
+                >
+                  <input
+                    type="text"
+                    value={ctxName}
+                    onChange={(e) => setCtxName(e.target.value)}
+                    placeholder="Campaign name"
+                    className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                    style={{
+                      background: "var(--ui-bg-1)",
+                      border: "1px solid var(--color-border)",
+                      color: "var(--ui-text-1)",
+                      fontFamily: "var(--font-sans)",
+                    }}
+                  />
+                  <input
+                    type="text"
+                    value={ctxDescription}
+                    onChange={(e) => setCtxDescription(e.target.value)}
+                    placeholder="Description (optional)"
+                    className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                    style={{
+                      background: "var(--ui-bg-1)",
+                      border: "1px solid var(--color-border)",
+                      color: "var(--ui-text-1)",
+                      fontFamily: "var(--font-sans)",
+                    }}
+                  />
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="text-xs mb-1 block" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>Start date</label>
+                      <input
+                        type="date"
+                        value={ctxStartDate}
+                        onChange={(e) => setCtxStartDate(e.target.value)}
+                        className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                        style={{
+                          background: "var(--ui-bg-1)",
+                          border: "1px solid var(--color-border)",
+                          color: "var(--ui-text-1)",
+                          fontFamily: "var(--font-sans)",
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label className="text-xs mb-1 block" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>End date</label>
+                      <input
+                        type="date"
+                        value={ctxEndDate}
+                        onChange={(e) => setCtxEndDate(e.target.value)}
+                        className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                        style={{
+                          background: "var(--ui-bg-1)",
+                          border: "1px solid var(--color-border)",
+                          color: "var(--ui-text-1)",
+                          fontFamily: "var(--font-sans)",
+                        }}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <p className="text-xs" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                      Tolerance overrides (leave blank to inherit base settings)
+                    </p>
+                    {CATEGORIES.map((cat) => (
+                      <div key={cat} className="flex items-center gap-3">
+                        <span className="text-xs w-24 shrink-0" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>{cat}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={100}
+                          value={ctxTolerances[cat] ?? ""}
+                          onChange={(e) => {
+                            const v = e.target.value === "" ? undefined : Number(e.target.value);
+                            setCtxTolerances((prev) => {
+                              const next = { ...prev };
+                              if (v === undefined) delete next[cat];
+                              else next[cat] = v;
+                              return next;
+                            });
+                          }}
+                          placeholder="—"
+                          className="w-20 rounded px-2 py-1 text-sm outline-none text-center"
+                          style={{
+                            background: "var(--ui-bg-1)",
+                            border: "1px solid var(--color-border)",
+                            color: "var(--ui-text-1)",
+                            fontFamily: "var(--font-sans)",
+                          }}
+                        />
+                        <span className="text-xs" style={{ color: "var(--ui-text-muted)" }}>%</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {ctxError && (
+                    <p className="text-xs" style={{ color: "#ef4444", fontFamily: "var(--font-sans)" }}>{ctxError}</p>
+                  )}
+
+                  <div className="flex gap-2 pt-1">
+                    <button
+                      onClick={saveContext}
+                      disabled={ctxSaving || !ctxName.trim() || !ctxStartDate || !ctxEndDate}
+                      className="px-4 py-1.5 rounded-lg text-sm font-medium disabled:opacity-50"
+                      style={{
+                        background: "var(--color-vira-primary-500)",
+                        color: "#fff",
+                        fontFamily: "var(--font-sans)",
+                      }}
+                    >
+                      {ctxSaving ? "Saving…" : "Save context"}
+                    </button>
+                    <button
+                      onClick={() => { setShowContextForm(false); setCtxError(null); }}
+                      className="px-4 py-1.5 rounded-lg text-sm"
+                      style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <button
+                  onClick={() => setShowContextForm(true)}
+                  className="mt-3 text-sm font-medium"
+                  style={{ color: "var(--color-vira-primary-500)", fontFamily: "var(--font-sans)" }}
+                >
+                  + Add context
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Sign out */}

@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import GitHubConnection from "@/models/GitHubConnection";
 import Project from "@/models/Project";
+import SuggestedFix from "@/models/SuggestedFix";
 import { createFixPR } from "@/lib/vira/github";
 import { decrypt } from "@/lib/crypto";
 
@@ -16,12 +17,14 @@ export async function POST(req: NextRequest) {
     filePath,
     repoUrl,
     projectId,
+    suggestedFixId,
   }: {
     fixes: Array<{ violation: string; linesChanged: number }>;
     fixedCode: string;
     filePath: string;
     repoUrl: string;
     projectId: string;
+    suggestedFixId?: string;
   } = await req.json();
 
   if (!fixes?.length || !fixedCode || !filePath || !repoUrl) {
@@ -66,6 +69,14 @@ export async function POST(req: NextRequest) {
       projectName: project?.name ?? "Vira Project",
       accessToken,
     });
+
+    // Mark the SuggestedFix as applied
+    if (suggestedFixId) {
+      await SuggestedFix.findOneAndUpdate(
+        { _id: suggestedFixId, userId },
+        { status: "applied", prUrl: result.prUrl, prBranch: result.branchName }
+      );
+    }
 
     return NextResponse.json(result);
   } catch (err: any) {
