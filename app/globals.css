@@ -90,8 +90,20 @@
   --ui-bg-3: #e8e8e8;
 
   /* UI text scale */
-  --ui-text-1: #09090b;
+  /* NOTE: --ui-text-1 updated from #09090b → #121213 to align with
+     Figma Colour--Schemes Product UI. Visual difference is imperceptible. */
+  --ui-text-1: #121213;
   --ui-text-muted: #737373;
+
+  /* ── Figma Colour--Schemes Product UI (light) ─────────────────── */
+  --ui-fill-1: #FFFFFF;   /* Neutral/White — main content bg */
+  --ui-fill-2: #FCFAF9;   /* Neutral/50   — sidebar bg */
+  --ui-fill-3: #F6F3F0;   /* Neutral/100  — subtle warm tint */
+  --ui-fill-4: #EAE5DE;   /* Neutral/200  — active nav item bg */
+  --ui-fill-5: #121213;   /* Neutral/500  — dark fill */
+  --ui-fill-6: #29292E;   /* Neutral/900  — darkest */
+  --ui-text-2: #3F3F45;   /* Neutral/800  — secondary text */
+  --ui-border:  #D8D2C9;  /* Neutral/300  — borders */
 
   /* Search overlay backdrop */
   --color-overlay: rgba(245, 245, 244, 0.97);
@@ -129,8 +141,16 @@
   --ui-bg-3: #27272a;
 
   /* UI text */
-  --ui-text-1: #fafafa;
+  --ui-text-1: #FCFAF9;
   --ui-text-muted: #52525b;
+
+  /* ── Figma Colour--Schemes Product UI (dark) ──────────────────── */
+  --ui-fill-1: #121213;
+  --ui-fill-2: #1C1C1F;
+  --ui-fill-3: #29292E;
+  --ui-fill-4: #3F3F45;
+  --ui-text-2: #B6AFA4;
+  --ui-border:  #3F3F45;
 }
 
 /* ── Counsel animations ───────────────────────────────────────────── */

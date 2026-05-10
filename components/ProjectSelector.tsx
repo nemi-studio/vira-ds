@@ -127,7 +127,7 @@ export default function ProjectSelector() {
           border border-vira-neutral-200 dark:border-white/10
           transition-colors"
       >
-        <span className="text-sm font-semibold text-black dark:text-white truncate">
+        <span style={{ fontFamily: "var(--font-serif)", fontSize: "16px", fontWeight: 500 }} className="truncate">
           {currentProject.name}
         </span>
         <svg className="w-4 h-4 text-vira-neutral-600 dark:text-zinc-400 shrink-0 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
