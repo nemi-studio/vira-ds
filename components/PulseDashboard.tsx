@@ -129,6 +129,7 @@ const cardStyle: React.CSSProperties = {
   display: "flex",
   flexDirection: "column",
   gap: "12px",
+  overflow: "visible",
 };
 
 const cardLabelStyle: React.CSSProperties = {
@@ -147,7 +148,9 @@ const cardValueStyle: React.CSSProperties = {
   fontSize: "40px",
   fontWeight: 500,
   color: "var(--ui-text-1)",
-  lineHeight: 1,
+  lineHeight: 1.2,
+  paddingBottom: "4px",
+  overflow: "visible",
   margin: 0,
 };
 

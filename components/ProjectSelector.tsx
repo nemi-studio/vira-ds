@@ -152,7 +152,7 @@ export default function ProjectSelector() {
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="truncate">{project.name}</span>
+                    <span style={{ fontFamily: "var(--font-serif)", fontSize: "16px", fontWeight: 500, color: "var(--ui-text-1)" }} className="truncate">{project.name}</span>
                     {project.isDefault && (
                       <span className="text-xs text-vira-neutral-500 dark:text-zinc-500 shrink-0 ml-2">Default</span>
                     )}

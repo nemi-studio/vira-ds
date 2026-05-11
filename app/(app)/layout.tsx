@@ -23,7 +23,7 @@ export default async function AppLayout({
           <aside style={{
             width: "264px",
             minWidth: "264px",
-            background: "var(--ui-fill-2)",
+            background: "var(--ui-fill-3)",
             display: "flex",
             flexDirection: "column",
             height: "100vh",
