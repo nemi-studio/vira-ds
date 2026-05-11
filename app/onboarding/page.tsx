@@ -262,6 +262,10 @@ export default function OnboardingPage() {
   const [inviteError, setInviteError] = useState<string | null>(null);
   const [inviteSuccess, setInviteSuccess] = useState<string | null>(null);
 
+  // Step 1 terms acceptance
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsError, setTermsError] = useState(false);
+
   // Step 3 plugin state
   const [pluginClicked, setPluginClicked] = useState(false);
   const advanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -451,13 +455,82 @@ export default function OnboardingPage() {
                 placeholder="Acme Design System"
                 error={orgError}
               />
-              <PrimaryBtn
-                onClick={handleCreateOrg}
-                disabled={!orgName.trim()}
-                loading={isLoading}
-              >
-                Continue &rarr;
-              </PrimaryBtn>
+
+              {/* Terms acceptance */}
+              <div style={{ display: "flex", alignItems: "flex-start", gap: 10, marginTop: 16 }}>
+                <input
+                  id="terms-checkbox"
+                  type="checkbox"
+                  checked={termsAccepted}
+                  onChange={(e) => { setTermsAccepted(e.target.checked); setTermsError(false); }}
+                  style={{
+                    width: 16,
+                    height: 16,
+                    minWidth: 16,
+                    marginTop: 2,
+                    accentColor: "var(--color-vira-primary-500)",
+                    cursor: "pointer",
+                  }}
+                />
+                <label
+                  htmlFor="terms-checkbox"
+                  style={{
+                    fontFamily: "var(--font-lora), Georgia, serif",
+                    fontSize: 13,
+                    color: "var(--ui-text-2)",
+                    lineHeight: 1.5,
+                    cursor: "pointer",
+                  }}
+                >
+                  By continuing you agree to Vira&rsquo;s{" "}
+                  {/* TODO: Replace with live URLs once marketing site pages are published */}
+                  {/* Terms: https://vira.tools/terms */}
+                  {/* Privacy: https://vira.tools/privacy */}
+                  <a
+                    href="#"
+                    data-link="terms"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "var(--color-vira-primary-500)", textDecoration: "underline" }}
+                  >
+                    Terms of Service
+                  </a>
+                  {" "}and{" "}
+                  <a
+                    href="#"
+                    data-link="privacy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ color: "var(--color-vira-primary-500)", textDecoration: "underline" }}
+                  >
+                    Privacy Policy
+                  </a>
+                </label>
+              </div>
+
+              {termsError && (
+                <p style={{
+                  marginTop: 8,
+                  fontSize: 12,
+                  fontFamily: "var(--font-lora), Georgia, serif",
+                  color: "var(--color-vira-primary-500)",
+                }}>
+                  Please accept the terms to continue.
+                </p>
+              )}
+
+              <div style={{ marginTop: 20 }}>
+                <PrimaryBtn
+                  onClick={() => {
+                    if (!termsAccepted) { setTermsError(true); return; }
+                    handleCreateOrg();
+                  }}
+                  disabled={!orgName.trim()}
+                  loading={isLoading}
+                >
+                  Continue &rarr;
+                </PrimaryBtn>
+              </div>
             </div>
           </>
         );

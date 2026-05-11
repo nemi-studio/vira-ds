@@ -32,9 +32,12 @@ const CHIP_ICONS: Record<string, string> = {
 const PROP_ICONS: Record<string, string> = {
   "font-family": "title",
   "font-size": "text_increase",
+  "font-weight": "format_bold",
   "line-height": "height",
   "letter-spacing": "format_letter_spacing_2",
 };
+
+const TYPO_DISPLAY_ORDER = ["font-family", "font-size", "font-weight", "line-height", "letter-spacing"];
 
 const ALL_CATEGORIES = ["All", "Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"];
 
@@ -158,10 +161,15 @@ function selectedBorder(selected: boolean): React.CSSProperties {
 // ── Typography Card ───────────────────────────────────────────────────────────
 
 function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
-  const family  = getProp(rule, "font-family") || rule.value;
-  const weight  = getProp(rule, "font-weight") || "400";
+  const family = getProp(rule, "font-family") || rule.value;
+  const weight = getProp(rule, "font-weight") || "400";
   const compound = isCompound(rule);
-  const props    = compound ? sortedTypoProps(rule.properties!) : [];
+
+  const displayProps = compound
+    ? TYPO_DISPLAY_ORDER
+        .map((key) => ({ key, prop: rule.properties!.find((p) => p.key === key) }))
+        .filter((item): item is { key: string; prop: Property } => item.prop !== undefined)
+    : [];
 
   return (
     <div
@@ -173,13 +181,11 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps)
       <div style={{
         width: "76px",
         minWidth: "76px",
-        minHeight: "110px",
-        background: "var(--ui-fill-4)",
+        background: "#EAE5DE",
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
         flexShrink: 0,
-        padding: "0 23px",
       }}>
         <span style={{
           fontFamily: family,
@@ -198,13 +204,14 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps)
         flex: 1,
         display: "flex",
         flexDirection: "column",
+        padding: "12px",
         gap: "8px",
-        padding: "12px 12px 12px 0",
         minWidth: 0,
+        overflow: "hidden",
       }}>
         <p style={{
           fontFamily: "var(--font-sans)",
-          fontSize: "13px",
+          fontSize: "12px",
           fontWeight: 500,
           color: "var(--ui-text-1)",
           margin: 0,
@@ -215,31 +222,31 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps)
           {rule.name}
         </p>
 
-        {compound ? (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
-            {props.map((p) => (
-              <span key={p.key} style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "3px",
-                padding: "3px 6px",
-                borderRadius: "4px",
-                background: "var(--ui-fill-3)",
-                border: "0.8px solid var(--ui-border)",
-                fontFamily: "var(--font-mono)",
-                fontSize: "11px",
-                color: "var(--ui-text-2)",
-              }}>
-                <Icon name={PROP_ICONS[p.key] ?? "text_fields"} size={10} />
-                {p.value}
-              </span>
-            ))}
-          </div>
-        ) : (
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)" }}>
-            {rule.value}
-          </span>
-        )}
+        <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+          {compound ? (
+            displayProps.map(({ key, prop }) => (
+              <div key={key} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                <span style={{ color: "var(--ui-text-2)", flexShrink: 0, display: "flex" }}>
+                  <Icon name={PROP_ICONS[key] ?? "text_fields"} size={10} />
+                </span>
+                <span style={{
+                  fontFamily: "var(--font-mono)",
+                  fontSize: "11px",
+                  color: "var(--ui-text-2)",
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                }}>
+                  {prop.value}
+                </span>
+              </div>
+            ))
+          ) : (
+            <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)" }}>
+              {rule.value}
+            </span>
+          )}
+        </div>
       </div>
 
       <CopyBtn
@@ -581,6 +588,616 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+// ── Unit Toggle ──────────────────────────────────────────────────────────────
+
+function UnitToggle({ units, value, onChange }: { units: string[]; value: string; onChange: (u: string) => void }) {
+  return (
+    <div style={{ display: "flex", background: "var(--ui-fill-3)", borderRadius: "6px", padding: "2px", flexShrink: 0 }}>
+      {units.map((u) => (
+        <button
+          key={u}
+          type="button"
+          onClick={() => onChange(u)}
+          style={{
+            padding: "3px 8px",
+            borderRadius: "4px",
+            fontSize: "11px",
+            fontFamily: "var(--font-sans)",
+            border: "none",
+            cursor: "pointer",
+            background: value === u ? "var(--ui-text-1)" : "transparent",
+            color: value === u ? "var(--ui-fill-1)" : "var(--ui-text-2)",
+          }}
+        >
+          {u}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// ── New Token Modal ───────────────────────────────────────────────────────────
+
+const MODAL_CATEGORIES = ["Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"] as const;
+type ModalCategory = typeof MODAL_CATEGORIES[number];
+
+const FONT_WEIGHTS = [
+  { label: "Thin (100)",       value: "100" },
+  { label: "ExtraLight (200)", value: "200" },
+  { label: "Light (300)",      value: "300" },
+  { label: "Regular (400)",    value: "400" },
+  { label: "Medium (500)",     value: "500" },
+  { label: "SemiBold (600)",   value: "600" },
+  { label: "Bold (700)",       value: "700" },
+  { label: "ExtraBold (800)",  value: "800" },
+  { label: "Black (900)",      value: "900" },
+];
+
+function NewTokenModal({
+  projectId,
+  onClose,
+  onCreated,
+}: {
+  projectId: string;
+  onClose: () => void;
+  onCreated: () => void;
+}) {
+  const [category, setCategory] = useState<ModalCategory>("Colors");
+  const [name, setName] = useState("");
+  const [nameError, setNameError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  // Colors
+  const [colorTab, setColorTab] = useState<"hex" | "rgb">("hex");
+  const [colorHex, setColorHex] = useState("");
+  const [colorR, setColorR] = useState("");
+  const [colorG, setColorG] = useState("");
+  const [colorB, setColorB] = useState("");
+  const [colorError, setColorError] = useState("");
+
+  // Typography
+  const [fontFamily, setFontFamily] = useState("");
+  const [fontSize, setFontSize] = useState("");
+  const [fontSizeUnit, setFontSizeUnit] = useState("px");
+  const [fontWeight, setFontWeight] = useState("400");
+  const [lineHeight, setLineHeight] = useState("");
+  const [lineHeightUnit, setLineHeightUnit] = useState("%");
+  const [letterSpacing, setLetterSpacing] = useState("");
+  const [letterSpacingUnit, setLetterSpacingUnit] = useState("%");
+
+  // Size
+  const [sizeValue, setSizeValue] = useState("");
+  const [sizeUnit, setSizeUnit] = useState("px");
+
+  // Spacing
+  const [spacingValue, setSpacingValue] = useState("");
+  const [spacingUnit, setSpacingUnit] = useState("px");
+
+  // Radius
+  const [radiusValue, setRadiusValue] = useState("");
+  const [radiusUnit, setRadiusUnit] = useState("px");
+
+  // Motion
+  const [duration, setDuration] = useState("");
+  const [durationUnit, setDurationUnit] = useState("ms");
+  const [easing, setEasing] = useState("");
+
+  // Other
+  const [otherValue, setOtherValue] = useState("");
+
+  const hexPreview = (() => {
+    if (colorTab === "hex") {
+      const h = colorHex.trim().replace(/^#/, "");
+      return /^[0-9A-Fa-f]{6}$/.test(h) ? `#${h}` : null;
+    }
+    const r = Math.min(255, Math.max(0, parseInt(colorR) || 0));
+    const g = Math.min(255, Math.max(0, parseInt(colorG) || 0));
+    const b = Math.min(255, Math.max(0, parseInt(colorB) || 0));
+    return (colorR || colorG || colorB)
+      ? `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`
+      : null;
+  })();
+
+  const radiusPx = Math.min(Math.max(0, parseFloat(radiusValue) || 0), 9999);
+
+  async function handleSubmit() {
+    setNameError("");
+    setColorError("");
+    if (!name.trim()) { setNameError("Token name is required"); return; }
+    if (!projectId) { alert("Please select a project first"); return; }
+
+    type Payload = { name: string; value: string; category: string; projectId: string; properties?: Property[] };
+    let payload: Payload;
+
+    switch (category) {
+      case "Colors": {
+        let hexValue: string;
+        if (colorTab === "hex") {
+          const h = colorHex.trim().replace(/^#/, "");
+          if (!/^[0-9A-Fa-f]{6}$/.test(h)) {
+            setColorError("Enter a valid hex colour (e.g. #443460)");
+            return;
+          }
+          hexValue = `#${h}`;
+        } else {
+          const r = Math.min(255, Math.max(0, parseInt(colorR) || 0));
+          const g = Math.min(255, Math.max(0, parseInt(colorG) || 0));
+          const b = Math.min(255, Math.max(0, parseInt(colorB) || 0));
+          hexValue = `#${r.toString(16).padStart(2, "0")}${g.toString(16).padStart(2, "0")}${b.toString(16).padStart(2, "0")}`;
+        }
+        payload = { name: name.trim(), value: hexValue, category: "Colors", projectId };
+        break;
+      }
+      case "Typography": {
+        const props: Property[] = [];
+        if (fontFamily.trim()) props.push({ key: "font-family", value: fontFamily.trim() });
+        if (fontSize.trim()) props.push({ key: "font-size", value: `${fontSize.trim()}${fontSizeUnit}` });
+        if (fontWeight) props.push({ key: "font-weight", value: fontWeight });
+        if (lineHeight.trim()) props.push({ key: "line-height", value: `${lineHeight.trim()}${lineHeightUnit}` });
+        if (letterSpacing.trim()) props.push({ key: "letter-spacing", value: `${letterSpacing.trim()}${letterSpacingUnit}` });
+        payload = { name: name.trim(), value: fontFamily.trim() || name.trim(), category: "Typography", projectId, properties: props };
+        break;
+      }
+      case "Size":
+        payload = { name: name.trim(), value: `${sizeValue.trim()}${sizeUnit}`, category: "Size", projectId };
+        break;
+      case "Spacing":
+        payload = { name: name.trim(), value: `${spacingValue.trim()}${spacingUnit}`, category: "Spacing", projectId };
+        break;
+      case "Radius":
+        payload = { name: name.trim(), value: `${radiusValue.trim()}${radiusUnit}`, category: "Radius", projectId };
+        break;
+      case "Motion": {
+        const props: Property[] = [];
+        if (duration.trim()) props.push({ key: "duration", value: `${duration.trim()}${durationUnit}` });
+        if (easing.trim()) props.push({ key: "easing", value: easing.trim() });
+        payload = {
+          name: name.trim(),
+          value: duration.trim() ? `${duration.trim()}${durationUnit}` : name.trim(),
+          category: "Motion",
+          projectId,
+          properties: props,
+        };
+        break;
+      }
+      default:
+        payload = { name: name.trim(), value: otherValue.trim(), category: "Other", projectId };
+    }
+
+    setSubmitting(true);
+    try {
+      const res = await fetch("/api/rules", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) throw new Error("Failed to create rule");
+      onCreated();
+      onClose();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const inputBase: React.CSSProperties = {
+    width: "100%",
+    border: "0.8px solid var(--ui-border)",
+    borderRadius: "8px",
+    padding: "10px 14px",
+    fontFamily: "var(--font-sans)",
+    fontSize: "14px",
+    background: "var(--ui-fill-1)",
+    color: "var(--ui-text-1)",
+    outline: "none",
+    boxSizing: "border-box",
+  };
+
+  const fieldLabel: React.CSSProperties = {
+    fontFamily: "var(--font-sans)",
+    fontSize: "13px",
+    fontWeight: 500,
+    color: "var(--ui-text-1)",
+    display: "block",
+    marginBottom: "6px",
+  };
+
+  const namePlaceholder: Record<ModalCategory, string> = {
+    Colors:     "e.g. color-primary-500",
+    Typography: "e.g. body-primary-1-bold",
+    Size:       "e.g. size-icon-md",
+    Spacing:    "e.g. spacing-4",
+    Radius:     "e.g. radius-card",
+    Motion:     "e.g. motion-ease-out",
+    Other:      "Token name",
+  };
+
+  return (
+    <div
+      style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px", zIndex: 50 }}
+      onClick={onClose}
+    >
+      <div
+        style={{
+          background: "var(--ui-fill-1)",
+          borderRadius: "20px",
+          border: "1px solid var(--ui-border)",
+          padding: "24px",
+          width: "480px",
+          maxWidth: "100%",
+          maxHeight: "80vh",
+          overflowY: "auto",
+          display: "flex",
+          flexDirection: "column",
+          gap: "20px",
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Heading + close */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+            New token
+          </h2>
+          <button
+            onClick={onClose}
+            style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}
+            aria-label="Close"
+          >
+            ×
+          </button>
+        </div>
+
+        {/* Category selector */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+          <span style={fieldLabel}>Category</span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+            {MODAL_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setCategory(cat)}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: "40px",
+                  border: "0.8px solid var(--ui-border)",
+                  background: category === cat ? "var(--ui-text-1)" : "var(--ui-fill-3)",
+                  color: category === cat ? "var(--ui-fill-1)" : "var(--ui-text-2)",
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "13px",
+                  fontWeight: 400,
+                  cursor: "pointer",
+                }}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Dynamic fields */}
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+
+          {/* Token name — always present */}
+          <div>
+            <label style={fieldLabel}>Token name</label>
+            <input
+              autoFocus
+              type="text"
+              value={name}
+              onChange={(e) => { setName(e.target.value); setNameError(""); }}
+              placeholder={namePlaceholder[category]}
+              style={inputBase}
+            />
+            {nameError && (
+              <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "#dc2626", margin: "4px 0 0 0" }}>{nameError}</p>
+            )}
+          </div>
+
+          {/* ── Colors ── */}
+          {category === "Colors" && (
+            <div>
+              <label style={fieldLabel}>Color value</label>
+              {/* Hex / RGB tab row */}
+              <div style={{ display: "flex", borderBottom: "0.8px solid var(--ui-border)", marginBottom: "12px" }}>
+                {(["Hex", "RGB"] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    type="button"
+                    onClick={() => setColorTab(tab.toLowerCase() as "hex" | "rgb")}
+                    style={{
+                      padding: "6px 0",
+                      marginRight: "16px",
+                      marginBottom: "-0.8px",
+                      fontFamily: "var(--font-sans)",
+                      fontSize: "13px",
+                      fontWeight: colorTab === tab.toLowerCase() ? 500 : 400,
+                      color: colorTab === tab.toLowerCase() ? "var(--ui-text-1)" : "var(--ui-text-2)",
+                      background: "none",
+                      border: "none",
+                      borderBottom: colorTab === tab.toLowerCase() ? "2px solid var(--ui-text-1)" : "2px solid transparent",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+
+              {colorTab === "hex" ? (
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <div style={{ position: "relative", flex: 1 }}>
+                    <span style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", fontFamily: "var(--font-mono)", fontSize: "14px", color: "var(--ui-text-2)", userSelect: "none", pointerEvents: "none" }}>
+                      #
+                    </span>
+                    <input
+                      type="text"
+                      value={colorHex}
+                      onChange={(e) => { setColorHex(e.target.value); setColorError(""); }}
+                      placeholder="443460"
+                      maxLength={7}
+                      style={{ ...inputBase, paddingLeft: "30px" }}
+                    />
+                  </div>
+                  <div style={{
+                    width: "38px",
+                    height: "38px",
+                    borderRadius: "8px",
+                    flexShrink: 0,
+                    background: hexPreview ?? "var(--ui-fill-3)",
+                    border: "0.8px solid var(--ui-border)",
+                    transition: "background 80ms ease",
+                  }} />
+                </div>
+              ) : (
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  {([
+                    { label: "R", val: colorR, set: setColorR },
+                    { label: "G", val: colorG, set: setColorG },
+                    { label: "B", val: colorB, set: setColorB },
+                  ] as const).map(({ label, val, set }) => (
+                    <input
+                      key={label}
+                      type="number"
+                      min={0}
+                      max={255}
+                      value={val}
+                      onChange={(e) => (set as React.Dispatch<React.SetStateAction<string>>)(e.target.value)}
+                      placeholder={label}
+                      style={{ ...inputBase, textAlign: "center", flex: 1, width: "auto" }}
+                    />
+                  ))}
+                  <div style={{
+                    width: "38px",
+                    height: "38px",
+                    borderRadius: "8px",
+                    flexShrink: 0,
+                    background: hexPreview ?? "var(--ui-fill-3)",
+                    border: "0.8px solid var(--ui-border)",
+                    transition: "background 80ms ease",
+                  }} />
+                </div>
+              )}
+              {colorError && (
+                <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "#dc2626", margin: "4px 0 0 0" }}>{colorError}</p>
+              )}
+            </div>
+          )}
+
+          {/* ── Typography ── */}
+          {category === "Typography" && (
+            <>
+              <div>
+                <label style={fieldLabel}>Font name</label>
+                <input
+                  type="text"
+                  value={fontFamily}
+                  onChange={(e) => setFontFamily(e.target.value)}
+                  placeholder="e.g. Lora, Plus Jakarta Sans"
+                  style={inputBase}
+                />
+              </div>
+              <div>
+                <label style={fieldLabel}>Font size</label>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <input
+                    type="text"
+                    value={fontSize}
+                    onChange={(e) => setFontSize(e.target.value)}
+                    placeholder="20"
+                    style={{ ...inputBase, flex: 1, width: "auto" }}
+                  />
+                  <UnitToggle units={["px", "pt", "rem"]} value={fontSizeUnit} onChange={setFontSizeUnit} />
+                </div>
+              </div>
+              <div>
+                <label style={fieldLabel}>Weight</label>
+                <select
+                  value={fontWeight}
+                  onChange={(e) => setFontWeight(e.target.value)}
+                  style={{ ...inputBase, cursor: "pointer" }}
+                >
+                  {FONT_WEIGHTS.map((w) => (
+                    <option key={w.value} value={w.value}>{w.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label style={fieldLabel}>Line height</label>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <input
+                    type="text"
+                    value={lineHeight}
+                    onChange={(e) => setLineHeight(e.target.value)}
+                    placeholder="120"
+                    style={{ ...inputBase, flex: 1, width: "auto" }}
+                  />
+                  <UnitToggle units={["%", "px"]} value={lineHeightUnit} onChange={setLineHeightUnit} />
+                </div>
+              </div>
+              <div>
+                <label style={fieldLabel}>Letter spacing</label>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <input
+                    type="text"
+                    value={letterSpacing}
+                    onChange={(e) => setLetterSpacing(e.target.value)}
+                    placeholder="-1"
+                    style={{ ...inputBase, flex: 1, width: "auto" }}
+                  />
+                  <UnitToggle units={["%", "px", "em"]} value={letterSpacingUnit} onChange={setLetterSpacingUnit} />
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ── Size ── */}
+          {category === "Size" && (
+            <div>
+              <label style={fieldLabel}>Size value</label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <input
+                  type="text"
+                  value={sizeValue}
+                  onChange={(e) => setSizeValue(e.target.value)}
+                  placeholder="24"
+                  style={{ ...inputBase, flex: 1, width: "auto" }}
+                />
+                <UnitToggle units={["px", "rem", "%"]} value={sizeUnit} onChange={setSizeUnit} />
+              </div>
+            </div>
+          )}
+
+          {/* ── Spacing ── */}
+          {category === "Spacing" && (
+            <div>
+              <label style={fieldLabel}>Spacing value</label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <input
+                  type="text"
+                  value={spacingValue}
+                  onChange={(e) => setSpacingValue(e.target.value)}
+                  placeholder="16"
+                  style={{ ...inputBase, flex: 1, width: "auto" }}
+                />
+                <UnitToggle units={["px", "rem"]} value={spacingUnit} onChange={setSpacingUnit} />
+              </div>
+            </div>
+          )}
+
+          {/* ── Radius ── */}
+          {category === "Radius" && (
+            <div>
+              <label style={fieldLabel}>Border radius</label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <input
+                  type="text"
+                  value={radiusValue}
+                  onChange={(e) => setRadiusValue(e.target.value)}
+                  placeholder="12"
+                  style={{ ...inputBase, flex: 1, width: "auto" }}
+                />
+                <UnitToggle units={["px", "%"]} value={radiusUnit} onChange={setRadiusUnit} />
+                <div style={{
+                  width: "40px",
+                  height: "40px",
+                  flexShrink: 0,
+                  borderRadius: radiusUnit === "%" ? `${Math.min(50, radiusPx)}%` : `${radiusPx}px`,
+                  background: "color-mix(in srgb, var(--color-vira-primary-500) 15%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
+                }} />
+              </div>
+            </div>
+          )}
+
+          {/* ── Motion ── */}
+          {category === "Motion" && (
+            <>
+              <div>
+                <label style={fieldLabel}>Duration</label>
+                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                  <input
+                    type="text"
+                    value={duration}
+                    onChange={(e) => setDuration(e.target.value)}
+                    placeholder="200"
+                    style={{ ...inputBase, flex: 1, width: "auto" }}
+                  />
+                  <UnitToggle units={["ms", "s"]} value={durationUnit} onChange={setDurationUnit} />
+                </div>
+              </div>
+              <div>
+                <label style={fieldLabel}>Easing</label>
+                <input
+                  type="text"
+                  value={easing}
+                  onChange={(e) => setEasing(e.target.value)}
+                  placeholder="e.g. cubic-bezier(0.4, 0, 0.2, 1)"
+                  style={inputBase}
+                />
+              </div>
+            </>
+          )}
+
+          {/* ── Other ── */}
+          {category === "Other" && (
+            <div>
+              <label style={fieldLabel}>Value</label>
+              <input
+                type="text"
+                value={otherValue}
+                onChange={(e) => setOtherValue(e.target.value)}
+                placeholder="Token value"
+                style={inputBase}
+              />
+            </div>
+          )}
+
+        </div>
+
+        {/* Footer */}
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px", paddingTop: "4px" }}>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              fontFamily: "var(--font-sans)",
+              fontSize: "14px",
+              color: "var(--ui-text-2)",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              padding: "10px 16px",
+            }}
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={!name.trim() || submitting}
+            style={{
+              background: "#29292E",
+              color: "white",
+              borderRadius: "40px",
+              padding: "10px 24px",
+              fontFamily: "var(--font-sans)",
+              fontSize: "14px",
+              fontWeight: 500,
+              border: "none",
+              cursor: !name.trim() || submitting ? "not-allowed" : "pointer",
+              opacity: !name.trim() || submitting ? 0.4 : 1,
+            }}
+          >
+            Create token
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 export default function MemoryPage() {
@@ -595,7 +1212,6 @@ export default function MemoryPage() {
   const [showBulkImport, setShowBulkImport] = useState(false);
   const importMenuRef = useRef<HTMLDivElement>(null);
 
-  const [newRule, setNewRule] = useState({ name: "", value: "", category: "Other" });
   const [bulkText, setBulkText] = useState("");
   const [filterText, setFilterText] = useState("");
   const [filterCategory, setFilterCategory] = useState("All");
@@ -630,25 +1246,6 @@ export default function MemoryPage() {
       console.error("Failed to fetch rules:", err);
     } finally {
       setLoading(false);
-    }
-  }
-
-  async function createRule() {
-    if (!newRule.name.trim()) return;
-    try {
-      if (!projectId) { alert("Please select a project first"); return; }
-      const res = await fetch("/api/rules", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ name: newRule.name.trim(), value: newRule.value.trim(), category: newRule.category, projectId }),
-      });
-      if (!res.ok) throw new Error("Failed to create rule");
-      await fetchRules();
-      setShowNewModal(false);
-      setNewRule({ name: "", value: "", category: "Other" });
-    } catch (err) {
-      console.error("Failed to create rule:", err);
     }
   }
 
@@ -1020,7 +1617,7 @@ export default function MemoryPage() {
             </p>
           </div>
         ) : (
-          <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "48px" }}>
+          <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "32px" }}>
             {groupedSections.map(({ cat, sectionRules }) => (
               <div key={cat} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 <h2 style={{
@@ -1032,7 +1629,7 @@ export default function MemoryPage() {
                 }}>
                   {cat}
                 </h2>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "48px 16px", alignContent: "flex-start" }}>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignContent: "flex-start" }}>
                   {sectionRules.map((rule) => (
                     <RuleCard
                       key={rule._id}
@@ -1061,70 +1658,11 @@ export default function MemoryPage() {
 
       {/* ── New Token Modal ─────────────────────────────────────────────── */}
       {showNewModal && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewModal(false)}>
-          <div
-            className="rounded-2xl max-w-lg w-full p-6 border"
-            style={{ backgroundColor: "var(--ui-fill-1)", borderColor: "var(--ui-border)" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 className="text-h2 mb-4" style={{ color: "var(--ui-text-1)" }}>New token</h2>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-semibold mb-1" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>Name</label>
-                <input
-                  autoFocus
-                  type="text"
-                  value={newRule.name}
-                  onChange={(e) => setNewRule({ ...newRule, name: e.target.value })}
-                  placeholder="e.g. color-primary-500"
-                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
-                  style={{ ...inputStyle, fontFamily: "var(--font-mono)" }}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>Value</label>
-                <input
-                  type="text"
-                  value={newRule.value}
-                  onChange={(e) => setNewRule({ ...newRule, value: e.target.value })}
-                  placeholder="e.g. #10b981"
-                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
-                  style={{ ...inputStyle, fontFamily: "var(--font-mono)" }}
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-semibold mb-1" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>Category</label>
-                <select
-                  value={newRule.category}
-                  onChange={(e) => setNewRule({ ...newRule, category: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
-                  style={inputStyle}
-                >
-                  {ALL_CATEGORIES.slice(1).map((c) => (
-                    <option key={c} value={c}>{c}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowNewModal(false)}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-70 transition-opacity"
-                  style={{ color: "var(--ui-text-2)", fontFamily: "var(--font-sans)" }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={createRule}
-                  disabled={!newRule.name.trim()}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Create token
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        <NewTokenModal
+          projectId={projectId ?? ""}
+          onClose={() => setShowNewModal(false)}
+          onCreated={fetchRules}
+        />
       )}
 
       {/* ── Bulk Import Modal ───────────────────────────────────────────── */}
