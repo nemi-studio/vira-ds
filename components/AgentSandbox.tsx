@@ -531,186 +531,6 @@ function FixPreviewMessage({
   );
 }
 
-// ─── Inspect panel ─────────────────────────────────────────────────────────────
-
-type InspectTab = "url" | "code" | "copy" | "image";
-
-const STUB_COPY = "Coming soon — Vira will inspect copy against your ToV rules.";
-const STUB_IMAGE = "Coming soon — Vira will inspect images against your visual brand guidelines.";
-
-function InspectPanel({
-  activeTab,
-  onTabChange,
-  onUrlInspect,
-  onCodeInspect,
-}: {
-  activeTab: InspectTab;
-  onTabChange: (tab: InspectTab) => void;
-  onUrlInspect: (url: string) => Promise<void>;
-  onCodeInspect: (code: string) => Promise<void>;
-}) {
-  const [urlInput, setUrlInput] = useState("");
-  const [codeInput, setCodeInput] = useState("");
-  const [isRunning, setIsRunning] = useState(false);
-  const [urlError, setUrlError] = useState("");
-  const codeRef = useRef<HTMLTextAreaElement>(null);
-
-  useEffect(() => {
-    const el = codeRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
-  }, [codeInput]);
-
-  async function submitUrl() {
-    const url = urlInput.trim();
-    if (!url || isRunning) return;
-    try { new URL(url); } catch {
-      setUrlError("Please enter a valid URL including https://");
-      return;
-    }
-    setUrlError("");
-    setIsRunning(true);
-    try { await onUrlInspect(url); setUrlInput(""); } finally { setIsRunning(false); }
-  }
-
-  async function submitCode() {
-    const code = codeInput.trim();
-    if (!code || isRunning) return;
-    setIsRunning(true);
-    try { await onCodeInspect(code); setCodeInput(""); } finally { setIsRunning(false); }
-  }
-
-  const tabs: Array<{ id: InspectTab; label: string; stub?: boolean }> = [
-    { id: "url", label: "URL" },
-    { id: "code", label: "Code" },
-    { id: "copy", label: "Copy", stub: true },
-    { id: "image", label: "Image", stub: true },
-  ];
-
-  const stubMessage = activeTab === "copy" ? STUB_COPY : activeTab === "image" ? STUB_IMAGE : null;
-
-  const fieldStyle: React.CSSProperties = {
-    fontFamily: "var(--font-sans)",
-    fontSize: 14,
-    color: "var(--ui-text-1)",
-    padding: "8px 12px",
-    border: "0.8px solid var(--ui-border)",
-    borderRadius: 8,
-    background: "var(--ui-fill-1)",
-    width: "100%",
-    outline: "none",
-    display: "block",
-    boxSizing: "border-box",
-  };
-
-  const runBtnStyle = (disabled: boolean): React.CSSProperties => ({
-    fontFamily: "var(--font-sans)",
-    fontSize: 14,
-    fontWeight: 500,
-    borderRadius: 40,
-    background: disabled ? "color-mix(in srgb, var(--color-vira-primary-500) 30%, transparent)" : "var(--color-vira-primary-500)",
-    color: "#fff",
-    cursor: disabled ? "default" : "pointer",
-    width: "100%",
-    padding: "10px 0",
-    border: "none",
-    marginTop: 8,
-  });
-
-  return (
-    <div style={{
-      flexShrink: 0,
-      borderTop: "0.8px solid var(--ui-border)",
-      borderBottom: "0.8px solid var(--ui-border)",
-      background: "var(--ui-fill-2)",
-      padding: 16,
-      width: "650px",
-    }}>
-      {/* Tab row */}
-      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
-        <span style={{ fontFamily: "var(--font-sans)", fontSize: 13, fontWeight: 500, color: "var(--ui-text-2)", flexShrink: 0 }}>
-          Inspect
-        </span>
-        <div style={{ display: "flex", gap: 2 }}>
-          {tabs.map(({ id, label, stub }) => {
-            const active = activeTab === id;
-            return (
-              <button
-                key={id}
-                onClick={() => onTabChange(id)}
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: 13,
-                  fontWeight: 500,
-                  padding: "3px 10px",
-                  borderRadius: 6,
-                  color: active ? "var(--color-vira-primary-500)" : "var(--ui-text-2)",
-                  background: active && !stub ? "color-mix(in srgb, var(--color-vira-primary-500) 8%, transparent)" : "transparent",
-                  opacity: stub ? 0.4 : 1,
-                  cursor: "pointer",
-                  border: "none",
-                  transition: "all 0.15s",
-                }}
-              >
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {stubMessage && (
-        <p style={{ fontFamily: "var(--font-serif)", fontSize: 13, color: "var(--ui-text-2)", fontStyle: "italic" }}>{stubMessage}</p>
-      )}
-
-      {activeTab === "url" && (
-        <div>
-          <input
-            type="url"
-            value={urlInput}
-            onChange={(e) => { setUrlInput(e.target.value); setUrlError(""); }}
-            onKeyDown={(e) => { if (e.key === "Enter") submitUrl(); }}
-            placeholder="https://"
-            disabled={isRunning}
-            style={{ ...fieldStyle, borderColor: urlError ? "rgba(239,68,68,0.5)" : "var(--ui-border)", opacity: isRunning ? 0.5 : 1 }}
-          />
-          {urlError && <p style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "#ef4444", marginTop: 4 }}>{urlError}</p>}
-          <button onClick={submitUrl} disabled={isRunning || !urlInput.trim()} style={runBtnStyle(isRunning || !urlInput.trim())}>
-            {isRunning ? "Inspecting…" : "Inspect URL →"}
-          </button>
-        </div>
-      )}
-
-      {activeTab === "code" && (
-        <div>
-          <textarea
-            ref={codeRef}
-            value={codeInput}
-            onChange={(e) => setCodeInput(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); submitCode(); } }}
-            placeholder="// Paste CSS, Tailwind classes, or component code..."
-            disabled={isRunning}
-            style={{
-              ...fieldStyle,
-              fontFamily: "var(--font-mono)",
-              fontSize: 12,
-              resize: "none",
-              minHeight: 120,
-              maxHeight: 200,
-              overflowY: "auto",
-              opacity: isRunning ? 0.5 : 1,
-            }}
-          />
-          <button onClick={submitCode} disabled={isRunning || !codeInput.trim()} style={runBtnStyle(isRunning || !codeInput.trim())}>
-            {isRunning ? "Running…" : "Run inspection →"}
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 // ─── Main component ────────────────────────────────────────────────────────────
 
 export function AgentSandbox() {
@@ -730,8 +550,9 @@ export function AgentSandbox() {
   const [prLoading, setPrLoading] = useState(false);
   const [prResultUrl, setPrResultUrl] = useState<string | null>(null);
 
-  // Inspect panel state
-  const [inspectTab, setInspectTab] = useState<InspectTab>("url");
+  // Input mode state
+  const [inputMode, setInputMode] = useState<'chat' | 'url' | 'code'>('chat');
+  const [stubToast, setStubToast] = useState(false);
 
   // Bottom bar dropdown/menu state
   const [showPlusMenu, setShowPlusMenu] = useState(false);
@@ -858,10 +679,32 @@ export function AgentSandbox() {
     }
   }
 
+  function handleInput() {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${el.scrollHeight}px`;
+  }
+
+  async function handleModeSubmit() {
+    const val = input.trim();
+    if (!val || isLoading) return;
+    if (inputMode === "url") {
+      setInputMode("chat");
+      await handleInspect(val);
+    } else if (inputMode === "code") {
+      setInputMode("chat");
+      setInput("");
+      if (inputRef.current) inputRef.current.style.height = "auto";
+      await handleAuditSubmit(val);
+    } else {
+      await sendMessage(val);
+    }
+  }
+
   async function handleSubmit(e: React.SyntheticEvent) {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
-    await sendMessage(input.trim());
+    await handleModeSubmit();
   }
 
   async function classifyViolations(results: any[], pid: string): Promise<Map<string, any>> {
@@ -1112,328 +955,349 @@ export function AgentSandbox() {
           )}
         </div>
 
-        {/* Chat column */}
-        <div style={{
-          width: "650px",
-          flex: "1 0 0",
-          display: "flex",
-          flexDirection: "column",
-          gap: 32,
-          padding: "24px 0",
-          overflowY: "auto",
-          minHeight: 0,
-        }}>
+        {/* 650px column */}
+        <div style={{ width: "650px", flex: "1 0 0", display: "flex", flexDirection: "column", minHeight: 0 }}>
 
-          {/* Welcome state */}
-          {messages.length === 0 && (
+          {/* Messages area */}
+          <div style={{
+            flex: 1,
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: messages.length === 0 ? "center" : "flex-start",
+            alignItems: "center",
+            padding: "24px 0",
+            minHeight: 0,
+          }}>
+            {messages.length === 0 ? (
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
+                <img src="/vira-mark.svg" width={24} height={30} alt="Vira" />
+                <p style={{
+                  fontFamily: "var(--font-serif)",
+                  fontSize: 22,
+                  fontWeight: 400,
+                  color: "var(--ui-text-1)",
+                  textAlign: "center",
+                  margin: 0,
+                }}>
+                  Welcome {firstName}. Let&rsquo;s get started.
+                </p>
+              </div>
+            ) : (
+              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 32 }}>
+                {messages.map((m, i) => {
+                  if (m.type === "project-switch") {
+                    return <ProjectSwitchDivider key={i} content={m.content} />;
+                  }
+
+                  if (m.role === "user") {
+                    const inspectMatch = m.content.match(/^\/inspect\s+(.+)$/);
+                    const codeMatch = m.content.match(/^\/code\n/);
+                    if (inspectMatch || codeMatch) {
+                      return (
+                        <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <span style={{
+                            background: "#9ED7BA",
+                            color: "var(--ui-text-1)",
+                            borderRadius: 4,
+                            padding: "2px 8px",
+                            fontFamily: "var(--font-mono)",
+                            fontSize: 13,
+                            flexShrink: 0,
+                          }}>
+                            {inspectMatch ? "/inspect" : "/code"}
+                          </span>
+                          <span style={{ fontFamily: "var(--font-sans)", fontSize: 15, color: "var(--ui-text-1)" }}>
+                            {inspectMatch ? inspectMatch[1] : "code snippet"}
+                          </span>
+                        </div>
+                      );
+                    }
+
+                    return (
+                      <div key={i} style={{ display: "flex", alignItems: "flex-start" }}>
+                        <p style={{
+                          width: 450,
+                          fontFamily: "var(--font-serif)",
+                          fontSize: 15,
+                          lineHeight: 1.7,
+                          color: "var(--ui-text-1)",
+                          margin: 0,
+                          whiteSpace: "pre-wrap",
+                        }}>
+                          {m.content}
+                        </p>
+                      </div>
+                    );
+                  }
+
+                  if (m.role === "assistant" && m.content === "" && isLoading && !m.type) {
+                    return (
+                      <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
+                        <div style={{
+                          maxWidth: 450,
+                          padding: 16,
+                          borderRadius: 16,
+                          border: "0.8px solid var(--ui-border)",
+                          background: "var(--ui-fill-2)",
+                        }}>
+                          <ViraThinking />
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
+                      <div style={{ maxWidth: 450, width: "100%" }}>
+                        {m.type === "audit-report" && m.data ? (
+                          <div>
+                            <AuditReportCard data={m.data} onApplyFixes={handleApplyFixes} />
+                            {isClassifying && i === messages.length - 1 && (
+                              <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 8, fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--ui-text-2)" }}>
+                                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--color-vira-primary-500)", animation: "viraThinkPulse 1.4s ease-in-out infinite", flexShrink: 0 }} />
+                                Vira is reviewing violations...
+                              </div>
+                            )}
+                          </div>
+                        ) : m.type === "fix-preview" && m.fixData ? (
+                          <div style={{ padding: 16, borderRadius: 16, border: "0.8px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
+                            <FixPreviewMessage fixData={m.fixData} onOpenPR={handleOpenPR} githubConnected={githubConnected} />
+                          </div>
+                        ) : (
+                          <div style={{
+                            padding: 16,
+                            borderRadius: 16,
+                            border: "0.8px solid var(--ui-border)",
+                            background: "var(--ui-fill-2)",
+                            fontFamily: "var(--font-serif)",
+                            fontSize: 15,
+                            lineHeight: 1.7,
+                            color: "var(--ui-text-1)",
+                          }}>
+                            <ViraMessage content={m.content} />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+                <div ref={messagesEndRef} />
+              </div>
+            )}
+          </div>
+
+          {/* Bottom input */}
+          <div style={{ flexShrink: 0, padding: "0 0 24px 0" }}>
             <div style={{
+              border: "0.8px solid var(--ui-border)",
+              borderRadius: 16,
+              background: "var(--ui-fill-2)",
+              padding: 16,
               display: "flex",
               flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 22,
-              flex: 1,
+              gap: 8,
             }}>
-              <img src="/vira-mark.svg" width={24} height={30} alt="Vira" />
-              <p style={{
-                fontFamily: "var(--font-serif)",
-                fontSize: 22,
-                fontWeight: 400,
-                color: "var(--ui-text-1)",
-                textAlign: "center",
-                margin: 0,
-              }}>
-                Welcome {firstName}. Let&rsquo;s get started.
-              </p>
-            </div>
-          )}
-
-          {/* Messages */}
-          {messages.map((m, i) => {
-            if (m.type === "project-switch") {
-              return <ProjectSwitchDivider key={i} content={m.content} />;
-            }
-
-            if (m.role === "user") {
-              // Detect /inspect or /code command messages
-              const inspectMatch = m.content.match(/^\/inspect\s+(.+)$/);
-              const codeMatch = m.content.match(/^\/code\n/);
-              if (inspectMatch || codeMatch) {
-                return (
-                  <div key={i} style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span style={{
-                      background: "#9ED7BA",
-                      color: "var(--ui-text-1)",
-                      borderRadius: 4,
-                      padding: "2px 8px",
-                      fontFamily: "var(--font-mono)",
-                      fontSize: 13,
-                      flexShrink: 0,
-                    }}>
-                      {inspectMatch ? "/inspect" : "/code"}
-                    </span>
-                    <span style={{ fontFamily: "var(--font-sans)", fontSize: 15, color: "var(--ui-text-1)" }}>
-                      {inspectMatch ? inspectMatch[1] : "code snippet"}
-                    </span>
-                  </div>
-                );
-              }
-
-              return (
-                <div key={i} style={{ display: "flex", alignItems: "flex-start" }}>
-                  <p style={{
-                    width: 450,
-                    fontFamily: "var(--font-serif)",
-                    fontSize: 15,
-                    lineHeight: 1.7,
+              {/* Mode pill */}
+              {inputMode !== "chat" && (
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <span style={{
+                    background: "#9ED7BA",
+                    borderRadius: 4,
+                    padding: "2px 8px",
+                    fontFamily: "var(--font-mono)",
+                    fontSize: 12,
                     color: "var(--ui-text-1)",
-                    margin: 0,
-                    whiteSpace: "pre-wrap",
                   }}>
-                    {m.content}
-                  </p>
-                </div>
-              );
-            }
-
-            // Thinking indicator
-            if (m.role === "assistant" && m.content === "" && isLoading && !m.type) {
-              return (
-                <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
-                  <div style={{
-                    maxWidth: 450,
-                    padding: 16,
-                    borderRadius: 16,
-                    border: "0.8px solid var(--ui-border)",
-                    background: "var(--ui-fill-2)",
-                  }}>
-                    <ViraThinking />
-                  </div>
-                </div>
-              );
-            }
-
-            // Vira message
-            return (
-              <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
-                <div style={{ maxWidth: 450, width: "100%" }}>
-                  {m.type === "audit-report" && m.data ? (
-                    <div>
-                      <AuditReportCard data={m.data} onApplyFixes={handleApplyFixes} />
-                      {isClassifying && i === messages.length - 1 && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 8, fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--ui-text-2)" }}>
-                          <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--color-vira-primary-500)", animation: "viraThinkPulse 1.4s ease-in-out infinite", flexShrink: 0 }} />
-                          Vira is reviewing violations...
-                        </div>
-                      )}
-                    </div>
-                  ) : m.type === "fix-preview" && m.fixData ? (
-                    <div style={{ padding: 16, borderRadius: 16, border: "0.8px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
-                      <FixPreviewMessage fixData={m.fixData} onOpenPR={handleOpenPR} githubConnected={githubConnected} />
-                    </div>
-                  ) : (
-                    <div style={{
-                      padding: 16,
-                      borderRadius: 16,
-                      border: "0.8px solid var(--ui-border)",
-                      background: "var(--ui-fill-2)",
-                      fontFamily: "var(--font-serif)",
-                      fontSize: 15,
-                      lineHeight: 1.7,
-                      color: "var(--ui-text-1)",
-                    }}>
-                      <ViraMessage content={m.content} />
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-
-          <div ref={messagesEndRef} />
-        </div>
-
-        {/* Inspect panel */}
-        <InspectPanel
-          activeTab={inspectTab}
-          onTabChange={setInspectTab}
-          onUrlInspect={handleInspect}
-          onCodeInspect={handleAuditSubmit}
-        />
-
-        {/* Bottom input bar */}
-        <div style={{
-          width: "650px",
-          border: "0.8px solid var(--ui-border)",
-          borderRadius: 16,
-          background: "var(--ui-fill-2)",
-          padding: 16,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "space-between",
-          minHeight: 118,
-          flexShrink: 0,
-          marginBottom: 24,
-          marginTop: 8,
-        }}>
-          {/* Textarea */}
-          <textarea
-            ref={inputRef}
-            value={input}
-            rows={1}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSubmit(e); }
-            }}
-            placeholder="Write a message..."
-            autoComplete="off"
-            style={{
-              flex: 1,
-              background: "transparent",
-              border: "none",
-              outline: "none",
-              fontFamily: "var(--font-sans)",
-              fontSize: 15,
-              color: "var(--ui-text-1)",
-              resize: "none",
-              width: "100%",
-              maxHeight: 160,
-              overflowY: "auto",
-              lineHeight: 1.6,
-            }}
-          />
-
-          {/* Toolbar */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 8 }}>
-
-            {/* + button */}
-            <div ref={plusMenuRef} style={{ position: "relative" }}>
-              <button
-                onClick={() => { setShowPlusMenu((v) => !v); setShowMoreMenu(false); }}
-                style={{
-                  width: 40,
-                  height: 40,
-                  background: "var(--ui-fill-4)",
-                  border: "none",
-                  borderRadius: 10,
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  cursor: "pointer",
-                  flexShrink: 0,
-                }}
-              >
-                <span style={{ color: "var(--ui-text-1)", display: "flex" }}>
-                  <Icon name="add_2" size={20} />
-                </span>
-              </button>
-
-              {showPlusMenu && (
-                <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", left: 0 }}>
-                  {[
-                    { label: "Image", onClick: () => setShowPlusMenu(false), stub: true },
-                    { label: "Copy",  onClick: () => setShowPlusMenu(false), stub: true },
-                    { label: "Code",  onClick: () => { setInspectTab("code"); setShowPlusMenu(false); } },
-                    { label: "URL",   onClick: () => { setInspectTab("url"); setShowPlusMenu(false); } },
-                  ].map(({ label, onClick, stub }) => (
-                    <button
-                      key={label}
-                      onClick={onClick}
-                      title={stub ? "Coming soon" : undefined}
-                      style={{ ...dropdownItemStyle, opacity: stub ? 0.4 : 1 }}
-                      onMouseEnter={(e) => { if (!stub) e.currentTarget.style.background = "var(--ui-fill-3)"; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                    {inputMode === "url" ? "/inspect" : "/code"}
+                  </span>
+                  <button
+                    onClick={() => setInputMode("chat")}
+                    style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center" }}
+                  >
+                    <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
+                      <Icon name="close" size={16} />
+                    </span>
+                  </button>
                 </div>
               )}
-            </div>
 
-            {/* Spacer */}
-            <div style={{ flex: 1 }} />
-
-            {/* Send button — appears when input has content */}
-            {input.trim() && (
-              <button
-                onClick={(e) => handleSubmit(e)}
-                disabled={isLoading}
+              {/* Textarea */}
+              <textarea
+                ref={inputRef}
+                value={input}
+                rows={1}
+                onChange={(e) => setInput(e.target.value)}
+                onInput={handleInput}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") { e.preventDefault(); setInputMode("chat"); return; }
+                  if (inputMode === "code") {
+                    if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleModeSubmit(); }
+                  } else {
+                    if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleModeSubmit(); }
+                  }
+                }}
+                placeholder={inputMode === "url" ? "https://" : inputMode === "code" ? "// Paste CSS, Tailwind classes, or component code..." : "Write a message..."}
+                autoComplete="off"
                 style={{
                   background: "transparent",
                   border: "none",
-                  cursor: "pointer",
-                  padding: "8px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  color: "var(--color-vira-primary-500)",
-                  opacity: isLoading ? 0.4 : 1,
-                  transition: "opacity 150ms ease",
+                  outline: "none",
+                  fontFamily: inputMode === "code" ? "var(--font-mono)" : "var(--font-sans)",
+                  fontSize: inputMode === "code" ? 13 : 15,
+                  color: "var(--ui-text-1)",
+                  resize: "none",
+                  width: "100%",
+                  height: "auto",
+                  minHeight: inputMode === "code" ? 120 : 52,
+                  maxHeight: 200,
+                  overflowY: "auto",
+                  lineHeight: 1.6,
                 }}
-              >
-                <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M12 5l7 7-7 7" />
-                </svg>
-              </button>
-            )}
+              />
 
-            {/* Inspect button */}
-            <div ref={moreMenuRef} style={{ position: "relative" }}>
-              <button
-                style={{
-                  background: "var(--ui-fill-4)",
-                  border: "none",
-                  borderRadius: 10,
-                  padding: "10px 16px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  cursor: "pointer",
-                  flexShrink: 0,
-                }}
-                onClick={() => { setShowMoreMenu((v) => !v); setShowPlusMenu(false); }}
-              >
-                <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)" }}>
-                  Inspect
-                </span>
-                <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
-                  <Icon name="more_horiz" size={20} />
-                </span>
-              </button>
+              {/* Toolbar */}
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
 
-              {showMoreMenu && (
-                <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", right: 0 }}>
-                  {[
-                    {
-                      label: "Brand tolerance",
-                      onClick: () => { window.location.href = "/account#latitude"; setShowMoreMenu(false); },
-                    },
-                    {
-                      label: "Add files or photos",
-                      onClick: () => setShowMoreMenu(false),
-                      stub: true,
-                    },
-                    {
-                      label: "Delete chat",
-                      onClick: () => { clearHistory(); setShowMoreMenu(false); },
-                    },
-                  ].map(({ label, onClick, stub }) => (
-                    <button
-                      key={label}
-                      onClick={onClick}
-                      style={{ ...dropdownItemStyle, opacity: stub ? 0.4 : 1 }}
-                      onMouseEnter={(e) => { if (!stub) e.currentTarget.style.background = "var(--ui-fill-3)"; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                    >
-                      {label}
-                    </button>
-                  ))}
+                {/* Inspect button — left */}
+                <div ref={moreMenuRef} style={{ position: "relative" }}>
+                  <button
+                    style={{
+                      background: "var(--ui-fill-4)",
+                      border: "none",
+                      borderRadius: 10,
+                      padding: "10px 16px",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      cursor: "pointer",
+                      flexShrink: 0,
+                    }}
+                    onClick={() => { setShowMoreMenu((v) => !v); setShowPlusMenu(false); }}
+                  >
+                    <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)" }}>
+                      Inspect
+                    </span>
+                    <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
+                      <Icon name="more_horiz" size={20} />
+                    </span>
+                  </button>
+
+                  {showMoreMenu && (
+                    <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", left: 0 }}>
+                      {[
+                        {
+                          label: "Brand tolerance",
+                          onClick: () => { window.location.href = "/account#latitude"; setShowMoreMenu(false); },
+                        },
+                        {
+                          label: "Add files or photos",
+                          onClick: () => setShowMoreMenu(false),
+                          stub: true,
+                        },
+                        {
+                          label: "Delete chat",
+                          onClick: () => { clearHistory(); setShowMoreMenu(false); },
+                        },
+                      ].map(({ label, onClick, stub }) => (
+                        <button
+                          key={label}
+                          onClick={onClick}
+                          style={{ ...dropdownItemStyle, opacity: stub ? 0.4 : 1 }}
+                          onMouseEnter={(e) => { if (!stub) e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
+                {/* Spacer */}
+                <div style={{ flex: 1 }} />
+
+                {/* Send button */}
+                {input.trim() && (
+                  <button
+                    onClick={(e) => handleSubmit(e)}
+                    disabled={isLoading}
+                    style={{
+                      background: "transparent",
+                      border: "none",
+                      cursor: "pointer",
+                      padding: "8px",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "var(--color-vira-primary-500)",
+                      opacity: isLoading ? 0.4 : 1,
+                      transition: "opacity 150ms ease",
+                    }}
+                  >
+                    <svg width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 12h14M12 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                )}
+
+                {/* + button — right */}
+                <div ref={plusMenuRef} style={{ position: "relative" }}>
+                  <button
+                    onClick={() => { setShowPlusMenu((v) => !v); setShowMoreMenu(false); }}
+                    style={{
+                      width: 40,
+                      height: 40,
+                      background: "var(--ui-fill-4)",
+                      border: "none",
+                      borderRadius: 10,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      cursor: "pointer",
+                      flexShrink: 0,
+                    }}
+                  >
+                    <span style={{ color: "var(--ui-text-1)", display: "flex" }}>
+                      <Icon name="add_2" size={20} />
+                    </span>
+                  </button>
+
+                  {showPlusMenu && (
+                    <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", right: 0 }}>
+                      {[
+                        { label: "Image", onClick: () => { setStubToast(true); setTimeout(() => setStubToast(false), 2000); setShowPlusMenu(false); }, stub: true },
+                        { label: "Copy",  onClick: () => { setStubToast(true); setTimeout(() => setStubToast(false), 2000); setShowPlusMenu(false); }, stub: true },
+                        { label: "Code",  onClick: () => { setInputMode("code"); setShowPlusMenu(false); setTimeout(() => inputRef.current?.focus(), 0); } },
+                        { label: "URL",   onClick: () => { setInputMode("url"); setShowPlusMenu(false); setTimeout(() => inputRef.current?.focus(), 0); } },
+                      ].map(({ label, onClick, stub }) => (
+                        <button
+                          key={label}
+                          onClick={onClick}
+                          title={stub ? "Coming soon" : undefined}
+                          style={{ ...dropdownItemStyle, opacity: stub ? 0.4 : 1 }}
+                          onMouseEnter={(e) => { if (!stub) e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+              </div>
+
+              {/* Stub toast */}
+              {stubToast && (
+                <p style={{ fontFamily: "var(--font-serif)", fontSize: 12, color: "var(--ui-text-2)", margin: 0, fontStyle: "italic" }}>
+                  Coming soon
+                </p>
+              )}
+
+            </div>
           </div>
+
         </div>
 
       </div>
