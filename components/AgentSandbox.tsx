@@ -246,6 +246,7 @@ function AuditReportCard({
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [isApplying, setIsApplying] = useState(false);
+  const [appliedFixes, setAppliedFixes] = useState<Set<string>>(new Set());
 
   const classifiedMap = new Map<string, any>(data.classifiedMap ?? []);
   const autoFixable = Array.from(classifiedMap.values()).filter(
@@ -253,10 +254,12 @@ function AuditReportCard({
   );
   const canAutoFix = autoFixable.length > 0 && !!data.sourceCode && !!onApplyFixes;
 
-  async function applyFixes() {
-    if (!canAutoFix || isApplying) return;
+  async function applyFixes(violations?: any[]) {
+    if (!data.sourceCode || !onApplyFixes || isApplying) return;
+    const toFix = violations ?? autoFixable;
+    if (toFix.length === 0) return;
     setIsApplying(true);
-    try { await onApplyFixes!(autoFixable, data.sourceCode!); } finally { setIsApplying(false); }
+    try { await onApplyFixes(toFix, data.sourceCode); } finally { setIsApplying(false); }
   }
 
   const codeBadge: React.CSSProperties = {
@@ -266,6 +269,14 @@ function AuditReportCard({
     fontFamily: "var(--font-mono)",
     fontSize: 12,
     color: "var(--ui-text-1)",
+    flexShrink: 0,
+  };
+
+  const clampStyle = {
+    display: "-webkit-box",
+    WebkitLineClamp: 2,
+    WebkitBoxOrient: "vertical" as const,
+    overflow: "hidden",
   };
 
   return (
@@ -276,7 +287,7 @@ function AuditReportCard({
       overflow: "hidden",
       width: "100%",
     }}>
-      {/* Active campaign context banner */}
+      {/* Campaign context banner */}
       {data.latitudeInfo?.activeContext && (
         <div style={{
           padding: "8px 16px",
@@ -324,147 +335,208 @@ function AuditReportCard({
         const catFailed = results.filter((r) => r.status === "fail").length;
         const catTotal = results.length;
         const isOpen = expanded === category;
+        const hasFailed = catFailed > 0;
+
+        const catAutoFixable = results
+          .filter((r) => r.status === "fail")
+          .map((r) => classifiedMap.get(r.rule))
+          .filter((cls): cls is any => !!cls && cls.fixType === "auto" && cls.confidence >= 0.85);
 
         return (
           <div key={category}>
-            <button
-              onClick={() => setExpanded(isOpen ? null : category)}
-              style={{
-                width: "100%",
+            {hasFailed ? (
+              <button
+                onClick={() => setExpanded(isOpen ? null : category)}
+                style={{
+                  width: "100%",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "12px 16px",
+                  cursor: "pointer",
+                  border: "none",
+                  borderTop: "0.8px solid var(--ui-border)",
+                  background: "transparent",
+                  transition: "background 120ms ease",
+                }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+              >
+                <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)" }}>
+                  {category}
+                </span>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <span style={{
+                    background: "var(--ui-fill-4)",
+                    borderRadius: 6,
+                    padding: "2px 8px",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: 12,
+                    color: "var(--ui-text-1)",
+                  }}>
+                    {catFailed}/{catTotal}
+                  </span>
+                  <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
+                    <Icon name={isOpen ? "keyboard_arrow_up" : "keyboard_arrow_down"} size={20} />
+                  </span>
+                </div>
+              </button>
+            ) : (
+              <div style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
                 padding: "12px 16px",
-                cursor: "pointer",
-                border: "none",
                 borderTop: "0.8px solid var(--ui-border)",
-                background: "transparent",
-                transition: "background 120ms ease",
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-            >
-              <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)" }}>
-                {category}
-              </span>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              }}>
+                <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)" }}>
+                  {category}
+                </span>
                 <span style={{
-                  background: "var(--ui-fill-4)",
+                  background: "color-mix(in srgb, var(--color-vira-primary-500) 15%, transparent)",
+                  color: "var(--color-vira-primary-500)",
                   borderRadius: 6,
                   padding: "2px 8px",
                   fontFamily: "var(--font-sans)",
                   fontSize: 12,
-                  color: "var(--ui-text-1)",
                 }}>
-                  {catFailed}/{catTotal}
-                </span>
-                <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
-                  <Icon name={isOpen ? "keyboard_arrow_up" : "stat_minus_1"} size={20} />
+                  {catTotal}/{catTotal}
                 </span>
               </div>
-            </button>
+            )}
 
-            {isOpen && (
-              <div style={{ padding: "8px 16px 16px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+            {isOpen && hasFailed && (
+              <div style={{ padding: "0 16px 16px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
+                {catAutoFixable.length > 0 && data.sourceCode && onApplyFixes && (
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
+                    <span style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--ui-text-2)" }}>
+                      {catAutoFixable.length} auto-fixable in this category
+                    </span>
+                    <button
+                      onClick={() => applyFixes(catAutoFixable)}
+                      disabled={isApplying}
+                      style={{
+                        background: "transparent",
+                        color: "var(--color-vira-primary-500)",
+                        fontFamily: "var(--font-sans)",
+                        fontSize: 13,
+                        fontWeight: 500,
+                        border: "none",
+                        cursor: isApplying ? "default" : "pointer",
+                        padding: 0,
+                        opacity: isApplying ? 0.4 : 1,
+                      }}
+                    >
+                      Fix all →
+                    </button>
+                  </div>
+                )}
+
                 {results.filter((r) => r.status === "fail").map((r, i) => {
                   const cls = classifiedMap.get(r.rule);
+                  const isAutoFixable = cls?.fixType === "auto" && cls.confidence >= 0.85;
+                  const isApplied = appliedFixes.has(r.rule);
+
                   return (
                     <div key={i} style={{
                       background: "var(--ui-fill-3)",
                       borderRadius: 8,
-                      padding: 8,
+                      padding: "10px 12px",
                       display: "flex",
                       flexDirection: "column",
-                      gap: 4,
+                      gap: 6,
                     }}>
-                      <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                        <span style={{ fontFamily: "var(--font-serif)", fontSize: 13, color: "var(--ui-text-2)" }}>Found:</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <span style={{ fontFamily: "var(--font-sans)", fontSize: 11, color: "var(--ui-text-2)", flexShrink: 0 }}>Found</span>
                         <span style={codeBadge}>{r.rule}</span>
                       </div>
+
                       {r.suggestion && (
-                        <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                          <span style={{ fontFamily: "var(--font-serif)", fontSize: 13, color: "var(--ui-text-2)" }}>Replace with:</span>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontFamily: "var(--font-sans)", fontSize: 11, color: "var(--ui-text-2)", flexShrink: 0 }}>Replace with</span>
                           <span style={codeBadge}>{r.suggestion}</span>
                         </div>
                       )}
-                      {cls && (
-                        <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                          <span style={{ fontFamily: "var(--font-serif)", fontSize: 13, color: "var(--ui-text-2)" }}>Confidence:</span>
-                          <span style={{ ...codeBadge, background: "var(--ui-fill-4)" }}>{Math.round(cls.confidence * 100)}%</span>
-                        </div>
-                      )}
-                      {cls?.reasoning && (
-                        <p style={{ fontFamily: "var(--font-serif)", fontSize: 13, color: "var(--ui-text-2)", lineHeight: 1.6, margin: 0 }}>
-                          {softenReasoning(cls.reasoning)}
-                        </p>
-                      )}
-                      {r.detail && (
-                        <p style={{ fontFamily: "var(--font-serif)", fontSize: 13, color: "var(--ui-text-2)", lineHeight: 1.6, margin: 0 }}>
-                          {r.detail}
+
+                      {(cls?.reasoning || r.detail) && (
+                        <p style={{
+                          fontFamily: "var(--font-serif)",
+                          fontSize: 12,
+                          color: "var(--ui-text-2)",
+                          lineHeight: 1.5,
+                          margin: 0,
+                          ...clampStyle,
+                        } as React.CSSProperties}>
+                          {cls?.reasoning ? softenReasoning(cls.reasoning) : r.detail}
                         </p>
                       )}
 
-                      {/* Fix input row (auto-fixable) */}
-                      {cls?.fixType === "auto" && cls.confidence >= 0.85 && r.suggestion && (
-                        <div style={{
-                          background: "#DCF1E7",
-                          borderRadius: 8,
-                          padding: "6px 8px",
-                          display: "flex",
-                          justifyContent: "space-between",
-                          alignItems: "center",
-                          marginTop: 4,
-                        }}>
-                          <span style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--ui-text-1)" }}>{r.suggestion}</span>
-                          <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", color: "var(--color-vira-primary-500)" }}>
-                            <Icon name="check" size={16} />
-                          </button>
-                        </div>
+                      {isAutoFixable && data.sourceCode && onApplyFixes && (
+                        <button
+                          onClick={async () => {
+                            if (isApplied || isApplying) return;
+                            setIsApplying(true);
+                            try {
+                              await onApplyFixes([cls], data.sourceCode!);
+                              setAppliedFixes((prev) => new Set(prev).add(r.rule));
+                            } finally {
+                              setIsApplying(false);
+                            }
+                          }}
+                          style={{
+                            background: "#DCF1E7",
+                            border: "none",
+                            borderRadius: 6,
+                            padding: "6px 12px",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            width: "100%",
+                            cursor: isApplied ? "default" : "pointer",
+                            pointerEvents: isApplied ? "none" : "auto",
+                          }}
+                        >
+                          <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, fontWeight: 500, color: "var(--ui-text-1)" }}>
+                            {isApplied ? "Applied ✓" : "Apply fix"}
+                          </span>
+                          {!isApplied && (
+                            <span style={{ color: "var(--color-vira-primary-500)", display: "flex" }}>
+                              <Icon name="check" size={14} />
+                            </span>
+                          )}
+                        </button>
                       )}
                     </div>
                   );
                 })}
-                {results.filter((r) => r.status === "within-latitude").map((r, i) => (
-                  <div key={`lat-${i}`} style={{ background: "var(--ui-fill-3)", borderRadius: 8, padding: 8, display: "flex", flexDirection: "column", gap: 4 }}>
-                    <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                      <span style={{ fontFamily: "var(--font-serif)", fontSize: 13, color: "var(--ui-text-2)" }}>Within tolerance:</span>
-                      <span style={codeBadge}>{r.rule}</span>
-                    </div>
-                    {r.detail && <p style={{ fontFamily: "var(--font-serif)", fontSize: 13, color: "var(--ui-text-2)", margin: 0 }}>{r.detail}</p>}
-                  </div>
-                ))}
-                {results.filter((r) => r.status === "pass").map((r, i) => (
-                  <div key={`pass-${i}`} style={{ background: "var(--ui-fill-3)", borderRadius: 8, padding: 8 }}>
-                    <span style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--ui-text-2)" }}>✓ {r.rule}</span>
-                  </div>
-                ))}
               </div>
             )}
           </div>
         );
       })}
 
-      {/* Apply all fixes button */}
+      {/* Global apply all button */}
       {canAutoFix && (
         <div style={{ padding: "0 16px 16px 16px" }}>
           <button
-            onClick={applyFixes}
+            onClick={() => applyFixes()}
             disabled={isApplying}
             style={{
               width: "100%",
               background: "#29292E",
-              color: "white",
+              color: "#FFFFFF",
               borderRadius: 40,
               padding: "10px 20px",
               fontFamily: "var(--font-sans)",
               fontSize: 14,
               fontWeight: 500,
               border: "none",
+              marginTop: 8,
               cursor: isApplying ? "not-allowed" : "pointer",
               opacity: isApplying ? 0.6 : 1,
             }}
           >
-            {isApplying ? "Applying..." : `Apply ${autoFixable.length} auto-fix${autoFixable.length !== 1 ? "es" : ""}`}
+            {isApplying ? "Applying..." : `Apply all auto-fixes (${autoFixable.length})`}
           </button>
         </div>
       )}
@@ -552,7 +624,6 @@ export function AgentSandbox() {
 
   // Input mode state
   const [inputMode, setInputMode] = useState<'chat' | 'url' | 'code'>('chat');
-  const [stubToast, setStubToast] = useState(false);
 
   // Bottom bar dropdown/menu state
   const [showPlusMenu, setShowPlusMenu] = useState(false);
@@ -1015,41 +1086,35 @@ export function AgentSandbox() {
                     }
 
                     return (
-                      <div key={i} style={{ display: "flex", alignItems: "flex-start" }}>
-                        <p style={{
-                          width: 450,
-                          fontFamily: "var(--font-serif)",
+                      <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
+                        <div style={{
+                          background: "var(--ui-fill-4)",
+                          borderRadius: "16px 16px 4px 16px",
+                          padding: "12px 16px",
+                          maxWidth: "80%",
+                          fontFamily: "var(--font-sans)",
                           fontSize: 15,
-                          lineHeight: 1.7,
                           color: "var(--ui-text-1)",
-                          margin: 0,
                           whiteSpace: "pre-wrap",
+                          lineHeight: 1.6,
                         }}>
                           {m.content}
-                        </p>
+                        </div>
                       </div>
                     );
                   }
 
                   if (m.role === "assistant" && m.content === "" && isLoading && !m.type) {
                     return (
-                      <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
-                        <div style={{
-                          maxWidth: 450,
-                          padding: 16,
-                          borderRadius: 16,
-                          border: "0.8px solid var(--ui-border)",
-                          background: "var(--ui-fill-2)",
-                        }}>
-                          <ViraThinking />
-                        </div>
+                      <div key={i} style={{ display: "flex", justifyContent: "flex-start" }}>
+                        <ViraThinking />
                       </div>
                     );
                   }
 
                   return (
-                    <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
-                      <div style={{ maxWidth: 450, width: "100%" }}>
+                    <div key={i} style={{ display: "flex", justifyContent: "flex-start" }}>
+                      <div style={{ width: "100%" }}>
                         {m.type === "audit-report" && m.data ? (
                           <div>
                             <AuditReportCard data={m.data} onApplyFixes={handleApplyFixes} />
@@ -1066,10 +1131,6 @@ export function AgentSandbox() {
                           </div>
                         ) : (
                           <div style={{
-                            padding: 16,
-                            borderRadius: 16,
-                            border: "0.8px solid var(--ui-border)",
-                            background: "var(--ui-fill-2)",
                             fontFamily: "var(--font-serif)",
                             fontSize: 15,
                             lineHeight: 1.7,
@@ -1187,7 +1248,7 @@ export function AgentSandbox() {
                     <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", left: 0 }}>
                       {[
                         {
-                          label: "Brand tolerance",
+                          label: "Brand latitude",
                           onClick: () => { window.location.href = "/account#latitude"; setShowMoreMenu(false); },
                         },
                         {
@@ -1203,6 +1264,7 @@ export function AgentSandbox() {
                         <button
                           key={label}
                           onClick={onClick}
+                          title={stub ? "Coming soon" : undefined}
                           style={{ ...dropdownItemStyle, opacity: stub ? 0.4 : 1 }}
                           onMouseEnter={(e) => { if (!stub) e.currentTarget.style.background = "var(--ui-fill-3)"; }}
                           onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
@@ -1265,35 +1327,33 @@ export function AgentSandbox() {
 
                   {showPlusMenu && (
                     <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", right: 0 }}>
-                      {[
-                        { label: "Image", onClick: () => { setStubToast(true); setTimeout(() => setStubToast(false), 2000); setShowPlusMenu(false); }, stub: true },
-                        { label: "Copy",  onClick: () => { setStubToast(true); setTimeout(() => setStubToast(false), 2000); setShowPlusMenu(false); }, stub: true },
-                        { label: "Code",  onClick: () => { setInputMode("code"); setShowPlusMenu(false); setTimeout(() => inputRef.current?.focus(), 0); } },
-                        { label: "URL",   onClick: () => { setInputMode("url"); setShowPlusMenu(false); setTimeout(() => inputRef.current?.focus(), 0); } },
-                      ].map(({ label, onClick, stub }) => (
-                        <button
-                          key={label}
-                          onClick={onClick}
-                          title={stub ? "Coming soon" : undefined}
-                          style={{ ...dropdownItemStyle, opacity: stub ? 0.4 : 1 }}
-                          onMouseEnter={(e) => { if (!stub) e.currentTarget.style.background = "var(--ui-fill-3)"; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        >
-                          {label}
-                        </button>
-                      ))}
+                      <button style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "default" }}>
+                        Image
+                      </button>
+                      <button style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "default" }}>
+                        Copy
+                      </button>
+                      <button
+                        onClick={() => { setInputMode("code"); setShowPlusMenu(false); setTimeout(() => inputRef.current?.focus(), 0); }}
+                        style={{ ...dropdownItemStyle }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      >
+                        Paste code
+                      </button>
+                      <button
+                        onClick={() => { setInputMode("url"); setShowPlusMenu(false); setTimeout(() => inputRef.current?.focus(), 0); }}
+                        style={{ ...dropdownItemStyle }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      >
+                        URL
+                      </button>
                     </div>
                   )}
                 </div>
 
               </div>
-
-              {/* Stub toast */}
-              {stubToast && (
-                <p style={{ fontFamily: "var(--font-serif)", fontSize: 12, color: "var(--ui-text-2)", margin: 0, fontStyle: "italic" }}>
-                  Coming soon
-                </p>
-              )}
 
             </div>
           </div>
