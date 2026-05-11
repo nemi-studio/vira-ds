@@ -27,7 +27,7 @@ function NavLink({
   const bg = active
     ? "var(--ui-fill-4)"
     : hovered
-    ? "var(--ui-fill-3)"
+    ? "var(--ui-fill-2)"
     : "transparent";
 
   return (
