@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { Icon } from "@/components/Icon";
 
 interface TrendPoint {
   timestamp: string;
@@ -51,45 +52,23 @@ function formatDelta(delta: number | null): string {
 function Sparkline({ data }: { data: TrendPoint[] }) {
   if (data.length < 2) {
     return (
-      <div className="flex flex-col items-center gap-3 py-8">
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "32px 0" }}>
         <svg width="120" height="40" viewBox="0 0 120 40" fill="none">
           <polyline
             points="0,20 40,20 60,10 80,20 120,20"
-            stroke="var(--color-border)"
+            stroke="var(--ui-border)"
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
         </svg>
-        <p
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: "15px",
-            fontWeight: 500,
-            color: "var(--ui-text-1)",
-          }}
-        >
+        <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
           No pulse yet
         </p>
-        <p
-          className="text-center max-w-xs"
-          style={{
-            fontFamily: "var(--font-serif)",
-            fontSize: "14px",
-            color: "var(--ui-text-muted)",
-          }}
-        >
+        <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", textAlign: "center", maxWidth: "280px", margin: 0 }}>
           Run a Watch audit to start tracking your brand&apos;s compliance over time.
         </p>
-        <Link
-          href="/history"
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: "14px",
-            fontWeight: 500,
-            color: "var(--color-vira-primary-500)",
-          }}
-        >
+        <Link href="/history" style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--color-vira-primary-500)" }}>
           Go to Watch →
         </Link>
       </div>
@@ -129,31 +108,72 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
 
 function Skeleton() {
   return (
-    <div className="space-y-4 animate-pulse">
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div className="animate-pulse" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
         {[0, 1, 2].map((i) => (
-          <div
-            key={i}
-            className="h-28 rounded-2xl"
-            style={{ backgroundColor: "var(--color-border)", opacity: 0.5 }}
-          />
+          <div key={i} style={{ height: "120px", borderRadius: "16px", background: "var(--ui-fill-3)" }} />
         ))}
       </div>
-      <div
-        className="h-36 rounded-2xl"
-        style={{ backgroundColor: "var(--color-border)", opacity: 0.5 }}
-      />
-      <div
-        className="h-40 rounded-2xl"
-        style={{ backgroundColor: "var(--color-border)", opacity: 0.5 }}
-      />
-      <div
-        className="h-32 rounded-2xl"
-        style={{ backgroundColor: "var(--color-border)", opacity: 0.5 }}
-      />
+      {[144, 160, 128].map((h, i) => (
+        <div key={i} style={{ height: `${h}px`, borderRadius: "16px", background: "var(--ui-fill-3)" }} />
+      ))}
     </div>
   );
 }
+
+const cardStyle: React.CSSProperties = {
+  background: "var(--ui-fill-2)",
+  border: "0.8px solid var(--ui-border)",
+  borderRadius: "16px",
+  padding: "16px",
+  display: "flex",
+  flexDirection: "column",
+  gap: "12px",
+};
+
+const cardLabelStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  justifyContent: "space-between",
+  fontFamily: "var(--font-sans)",
+  fontSize: "14px",
+  fontWeight: 400,
+  color: "var(--ui-text-2)",
+  margin: 0,
+};
+
+const cardValueStyle: React.CSSProperties = {
+  fontFamily: "var(--font-sans)",
+  fontSize: "40px",
+  fontWeight: 500,
+  color: "var(--ui-text-1)",
+  lineHeight: 1,
+  margin: 0,
+};
+
+const cardSubLabelStyle: React.CSSProperties = {
+  fontFamily: "var(--font-sans)",
+  fontSize: "14px",
+  fontWeight: 400,
+  color: "var(--ui-text-2)",
+  margin: 0,
+};
+
+const sectionStyle: React.CSSProperties = {
+  background: "var(--ui-fill-2)",
+  border: "0.8px solid var(--ui-border)",
+  borderRadius: "16px",
+  padding: "16px",
+};
+
+const sectionLabelStyle: React.CSSProperties = {
+  fontFamily: "var(--font-sans)",
+  fontSize: "13px",
+  fontWeight: 500,
+  color: "var(--ui-text-2)",
+  marginBottom: "12px",
+  margin: "0 0 12px 0",
+};
 
 export function PulseDashboard() {
   const [data, setData] = useState<PulseData | null>(null);
@@ -176,182 +196,121 @@ export function PulseDashboard() {
   const maxCount = categoryBreakdown.length > 0 ? Math.max(...categoryBreakdown.map((c) => c.count)) : 1;
 
   return (
-    <div className="space-y-4">
+    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
+
         {/* Card 1: Brand Health */}
-        <div
-          className="p-6 rounded-2xl border"
-          style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
-        >
-          <p
-            className="mb-2 font-normal"
-            style={{
-              fontSize: "var(--text-body-4)",
-              color: "var(--ui-text-muted)",
-              fontFamily: "var(--font-sans)",
-            }}
-          >
+        <div style={cardStyle}>
+          <p style={cardLabelStyle}>
             Brand health
+            <span style={{ color: "var(--color-vira-primary-500)" }}>
+              <Icon name="cognition_2" size={20} />
+            </span>
           </p>
-          <p
-            className="text-4xl font-bold tracking-tight mb-1"
-            style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
-          >
-            {health.status}
-          </p>
-          <p
-            className="text-xs"
-            style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
-          >
+          <p style={cardValueStyle}>{health.status}</p>
+          <p style={cardSubLabelStyle}>
             {lastAuditDelta ? `${lastAuditDelta.current}% compliance` : "No audits yet"}
           </p>
         </div>
 
         {/* Card 2: Since last audit */}
-        <div
-          className="p-6 rounded-2xl border"
-          style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
-        >
-          <p
-            className="mb-2 font-normal"
-            style={{
-              fontSize: "var(--text-body-4)",
-              color: "var(--ui-text-muted)",
-              fontFamily: "var(--font-sans)",
-            }}
-          >
+        <div style={cardStyle}>
+          <p style={cardLabelStyle}>
             Since last audit
+            <span style={{ color: "var(--color-vira-primary-500)" }}>
+              <Icon name="cognition_2" size={20} />
+            </span>
           </p>
-          <p
-            className="text-4xl font-bold tracking-tight mb-1"
-            style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
-          >
-            {formatDelta(lastAuditDelta?.delta ?? null)}
-          </p>
-          <p
-            className="text-xs"
-            style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
-          >
-            {lastAuditAt ? timeAgo(lastAuditAt) : "—"}
-          </p>
+          <p style={cardValueStyle}>{formatDelta(lastAuditDelta?.delta ?? null)}</p>
+          <p style={cardSubLabelStyle}>{lastAuditAt ? timeAgo(lastAuditAt) : "—"}</p>
         </div>
 
         {/* Card 3: Biggest drift area */}
-        <div
-          className="p-6 rounded-2xl border"
-          style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
-        >
-          <p
-            className="mb-2 font-normal"
-            style={{
-              fontSize: "var(--text-body-4)",
-              color: "var(--ui-text-muted)",
-              fontFamily: "var(--font-sans)",
-            }}
-          >
+        <div style={cardStyle}>
+          <p style={cardLabelStyle}>
             Biggest drift area
+            <span style={{ color: "var(--color-vira-primary-500)" }}>
+              <Icon name="stat_minus_1" size={20} />
+            </span>
           </p>
-          <p
-            className="text-4xl font-bold tracking-tight mb-1 truncate"
-            style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
-          >
+          <p style={{ ...cardValueStyle, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {topCategory ? topCategory.category : "—"}
           </p>
-          <p
-            className="text-xs"
-            style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
-          >
+          <p style={cardSubLabelStyle}>
             {topCategory ? `${topCategory.count} violations` : "No data yet"}
           </p>
         </div>
+
       </div>
 
       {/* Sparkline */}
-      <div
-        className="rounded-2xl border p-6"
-        style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
-      >
-        <p
-          className="text-xs font-medium mb-4"
-          style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
-        >
-          Compliance over time
-        </p>
+      <div style={sectionStyle}>
+        <p style={sectionLabelStyle}>Compliance over time</p>
         <Sparkline data={trend} />
       </div>
 
       {/* Top Offenders */}
       {topOffenders.length > 0 && (
-        <div
-          className="rounded-2xl border p-6"
-          style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
-        >
-          <p
-            className="text-xs font-medium mb-4"
-            style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
-          >
-            Top offenders
-          </p>
+        <div style={sectionStyle}>
+          <p style={sectionLabelStyle}>Top offenders</p>
           <div>
             {topOffenders.map((o, i) => (
               <div
                 key={o.rule}
-                className="flex items-center gap-3 py-3"
-                style={
-                  i < topOffenders.length - 1
-                    ? { borderBottom: "1px solid var(--color-border)" }
-                    : {}
-                }
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  padding: "12px 0",
+                  borderBottom: i < topOffenders.length - 1 ? "0.8px solid var(--ui-border)" : "none",
+                }}
               >
-                {/* Severity dot */}
-                <div
-                  className="shrink-0 rounded-full"
-                  style={{
-                    width: "6px",
-                    height: "6px",
-                    backgroundColor:
-                      o.latestSeverity === "high"
-                        ? "var(--color-vira-primary-500)"
-                        : o.latestSeverity === "medium"
-                        ? "var(--ui-text-muted)"
-                        : "var(--color-border)",
-                  }}
-                />
-                {/* Rule name */}
-                <p
-                  className="flex-1 min-w-0 truncate"
-                  style={{
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "14px",
-                    fontWeight: 500,
-                    color: "var(--ui-text-1)",
-                  }}
-                >
+                <div style={{
+                  width: "6px",
+                  height: "6px",
+                  borderRadius: "50%",
+                  flexShrink: 0,
+                  backgroundColor:
+                    o.latestSeverity === "high"
+                      ? "var(--color-vira-primary-500)"
+                      : o.latestSeverity === "medium"
+                      ? "var(--ui-text-2)"
+                      : "var(--ui-border)",
+                }} />
+                <p style={{
+                  flex: 1,
+                  minWidth: 0,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "14px",
+                  fontWeight: 500,
+                  color: "var(--ui-text-1)",
+                  margin: 0,
+                }}>
                   {o.rule}
                 </p>
-                {/* Category badge */}
-                <span
-                  className="shrink-0 px-2 py-0.5 rounded"
-                  style={{
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "11px",
-                    backgroundColor:
-                      "color-mix(in srgb, var(--color-vira-primary-500) 15%, transparent)",
-                    color: "var(--color-vira-primary-500)",
-                  }}
-                >
+                <span style={{
+                  flexShrink: 0,
+                  padding: "2px 8px",
+                  borderRadius: "4px",
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "11px",
+                  backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 15%, transparent)",
+                  color: "var(--color-vira-primary-500)",
+                }}>
                   {o.category}
                 </span>
-                {/* Count */}
-                <p
-                  className="shrink-0"
-                  style={{
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "13px",
-                    color: "var(--ui-text-muted)",
-                  }}
-                >
+                <p style={{
+                  flexShrink: 0,
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "13px",
+                  color: "var(--ui-text-2)",
+                  margin: 0,
+                }}>
                   {o.count} violations
                 </p>
               </div>
@@ -362,59 +321,48 @@ export function PulseDashboard() {
 
       {/* Category Breakdown */}
       {categoryBreakdown.length > 0 && (
-        <div
-          className="rounded-2xl border p-6"
-          style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
-        >
-          <p
-            className="text-xs font-medium mb-4"
-            style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
-          >
-            Drift by category
-          </p>
-          <div className="space-y-3">
+        <div style={sectionStyle}>
+          <p style={sectionLabelStyle}>Drift by category</p>
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             {categoryBreakdown.map((c) => (
-              <div key={c.category} className="flex items-center gap-3">
-                <p
-                  className="shrink-0 truncate"
-                  style={{
-                    width: "96px",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "13px",
-                    color: "var(--ui-text-1)",
-                  }}
-                >
+              <div key={c.category} style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <p style={{
+                  width: "96px",
+                  flexShrink: 0,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "13px",
+                  color: "var(--ui-text-1)",
+                  margin: 0,
+                }}>
                   {c.category}
                 </p>
-                <div
-                  className="flex-1 overflow-hidden"
-                  style={{
+                <div style={{
+                  flex: 1,
+                  height: "6px",
+                  borderRadius: "3px",
+                  overflow: "hidden",
+                  backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 15%, transparent)",
+                }}>
+                  <div style={{
                     height: "6px",
+                    width: `${(c.count / maxCount) * 100}%`,
                     borderRadius: "3px",
-                    backgroundColor:
-                      "color-mix(in srgb, var(--color-vira-primary-500) 15%, transparent)",
-                  }}
-                >
-                  <div
-                    style={{
-                      height: "6px",
-                      width: `${(c.count / maxCount) * 100}%`,
-                      borderRadius: "3px",
-                      backgroundColor:
-                        "color-mix(in srgb, var(--color-vira-primary-500) 80%, transparent)",
-                      transition: "width 0.4s ease",
-                    }}
-                  />
+                    backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 80%, transparent)",
+                    transition: "width 0.4s ease",
+                  }} />
                 </div>
-                <p
-                  className="shrink-0 text-right"
-                  style={{
-                    width: "2rem",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "12px",
-                    color: "var(--ui-text-muted)",
-                  }}
-                >
+                <p style={{
+                  flexShrink: 0,
+                  width: "2rem",
+                  textAlign: "right",
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "12px",
+                  color: "var(--ui-text-2)",
+                  margin: 0,
+                }}>
                   {c.count}
                 </p>
               </div>
@@ -422,6 +370,7 @@ export function PulseDashboard() {
           </div>
         </div>
       )}
+
     </div>
   );
 }
