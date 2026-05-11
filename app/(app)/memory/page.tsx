@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
+import { Icon } from "@/components/Icon";
 
 const FIGMA_PLUGIN_URL = "https://www.figma.com/community/plugin/vira-design-system";
 
@@ -18,7 +19,24 @@ interface Rule {
   updatedAt?: string;
 }
 
-const FILTER_CATEGORIES = ["All", "Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"];
+const CHIP_CATEGORIES = ["Typography", "Colors", "Size", "Spacing", "Radius", "Other"] as const;
+const CHIP_ICONS: Record<string, string> = {
+  Typography: "title",
+  Colors: "colors",
+  Size: "height",
+  Spacing: "align_justify_space_between",
+  Radius: "line_curve",
+  Other: "adjust",
+};
+
+const PROP_ICONS: Record<string, string> = {
+  "font-family": "title",
+  "font-size": "text_increase",
+  "line-height": "height",
+  "letter-spacing": "format_letter_spacing_2",
+};
+
+const ALL_CATEGORIES = ["All", "Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -45,10 +63,7 @@ function hexLuminance(hex: string): number {
 }
 
 function isHex(v: string) { return /^#[0-9A-Fa-f]{6,8}$/.test(v); }
-
-function isCompound(r: Rule) {
-  return Array.isArray(r.properties) && r.properties.length > 0;
-}
+function isCompound(r: Rule) { return Array.isArray(r.properties) && r.properties.length > 0; }
 
 function buildCopyText(r: Rule): string {
   if (!isCompound(r)) return r.value;
@@ -73,7 +88,19 @@ function sortedTypoProps(props: Property[]): Property[] {
 
 function SelectedDot() {
   return (
-    <div className="absolute top-2.5 left-2.5 w-4 h-4 rounded-full bg-vira-primary-500 flex items-center justify-center z-10">
+    <div style={{
+      position: "absolute",
+      top: "8px",
+      left: "8px",
+      width: "16px",
+      height: "16px",
+      borderRadius: "50%",
+      backgroundColor: "var(--color-vira-primary-500)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 10,
+    }}>
       <svg width="8" height="8" viewBox="0 0 8 8" fill="none">
         <path d="M1.5 4l2 2 3-3" stroke="white" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
@@ -81,14 +108,27 @@ function SelectedDot() {
   );
 }
 
-function CopyBtn({ copied, onCopy }: { copied: boolean; onCopy: (e: React.MouseEvent) => void }) {
+function CopyBtn({ copied, onCopy, label = "Copy" }: { copied: boolean; onCopy: (e: React.MouseEvent) => void; label?: string }) {
   return (
     <button
       onClick={onCopy}
-      className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold"
-      style={{ backgroundColor: "var(--ui-bg-3)", color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
+      className="opacity-0 group-hover:opacity-100 transition-opacity"
+      style={{
+        position: "absolute",
+        top: "8px",
+        right: "8px",
+        background: "var(--ui-fill-1)",
+        border: "0.8px solid var(--ui-border)",
+        borderRadius: "6px",
+        padding: "4px 8px",
+        fontSize: "11px",
+        fontFamily: "var(--font-sans)",
+        color: "var(--ui-text-2)",
+        cursor: "pointer",
+        zIndex: 5,
+      }}
     >
-      {copied ? "Copied!" : "Copy"}
+      {copied ? "Copied!" : label}
     </button>
   );
 }
@@ -101,179 +141,239 @@ type CardProps = {
   onToggle: () => void;
 };
 
-function cardClass(selected: boolean) {
-  return `group relative rounded-2xl border cursor-pointer transition-all overflow-hidden ${
-    selected
-      ? "ring-2 ring-vira-primary-500/30 border-vira-primary-500/40"
-      : "border-[var(--color-border)] hover:border-[var(--color-border-subtle)]"
-  }`;
+const baseCard: React.CSSProperties = {
+  position: "relative",
+  borderRadius: "12px",
+  border: "0.8px solid var(--ui-border)",
+  background: "var(--ui-fill-2)",
+  overflow: "hidden",
+  cursor: "pointer",
+  display: "flex",
+};
+
+function selectedBorder(selected: boolean): React.CSSProperties {
+  return selected ? { border: "0.8px solid var(--color-vira-primary-500)" } : {};
 }
 
-// ── Category card types ───────────────────────────────────────────────────────
-
-function ColorCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
-  const modes = (rule.properties ?? []).filter((p) => isHex(p.value));
-  const isMultiMode = modes.length > 1;
-  const light = !isMultiMode && isHex(rule.value) && hexLuminance(rule.value) > 0.85;
-
-  return (
-    <div
-      onClick={onToggle}
-      className={cardClass(selected)}
-      style={{ backgroundColor: "var(--ui-bg-1)" }}
-    >
-      {/* Swatch */}
-      {isMultiMode ? (
-        <div className="h-16 w-full flex overflow-hidden">
-          {modes.map((mode) => {
-            const lum = isHex(mode.value) ? hexLuminance(mode.value) : 0.5;
-            return (
-              <div
-                key={mode.key}
-                className="flex-1 relative"
-                style={{
-                  backgroundColor: mode.value,
-                  boxShadow: lum > 0.85 ? "inset 0 0 0 1px rgba(0,0,0,0.08)" : undefined,
-                }}
-              >
-                <span
-                  className="absolute bottom-1 left-0 right-0 text-center text-[9px] leading-none"
-                  style={{
-                    fontFamily: "var(--font-sans)",
-                    color: lum > 0.45 ? "rgba(0,0,0,0.4)" : "rgba(255,255,255,0.5)",
-                  }}
-                >
-                  {mode.key}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div
-          className="h-16 w-full"
-          style={{
-            backgroundColor: isHex(rule.value) ? rule.value : "var(--ui-bg-2)",
-            boxShadow: light ? "inset 0 0 0 1px rgba(0,0,0,0.08)" : undefined,
-          }}
-        />
-      )}
-
-      <div className="p-3">
-        <div className="flex items-start justify-between gap-2 mb-1.5">
-          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
-          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
-        </div>
-        {isMultiMode ? (
-          <div className="space-y-0.5">
-            {modes.map((mode) => (
-              <div key={mode.key} className="flex items-center gap-2">
-                <span className="text-[10px] shrink-0 w-8 truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>{mode.key}</span>
-                <span className="text-[10px] truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{mode.value}</span>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="text-[11px] truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
-        )}
-      </div>
-      {selected && <SelectedDot />}
-    </div>
-  );
-}
+// ── Typography Card ───────────────────────────────────────────────────────────
 
 function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
   const family  = getProp(rule, "font-family") || rule.value;
   const weight  = getProp(rule, "font-weight") || "400";
   const compound = isCompound(rule);
-  const props   = compound ? sortedTypoProps(rule.properties!) : [];
+  const props    = compound ? sortedTypoProps(rule.properties!) : [];
 
   return (
     <div
       onClick={onToggle}
-      className={cardClass(selected)}
-      style={{ backgroundColor: "var(--ui-bg-1)" }}
+      className="group memory-card"
+      style={{ ...baseCard, ...selectedBorder(selected), alignItems: "stretch" }}
     >
-      {/* Preview */}
-      <div className="px-4 pt-3 pb-2" style={{ backgroundColor: "var(--ui-bg-2)" }}>
-        <p
-          style={{
-            fontFamily: family,
-            fontSize: "18px",
-            fontWeight: weight,
-            color: "var(--ui-text-1)",
-            overflow: "hidden",
-            whiteSpace: "nowrap",
-            textOverflow: "ellipsis",
-          }}
-        >
+      {/* Aa preview */}
+      <div style={{
+        width: "76px",
+        minWidth: "76px",
+        minHeight: "110px",
+        background: "var(--ui-fill-4)",
+        display: "flex",
+        justifyContent: "center",
+        alignItems: "center",
+        flexShrink: 0,
+        padding: "0 23px",
+      }}>
+        <span style={{
+          fontFamily: family,
+          fontSize: "32px",
+          fontWeight: weight,
+          color: "var(--ui-text-1)",
+          lineHeight: 1,
+          userSelect: "none",
+        }}>
           Aa
-        </p>
+        </span>
       </div>
 
-      <div className="p-3">
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
-          <button
-            onClick={(e) => { e.stopPropagation(); onCopy(); }}
-            className="opacity-0 group-hover:opacity-100 transition-opacity shrink-0 px-2 py-1 rounded-lg text-[11px] font-semibold"
-            style={{ backgroundColor: "var(--ui-bg-3)", color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
-          >
-            {copied ? "Copied!" : compound ? "Copy all" : "Copy"}
-          </button>
-        </div>
+      {/* Info */}
+      <div style={{
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        gap: "8px",
+        padding: "12px 12px 12px 0",
+        minWidth: 0,
+      }}>
+        <p style={{
+          fontFamily: "var(--font-sans)",
+          fontSize: "13px",
+          fontWeight: 500,
+          color: "var(--ui-text-1)",
+          margin: 0,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        }}>
+          {rule.name}
+        </p>
 
         {compound ? (
-          <div>
-            {props.map((p, i) => (
-              <div
-                key={p.key}
-                className="flex items-center gap-3"
-                style={{
-                  paddingTop: "3px",
-                  paddingBottom: "3px",
-                  borderBottom: i < props.length - 1
-                    ? "1px solid color-mix(in srgb, var(--color-border) 50%, transparent)"
-                    : undefined,
-                }}
-              >
-                <span className="w-24 shrink-0 truncate text-[11px]" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
-                  {p.key}
-                </span>
-                <span className="truncate text-[11px]" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>
-                  {p.value}
-                </span>
-              </div>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+            {props.map((p) => (
+              <span key={p.key} style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "3px",
+                padding: "3px 6px",
+                borderRadius: "4px",
+                background: "var(--ui-fill-3)",
+                border: "0.8px solid var(--ui-border)",
+                fontFamily: "var(--font-mono)",
+                fontSize: "11px",
+                color: "var(--ui-text-2)",
+              }}>
+                <Icon name={PROP_ICONS[p.key] ?? "text_fields"} size={10} />
+                {p.value}
+              </span>
             ))}
           </div>
         ) : (
-          <p className="text-[11px] truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
+          <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)" }}>
+            {rule.value}
+          </span>
         )}
       </div>
+
+      <CopyBtn
+        copied={copied}
+        onCopy={(e) => { e.stopPropagation(); onCopy(); }}
+        label={compound ? "Copy all" : "Copy"}
+      />
       {selected && <SelectedDot />}
     </div>
   );
 }
 
+// ── Colour Card ───────────────────────────────────────────────────────────────
+
+function ColorCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
+  const modes = (rule.properties ?? []).filter((p) => isHex(p.value));
+  const isMultiMode = modes.length > 1;
+  const singleHex = isHex(rule.value) ? rule.value : null;
+  const light = !isMultiMode && singleHex !== null && hexLuminance(singleHex) > 0.85;
+
+  return (
+    <div
+      onClick={onToggle}
+      className="group memory-card"
+      style={{ ...baseCard, ...selectedBorder(selected) }}
+    >
+      {/* Swatch */}
+      <div style={{
+        width: "64px",
+        minWidth: "64px",
+        flexShrink: 0,
+        display: "flex",
+        flexDirection: "column",
+        overflow: "hidden",
+      }}>
+        {isMultiMode ? (
+          modes.map((mode) => {
+            const lum = isHex(mode.value) ? hexLuminance(mode.value) : 0.5;
+            return (
+              <div key={mode.key} style={{
+                flex: 1,
+                background: mode.value,
+                display: "flex",
+                alignItems: "flex-end",
+                justifyContent: "center",
+                paddingBottom: "3px",
+                boxShadow: lum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
+                minHeight: "30px",
+              }}>
+                <span style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "9px",
+                  color: lum > 0.45 ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.7)",
+                  lineHeight: 1,
+                }}>
+                  {mode.key}
+                </span>
+              </div>
+            );
+          })
+        ) : (
+          <div style={{
+            flex: 1,
+            background: singleHex ?? "var(--ui-fill-3)",
+            boxShadow: light ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
+            minHeight: "80px",
+          }} />
+        )}
+      </div>
+
+      {/* Info */}
+      <div style={{
+        flex: 1,
+        display: "flex",
+        flexDirection: "column",
+        gap: "8px",
+        padding: "12px",
+        minWidth: 0,
+      }}>
+        <p style={{
+          fontFamily: "var(--font-sans)",
+          fontSize: "13px",
+          fontWeight: 500,
+          color: "var(--ui-text-1)",
+          margin: 0,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        }}>
+          {rule.name}
+        </p>
+
+        {isMultiMode ? (
+          <>
+            <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-2)", margin: 0 }}>
+              {modes[0]?.value}
+            </p>
+            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+              <Icon name="invert_colors" size={12} />
+              <span style={{ fontFamily: "var(--font-sans)", fontSize: "11px", color: "var(--ui-text-2)" }}>
+                {modes.length} modes
+              </span>
+            </div>
+          </>
+        ) : (
+          <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-2)", margin: 0 }}>
+            {singleHex ?? rule.value}
+          </p>
+        )}
+      </div>
+
+      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+      {selected && <SelectedDot />}
+    </div>
+  );
+}
+
+// ── Size / Spacing / Radius / Motion / Other cards ────────────────────────────
+
 function SizeCard({ rule, min, max, copied, onCopy, selected, onToggle }: CardProps & { min: number; max: number }) {
   const px = parsePx(rule.value);
   const pct = max > min ? Math.max(4, ((px - min) / (max - min)) * 96 + 4) : 50;
   return (
-    <div
-      onClick={onToggle}
-      className={cardClass(selected)}
-      style={{ backgroundColor: "var(--ui-bg-1)" }}
-    >
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
-          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+    <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
+      <div style={{ padding: "16px", flex: 1 }}>
+        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
+          {rule.name}
+        </p>
+        <div style={{ height: "6px", borderRadius: "3px", background: "var(--ui-fill-3)", marginBottom: "8px" }}>
+          <div style={{ height: "6px", borderRadius: "3px", width: `${pct}%`, backgroundColor: "var(--color-vira-primary-500)", opacity: 0.65 }} />
         </div>
-        <div className="h-1.5 rounded-full mb-2" style={{ backgroundColor: "var(--ui-bg-2)" }}>
-          <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: "var(--color-vira-primary-500)", opacity: 0.65 }} />
-        </div>
-        <p className="text-[11px]" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
+        <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
       </div>
+      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
       {selected && <SelectedDot />}
     </div>
   );
@@ -283,28 +383,23 @@ function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle }: Car
   const px = parsePx(rule.value);
   const pct = max > min ? Math.max(4, ((px - min) / (max - min)) * 96 + 4) : 50;
   return (
-    <div
-      onClick={onToggle}
-      className={cardClass(selected)}
-      style={{ backgroundColor: "var(--ui-bg-1)" }}
-    >
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
-          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+    <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
+      <div style={{ padding: "16px", flex: 1 }}>
+        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
+          {rule.name}
+        </p>
+        <div style={{ display: "flex", alignItems: "center", gap: "4px", marginBottom: "8px" }}>
+          <div style={{
+            height: "12px",
+            borderRadius: "2px",
+            width: `${pct}%`,
+            backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 60%, transparent)",
+          }} />
         </div>
-        <div className="flex items-center gap-1 mb-2">
-          <div
-            className="h-3 rounded-sm"
-            style={{
-              width: `${pct}%`,
-              backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
-              border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 60%, transparent)",
-            }}
-          />
-        </div>
-        <p className="text-[11px]" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
+        <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
       </div>
+      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
       {selected && <SelectedDot />}
     </div>
   );
@@ -313,29 +408,23 @@ function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle }: Car
 function RadiusCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
   const px = Math.min(parsePx(rule.value), 32);
   return (
-    <div
-      onClick={onToggle}
-      className={cardClass(selected)}
-      style={{ backgroundColor: "var(--ui-bg-1)" }}
-    >
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
-          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
-        </div>
-        <div className="flex items-end gap-3">
-          <div
-            className="w-9 h-9 border-2 shrink-0"
-            style={{
-              borderRadius: `${px}px`,
-              borderColor: "var(--color-vira-primary-500)",
-              opacity: 0.6,
-              backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 10%, transparent)",
-            }}
-          />
-          <p className="text-[11px] mb-0.5" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value}</p>
+    <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
+      <div style={{ padding: "16px", flex: 1 }}>
+        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
+          {rule.name}
+        </p>
+        <div style={{ display: "flex", alignItems: "flex-end", gap: "12px" }}>
+          <div style={{
+            width: "36px", height: "36px", flexShrink: 0,
+            borderRadius: `${px}px`,
+            border: "2px solid var(--color-vira-primary-500)",
+            opacity: 0.6,
+            backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 10%, transparent)",
+          }} />
+          <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: "0 0 2px 0" }}>{rule.value}</p>
         </div>
       </div>
+      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
       {selected && <SelectedDot />}
     </div>
   );
@@ -347,25 +436,23 @@ function MotionCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
   return (
     <div
       onClick={onToggle}
-      className={`${cardClass(selected)} motion-card`}
+      className="group motion-card memory-card"
       style={{
-        backgroundColor: "var(--ui-bg-1)",
+        ...baseCard,
+        ...selectedBorder(selected),
         ...({ "--m-dur": dur, "--m-ease": ease || "ease" } as React.CSSProperties),
       }}
     >
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2 mb-3">
-          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
-          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+      <div style={{ padding: "16px", flex: 1 }}>
+        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
+          {rule.name}
+        </p>
+        <div style={{ position: "relative", height: "16px", borderRadius: "8px", overflow: "hidden", background: "var(--ui-fill-3)", marginBottom: "8px" }}>
+          <div className="motion-dot" style={{ position: "absolute", top: "50%", width: "12px", height: "12px", borderRadius: "50%", backgroundColor: "var(--color-vira-primary-500)", left: "4px" }} />
         </div>
-        <div className="relative h-4 mb-2 rounded-full overflow-hidden" style={{ backgroundColor: "var(--ui-bg-2)" }}>
-          <div
-            className="motion-dot absolute top-1/2 w-3 h-3 rounded-full"
-            style={{ backgroundColor: "var(--color-vira-primary-500)", left: "4px" }}
-          />
-        </div>
-        <p className="text-[11px]" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{dur}{ease ? ` · ${ease}` : ""}</p>
+        <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0 }}>{dur}{ease ? ` · ${ease}` : ""}</p>
       </div>
+      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
       {selected && <SelectedDot />}
     </div>
   );
@@ -373,18 +460,14 @@ function MotionCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
 
 function OtherCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
   return (
-    <div
-      onClick={onToggle}
-      className={cardClass(selected)}
-      style={{ backgroundColor: "var(--ui-bg-1)" }}
-    >
-      <div className="p-4">
-        <div className="flex items-start justify-between gap-2 mb-2">
-          <p className="text-[11px] font-semibold truncate" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-mono)" }}>{rule.name}</p>
-          <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
-        </div>
-        <p className="text-[11px] truncate" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{rule.value || "—"}</p>
+    <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
+      <div style={{ padding: "16px", flex: 1 }}>
+        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
+          {rule.name}
+        </p>
+        <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rule.value || "—"}</p>
       </div>
+      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
       {selected && <SelectedDot />}
     </div>
   );
@@ -407,170 +490,91 @@ function RuleCard(props: CardProps & { sectionRules?: Rule[] }) {
   }
 }
 
-// ── Category summary strip ────────────────────────────────────────────────────
+// ── Figma Import Modal ────────────────────────────────────────────────────────
 
-const CAT_PREVIEW_COLORS: Record<string, string> = {
-  Colors:     "#10b981",
-  Typography: "#6366f1",
-  Size:       "#f59e0b",
-  Spacing:    "#8b5cf6",
-  Radius:     "#ec4899",
-  Motion:     "#14b8a6",
-  Other:      "#94a3b8",
-};
-
-function SummaryStrip({
-  rules,
-  activeCategory,
-  onSelect,
-}: {
-  rules: Rule[];
-  activeCategory: string;
-  onSelect: (cat: string) => void;
-}) {
-  const cats = FILTER_CATEGORIES.slice(1).map((cat) => ({
-    cat,
-    count: rules.filter((r) => r.category === cat).length,
-    samples: rules.filter((r) => r.category === cat).slice(0, 4),
-  })).filter(({ count }) => count > 0);
-
-  if (cats.length === 0) return null;
-
+function FigmaImportModal({ onClose }: { onClose: () => void }) {
   return (
-    <div className="flex gap-3 overflow-x-auto pb-1 scrollbar-hide">
-      {cats.map(({ cat, count, samples }) => {
-        const active = activeCategory === cat;
-        const accent = CAT_PREVIEW_COLORS[cat] ?? "#94a3b8";
-        return (
-          <button
-            key={cat}
-            onClick={() => onSelect(active ? "All" : cat)}
-            className="shrink-0 rounded-xl border p-3 text-left transition-all"
+    <div
+      style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}
+      onClick={onClose}
+    >
+      <div
+        style={{
+          width: "400px",
+          padding: "24px",
+          borderRadius: "20px",
+          border: "1px solid var(--ui-border)",
+          background: "var(--ui-fill-1)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "16px",
+          position: "relative",
+        }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <button
+          onClick={onClose}
+          style={{ position: "absolute", top: "16px", right: "16px", background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}
+          aria-label="Close"
+        >
+          ×
+        </button>
+
+        <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, paddingRight: "24px" }}>
+          Sync your Figma design tokens to Memory
+        </h2>
+
+        <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "8px" }}>
+          {[
+            "Install the 'Vira' plugin from Figma Community",
+            "Go to Account → API Keys and generate a key for this project",
+            "Paste the key into the plugin and click Sync",
+          ].map((step, i) => (
+            <li key={i} style={{ display: "flex", gap: "12px", fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", lineHeight: 1.6 }}>
+              <span style={{ fontFamily: "var(--font-sans)", fontWeight: 500, color: "var(--ui-text-2)", flexShrink: 0 }}>{i + 1}.</span>
+              {step}
+            </li>
+          ))}
+        </ol>
+
+        <div style={{ display: "flex", gap: "8px" }}>
+          <a
+            href={FIGMA_PLUGIN_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             style={{
-              width: "160px",
-              height: "80px",
-              backgroundColor: active
-                ? `color-mix(in srgb, ${accent} 10%, var(--ui-bg-1))`
-                : "var(--ui-bg-2)",
-              borderColor: active ? accent : "var(--color-border)",
-              boxShadow: active ? `0 0 0 1px ${accent}40` : undefined,
+              background: "var(--ui-text-1)",
+              color: "var(--ui-fill-1)",
+              padding: "10px 20px",
+              borderRadius: "40px",
+              fontFamily: "var(--font-sans)",
+              fontSize: "14px",
+              fontWeight: 500,
+              textDecoration: "none",
+              display: "flex",
+              alignItems: "center",
             }}
           >
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] font-semibold" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>{cat}</span>
-              <span className="text-[10px] font-semibold tabular-nums" style={{ color: active ? accent : "var(--ui-text-muted)", fontFamily: "var(--font-mono)" }}>{count}</span>
-            </div>
-            {/* Mini-preview */}
-            {cat === "Colors" ? (
-              <div className="flex gap-1">
-                {samples.map((r) => (
-                  <div
-                    key={r._id}
-                    className="w-4 h-4 rounded-full border border-black/10"
-                    style={{ backgroundColor: isHex(r.value) ? r.value : accent }}
-                  />
-                ))}
-              </div>
-            ) : cat === "Typography" ? (
-              <p className="text-lg font-bold leading-none" style={{ color: accent, opacity: 0.7 }}>Aa</p>
-            ) : cat === "Radius" ? (
-              <div className="flex gap-1.5 items-end">
-                {[4, 8, 16].map((r) => (
-                  <div key={r} className="w-4 h-4 border" style={{ borderRadius: `${r}px`, borderColor: accent, opacity: 0.6 }} />
-                ))}
-              </div>
-            ) : cat === "Motion" ? (
-              <div className="relative h-3 rounded-full overflow-hidden" style={{ backgroundColor: "var(--color-border)" }}>
-                <div className="h-full w-2/3 rounded-full" style={{ backgroundColor: accent, opacity: 0.6 }} />
-              </div>
-            ) : (
-              <div className="flex gap-1 items-end">
-                {[30, 50, 80, 60].map((h, i) => (
-                  <div key={i} className="w-2 rounded-sm" style={{ height: `${h * 0.2}px`, backgroundColor: accent, opacity: 0.5 }} />
-                ))}
-              </div>
-            )}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-// ── Collapsible section ───────────────────────────────────────────────────────
-
-function CategorySection({
-  cat,
-  sectionRules,
-  collapsed,
-  onToggle,
-  copiedId,
-  selectedRules,
-  onCopyRule,
-  onToggleRule,
-}: {
-  cat: string;
-  sectionRules: Rule[];
-  collapsed: boolean;
-  onToggle: () => void;
-  copiedId: string | null;
-  selectedRules: Set<string>;
-  onCopyRule: (rule: Rule) => void;
-  onToggleRule: (id: string) => void;
-}) {
-  return (
-    <div>
-      <button
-        onClick={onToggle}
-        className="flex items-center gap-2 mb-3 w-full text-left group/sec"
-      >
-        <span
-          className="text-[11px] font-semibold uppercase tracking-wider"
-          style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)", letterSpacing: "0.06em" }}
-        >
-          {cat}
-        </span>
-        <span
-          className="text-[10px] font-semibold tabular-nums px-1.5 py-0.5 rounded-md"
-          style={{
-            color: "var(--ui-text-muted)",
-            backgroundColor: "var(--ui-bg-2)",
-            fontFamily: "var(--font-mono)",
-          }}
-        >
-          {sectionRules.length}
-        </span>
-        <div className="flex-1" />
-        <svg
-          width="12"
-          height="12"
-          viewBox="0 0 12 12"
-          fill="none"
-          className="transition-transform duration-200"
-          style={{ transform: collapsed ? "rotate(-90deg)" : "rotate(0deg)", color: "var(--ui-text-muted)" }}
-        >
-          <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      </button>
-
-      <div
-        className="transition-[grid-template-rows] duration-300 ease-in-out"
-        style={{ display: "grid", gridTemplateRows: collapsed ? "0fr" : "1fr" }}
-      >
-        <div className="overflow-hidden">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 pb-6">
-            {sectionRules.map((rule) => (
-              <RuleCard
-                key={rule._id}
-                rule={rule}
-                sectionRules={sectionRules}
-                copied={copiedId === rule._id}
-                onCopy={() => onCopyRule(rule)}
-                selected={selectedRules.has(rule._id)}
-                onToggle={() => onToggleRule(rule._id)}
-              />
-            ))}
-          </div>
+            Install plugin →
+          </a>
+          <Link
+            href="/account"
+            style={{
+              background: "var(--ui-fill-3)",
+              color: "var(--ui-text-1)",
+              border: "0.8px solid var(--ui-border)",
+              padding: "10px 20px",
+              borderRadius: "40px",
+              fontFamily: "var(--font-sans)",
+              fontSize: "14px",
+              fontWeight: 500,
+              textDecoration: "none",
+              display: "flex",
+              alignItems: "center",
+            }}
+          >
+            Get API key →
+          </Link>
         </div>
       </div>
     </div>
@@ -586,31 +590,15 @@ export default function MemoryPage() {
   const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showImportMenu, setShowImportMenu] = useState(false);
-  const [collapsedMap, setCollapsedMap] = useState<Record<string, boolean>>({});
-  const importMenuRef = useRef<HTMLDivElement>(null);
-  const bannerRef = useRef<HTMLDivElement>(null);
-
-  const [bannerCollapsed, setBannerCollapsed] = useState(false);
-  const [showSyncNotice, setShowSyncNotice] = useState(false);
-  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
+  const [showFigmaModal, setShowFigmaModal] = useState(false);
   const [showNewModal, setShowNewModal] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
+  const importMenuRef = useRef<HTMLDivElement>(null);
 
   const [newRule, setNewRule] = useState({ name: "", value: "", category: "Other" });
   const [bulkText, setBulkText] = useState("");
-
   const [filterText, setFilterText] = useState("");
   const [filterCategory, setFilterCategory] = useState("All");
-
-  useEffect(() => {
-    setBannerCollapsed(localStorage.getItem("vira-figma-banner-collapsed") === "1");
-    const map: Record<string, boolean> = {};
-    for (const cat of FILTER_CATEGORIES.slice(1)) {
-      map[cat] = localStorage.getItem(`vira-memory-collapsed-${cat}`) === "1";
-    }
-    setCollapsedMap(map);
-  }, []);
 
   useEffect(() => {
     if (projectId) fetchRules();
@@ -626,15 +614,10 @@ export default function MemoryPage() {
     function handleClick(e: MouseEvent) {
       if (importMenuRef.current && !importMenuRef.current.contains(e.target as Node)) {
         setShowImportMenu(false);
-        setShowSyncNotice(false);
       }
     }
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-
-  useEffect(() => {
-    return () => { if (syncTimerRef.current) clearTimeout(syncTimerRef.current); };
   }, []);
 
   async function fetchRules() {
@@ -658,12 +641,7 @@ export default function MemoryPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({
-          name: newRule.name.trim(),
-          value: newRule.value.trim(),
-          category: newRule.category,
-          projectId,
-        }),
+        body: JSON.stringify({ name: newRule.name.trim(), value: newRule.value.trim(), category: newRule.category, projectId }),
       });
       if (!res.ok) throw new Error("Failed to create rule");
       await fetchRules();
@@ -753,31 +731,6 @@ export default function MemoryPage() {
     setTimeout(() => setCopiedId(null), 2000);
   }
 
-  function toggleBanner() {
-    const next = !bannerCollapsed;
-    setBannerCollapsed(next);
-    localStorage.setItem("vira-figma-banner-collapsed", next ? "1" : "0");
-  }
-
-  function toggleCollapsed(cat: string) {
-    const next = !collapsedMap[cat];
-    setCollapsedMap((m) => ({ ...m, [cat]: next }));
-    localStorage.setItem(`vira-memory-collapsed-${cat}`, next ? "1" : "0");
-  }
-
-  function handleSyncFromFigma() {
-    setShowImportMenu(false);
-    setShowSyncNotice(true);
-    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
-    syncTimerRef.current = setTimeout(() => setShowSyncNotice(false), 6000);
-  }
-
-  function scrollToBanner() {
-    setBannerCollapsed(false);
-    localStorage.setItem("vira-figma-banner-collapsed", "0");
-    setTimeout(() => bannerRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-  }
-
   const filteredRules = rules.filter((rule) => {
     const matchesCat = filterCategory === "All" || rule.category === filterCategory;
     const q = filterText.toLowerCase().trim();
@@ -787,7 +740,7 @@ export default function MemoryPage() {
 
   const isFiltering = filterText.trim() !== "" || filterCategory !== "All";
 
-  const groupedSections = FILTER_CATEGORIES.slice(1).map((cat) => ({
+  const groupedSections = ALL_CATEGORIES.slice(1).map((cat) => ({
     cat,
     sectionRules: filteredRules.filter((r) => r.category === cat),
   })).filter(({ sectionRules }) => sectionRules.length > 0);
@@ -798,15 +751,20 @@ export default function MemoryPage() {
   })();
 
   const inputStyle = {
-    backgroundColor: "var(--ui-bg-1)",
-    borderColor: "var(--color-border)",
+    backgroundColor: "var(--ui-fill-1)",
+    borderColor: "var(--ui-border)",
     color: "var(--ui-text-1)",
     fontFamily: "var(--font-sans)",
   };
 
+  const DROPDOWN_ITEMS = [
+    { key: "single", label: "Single item", action: () => { setShowNewModal(true); setShowImportMenu(false); } },
+    { key: "bulk", label: "Bulk import", action: () => { setShowBulkImport(true); setShowImportMenu(false); } },
+    { key: "figma", label: "Figma import", action: () => { setShowFigmaModal(true); setShowImportMenu(false); } },
+  ];
+
   return (
-    <div className="p-8">
-      {/* Motion card CSS */}
+    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <style>{`
         .motion-dot {
           transition: left 0ms;
@@ -816,272 +774,237 @@ export default function MemoryPage() {
           left: calc(100% - 16px) !important;
           transition: left var(--m-dur, 300ms) var(--m-ease, ease);
         }
+        .memory-card {
+          flex: 0 0 calc(25% - 12px);
+          min-width: 200px;
+        }
+        @media (max-width: 768px) {
+          .memory-card { flex: 0 0 calc(50% - 8px); }
+        }
+        @media (max-width: 480px) {
+          .memory-card { flex: 0 0 100%; }
+        }
       `}</style>
 
-      <div className="max-w-7xl mx-auto space-y-6">
+      {/* ── Header ─────────────────────────────────────────────────────── */}
+      <div style={{
+        display: "flex",
+        padding: "16px 24px",
+        justifyContent: "space-between",
+        alignItems: "center",
+        borderBottom: "0.8px solid var(--ui-border)",
+        background: "var(--ui-fill-1)",
+        position: "sticky",
+        top: 0,
+        zIndex: 10,
+        flexShrink: 0,
+      }}>
+        <h1 style={{ fontFamily: "var(--font-sans)", fontSize: "24px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+          Memory
+        </h1>
 
-        {/* ── Header ───────────────────────────────────────────────── */}
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-h1 mb-1" style={{ color: "var(--ui-text-1)" }}>Memory</h1>
-            <div className="flex items-center gap-3">
-              <p className="text-sm" style={{ color: "var(--ui-text-muted)" }}>
-                {rules.length} design {rules.length === 1 ? "token" : "tokens"}
-              </p>
-              {lastSynced && (
-                <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-muted)" }}>
-                  · Last synced {lastSynced}
-                </p>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
-            {selectedRules.size > 0 ? (
-              <button
-                onClick={deleteSelected}
-                className="px-4 py-2 rounded-xl text-sm font-semibold border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
-              >
-                Delete {selectedRules.size}
-              </button>
-            ) : rules.length > 0 && (
-              <button
-                onClick={deleteAll}
-                className="px-4 py-2 rounded-xl text-sm font-semibold border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
-              >
-                Clear all
-              </button>
-            )}
-
-            {/* Import dropdown */}
-            <div className="relative" ref={importMenuRef}>
-              <button
-                onClick={() => setShowImportMenu(!showImportMenu)}
-                className="px-4 py-2 rounded-xl text-sm font-semibold border border-vira-neutral-200 dark:border-white/10 text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors flex items-center gap-1.5"
-              >
-                Import
-                <span className="material-icons text-[14px] leading-none">expand_more</span>
-              </button>
-
-              {showImportMenu && (
-                <div
-                  className="absolute right-0 top-full mt-1.5 w-48 rounded-xl border z-20 overflow-hidden py-1"
-                  style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
-                >
-                  {[
-                    ["Sync from Figma", handleSyncFromFigma],
-                    ["Bulk import", () => { setShowBulkImport(true); setShowImportMenu(false); }],
-                  ].map(([label, action]) => (
-                    <button
-                      key={label as string}
-                      onClick={action as () => void}
-                      className="w-full text-left px-4 py-2.5 text-sm font-semibold transition-colors"
-                      style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "var(--ui-bg-2)")}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "transparent")}
-                    >
-                      {label as string}
-                    </button>
-                  ))}
-                </div>
-              )}
-
-              {showSyncNotice && (
-                <div
-                  className="absolute right-0 top-full mt-1.5 w-72 rounded-xl border z-20 p-3"
-                  style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
-                >
-                  <div className="flex items-start justify-between gap-2 mb-1">
-                    <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
-                      Open the Figma plugin and click Sync — tokens will appear here automatically.
-                    </p>
-                    <button onClick={() => setShowSyncNotice(false)} style={{ color: "var(--ui-text-muted)", fontSize: "16px", lineHeight: 1, flexShrink: 0 }}>×</button>
-                  </div>
-                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-muted)" }}>
-                    Need an API key?{" "}
-                    <Link href="/account" style={{ color: "var(--color-vira-primary-500)", fontWeight: 500 }}>
-                      Get one in Account →
-                    </Link>
-                  </p>
-                </div>
-              )}
-            </div>
-
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          {selectedRules.size > 0 ? (
             <button
-              onClick={() => setShowNewModal(true)}
-              className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-neutral-700 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-vira-neutral-900 dark:hover:bg-white transition-colors"
+              onClick={deleteSelected}
+              style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px" }}
             >
-              + New token
+              Delete {selectedRules.size}
             </button>
+          ) : rules.length > 0 && (
+            <button
+              onClick={deleteAll}
+              style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px", opacity: 0.6 }}
+            >
+              Clear all
+            </button>
+          )}
+
+          {/* Add new rule dropdown */}
+          <div style={{ position: "relative" }} ref={importMenuRef}>
+            <button
+              onClick={() => setShowImportMenu(!showImportMenu)}
+              style={{
+                background: "#29292E",
+                color: "#FFFFFF",
+                borderRadius: "40px",
+                padding: "10px 20px",
+                fontFamily: "var(--font-sans)",
+                fontSize: "14px",
+                fontWeight: 500,
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                border: "none",
+                cursor: "pointer",
+              }}
+            >
+              Add new rule
+              <Icon name={showImportMenu ? "keyboard_arrow_up" : "keyboard_arrow_down"} size={16} />
+            </button>
+
+            {showImportMenu && (
+              <div style={{
+                position: "absolute",
+                top: "calc(100% + 4px)",
+                right: 0,
+                background: "var(--ui-fill-1)",
+                border: "0.8px solid var(--ui-border)",
+                borderRadius: "12px",
+                padding: "4px",
+                minWidth: "160px",
+                zIndex: 20,
+              }}>
+                {DROPDOWN_ITEMS.map((item) => (
+                  <button
+                    key={item.key}
+                    onClick={item.action}
+                    style={{
+                      display: "block",
+                      width: "100%",
+                      textAlign: "left",
+                      padding: "8px 12px",
+                      fontFamily: "var(--font-sans)",
+                      fontSize: "14px",
+                      color: "var(--ui-text-1)",
+                      borderRadius: "8px",
+                      border: "none",
+                      background: "transparent",
+                      cursor: "pointer",
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.background = item.key === "figma" ? "var(--ui-fill-4)" : "var(--ui-fill-3)";
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = "transparent";
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         </div>
+      </div>
 
-        {/* ── Figma connect banner ──────────────────────────────────── */}
-        <div
-          ref={bannerRef}
-          className="rounded-xl border overflow-hidden"
-          style={{ backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)" }}
-        >
-          {bannerCollapsed ? (
-            <div className="flex items-center justify-between px-5" style={{ height: "48px" }}>
-              <div className="flex items-center gap-3">
-                <span style={{ fontFamily: "var(--font-sans)", fontSize: "11px", fontWeight: 500, color: "var(--ui-text-muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                  Figma Plugin
-                </span>
-                <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)" }}>
-                  Sync tokens from Figma →
-                </span>
-              </div>
-              <button onClick={toggleBanner} style={{ color: "var(--ui-text-muted)", padding: "4px" }} aria-label="Expand">
-                <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                  <path d="M3 5l4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+      {/* ── Filter section ──────────────────────────────────────────────── */}
+      <div style={{ flexShrink: 0 }}>
+        {/* Row 1 — Category chips */}
+        <div style={{ display: "flex", gap: "8px", padding: "16px 24px 0 24px", flexWrap: "wrap" }}>
+          {CHIP_CATEGORIES.map((cat) => {
+            const active = filterCategory === cat;
+            return (
+              <button
+                key={cat}
+                onClick={() => setFilterCategory(active ? "All" : cat)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  padding: "6px 12px",
+                  borderRadius: "40px",
+                  border: "0.8px solid var(--ui-border)",
+                  background: active ? "var(--ui-text-1)" : "var(--ui-fill-1)",
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "13px",
+                  fontWeight: 400,
+                  color: active ? "var(--ui-fill-1)" : "var(--ui-text-2)",
+                  cursor: "pointer",
+                  transition: "background 120ms ease, color 120ms ease",
+                }}
+              >
+                <Icon name={CHIP_ICONS[cat]} size={16} />
+                {cat}
               </button>
-            </div>
-          ) : (
-            <div className="flex gap-6 p-5">
-              <div className="flex-1 min-w-0 space-y-3">
-                <div className="space-y-1">
-                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "11px", fontWeight: 500, color: "var(--ui-text-muted)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-                    Figma Plugin
-                  </p>
-                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)" }}>
-                    Sync your design tokens to Memory
-                  </p>
-                  <p style={{ fontFamily: "var(--font-serif)", fontSize: "13px", color: "var(--ui-text-muted)", lineHeight: 1.6 }}>
-                    Install the Vira Figma plugin, add your API key, and sync your variables and styles directly into Memory.
-                  </p>
-                </div>
-                <ol className="space-y-1.5 list-none">
-                  {[
-                    "Install the plugin from Figma Community",
-                    "Go to Account → API Keys and generate a key for this project",
-                    "Paste the key into the plugin and click Sync",
-                  ].map((step, i) => (
-                    <li key={i} className="flex items-start gap-2" style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-muted)" }}>
-                      <span
-                        className="shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-semibold"
-                        style={{ backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)", color: "var(--color-vira-primary-500)", marginTop: "1px" }}
-                      >
-                        {i + 1}
-                      </span>
-                      {step}
-                    </li>
-                  ))}
-                </ol>
-              </div>
-              <div className="flex flex-col items-end gap-2 shrink-0 w-44">
-                <button onClick={toggleBanner} style={{ color: "var(--ui-text-muted)", padding: "2px", alignSelf: "flex-end" }} aria-label="Collapse">
-                  <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path d="M3 9l4-4 4 4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </button>
-                <a
-                  href={FIGMA_PLUGIN_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full text-center px-4 py-2 rounded-lg transition-opacity hover:opacity-90"
-                  style={{ backgroundColor: "var(--color-vira-primary-500)", color: "#fff", fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, textDecoration: "none" }}
-                >
-                  Install plugin →
-                </a>
-                <Link
-                  href="/account"
-                  className="w-full text-center px-4 py-2 rounded-lg border transition-colors hover:opacity-90"
-                  style={{ backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, textDecoration: "none" }}
-                >
-                  Get API key →
-                </Link>
-              </div>
-            </div>
-          )}
+            );
+          })}
         </div>
 
-        {/* ── Filter bar ───────────────────────────────────────────── */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
-          <div className="relative flex-1 max-w-sm">
+        {/* Row 2 — Filters pill + Search */}
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "12px 24px 16px 24px" }}>
+          <button
+            onClick={() => isFiltering && (setFilterText(""), setFilterCategory("All"))}
+            style={{
+              background: "var(--ui-text-1)",
+              color: "var(--ui-fill-1)",
+              borderRadius: "40px",
+              padding: "8px 16px",
+              fontFamily: "var(--font-sans)",
+              fontSize: "13px",
+              fontWeight: 500,
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              border: "none",
+              cursor: isFiltering ? "pointer" : "default",
+              flexShrink: 0,
+            }}
+          >
+            <Icon name="tune" size={16} />
+            Filters
+            {isFiltering && (
+              <>
+                <span style={{ width: "1px", height: "12px", background: "rgba(255,255,255,0.25)", margin: "0 2px" }} />
+                <span style={{ lineHeight: 1 }}>×</span>
+              </>
+            )}
+          </button>
+
+          <div style={{ position: "relative", flex: 1 }}>
+            <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--ui-text-2)", display: "flex" }}>
+              <Icon name="search" size={16} />
+            </span>
             <input
               type="text"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
-              placeholder="Filter tokens..."
-              className="w-full pl-3 pr-8 py-2 rounded-xl border text-sm outline-none transition-colors"
+              placeholder="Search tokens"
               style={{
                 ...inputStyle,
-                borderColor: filterText ? "rgba(16,185,129,0.4)" : "var(--color-border)",
+                width: "100%",
+                border: "0.8px solid var(--ui-border)",
+                borderRadius: "40px",
+                padding: "8px 16px 8px 36px",
+                fontSize: "14px",
+                outline: "none",
+                boxSizing: "border-box",
               }}
             />
-            {filterText && (
-              <button
-                onClick={() => setFilterText("")}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-base leading-none hover:opacity-70"
-                style={{ color: "var(--ui-text-muted)" }}
-              >
-                ×
-              </button>
-            )}
-          </div>
-          <div className="flex items-center gap-1.5 flex-wrap">
-            {FILTER_CATEGORIES.map((cat) => {
-              const active = filterCategory === cat;
-              return (
-                <button
-                  key={cat}
-                  onClick={() => setFilterCategory(cat)}
-                  className="px-3 py-1.5 rounded-lg border transition-colors"
-                  style={{
-                    fontSize: "12px",
-                    fontFamily: "var(--font-sans)",
-                    color: active ? "var(--color-vira-primary-500)" : "var(--ui-text-muted)",
-                    backgroundColor: active ? "rgba(16,185,129,0.1)" : "var(--ui-bg-2)",
-                    borderColor: active ? "rgba(16,185,129,0.3)" : "var(--color-border)",
-                  }}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-            {isFiltering && (
-              <button
-                onClick={() => { setFilterText(""); setFilterCategory("All"); }}
-                className="px-2 py-1.5 rounded-lg text-xs hover:opacity-70"
-                style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
-              >
-                × Clear
-              </button>
-            )}
           </div>
         </div>
+      </div>
 
-        {/* ── Content ──────────────────────────────────────────────── */}
+      {/* ── Content ─────────────────────────────────────────────────────── */}
+      <div style={{ flex: "1 0 0", overflow: "auto" }}>
         {loading ? (
-          <div className="flex items-center justify-center py-16">
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "64px 24px" }}>
             <div className="w-8 h-8 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
           </div>
         ) : rules.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 gap-4">
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", gap: "16px" }}>
             <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
-              <rect x="1" y="1" width="16" height="16" rx="2" stroke="var(--color-border)" strokeWidth="1.5" />
-              <rect x="25" y="1" width="16" height="16" rx="2" stroke="var(--color-border)" strokeWidth="1.5" />
-              <rect x="1" y="25" width="16" height="16" rx="2" stroke="var(--color-border)" strokeWidth="1.5" />
-              <rect x="25" y="25" width="16" height="16" rx="2" stroke="var(--color-border)" strokeWidth="1.5" />
+              <rect x="1" y="1" width="16" height="16" rx="2" stroke="var(--ui-border)" strokeWidth="1.5" />
+              <rect x="25" y="1" width="16" height="16" rx="2" stroke="var(--ui-border)" strokeWidth="1.5" />
+              <rect x="1" y="25" width="16" height="16" rx="2" stroke="var(--ui-border)" strokeWidth="1.5" />
+              <rect x="25" y="25" width="16" height="16" rx="2" stroke="var(--ui-border)" strokeWidth="1.5" />
             </svg>
-            <div className="text-center space-y-2">
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)" }}>
+            <div style={{ textAlign: "center" }}>
+              <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
                 Memory is empty
               </p>
-              <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-muted)", maxWidth: "320px", lineHeight: 1.6 }}>
+              <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: 1.6, margin: 0 }}>
                 Your design tokens will appear here once you sync from Figma or add them manually.
               </p>
             </div>
-            <div className="flex items-center gap-4">
+            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
               <button
-                onClick={scrollToBanner}
+                onClick={() => setShowFigmaModal(true)}
                 style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
               >
                 Sync from Figma →
               </button>
-              <span style={{ color: "var(--color-border)" }}>·</span>
+              <span style={{ color: "var(--ui-border)" }}>·</span>
               <button
                 onClick={() => setShowNewModal(true)}
                 style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
@@ -1091,46 +1014,57 @@ export default function MemoryPage() {
             </div>
           </div>
         ) : filteredRules.length === 0 ? (
-          <div className="py-12 text-center">
-            <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-muted)" }}>
+          <div style={{ padding: "48px 24px", textAlign: "center" }}>
+            <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)" }}>
               No tokens match this filter.
             </p>
           </div>
         ) : (
-          <div className="space-y-6">
-            {/* Summary strip — only when not filtering by a specific category */}
-            {filterCategory === "All" && !filterText && (
-              <SummaryStrip
-                rules={rules}
-                activeCategory={filterCategory}
-                onSelect={setFilterCategory}
-              />
-            )}
-
-            {/* Grouped sections (always show grouped; filtering narrows within groups) */}
+          <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "48px" }}>
             {groupedSections.map(({ cat, sectionRules }) => (
-              <CategorySection
-                key={cat}
-                cat={cat}
-                sectionRules={sectionRules}
-                collapsed={!!collapsedMap[cat]}
-                onToggle={() => toggleCollapsed(cat)}
-                copiedId={copiedId}
-                selectedRules={selectedRules}
-                onCopyRule={handleCopyRule}
-                onToggleRule={toggleRule}
-              />
+              <div key={cat} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                <h2 style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "22px",
+                  fontWeight: 500,
+                  color: "var(--ui-text-1)",
+                  margin: 0,
+                }}>
+                  {cat}
+                </h2>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "48px 16px", alignContent: "flex-start" }}>
+                  {sectionRules.map((rule) => (
+                    <RuleCard
+                      key={rule._id}
+                      rule={rule}
+                      sectionRules={sectionRules}
+                      copied={copiedId === rule._id}
+                      onCopy={() => handleCopyRule(rule)}
+                      selected={selectedRules.has(rule._id)}
+                      onToggle={() => toggleRule(rule._id)}
+                    />
+                  ))}
+                </div>
+              </div>
             ))}
+            {lastSynced && (
+              <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-2)", textAlign: "center", opacity: 0.6, margin: 0 }}>
+                Last synced {lastSynced}
+              </p>
+            )}
           </div>
         )}
       </div>
 
-      {/* ── New Token Modal ───────────────────────────────────────────── */}
+      {/* ── Figma Import Modal ──────────────────────────────────────────── */}
+      {showFigmaModal && <FigmaImportModal onClose={() => setShowFigmaModal(false)} />}
+
+      {/* ── New Token Modal ─────────────────────────────────────────────── */}
       {showNewModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewModal(false)}>
           <div
             className="rounded-2xl max-w-lg w-full p-6 border"
-            style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+            style={{ backgroundColor: "var(--ui-fill-1)", borderColor: "var(--ui-border)" }}
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-h2 mb-4" style={{ color: "var(--ui-text-1)" }}>New token</h2>
@@ -1166,7 +1100,7 @@ export default function MemoryPage() {
                   className="w-full px-3 py-2 rounded-xl border text-sm outline-none"
                   style={inputStyle}
                 >
-                  {FILTER_CATEGORIES.slice(1).map((c) => (
+                  {ALL_CATEGORIES.slice(1).map((c) => (
                     <option key={c} value={c}>{c}</option>
                   ))}
                 </select>
@@ -1176,7 +1110,7 @@ export default function MemoryPage() {
                   type="button"
                   onClick={() => setShowNewModal(false)}
                   className="px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-70 transition-opacity"
-                  style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
+                  style={{ color: "var(--ui-text-2)", fontFamily: "var(--font-sans)" }}
                 >
                   Cancel
                 </button>
@@ -1193,16 +1127,16 @@ export default function MemoryPage() {
         </div>
       )}
 
-      {/* ── Bulk Import Modal ─────────────────────────────────────────── */}
+      {/* ── Bulk Import Modal ───────────────────────────────────────────── */}
       {showBulkImport && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowBulkImport(false)}>
           <div
             className="rounded-2xl max-w-lg w-full p-6 border"
-            style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+            style={{ backgroundColor: "var(--ui-fill-1)", borderColor: "var(--ui-border)" }}
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="text-h2 mb-1" style={{ color: "var(--ui-text-1)" }}>Bulk import</h2>
-            <p className="text-sm mb-4" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+            <p className="text-sm mb-4" style={{ color: "var(--ui-text-2)", fontFamily: "var(--font-sans)" }}>
               Paste CSS custom properties — one per line. Categories are inferred from token names.
             </p>
             <div className="space-y-4">
@@ -1213,14 +1147,14 @@ export default function MemoryPage() {
                 className="w-full px-3 py-2 rounded-xl border text-sm outline-none resize-none"
                 style={{ ...inputStyle, fontFamily: "var(--font-mono)" }}
                 rows={10}
-                placeholder="--color-primary: #10b981;&#10;--spacing-4: 16px;&#10;--radius-md: 12px;"
+                placeholder={"--color-primary: #10b981;\n--spacing-4: 16px;\n--radius-md: 12px;"}
               />
               <div className="flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setShowBulkImport(false)}
                   className="px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-70 transition-opacity"
-                  style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
+                  style={{ color: "var(--ui-text-2)", fontFamily: "var(--font-sans)" }}
                 >
                   Cancel
                 </button>
