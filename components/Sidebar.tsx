@@ -144,7 +144,7 @@ export default function Sidebar() {
       display: "flex",
       flexDirection: "column",
       height: "100vh",
-      background: "var(--ui-fill-2)",
+      background: "var(--ui-fill-3)",
     }}>
 
       {/* ZONE 1 — Logo + Search */}
