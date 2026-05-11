@@ -358,11 +358,9 @@ function AuditReportCard({
                 }}>
                   {catFailed}/{catTotal}
                 </span>
-                <Icon
-                  name={isOpen ? "keyboard_arrow_up" : "stat_minus_1"}
-                  size={20}
-                  className=""
-                />
+                <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
+                  <Icon name={isOpen ? "keyboard_arrow_up" : "stat_minus_1"} size={20} />
+                </span>
               </div>
             </button>
 
@@ -418,7 +416,7 @@ function AuditReportCard({
                           marginTop: 4,
                         }}>
                           <span style={{ fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--ui-text-1)" }}>{r.suggestion}</span>
-                          <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center" }}>
+                          <button style={{ background: "transparent", border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center", color: "var(--color-vira-primary-500)" }}>
                             <Icon name="check" size={16} />
                           </button>
                         </div>
@@ -1079,13 +1077,6 @@ export function AgentSandbox() {
 
   return (
     <>
-      <style>{`
-        @keyframes viraThinkPulse {
-          0%, 100% { opacity: 0.2; }
-          50% { opacity: 1; }
-        }
-      `}</style>
-
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", height: "100%", overflow: "hidden" }}>
 
         {/* Header */}
@@ -1332,7 +1323,9 @@ export function AgentSandbox() {
                   flexShrink: 0,
                 }}
               >
-                <Icon name="add_2" size={20} />
+                <span style={{ color: "var(--ui-text-1)", display: "flex" }}>
+                  <Icon name="add_2" size={20} />
+                </span>
               </button>
 
               {showPlusMenu && (
@@ -1404,7 +1397,9 @@ export function AgentSandbox() {
                 <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)" }}>
                   Inspect
                 </span>
-                <Icon name="more_horiz" size={20} />
+                <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
+                  <Icon name="more_horiz" size={20} />
+                </span>
               </button>
 
               {showMoreMenu && (
