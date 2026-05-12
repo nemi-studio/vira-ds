@@ -76,32 +76,118 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
   }
 
   const W = 400;
-  const H = 80;
+  const H = 120;
+  const PAD_X = 8;
+  const PAD_Y = 12;
+  const plotBottom = H - PAD_Y - 24;
+
   const n = data.length;
-  const points = data
-    .map((d, i) => {
-      const x = (i / (n - 1)) * W;
-      const y = (1 - d.score / 100) * H;
-      return `${x.toFixed(1)},${y.toFixed(1)}`;
-    })
-    .join(" ");
+  const pts = data.map((d, i) => ({
+    x: PAD_X + (i / (n - 1)) * (W - 2 * PAD_X),
+    y: PAD_Y + (1 - d.score / 100) * (plotBottom - PAD_Y),
+    score: d.score,
+    timestamp: d.timestamp,
+  }));
+
+  const linePoints = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
+
+  const polygonPoints = [
+    ...pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`),
+    `${pts[pts.length - 1].x.toFixed(1)},${plotBottom}`,
+    `${pts[0].x.toFixed(1)},${plotBottom}`,
+  ].join(" ");
+
+  const scores = pts.map((p) => p.score);
+  const maxScore = Math.max(...scores);
+  const minScore = Math.min(...scores);
+  const allSame = maxScore === minScore;
+  const maxIdx = scores.indexOf(maxScore);
+  const minIdx = scores.indexOf(minScore);
+
+  const stride = data.length <= 7 ? 1 : data.length <= 14 ? 2 : 3;
 
   return (
     <svg
       width="100%"
-      height="80"
+      height="100%"
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="none"
       style={{ display: "block" }}
     >
+      <defs>
+        <linearGradient id="pulseGradient" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor="var(--color-vira-primary-500)" stopOpacity={0.3} />
+          <stop offset="100%" stopColor="var(--color-vira-primary-500)" stopOpacity={0} />
+        </linearGradient>
+      </defs>
+
+      <polygon points={polygonPoints} fill="url(#pulseGradient)" stroke="none" />
+
       <polyline
-        points={points}
+        points={linePoints}
         fill="none"
         stroke="var(--color-vira-primary-500)"
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
+
+      {pts.map((p, i) => {
+        if (i % stride !== 0) return null;
+        const label = new Date(p.timestamp).toLocaleDateString("en-GB", { month: "short", day: "numeric" });
+        return (
+          <text
+            key={i}
+            x={p.x.toFixed(1)}
+            y={plotBottom + 16}
+            fontFamily="var(--font-sans)"
+            fontSize={10}
+            fill="var(--ui-text-2)"
+            textAnchor="middle"
+          >
+            {label}
+          </text>
+        );
+      })}
+
+      {!allSame && (
+        <>
+          <circle
+            cx={pts[maxIdx].x.toFixed(1)}
+            cy={pts[maxIdx].y.toFixed(1)}
+            r={3}
+            fill="var(--color-vira-primary-500)"
+          />
+          <text
+            x={pts[maxIdx].x.toFixed(1)}
+            y={(pts[maxIdx].y - 8).toFixed(1)}
+            fontFamily="var(--font-sans)"
+            fontSize={10}
+            fontWeight={500}
+            fill="var(--color-vira-primary-500)"
+            textAnchor="middle"
+          >
+            {maxScore}%
+          </text>
+          <circle
+            cx={pts[minIdx].x.toFixed(1)}
+            cy={pts[minIdx].y.toFixed(1)}
+            r={3}
+            fill="var(--ui-text-2)"
+            fillOpacity={0.6}
+          />
+          <text
+            x={pts[minIdx].x.toFixed(1)}
+            y={(pts[minIdx].y + 14).toFixed(1)}
+            fontFamily="var(--font-sans)"
+            fontSize={10}
+            fill="var(--ui-text-2)"
+            textAnchor="middle"
+          >
+            {minScore}%
+          </text>
+        </>
+      )}
     </svg>
   );
 }
@@ -251,7 +337,9 @@ export function PulseDashboard() {
       {/* Sparkline */}
       <div style={sectionStyle}>
         <p style={sectionLabelStyle}>Compliance over time</p>
-        <Sparkline data={trend} />
+        <div style={{ height: "120px", padding: "8px 0 0 0" }}>
+          <Sparkline data={trend} />
+        </div>
       </div>
 
       {/* Top Offenders */}
