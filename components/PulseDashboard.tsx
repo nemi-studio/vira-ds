@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
 
@@ -50,6 +50,24 @@ function formatDelta(delta: number | null): string {
 }
 
 function Sparkline({ data }: { data: TrendPoint[] }) {
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [dims, setDims] = useState({ width: 600, height: 120 });
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (entry) {
+        setDims({
+          width: entry.contentRect.width,
+          height: entry.contentRect.height,
+        });
+      }
+    });
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   if (data.length < 2) {
     return (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "32px 0" }}>
@@ -75,15 +93,14 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
     );
   }
 
-  const W = 400;
-  const H = 120;
   const PAD_X = 24;
   const PAD_Y = 12;
-  const plotHeight = H - PAD_Y - 24;
+  const plotWidth = dims.width - PAD_X * 2;
+  const plotHeight = dims.height - PAD_Y - 24;
   const plotBottom = PAD_Y + plotHeight;
 
   const n = data.length;
-  const getX = (i: number) => PAD_X + (i / (n - 1)) * (W - 2 * PAD_X);
+  const getX = (i: number) => PAD_X + (i / (n - 1)) * plotWidth;
   const getY = (score: number) => PAD_Y + plotHeight - (score / 100) * plotHeight;
 
   const pts = data.map((d, i) => ({
@@ -123,84 +140,85 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
   });
 
   return (
-    <svg
-      width="100%"
-      height="100%"
-      viewBox={`0 0 ${W} ${H}`}
-      preserveAspectRatio="none"
-      style={{ display: "block", overflow: "visible" }}
-    >
-      <defs>
-        <linearGradient id="pulseGradient" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="var(--color-vira-primary-500)" stopOpacity={0.3} />
-          <stop offset="100%" stopColor="var(--color-vira-primary-500)" stopOpacity={0} />
-        </linearGradient>
-      </defs>
+    <div ref={containerRef} style={{ width: "100%", height: "120px" }}>
+      <svg
+        width={dims.width}
+        height={dims.height}
+        viewBox={`0 0 ${dims.width} ${dims.height}`}
+        style={{ display: "block", overflow: "visible" }}
+      >
+        <defs>
+          <linearGradient id="pulseGradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={dims.height}>
+            <stop offset="0%" stopColor="var(--color-vira-primary-500)" stopOpacity={0.3} />
+            <stop offset="100%" stopColor="var(--color-vira-primary-500)" stopOpacity={0} />
+          </linearGradient>
+        </defs>
 
-      <polygon points={polygonPoints} fill="url(#pulseGradient)" stroke="none" />
+        <polygon points={polygonPoints} fill="url(#pulseGradient)" stroke="none" />
 
-      <polyline
-        points={linePoints}
-        fill="none"
-        stroke="var(--color-vira-primary-500)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
+        <polyline
+          points={linePoints}
+          fill="none"
+          stroke="var(--color-vira-primary-500)"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
 
-      {dateLabels.map(({ x, label, key }) => (
-        <text
-          key={key}
-          x={x.toFixed(1)}
-          y={plotBottom + 16}
-          fontFamily="var(--font-sans)"
-          fontSize={10}
-          fill="var(--ui-text-2)"
-          textAnchor="middle"
-        >
-          {label}
-        </text>
-      ))}
-
-      {!allSame && (
-        <>
-          <circle
-            cx={pts[maxIdx].x.toFixed(1)}
-            cy={pts[maxIdx].y.toFixed(1)}
-            r={3}
-            fill="var(--color-vira-primary-500)"
-          />
+        {dateLabels.map(({ x, label, key }) => (
           <text
-            x={pts[maxIdx].x.toFixed(1)}
-            y={(pts[maxIdx].y - 8).toFixed(1)}
-            fontFamily="var(--font-sans)"
-            fontSize={10}
-            fontWeight={500}
-            fill="var(--color-vira-primary-500)"
-            textAnchor="middle"
-          >
-            {maxScore}%
-          </text>
-          <circle
-            cx={pts[minIdx].x.toFixed(1)}
-            cy={pts[minIdx].y.toFixed(1)}
-            r={3}
-            fill="var(--ui-text-2)"
-            fillOpacity={0.6}
-          />
-          <text
-            x={pts[minIdx].x.toFixed(1)}
-            y={(pts[minIdx].y + 14).toFixed(1)}
+            key={key}
+            x={x.toFixed(1)}
+            y={plotBottom + 16}
             fontFamily="var(--font-sans)"
             fontSize={10}
             fill="var(--ui-text-2)"
             textAnchor="middle"
           >
-            {minScore}%
+            {label}
           </text>
-        </>
-      )}
-    </svg>
+        ))}
+
+        {!allSame && (
+          <>
+            <circle
+              cx={pts[maxIdx].x.toFixed(1)}
+              cy={pts[maxIdx].y.toFixed(1)}
+              r={3}
+              fill="var(--color-vira-primary-500)"
+            />
+            <text
+              x={pts[maxIdx].x.toFixed(1)}
+              y={(pts[maxIdx].y - 8).toFixed(1)}
+              fontFamily="var(--font-sans)"
+              fontSize={10}
+              fontWeight={500}
+              fill="var(--color-vira-primary-500)"
+              textAnchor="middle"
+            >
+              {maxScore}%
+            </text>
+            <circle
+              cx={pts[minIdx].x.toFixed(1)}
+              cy={pts[minIdx].y.toFixed(1)}
+              r={3}
+              fill="var(--ui-text-2)"
+              fillOpacity={0.6}
+            />
+            <text
+              x={pts[minIdx].x.toFixed(1)}
+              y={(pts[minIdx].y + 14).toFixed(1)}
+              fontFamily="var(--font-sans)"
+              fontSize={10}
+              fill="var(--ui-text-2)"
+              textAnchor="middle"
+            >
+              {minScore}%
+            </text>
+          </>
+        )}
+      </svg>
+    </div>
   );
 }
 
@@ -349,9 +367,7 @@ export function PulseDashboard() {
       {/* Sparkline */}
       <div style={sectionStyle}>
         <p style={sectionLabelStyle}>Compliance over time</p>
-        <div style={{ height: "120px", padding: "8px 0 0 0" }}>
-          <Sparkline data={trend} />
-        </div>
+        <Sparkline data={trend} />
       </div>
 
       {/* Top Offenders */}
