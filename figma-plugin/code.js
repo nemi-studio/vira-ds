@@ -1,142 +1,214 @@
 function rgbaToHex(r, g, b, a) {
-  var toHex = function(v) { return Math.round(v * 255).toString(16).padStart(2, "0"); };
+  var toHex = function(v) {
+    var h = Math.round(v * 255).toString(16);
+    return h.length === 1 ? "0" + h : h;
+  };
   var hex = "#" + toHex(r) + toHex(g) + toHex(b);
-  if (a !== undefined && Math.round(a * 255) < 255) return hex + toHex(a);
+  if (a !== undefined && a < 1) hex += toHex(a);
   return hex;
 }
 
 function inferCategory(name, resolvedType) {
   if (resolvedType === "COLOR") return "Colors";
   var n = name.toLowerCase();
-  if (n.includes("font") || n.includes("text") || n.includes("type") || n.includes("heading") || n.includes("size")) return "Typography";
-  if (n.includes("space") || n.includes("gap") || n.includes("padding") || n.includes("margin")) return "Spacing";
-  if (n.includes("radius") || n.includes("border") || n.includes("shadow")) return "Layout";
+  if (/color|colour|bg|background|fill|brand|primary|secondary|neutral|danger|success|warning|palette|hue|tint|shade|stroke|surface|foreground/.test(n)) return "Colors";
+  if (/font-family|-family|typeface/.test(n)) return "Typography";
+  if (/font-size|line-height|letter-spacing|text-size|-size|-scale|-leading|-tracking/.test(n)) return "Size";
+  if (/spacing|space|gap|padding|margin|indent|inset|offset/.test(n)) return "Spacing";
+  if (/radius|rounded|corner/.test(n)) return "Radius";
+  if (/duration|easing|transition|animation|motion|delay|timing/.test(n)) return "Motion";
   return "Other";
 }
 
-figma.showUI(__html__, { width: 340, height: 480 });
+function inferPropertyKey(name) {
+  var n = name.toLowerCase();
+  if (n.includes("font-size")      || n.includes("-size"))     return "font-size";
+  if (n.includes("font-family")    || n.includes("-family"))   return "font-family";
+  if (n.includes("font-weight")    || n.includes("-weight"))   return "font-weight";
+  if (n.includes("line-height")    || n.includes("-leading"))  return "line-height";
+  if (n.includes("letter-spacing") || n.includes("-tracking")) return "letter-spacing";
+  if (n.includes("border-radius")  || n.includes("radius"))    return "border-radius";
+  if (n.includes("gap") || n.includes("spacing") || n.includes("space")) return "gap";
+  if (n.includes("padding"))  return "padding";
+  if (n.includes("margin"))   return "margin";
+  if (n.includes("duration")) return "animation-duration";
+  if (n.includes("easing"))   return "animation-timing-function";
+  return "value";
+}
 
-async function collectAndSend() {
-  console.log("collectAndSend started");
+function resolveValue(raw, resolvedType) {
+  if (!raw || raw.type === "VARIABLE_ALIAS") return "";
+  if (resolvedType === "COLOR") return rgbaToHex(raw.r, raw.g, raw.b, raw.a);
+  if (resolvedType === "FLOAT") return raw + "px";
+  return String(raw);
+}
+
+function collectTokens() {
   var tokens = [];
-  var variableCount = 0;
-  var paintStyleCount = 0;
-  var textStyleCount = 0;
+  var seen = {};
 
+  // ── Local Variables ────────────────────────────────────────────────────────
   try {
-    console.log("trying getLocalVariablesAsync...");
-    var variables = await figma.variables.getLocalVariablesAsync();
-    console.log("variables found:", variables.length);
+    var variables = figma.variables.getLocalVariables();
+
     for (var i = 0; i < variables.length; i++) {
       var variable = variables[i];
-      var modes = Object.keys(variable.valuesByMode);
-      if (modes.length === 0) continue;
-      var raw = variable.valuesByMode[modes[0]];
-      if (raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS") continue;
+      if (!variable.valuesByMode) continue;
 
-      var value = "";
-      var resolvedType = variable.resolvedType;
+      var modeIds = Object.keys(variable.valuesByMode);
+      if (modeIds.length === 0) continue;
 
-      if (resolvedType === "COLOR") {
-        value = rgbaToHex(raw.r, raw.g, raw.b, raw.a);
-      } else if (resolvedType === "FLOAT") {
-        value = raw + "px";
-      } else if (resolvedType === "STRING" || resolvedType === "BOOLEAN") {
-        value = String(raw);
-      } else {
-        continue;
-      }
+      var primaryRaw = variable.valuesByMode[modeIds[0]];
+      if (!primaryRaw || primaryRaw.type === "VARIABLE_ALIAS") continue;
 
-      var name = variable.name.replace(/\//g, "-").replace(/,/g, "-").replace(/\s+/g, "-").toLowerCase();
-      tokens.push({ name: name, value: value, category: inferCategory(name, resolvedType), type: resolvedType });
-      variableCount++;
-    }
-  } catch(e) {
-    console.log("getLocalVariablesAsync failed:", e.message);
-    try {
-      console.log("trying sync getLocalVariables...");
-      var variables = figma.variables.getLocalVariables();
-      console.log("sync variables found:", variables.length);
-      for (var i = 0; i < variables.length; i++) {
-        var variable = variables[i];
-        var modes = Object.keys(variable.valuesByMode);
-        if (modes.length === 0) continue;
-        var raw = variable.valuesByMode[modes[0]];
-        if (raw && typeof raw === "object" && raw.type === "VARIABLE_ALIAS") continue;
+      var primaryValue = resolveValue(primaryRaw, variable.resolvedType);
+      if (!primaryValue) continue;
 
-        var value = "";
-        var resolvedType = variable.resolvedType;
+      var name = variable.name
+        .replace(/\//g, "-")
+        .replace(/\s+/g, "-")
+        .toLowerCase();
 
-        if (resolvedType === "COLOR") {
-          value = rgbaToHex(raw.r, raw.g, raw.b, raw.a);
-        } else if (resolvedType === "FLOAT") {
-          value = raw + "px";
-        } else if (resolvedType === "STRING" || resolvedType === "BOOLEAN") {
-          value = String(raw);
-        } else {
-          continue;
+      var category = inferCategory(name, variable.resolvedType);
+      var properties = [];
+
+      if (modeIds.length === 1) {
+        var propKey = inferPropertyKey(name);
+        if (propKey !== "value") {
+          properties = [{ key: propKey, value: primaryValue }];
         }
+      } else {
+        var collection = figma.variables.getVariableCollectionById(variable.variableCollectionId);
+        var modes = collection ? collection.modes : [];
 
-        var name = variable.name.replace(/\//g, "-").replace(/,/g, "-").replace(/\s+/g, "-").toLowerCase();
-        tokens.push({ name: name, value: value, category: inferCategory(name, resolvedType), type: resolvedType });
-        variableCount++;
+        for (var m = 0; m < modes.length; m++) {
+          var modeId = modes[m].modeId;
+          var modeRaw = variable.valuesByMode[modeId];
+          if (!modeRaw || modeRaw.type === "VARIABLE_ALIAS") continue;
+          var modeValue = resolveValue(modeRaw, variable.resolvedType);
+          if (!modeValue) continue;
+          var modeKey = modes[m].name.toLowerCase().replace(/\s+/g, "-");
+          properties.push({ key: modeKey, value: modeValue });
+        }
       }
-    } catch(e2) {
-      console.log("sync also failed:", e2.message);
+
+      if (!seen[name]) {
+        seen[name] = true;
+        tokens.push({ name: name, value: primaryValue, category: category, properties: properties });
+      }
     }
+  } catch (e) {
+    // Variables API not available on all Figma plans — continue gracefully
   }
 
-  // Paint styles
-  console.log("collecting paint styles...");
+  // ── Paint Styles (colour styles) ───────────────────────────────────────────
   var paintStyles = figma.getLocalPaintStyles();
-  console.log("paint styles found:", paintStyles.length);
-  for (var i = 0; i < paintStyles.length; i++) {
-    var style = paintStyles[i];
-    var solid = null;
-    for (var j = 0; j < style.paints.length; j++) {
-      if (style.paints[j].type === "SOLID") { solid = style.paints[j]; break; }
+
+  for (var j = 0; j < paintStyles.length; j++) {
+    var ps = paintStyles[j];
+    if (!ps.paints || ps.paints.length === 0) continue;
+    var paint = ps.paints[0];
+    if (paint.type !== "SOLID") continue;
+
+    var hex = rgbaToHex(
+      paint.color.r,
+      paint.color.g,
+      paint.color.b,
+      paint.opacity !== undefined ? paint.opacity : 1
+    );
+
+    var sName = ps.name
+      .replace(/\//g, "-")
+      .replace(/\s+/g, "-")
+      .toLowerCase();
+
+    if (!seen[sName]) {
+      seen[sName] = true;
+      tokens.push({ name: sName, value: hex, category: "Colors", properties: [] });
     }
-    if (!solid) continue;
-    var name = style.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
-    var a = solid.opacity !== undefined ? solid.opacity : 1;
-    tokens.push({ name: name, value: rgbaToHex(solid.color.r, solid.color.g, solid.color.b, a), category: "Colors", type: "PAINT_STYLE" });
-    paintStyleCount++;
   }
 
-  // Text styles
-  console.log("collecting text styles...");
+  // ── Text Styles ────────────────────────────────────────────────────────────
   var textStyles = figma.getLocalTextStyles();
-  console.log("text styles found:", textStyles.length);
-  for (var i = 0; i < textStyles.length; i++) {
-    var style = textStyles[i];
-    var name = style.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
-    if (style.fontSize) tokens.push({ name: name + "-size", value: style.fontSize + "px", category: "Typography", type: "TEXT_STYLE" });
-    if (style.fontName) tokens.push({ name: name + "-family", value: style.fontName.family, category: "Typography", type: "TEXT_STYLE" });
-    if (style.fontSize || style.fontName) textStyleCount++;
+
+  for (var k = 0; k < textStyles.length; k++) {
+    var ts = textStyles[k];
+    var tsName = ts.name
+      .replace(/\//g, "-")
+      .replace(/\s+/g, "-")
+      .toLowerCase();
+
+    var fontSize   = typeof ts.fontSize === "number" ? ts.fontSize + "px" : "";
+    var fontFamily = "";
+    var fontWeight = "";
+
+    if (ts.fontName && typeof ts.fontName === "object") {
+      fontFamily = ts.fontName.family || "";
+      fontWeight = ts.fontName.style  || "";
+    }
+
+    var lineHeight = "normal";
+    if (ts.lineHeight && ts.lineHeight.unit !== "AUTO") {
+      lineHeight = ts.lineHeight.unit === "PERCENT"
+        ? ts.lineHeight.value + "%"
+        : ts.lineHeight.value + "px";
+    }
+
+    var letterSpacing = "0";
+    if (ts.letterSpacing && ts.letterSpacing.value !== 0) {
+      letterSpacing = ts.letterSpacing.unit === "PERCENT"
+        ? ts.letterSpacing.value + "%"
+        : ts.letterSpacing.value + "px";
+    }
+
+    var tsProps = [];
+    if (fontFamily)          tsProps.push({ key: "font-family",     value: fontFamily });
+    if (fontSize)            tsProps.push({ key: "font-size",       value: fontSize });
+    if (fontWeight)          tsProps.push({ key: "font-weight",     value: fontWeight });
+    if (lineHeight)          tsProps.push({ key: "line-height",     value: lineHeight });
+    if (letterSpacing !== "0") tsProps.push({ key: "letter-spacing", value: letterSpacing });
+
+    if (!seen[tsName]) {
+      seen[tsName] = true;
+      tokens.push({
+        name:       tsName,
+        value:      fontFamily || tsName,
+        category:   "Typography",
+        properties: tsProps,
+      });
+    }
   }
 
-  console.log("total tokens collected:", tokens.length);
-  figma.ui.postMessage({
-    type: "tokens",
-    tokens: tokens,
-    fileName: figma.root.name,
-    counts: { variables: variableCount, paintStyles: paintStyleCount, textStyles: textStyleCount }
-  });
+  return tokens;
 }
+
+// ── Plugin UI ──────────────────────────────────────────────────────────────────
+
+figma.showUI(__html__, { width: 340, height: 480 });
 
 figma.ui.onmessage = function(msg) {
   if (msg.type === "getStorage") {
     Promise.all([
       figma.clientStorage.getAsync("apiKey"),
-      figma.clientStorage.getAsync("projectId")
+      figma.clientStorage.getAsync("projectId"),
     ]).then(function(values) {
       figma.ui.postMessage({ type: "storage", apiKey: values[0] || "", projectId: values[1] || "" });
     });
   }
+
   if (msg.type === "setStorage") {
-    figma.clientStorage.setAsync("apiKey", msg.apiKey);
-    figma.clientStorage.setAsync("projectId", msg.projectId);
+    figma.clientStorage.setAsync("apiKey",     msg.apiKey);
+    figma.clientStorage.setAsync("projectId",  msg.projectId);
   }
-  if (msg.type === "collect") collectAndSend();
+
+  if (msg.type === "collect") {
+    var tokens = collectTokens();
+    figma.ui.postMessage({
+      type:     "tokens",
+      tokens:   tokens,
+      fileName: figma.root.name,
+    });
+  }
+
   if (msg.type === "close") figma.closePlugin();
 };

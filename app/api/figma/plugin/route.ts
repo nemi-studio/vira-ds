@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
 import { connectToDB } from "@/lib/mongoose";
 import ViraApiKey from "@/models/ViraApiKey";
 import Rule from "@/models/Rule";
@@ -68,8 +69,10 @@ export async function POST(req: NextRequest) {
               value: String(t.value),
               category: t.category ?? "Other",
               properties: t.properties ?? [],
+              userId: userId,
+              projectId: new mongoose.Types.ObjectId(projectId),
             },
-            $setOnInsert: { userId, projectId, name: t.name },
+            $setOnInsert: { name: t.name },
           },
           upsert: true,
         },
