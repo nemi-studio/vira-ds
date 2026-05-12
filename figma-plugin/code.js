@@ -8,6 +8,16 @@ function rgbaToHex(r, g, b, a) {
   return hex;
 }
 
+// FIX 1 — numeric rounding helpers
+function roundVal(value, decimals) {
+  decimals = decimals || 2;
+  return parseFloat(parseFloat(value).toFixed(decimals));
+}
+function cleanNum(val) {
+  var n = roundVal(val);
+  return (n % 1 === 0) ? Math.round(n) + "" : n + "";
+}
+
 function inferCategory(name, resolvedType) {
   if (resolvedType === "COLOR") return "Colors";
   var n = name.toLowerCase();
@@ -39,8 +49,18 @@ function inferPropertyKey(name) {
 function resolveValue(raw, resolvedType) {
   if (!raw || raw.type === "VARIABLE_ALIAS") return "";
   if (resolvedType === "COLOR") return rgbaToHex(raw.r, raw.g, raw.b, raw.a);
-  if (resolvedType === "FLOAT") return raw + "px";
+  if (resolvedType === "FLOAT") return cleanNum(raw) + "px"; // FIX 1
   return String(raw);
+}
+
+// FIX 2 — follow a single-level alias to its referenced variable's primary value
+function resolveAlias(raw) {
+  if (!raw || raw.type !== "VARIABLE_ALIAS") return raw;
+  var ref = figma.variables.getVariableById(raw.id);
+  if (!ref) return null;
+  var refModeIds = Object.keys(ref.valuesByMode);
+  if (refModeIds.length === 0) return null;
+  return ref.valuesByMode[refModeIds[0]];
 }
 
 function collectTokens() {
@@ -58,10 +78,17 @@ function collectTokens() {
       var modeIds = Object.keys(variable.valuesByMode);
       if (modeIds.length === 0) continue;
 
+      // FIX 2 — resolve primary alias
       var primaryRaw = variable.valuesByMode[modeIds[0]];
-      if (!primaryRaw || primaryRaw.type === "VARIABLE_ALIAS") continue;
+      var resolvedRaw = primaryRaw;
+      if (primaryRaw && primaryRaw.type === "VARIABLE_ALIAS") {
+        resolvedRaw = resolveAlias(primaryRaw);
+        // Skip chained aliases we can't resolve
+        if (!resolvedRaw || resolvedRaw.type === "VARIABLE_ALIAS") continue;
+      }
+      if (!resolvedRaw) continue;
 
-      var primaryValue = resolveValue(primaryRaw, variable.resolvedType);
+      var primaryValue = resolveValue(resolvedRaw, variable.resolvedType);
       if (!primaryValue) continue;
 
       var name = variable.name
@@ -69,7 +96,47 @@ function collectTokens() {
         .replace(/\s+/g, "-")
         .toLowerCase();
 
+      // FIX 3 — get collection early for category fallback
+      var collection = figma.variables.getVariableCollectionById(variable.variableCollectionId);
+      var collectionName = collection ? collection.name.toLowerCase() : "";
+
       var category = inferCategory(name, variable.resolvedType);
+
+      // FIX 3 — collection-name fallback when name alone gives "Other"
+      if (category === "Other") {
+        if (
+          collectionName.includes("sizing") ||
+          collectionName.includes("size")   ||
+          collectionName.includes("spacing") ||
+          collectionName.includes("primitives")
+        ) {
+          if (
+            variable.name.toLowerCase().includes("radius") ||
+            collectionName.includes("radius")
+          ) {
+            category = "Radius";
+          } else if (
+            variable.name.toLowerCase().includes("padding") ||
+            variable.name.toLowerCase().includes("font")    ||
+            collectionName.includes("font")
+          ) {
+            category = "Spacing";
+          } else {
+            category = "Spacing"; // default: numeric sizing tokens
+          }
+        }
+        if (collectionName.includes("radius")) {
+          category = "Radius";
+        }
+      }
+      if (collectionName.includes("ui")) {
+        if (variable.name.toLowerCase().includes("radius")) {
+          category = "Radius";
+        } else if (variable.name.toLowerCase().includes("padding")) {
+          category = "Spacing";
+        }
+      }
+
       var properties = [];
 
       if (modeIds.length === 1) {
@@ -78,13 +145,21 @@ function collectTokens() {
           properties = [{ key: propKey, value: primaryValue }];
         }
       } else {
-        var collection = figma.variables.getVariableCollectionById(variable.variableCollectionId);
+        // FIX 2 — resolve aliases in each mode; reuse already-fetched collection
         var modes = collection ? collection.modes : [];
 
         for (var m = 0; m < modes.length; m++) {
           var modeId = modes[m].modeId;
           var modeRaw = variable.valuesByMode[modeId];
-          if (!modeRaw || modeRaw.type === "VARIABLE_ALIAS") continue;
+
+          // FIX 2 — resolve mode alias
+          if (modeRaw && modeRaw.type === "VARIABLE_ALIAS") {
+            var resolvedMode = resolveAlias(modeRaw);
+            if (!resolvedMode || resolvedMode.type === "VARIABLE_ALIAS") continue;
+            modeRaw = resolvedMode;
+          }
+
+          if (!modeRaw) continue;
           var modeValue = resolveValue(modeRaw, variable.resolvedType);
           if (!modeValue) continue;
           var modeKey = modes[m].name.toLowerCase().replace(/\s+/g, "-");
@@ -138,7 +213,8 @@ function collectTokens() {
       .replace(/\s+/g, "-")
       .toLowerCase();
 
-    var fontSize   = typeof ts.fontSize === "number" ? ts.fontSize + "px" : "";
+    // FIX 1 — round all numeric values
+    var fontSize   = typeof ts.fontSize === "number" ? cleanNum(ts.fontSize) + "px" : "";
     var fontFamily = "";
     var fontWeight = "";
 
@@ -149,24 +225,20 @@ function collectTokens() {
 
     var lineHeight = "normal";
     if (ts.lineHeight && ts.lineHeight.unit !== "AUTO") {
-      lineHeight = ts.lineHeight.unit === "PERCENT"
-        ? ts.lineHeight.value + "%"
-        : ts.lineHeight.value + "px";
+      lineHeight = cleanNum(ts.lineHeight.value) + (ts.lineHeight.unit === "PERCENT" ? "%" : "px");
     }
 
     var letterSpacing = "0";
     if (ts.letterSpacing && ts.letterSpacing.value !== 0) {
-      letterSpacing = ts.letterSpacing.unit === "PERCENT"
-        ? ts.letterSpacing.value + "%"
-        : ts.letterSpacing.value + "px";
+      letterSpacing = cleanNum(ts.letterSpacing.value) + (ts.letterSpacing.unit === "PERCENT" ? "%" : "px");
     }
 
     var tsProps = [];
-    if (fontFamily)          tsProps.push({ key: "font-family",     value: fontFamily });
-    if (fontSize)            tsProps.push({ key: "font-size",       value: fontSize });
-    if (fontWeight)          tsProps.push({ key: "font-weight",     value: fontWeight });
-    if (lineHeight)          tsProps.push({ key: "line-height",     value: lineHeight });
-    if (letterSpacing !== "0") tsProps.push({ key: "letter-spacing", value: letterSpacing });
+    if (fontFamily)              tsProps.push({ key: "font-family",     value: fontFamily });
+    if (fontSize)                tsProps.push({ key: "font-size",       value: fontSize });
+    if (fontWeight)              tsProps.push({ key: "font-weight",     value: fontWeight });
+    if (lineHeight)              tsProps.push({ key: "line-height",     value: lineHeight });
+    if (letterSpacing !== "0")   tsProps.push({ key: "letter-spacing",  value: letterSpacing });
 
     if (!seen[tsName]) {
       seen[tsName] = true;
@@ -197,8 +269,8 @@ figma.ui.onmessage = function(msg) {
   }
 
   if (msg.type === "setStorage") {
-    figma.clientStorage.setAsync("apiKey",     msg.apiKey);
-    figma.clientStorage.setAsync("projectId",  msg.projectId);
+    figma.clientStorage.setAsync("apiKey",    msg.apiKey);
+    figma.clientStorage.setAsync("projectId", msg.projectId);
   }
 
   if (msg.type === "collect") {
