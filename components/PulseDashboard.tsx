@@ -77,14 +77,18 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
 
   const W = 400;
   const H = 120;
-  const PAD_X = 8;
+  const PAD_X = 24;
   const PAD_Y = 12;
-  const plotBottom = H - PAD_Y - 24;
+  const plotHeight = H - PAD_Y - 24;
+  const plotBottom = PAD_Y + plotHeight;
 
   const n = data.length;
+  const getX = (i: number) => PAD_X + (i / (n - 1)) * (W - 2 * PAD_X);
+  const getY = (score: number) => PAD_Y + plotHeight - (score / 100) * plotHeight;
+
   const pts = data.map((d, i) => ({
-    x: PAD_X + (i / (n - 1)) * (W - 2 * PAD_X),
-    y: PAD_Y + (1 - d.score / 100) * (plotBottom - PAD_Y),
+    x: getX(i),
+    y: getY(d.score),
     score: d.score,
     timestamp: d.timestamp,
   }));
@@ -104,7 +108,19 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
   const maxIdx = scores.indexOf(maxScore);
   const minIdx = scores.indexOf(minScore);
 
-  const stride = data.length <= 7 ? 1 : data.length <= 14 ? 2 : 3;
+  const dateLabels: Array<{ x: number; label: string; key: number }> = [];
+  let lastLabelX = -Infinity;
+  let lastLabelStr = "";
+  pts.forEach((p, i) => {
+    if (p.x - lastLabelX >= 48) {
+      const label = new Date(p.timestamp).toLocaleDateString("en-GB", { month: "short", day: "numeric" });
+      if (label !== lastLabelStr) {
+        dateLabels.push({ x: p.x, label, key: i });
+        lastLabelX = p.x;
+        lastLabelStr = label;
+      }
+    }
+  });
 
   return (
     <svg
@@ -112,7 +128,7 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
       height="100%"
       viewBox={`0 0 ${W} ${H}`}
       preserveAspectRatio="none"
-      style={{ display: "block" }}
+      style={{ display: "block", overflow: "visible" }}
     >
       <defs>
         <linearGradient id="pulseGradient" x1="0" y1="0" x2="0" y2="1">
@@ -132,23 +148,19 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
         strokeLinejoin="round"
       />
 
-      {pts.map((p, i) => {
-        if (i % stride !== 0) return null;
-        const label = new Date(p.timestamp).toLocaleDateString("en-GB", { month: "short", day: "numeric" });
-        return (
-          <text
-            key={i}
-            x={p.x.toFixed(1)}
-            y={plotBottom + 16}
-            fontFamily="var(--font-sans)"
-            fontSize={10}
-            fill="var(--ui-text-2)"
-            textAnchor="middle"
-          >
-            {label}
-          </text>
-        );
-      })}
+      {dateLabels.map(({ x, label, key }) => (
+        <text
+          key={key}
+          x={x.toFixed(1)}
+          y={plotBottom + 16}
+          fontFamily="var(--font-sans)"
+          fontSize={10}
+          fill="var(--ui-text-2)"
+          textAnchor="middle"
+        >
+          {label}
+        </text>
+      ))}
 
       {!allSame && (
         <>
@@ -282,7 +294,7 @@ export function PulseDashboard() {
   const { trend, health, topOffenders, categoryBreakdown, lastAuditDelta, lastAuditAt } = data;
 
   const topCategory = categoryBreakdown[0] ?? null;
-  const maxCount = categoryBreakdown.length > 0 ? Math.max(...categoryBreakdown.map((c) => c.count)) : 1;
+  const totalViolations = categoryBreakdown.reduce((sum, c) => sum + c.count, 0);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
@@ -413,7 +425,9 @@ export function PulseDashboard() {
       {/* Category Breakdown */}
       {categoryBreakdown.length > 0 && (
         <div style={sectionStyle}>
-          <p style={sectionLabelStyle}>Drift by category</p>
+          <p style={sectionLabelStyle}>
+            Drift by category{totalViolations > 0 && ` · ${totalViolations} total`}
+          </p>
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             {categoryBreakdown.map((c) => (
               <div key={c.category} style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -439,7 +453,7 @@ export function PulseDashboard() {
                 }}>
                   <div style={{
                     height: "6px",
-                    width: `${(c.count / maxCount) * 100}%`,
+                    width: `${(c.count / Math.max(totalViolations, 1)) * 100}%`,
                     borderRadius: "3px",
                     backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 80%, transparent)",
                     transition: "width 0.4s ease",
