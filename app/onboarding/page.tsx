@@ -554,11 +554,8 @@ export default function OnboardingPage() {
                   }}
                 >
                   By continuing you agree to Vira&rsquo;s{" "}
-                  {/* TODO: Replace with live URLs once marketing site pages are published */}
-                  {/* Terms: https://vira.tools/terms */}
-                  {/* Privacy: https://vira.tools/privacy */}
                   <a
-                    href="#"
+                    href="https://vira.tools/terms"
                     data-link="terms"
                     target="_blank"
                     rel="noopener noreferrer"
@@ -568,7 +565,7 @@ export default function OnboardingPage() {
                   </a>
                   {" "}and{" "}
                   <a
-                    href="#"
+                    href="https://vira.tools/privacy"
                     data-link="privacy"
                     target="_blank"
                     rel="noopener noreferrer"
