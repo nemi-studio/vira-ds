@@ -7,6 +7,6 @@
   "documentAccess": "dynamic-page",
   "editorType": ["figma"],
   "networkAccess": {
-    "allowedDomains": ["app.vira.tools"]
+    "allowedDomains": ["https://app.vira.tools"]
   }
 }
