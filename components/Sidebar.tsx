@@ -68,8 +68,12 @@ function UserProfile() {
 
   const email = user.emailAddresses?.[0]?.emailAddress ?? "";
   const displayName = user.fullName ?? email;
-  const initials = (user.firstName?.charAt(0) ?? email.charAt(0) ?? "?").toUpperCase();
+  const initials =
+    [user.firstName?.[0], user.lastName?.[0]].filter(Boolean).join("").toUpperCase() ||
+    user.primaryEmailAddress?.emailAddress?.[0]?.toUpperCase() ||
+    "?";
   const avatarUrl = user.imageUrl;
+  const hasPhoto = !!avatarUrl && !avatarUrl.includes("gravatar");
 
   return (
     <div style={{
@@ -79,26 +83,29 @@ function UserProfile() {
       width: "100%",
     }}>
       {/* Avatar */}
-      <div style={{
-        width: "40px",
-        height: "40px",
-        borderRadius: "50%",
-        background: "var(--ui-fill-4)",
-        color: "var(--ui-text-1)",
-        fontSize: "14px",
-        fontWeight: 500,
-        flexShrink: 0,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        overflow: "hidden",
-      }}>
-        {avatarUrl ? (
+      {hasPhoto ? (
+        <div style={{ width: "40px", height: "40px", borderRadius: "50%", flexShrink: 0, overflow: "hidden" }}>
           <Image src={avatarUrl} alt={displayName} width={40} height={40} style={{ objectFit: "cover" }} />
-        ) : (
-          initials
-        )}
-      </div>
+        </div>
+      ) : (
+        <div style={{
+          width: "40px",
+          height: "40px",
+          borderRadius: "50%",
+          flexShrink: 0,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "color-mix(in srgb, var(--color-vira-primary-500) 20%, transparent)",
+          border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
+          fontFamily: "var(--font-sans)",
+          fontSize: "14px",
+          fontWeight: 500,
+          color: "var(--color-vira-primary-500)",
+        }}>
+          {initials}
+        </div>
+      )}
 
       {/* Name + email */}
       <div style={{ flex: 1, minWidth: 0 }}>

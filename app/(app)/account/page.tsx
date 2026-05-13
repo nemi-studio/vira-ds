@@ -87,6 +87,22 @@ export default function AccountPage() {
   const { user } = useUser();
   const clerk = useClerk();
 
+  // Profile photo
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const [photoStatus, setPhotoStatus] = useState<null | "uploading" | "done" | "error">(null);
+
+  async function handlePhotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file || !user) return;
+    setPhotoStatus("uploading");
+    try {
+      await user.setProfileImage({ file });
+      setPhotoStatus("done");
+    } catch {
+      setPhotoStatus("error");
+    }
+  }
+
   // Success banner
   const [showSuccess, setShowSuccess] = useState(false);
 
@@ -468,6 +484,65 @@ export default function AccountPage() {
             Manage your projects and integrations
           </p>
         </div>
+
+        {/* Profile */}
+        {user && (() => {
+          const email = user.emailAddresses?.[0]?.emailAddress ?? "";
+          const displayName = [user.firstName, user.lastName].filter(Boolean).join(" ") || email;
+          const initials =
+            [user.firstName?.[0], user.lastName?.[0]].filter(Boolean).join("").toUpperCase() ||
+            user.primaryEmailAddress?.emailAddress?.[0]?.toUpperCase() ||
+            "?";
+          const hasPhoto = !!user.imageUrl && !user.imageUrl.includes("gravatar");
+          const photoLabel =
+            photoStatus === "uploading" ? "Uploading…" :
+            photoStatus === "done" ? "Photo updated" :
+            photoStatus === "error" ? "Upload failed" :
+            "Change photo";
+          return (
+            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+              {hasPhoto ? (
+                <div style={{ width: 40, height: 40, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}>
+                  <img src={user.imageUrl} alt="Profile" style={{ width: 40, height: 40, objectFit: "cover" }} />
+                </div>
+              ) : (
+                <div style={{
+                  width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  background: "color-mix(in srgb, var(--color-vira-primary-500) 20%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
+                  fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500,
+                  color: "var(--color-vira-primary-500)",
+                }}>
+                  {initials}
+                </div>
+              )}
+              <div>
+                <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+                  {displayName}
+                </p>
+                <button
+                  onClick={() => photoInputRef.current?.click()}
+                  style={{
+                    fontFamily: "var(--font-sans)", fontSize: "13px",
+                    color: "var(--color-vira-primary-500)",
+                    background: "none", border: "none", cursor: "pointer",
+                    padding: 0, marginTop: 4,
+                  }}
+                >
+                  {photoLabel}
+                </button>
+                <input
+                  ref={photoInputRef}
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={handlePhotoChange}
+                />
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Success message */}
         {showSuccess && (

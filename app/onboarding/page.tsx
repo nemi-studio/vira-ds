@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@clerk/nextjs";
+import { useAuth, useUser } from "@clerk/nextjs";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -241,6 +241,7 @@ function SkipLink({ onClick, label = "I’ll do this later →" }: { onClick: ()
 export default function OnboardingPage() {
   const router = useRouter();
   const { getToken } = useAuth();
+  const { user } = useUser();
 
   // Wizard state
   const [step, setStep] = useState<Step>(1);
@@ -252,6 +253,9 @@ export default function OnboardingPage() {
   const [isLoading, setIsLoading] = useState(false);
 
   // Form field state
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [firstNameError, setFirstNameError] = useState<string | null>(null);
   const [orgName, setOrgName] = useState("");
   const [orgError, setOrgError] = useState<string | null>(null);
   const [projectName, setProjectName] = useState("");
@@ -339,10 +343,16 @@ export default function OnboardingPage() {
   // ── Handlers ─────────────────────────────────────────────────────────────────
 
   async function handleCreateOrg() {
+    if (!firstName.trim()) { setFirstNameError("Please enter your first name"); return; }
     if (!orgName.trim()) return;
     setIsLoading(true);
     setOrgError(null);
+    setFirstNameError(null);
     try {
+      await user?.update({
+        firstName: firstName.trim(),
+        lastName: lastName.trim() || undefined,
+      });
       const res = await apiFetch("/api/orgs", {
         method: "POST",
         body: JSON.stringify({ name: orgName.trim() }),
@@ -448,6 +458,67 @@ export default function OnboardingPage() {
             <h1 style={styles.heading}>Welcome to Vira</h1>
             <p style={styles.body}>Let&rsquo;s set up your workspace.</p>
             <div style={{ marginTop: 32 }}>
+              <div style={{ marginBottom: 20 }}>
+                <label style={{
+                  display: "block",
+                  fontFamily: "var(--font-sans)",
+                  fontSize: 13,
+                  fontWeight: 500,
+                  color: "var(--ui-text-2)",
+                  marginBottom: 8,
+                }}>
+                  Your name
+                </label>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                  <input
+                    type="text"
+                    value={firstName}
+                    onChange={(e) => { setFirstName(e.target.value); setFirstNameError(null); }}
+                    placeholder="First name"
+                    style={{
+                      flex: 1,
+                      minWidth: 140,
+                      padding: "10px 14px",
+                      borderRadius: 8,
+                      border: `1px solid ${firstNameError ? "var(--color-vira-primary-500)" : "var(--ui-border)"}`,
+                      background: "var(--ui-fill-1)",
+                      fontFamily: "var(--font-sans)",
+                      fontSize: 14,
+                      color: "var(--ui-text-1)",
+                      outline: "none",
+                    }}
+                  />
+                  <input
+                    type="text"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    placeholder="Last name"
+                    style={{
+                      flex: 1,
+                      minWidth: 140,
+                      padding: "10px 14px",
+                      borderRadius: 8,
+                      border: "1px solid var(--ui-border)",
+                      background: "var(--ui-fill-1)",
+                      fontFamily: "var(--font-sans)",
+                      fontSize: 14,
+                      color: "var(--ui-text-1)",
+                      outline: "none",
+                    }}
+                  />
+                </div>
+                {firstNameError && (
+                  <p style={{
+                    marginTop: 6,
+                    fontSize: 12,
+                    fontFamily: "var(--font-sans)",
+                    color: "var(--color-vira-primary-500)",
+                  }}>
+                    {firstNameError}
+                  </p>
+                )}
+              </div>
+
               <FieldInput
                 label="Organisation or team name"
                 value={orgName}
@@ -525,7 +596,7 @@ export default function OnboardingPage() {
                     if (!termsAccepted) { setTermsError(true); return; }
                     handleCreateOrg();
                   }}
-                  disabled={!orgName.trim()}
+                  disabled={!firstName.trim() || !orgName.trim()}
                   loading={isLoading}
                 >
                   Continue &rarr;

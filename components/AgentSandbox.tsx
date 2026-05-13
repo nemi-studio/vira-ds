@@ -960,7 +960,10 @@ export function AgentSandbox() {
     }
   }
 
-  const firstName = user?.firstName ?? "there";
+  const firstName =
+    user?.firstName ??
+    user?.primaryEmailAddress?.emailAddress?.split("@")[0] ??
+    "there";
   const userMessageCount = messages.filter((m) => m.role === "user").length;
 
   // Dropdown menu style shared
