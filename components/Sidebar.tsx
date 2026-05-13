@@ -135,8 +135,6 @@ function UserProfile() {
         </p>
       </div>
 
-      {/* More */}
-      <Icon name="more_horiz" size={20} className="" />
     </div>
   );
 }

@@ -1,11 +1,12 @@
 {
   "name": "Vira",
-  "id": "vira-design-system",
+  "id": "1636370005330821463",
   "api": "1.0.0",
   "main": "code.js",
   "ui": "ui.html",
+  "documentAccess": "dynamic-page",
   "editorType": ["figma"],
   "networkAccess": {
-    "allowedDomains": ["https://app.vira.tools"]
+    "allowedDomains": ["app.vira.tools"]
   }
 }
