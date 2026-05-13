@@ -54,22 +54,22 @@ function resolveValue(raw, resolvedType) {
 }
 
 // FIX 2 — follow a single-level alias to its referenced variable's primary value
-function resolveAlias(raw) {
+async function resolveAlias(raw) {
   if (!raw || raw.type !== "VARIABLE_ALIAS") return raw;
-  var ref = figma.variables.getVariableById(raw.id);
+  var ref = await figma.variables.getVariableByIdAsync(raw.id);
   if (!ref) return null;
   var refModeIds = Object.keys(ref.valuesByMode);
   if (refModeIds.length === 0) return null;
   return ref.valuesByMode[refModeIds[0]];
 }
 
-function collectTokens() {
+async function collectTokens() {
   var tokens = [];
   var seen = {};
 
   // ── Local Variables ────────────────────────────────────────────────────────
   try {
-    var variables = figma.variables.getLocalVariables();
+    var variables = await figma.variables.getLocalVariablesAsync();
 
     for (var i = 0; i < variables.length; i++) {
       var variable = variables[i];
@@ -82,7 +82,7 @@ function collectTokens() {
       var primaryRaw = variable.valuesByMode[modeIds[0]];
       var resolvedRaw = primaryRaw;
       if (primaryRaw && primaryRaw.type === "VARIABLE_ALIAS") {
-        resolvedRaw = resolveAlias(primaryRaw);
+        resolvedRaw = await resolveAlias(primaryRaw);
         // Skip chained aliases we can't resolve
         if (!resolvedRaw || resolvedRaw.type === "VARIABLE_ALIAS") continue;
       }
@@ -97,7 +97,7 @@ function collectTokens() {
         .toLowerCase();
 
       // FIX 3 — get collection early for category fallback
-      var collection = figma.variables.getVariableCollectionById(variable.variableCollectionId);
+      var collection = await figma.variables.getVariableCollectionByIdAsync(variable.variableCollectionId);
       var collectionName = collection ? collection.name.toLowerCase() : "";
 
       var category = inferCategory(name, variable.resolvedType);
@@ -154,7 +154,7 @@ function collectTokens() {
 
           // FIX 2 — resolve mode alias
           if (modeRaw && modeRaw.type === "VARIABLE_ALIAS") {
-            var resolvedMode = resolveAlias(modeRaw);
+            var resolvedMode = await resolveAlias(modeRaw);
             if (!resolvedMode || resolvedMode.type === "VARIABLE_ALIAS") continue;
             modeRaw = resolvedMode;
           }
@@ -177,7 +177,7 @@ function collectTokens() {
   }
 
   // ── Paint Styles (colour styles) ───────────────────────────────────────────
-  var paintStyles = figma.getLocalPaintStyles();
+  var paintStyles = await figma.getLocalPaintStylesAsync();
 
   for (var j = 0; j < paintStyles.length; j++) {
     var ps = paintStyles[j];
@@ -204,7 +204,7 @@ function collectTokens() {
   }
 
   // ── Text Styles ────────────────────────────────────────────────────────────
-  var textStyles = figma.getLocalTextStyles();
+  var textStyles = await figma.getLocalTextStylesAsync();
 
   for (var k = 0; k < textStyles.length; k++) {
     var ts = textStyles[k];
@@ -258,7 +258,7 @@ function collectTokens() {
 
 figma.showUI(__html__, { width: 340, height: 480 });
 
-figma.ui.onmessage = function(msg) {
+figma.ui.onmessage = async function(msg) {
   if (msg.type === "getStorage") {
     Promise.all([
       figma.clientStorage.getAsync("apiKey"),
@@ -274,7 +274,7 @@ figma.ui.onmessage = function(msg) {
   }
 
   if (msg.type === "collect") {
-    var tokens = collectTokens();
+    var tokens = await collectTokens();
     figma.ui.postMessage({
       type:     "tokens",
       tokens:   tokens,
