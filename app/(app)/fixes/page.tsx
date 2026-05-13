@@ -1,5 +1,5 @@
-import FixesDashboard from "@/components/FixesDashboard";
+import { redirect } from "next/navigation";
 
 export default function FixesPage() {
-  return <FixesDashboard />;
+  redirect("/record");
 }
