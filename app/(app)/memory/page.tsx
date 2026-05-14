@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
+import GitHubImportModal from "@/components/GitHubImportModal";
 
 const FIGMA_PLUGIN_URL = "https://www.figma.com/community/plugin/vira-design-system";
 
@@ -1208,6 +1209,7 @@ export default function MemoryPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [showImportMenu, setShowImportMenu] = useState(false);
   const [showFigmaModal, setShowFigmaModal] = useState(false);
+  const [showGitHubModal, setShowGitHubModal] = useState(false);
   const [showNewModal, setShowNewModal] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
   const importMenuRef = useRef<HTMLDivElement>(null);
@@ -1358,6 +1360,7 @@ export default function MemoryPage() {
     { key: "single", label: "Single item", action: () => { setShowNewModal(true); setShowImportMenu(false); } },
     { key: "bulk", label: "Bulk import", action: () => { setShowBulkImport(true); setShowImportMenu(false); } },
     { key: "figma", label: "Figma import", action: () => { setShowFigmaModal(true); setShowImportMenu(false); } },
+    { key: "github", label: "GitHub import", action: () => { setShowGitHubModal(true); setShowImportMenu(false); } },
   ];
 
   return (
@@ -1655,6 +1658,15 @@ export default function MemoryPage() {
 
       {/* ── Figma Import Modal ──────────────────────────────────────────── */}
       {showFigmaModal && <FigmaImportModal onClose={() => setShowFigmaModal(false)} />}
+
+      {/* ── GitHub Import Modal ─────────────────────────────────────────── */}
+      {showGitHubModal && (
+        <GitHubImportModal
+          projectId={projectId ?? ""}
+          onClose={() => setShowGitHubModal(false)}
+          onImported={fetchRules}
+        />
+      )}
 
       {/* ── New Token Modal ─────────────────────────────────────────────── */}
       {showNewModal && (

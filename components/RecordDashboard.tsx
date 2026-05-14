@@ -1,0 +1,571 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { useProject } from "@/lib/context/ProjectContext";
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface FixEntry {
+  violation: string;
+  diff?: string;
+  linesChanged: number;
+}
+
+interface FixItem {
+  _id: string;
+  source: string;
+  targetUrl?: string;
+  fixes: FixEntry[];
+  fixedCode: string;
+  summary: { total: number; applied: number; skipped: number };
+  status: "pending" | "applied" | "dismissed";
+  prUrl?: string;
+  prBranch?: string;
+  createdAt: string;
+}
+
+type FilterTab = "all" | "pending" | "applied" | "dismissed";
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+const SOURCE_LABELS: Record<string, string> = {
+  code: "Counsel",
+  url: "Watch",
+  file: "Inspect",
+};
+
+function relativeTime(date: string | Date): string {
+  const diff = Date.now() - new Date(date).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return "just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
+}
+
+// ── Diff renderer ─────────────────────────────────────────────────────────────
+
+function DiffBlock({ diff }: { diff: string }) {
+  return (
+    <pre style={{
+      fontFamily: "var(--font-mono)",
+      fontSize: "12px",
+      border: "0.8px solid var(--ui-border)",
+      borderRadius: "6px",
+      padding: "10px 12px",
+      overflowX: "auto",
+      margin: 0,
+      lineHeight: 1.6,
+    }}>
+      {diff.split("\n").map((line, i) => {
+        const isAdd    = line.startsWith("+") && !line.startsWith("+++");
+        const isRemove = line.startsWith("-") && !line.startsWith("---");
+        return (
+          <span
+            key={i}
+            style={{
+              display: "block",
+              background: isAdd
+                ? "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)"
+                : isRemove
+                ? "color-mix(in srgb, var(--color-vira-primary-500) 6%, transparent)"
+                : "var(--ui-fill-3)",
+              color: isAdd
+                ? "var(--color-vira-primary-500)"
+                : "var(--ui-text-2)",
+              padding: "0 4px",
+              borderRadius: "2px",
+            }}
+          >
+            {line || " "}
+          </span>
+        );
+      })}
+    </pre>
+  );
+}
+
+// ── Skeleton cards ────────────────────────────────────────────────────────────
+
+function SkeletonCard() {
+  return (
+    <div style={{
+      background: "var(--ui-fill-2)",
+      border: "0.8px solid var(--ui-border)",
+      borderRadius: "12px",
+      padding: "16px",
+      marginBottom: "12px",
+    }}>
+      <style>{`
+        @keyframes record-pulse {
+          0%, 100% { opacity: 0.5; }
+          50%       { opacity: 1; }
+        }
+        .record-skeleton { animation: record-pulse 1.4s ease-in-out infinite; }
+      `}</style>
+      <div className="record-skeleton" style={{ height: "14px", width: "55%", borderRadius: "6px", background: "var(--ui-border)", marginBottom: "10px" }} />
+      <div className="record-skeleton" style={{ height: "12px", width: "35%", borderRadius: "6px", background: "var(--ui-border)", marginBottom: "16px", animationDelay: "0.1s" }} />
+      <div className="record-skeleton" style={{ height: "12px", width: "25%", borderRadius: "6px", background: "var(--ui-border)", animationDelay: "0.2s" }} />
+    </div>
+  );
+}
+
+// ── Fix card ──────────────────────────────────────────────────────────────────
+
+function FixCard({
+  fix,
+  githubConnected,
+  projectId,
+  onUpdate,
+}: {
+  fix: FixItem;
+  githubConnected: boolean;
+  projectId: string;
+  onUpdate: (id: string, patch: Partial<FixItem>) => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const [repoUrl, setRepoUrl]   = useState("");
+  const [filePath, setFilePath] = useState("");
+  const [prLoading, setPrLoading] = useState(false);
+  const [prError, setPrError]     = useState("");
+
+  const totalLines = fix.fixes.reduce((sum, f) => sum + f.linesChanged, 0);
+  const sourceLabel = SOURCE_LABELS[fix.source] ?? fix.source;
+
+  const dotColor =
+    fix.status === "applied"
+      ? "var(--color-vira-primary-500)"
+      : fix.status === "pending"
+      ? "var(--color-vira-primary-500)"
+      : "var(--ui-border)";
+
+  const dotOpacity = fix.status === "pending" ? 0.6 : 1;
+
+  async function dismiss() {
+    onUpdate(fix._id, { status: "dismissed" });
+    await fetch(`/api/fixes/${fix._id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ status: "dismissed" }),
+    });
+  }
+
+  async function openPR() {
+    if (!repoUrl.trim() || !filePath.trim()) {
+      setPrError("Both repo URL and file path are required.");
+      return;
+    }
+    setPrError("");
+    setPrLoading(true);
+    try {
+      const res = await fetch("/api/github/pr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          fixes: fix.fixes,
+          fixedCode: fix.fixedCode,
+          filePath: filePath.trim(),
+          repoUrl: repoUrl.trim(),
+          projectId,
+          suggestedFixId: fix._id,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) { setPrError(data.error ?? "Failed to open pull request"); return; }
+      onUpdate(fix._id, { status: "applied", prUrl: data.prUrl, prBranch: data.branchName });
+      setExpanded(false);
+    } catch {
+      setPrError("Failed to open pull request");
+    } finally {
+      setPrLoading(false);
+    }
+  }
+
+  const inputStyle: React.CSSProperties = {
+    flex: 1,
+    border: "0.8px solid var(--ui-border)",
+    borderRadius: "8px",
+    padding: "8px 12px",
+    fontFamily: "var(--font-sans)",
+    fontSize: "13px",
+    background: "var(--ui-fill-1)",
+    color: "var(--ui-text-1)",
+    outline: "none",
+  };
+
+  return (
+    <div style={{
+      background: "var(--ui-fill-2)",
+      border: "0.8px solid var(--ui-border)",
+      borderRadius: "12px",
+      padding: "16px",
+      marginBottom: "12px",
+    }}>
+      {/* Top row */}
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px", marginBottom: "8px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", minWidth: 0 }}>
+          <div style={{
+            width: "6px", height: "6px", borderRadius: "50%", flexShrink: 0,
+            backgroundColor: dotColor,
+            opacity: dotOpacity,
+          }} />
+          <span style={{
+            fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500,
+            color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}>
+            {fix.targetUrl || "Code inspection"}
+          </span>
+          <span style={{
+            fontFamily: "var(--font-sans)", fontSize: "11px",
+            background: "var(--ui-fill-2)",
+            border: "0.8px solid var(--ui-border)",
+            borderRadius: "4px", padding: "2px 6px",
+            color: "var(--ui-text-2)", flexShrink: 0,
+          }}>
+            {sourceLabel}
+          </span>
+        </div>
+        <span style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-2)", flexShrink: 0 }}>
+          {relativeTime(fix.createdAt)}
+        </span>
+      </div>
+
+      {/* Summary row */}
+      <p style={{
+        fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)",
+        margin: "0 0 12px 0",
+      }}>
+        {fix.summary.applied} of {fix.summary.total} fixes
+        {totalLines > 0 && ` · ${totalLines} lines`}
+      </p>
+
+      {/* Action row */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "16px" }}>
+        {fix.status === "pending" && (
+          <>
+            <button
+              type="button"
+              onClick={dismiss}
+              style={{
+                fontFamily: "var(--font-sans)", fontSize: "13px",
+                color: "var(--ui-text-2)", background: "none",
+                border: "none", cursor: "pointer", padding: 0,
+              }}
+            >
+              Dismiss
+            </button>
+            <button
+              type="button"
+              onClick={() => setExpanded((v) => !v)}
+              style={{
+                fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500,
+                color: "var(--color-vira-primary-500)", background: "none",
+                border: "none", cursor: "pointer", padding: 0,
+              }}
+            >
+              {expanded ? "Hide fixes ↑" : "View fixes →"}
+            </button>
+          </>
+        )}
+
+        {fix.status === "applied" && fix.prUrl && (
+          <a
+            href={fix.prUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              fontFamily: "var(--font-sans)", fontSize: "13px",
+              color: "var(--color-vira-primary-500)", textDecoration: "none",
+            }}
+          >
+            View PR →
+          </a>
+        )}
+
+        {fix.status === "applied" && !fix.prUrl && (
+          <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>
+            Applied
+          </span>
+        )}
+
+        {fix.status === "dismissed" && (
+          <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>
+            Dismissed
+          </span>
+        )}
+      </div>
+
+      {/* Expandable detail panel */}
+      {expanded && fix.status === "pending" && (
+        <div style={{
+          background: "var(--ui-fill-3)",
+          borderRadius: "8px",
+          padding: "12px",
+          marginTop: "12px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "16px",
+        }}>
+          {/* Diffs */}
+          {fix.fixes.map((entry, i) => (
+            <div key={i}>
+              <p style={{
+                fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500,
+                color: "var(--ui-text-1)", margin: "0 0 6px 0",
+              }}>
+                {entry.violation}
+              </p>
+              {entry.diff ? (
+                <DiffBlock diff={entry.diff} />
+              ) : (
+                <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-2)", margin: 0 }}>
+                  No diff available.
+                </p>
+              )}
+            </div>
+          ))}
+
+          {/* GitHub PR section */}
+          <div style={{ borderTop: "0.8px solid var(--ui-border)", paddingTop: "12px" }}>
+            {githubConnected ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                <div style={{ display: "flex", gap: "8px" }}>
+                  <input
+                    type="text"
+                    value={repoUrl}
+                    onChange={(e) => setRepoUrl(e.target.value)}
+                    placeholder="https://github.com/owner/repo"
+                    style={inputStyle}
+                  />
+                  <input
+                    type="text"
+                    value={filePath}
+                    onChange={(e) => setFilePath(e.target.value)}
+                    placeholder="src/styles/tokens.css"
+                    style={inputStyle}
+                  />
+                </div>
+                {prError && (
+                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "#dc2626", margin: 0 }}>
+                    {prError}
+                  </p>
+                )}
+                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                  <button
+                    type="button"
+                    onClick={openPR}
+                    disabled={prLoading}
+                    style={{
+                      background: "#29292E",
+                      color: "white",
+                      borderRadius: "40px",
+                      padding: "8px 20px",
+                      fontFamily: "var(--font-sans)",
+                      fontSize: "13px",
+                      fontWeight: 500,
+                      border: "none",
+                      cursor: prLoading ? "not-allowed" : "pointer",
+                      opacity: prLoading ? 0.5 : 1,
+                    }}
+                  >
+                    {prLoading ? "Opening…" : "Open PR →"}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <p style={{ fontFamily: "var(--font-serif)", fontSize: "13px", color: "var(--ui-text-2)", margin: 0, lineHeight: 1.6 }}>
+                Connect GitHub in Settings to open a PR with these fixes.{" "}
+                <Link href="/account" style={{ color: "var(--color-vira-primary-500)", textDecoration: "none" }}>
+                  Go to Settings →
+                </Link>
+              </p>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Main dashboard ────────────────────────────────────────────────────────────
+
+export default function RecordDashboard({ userId: _userId }: { userId: string }) {
+  const { projectId } = useProject();
+  const [fixes, setFixes]                   = useState<FixItem[]>([]);
+  const [loading, setLoading]               = useState(true);
+  const [filter, setFilter]                 = useState<FilterTab>("all");
+  const [githubConnected, setGithubConnected] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/github/status", { credentials: "include" })
+      .then((r) => r.json())
+      .then((d) => setGithubConnected(!!d.connected))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (projectId) {
+      fetchFixes();
+    } else {
+      setFixes([]);
+      setLoading(false);
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [projectId]);
+
+  async function fetchFixes() {
+    setLoading(true);
+    try {
+      const res = await fetch(`/api/fixes?projectId=${projectId}`, { credentials: "include" });
+      const data = await res.json();
+      setFixes(data.fixes ?? []);
+    } catch {
+      setFixes([]);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function handleUpdate(id: string, patch: Partial<FixItem>) {
+    setFixes((prev) => prev.map((f) => (f._id === id ? { ...f, ...patch } : f)));
+  }
+
+  const pending   = fixes.filter((f) => f.status === "pending").length;
+  const applied   = fixes.filter((f) => f.status === "applied").length;
+  const dismissed = fixes.filter((f) => f.status === "dismissed").length;
+
+  const filteredFixes = filter === "all" ? fixes : fixes.filter((f) => f.status === filter);
+
+  const FILTER_TABS: { key: FilterTab; label: string }[] = [
+    { key: "all",       label: "All" },
+    { key: "pending",   label: "Pending" },
+    { key: "applied",   label: "Applied" },
+    { key: "dismissed", label: "Dismissed" },
+  ];
+
+  const statCards = [
+    { label: "Pending",   value: pending },
+    { label: "Applied",   value: applied },
+    { label: "Dismissed", value: dismissed },
+  ];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+
+      {/* ── Header ──────────────────────────────────────────────────────── */}
+      <div style={{
+        padding: "24px 24px 0 24px",
+        borderBottom: "0.8px solid var(--ui-border)",
+        background: "var(--ui-fill-1)",
+        position: "sticky",
+        top: 0,
+        zIndex: 10,
+        flexShrink: 0,
+      }}>
+        <h1 style={{ fontFamily: "var(--font-sans)", fontSize: "24px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+          Record
+        </h1>
+        <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: "0 0 20px 0" }}>
+          Suggested fixes from Vira, ready to review.
+        </p>
+
+        {/* Stat cards */}
+        <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
+          {statCards.map(({ label, value }) => (
+            <div key={label} style={{
+              background: "var(--ui-fill-2)",
+              border: "0.8px solid var(--ui-border)",
+              borderRadius: "16px",
+              padding: "16px",
+              minWidth: "100px",
+            }}>
+              <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)", margin: "0 0 4px 0" }}>
+                {label}
+              </p>
+              <p style={{ fontFamily: "var(--font-sans)", fontSize: "32px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, lineHeight: 1 }}>
+                {value}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* Filter tabs */}
+        <div style={{ display: "flex" }}>
+          {FILTER_TABS.map(({ key, label }) => {
+            const active = filter === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setFilter(key)}
+                style={{
+                  fontFamily: "var(--font-sans)",
+                  fontSize: "14px",
+                  color: active ? "var(--ui-text-1)" : "var(--ui-text-2)",
+                  fontWeight: active ? 500 : 400,
+                  background: "none",
+                  border: "none",
+                  borderBottom: active ? "2px solid var(--ui-text-1)" : "2px solid transparent",
+                  padding: "8px 0",
+                  marginRight: "24px",
+                  cursor: "pointer",
+                  marginBottom: "-0.8px",
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ── Content ──────────────────────────────────────────────────────── */}
+      <div style={{ flex: "1 0 0", overflowY: "auto", padding: "24px" }}>
+        {loading ? (
+          <>
+            <SkeletonCard />
+            <SkeletonCard />
+            <SkeletonCard />
+          </>
+        ) : fixes.length === 0 ? (
+          /* Empty state */
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", gap: "16px" }}>
+            <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+              <rect x="4" y="2" width="26" height="34" rx="3" stroke="var(--ui-border)" strokeWidth="1.5" />
+              <path d="M10 22l5 5 11-11" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+              <line x1="10" y1="10" x2="24" y2="10" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+              <line x1="10" y1="15" x2="20" y2="15" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <div style={{ textAlign: "center" }}>
+              <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+                No fixes recorded yet
+              </p>
+              <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: 1.6, margin: 0 }}>
+                Run an inspection in Counsel — Vira's suggested fixes will appear here.
+              </p>
+            </div>
+          </div>
+        ) : filteredFixes.length === 0 ? (
+          <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", padding: "32px 0", textAlign: "center" }}>
+            No {filter} fixes.
+          </p>
+        ) : (
+          filteredFixes.map((fix) => (
+            <FixCard
+              key={fix._id}
+              fix={fix}
+              githubConnected={githubConnected}
+              projectId={projectId ?? ""}
+              onUpdate={handleUpdate}
+            />
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
