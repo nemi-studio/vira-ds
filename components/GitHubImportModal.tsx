@@ -72,6 +72,7 @@ export default function GitHubImportModal({
 }) {
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [error, setError] = useState("");
+  const [notConnected, setNotConnected] = useState(false);
 
   // Step 1
   const [loadingOwners, setLoadingOwners] = useState(true);
@@ -108,9 +109,11 @@ export default function GitHubImportModal({
         const res = await fetch("/api/github/import-tokens?action=orgs", { credentials: "include" });
         const data = await res.json();
         if (!res.ok) {
-          setError(data.error === "GitHub not connected"
-            ? "GitHub is not connected. Go to Settings → GitHub to connect."
-            : (data.error ?? "Failed to load GitHub account"));
+          if (res.status === 403 || data.error === "GitHub not connected") {
+            setNotConnected(true);
+          } else {
+            setError(data.error ?? "Failed to load GitHub account");
+          }
           return;
         }
         setUserLogin(data.user.login);
@@ -269,13 +272,57 @@ export default function GitHubImportModal({
             border: "1px solid var(--ui-border)",
             width: "480px",
             maxWidth: "100%",
-            maxHeight: "85vh",
+            maxHeight: "min(600px, 85vh)",
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",
           }}
           onClick={(e) => e.stopPropagation()}
         >
+          {/* ── Not connected empty state ────────────────────────────────── */}
+          {notConnected ? (
+            <>
+              <div style={{ padding: "20px 24px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "0.8px solid var(--ui-border)", flexShrink: 0 }}>
+                <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+                  Import from GitHub
+                </h2>
+                <button
+                  onClick={onClose}
+                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}
+                  aria-label="Close"
+                >
+                  ×
+                </button>
+              </div>
+
+              <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", gap: "16px", textAlign: "center" }}>
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                  <circle cx="20" cy="20" r="18" stroke="var(--ui-border)" strokeWidth="1.5" />
+                  <path d="M20 10C14.477 10 10 14.477 10 20c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0120 13.836a9.578 9.578 0 012.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.338-.012 2.419-.012 2.747 0 .268.18.579.688.481C27.138 28.163 30 24.418 30 20c0-5.523-4.477-10-10-10z" fill="var(--ui-border)" />
+                </svg>
+                <div>
+                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 6px 0" }}>
+                    GitHub isn&apos;t connected yet
+                  </p>
+                  <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0, lineHeight: 1.6, maxWidth: "280px" }}>
+                    Connect your GitHub account in Settings to import token files directly from a repository.
+                  </p>
+                </div>
+                <a
+                  href="/account#github"
+                  style={{
+                    background: "#29292E", color: "white",
+                    borderRadius: "40px", padding: "10px 24px",
+                    fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500,
+                    textDecoration: "none", display: "inline-block",
+                  }}
+                >
+                  Go to Settings →
+                </a>
+              </div>
+            </>
+          ) : (
+          <>
           {/* Header */}
           <div style={{ padding: "20px 24px 16px", display: "flex", alignItems: "center", gap: "12px", borderBottom: "0.8px solid var(--ui-border)", flexShrink: 0 }}>
             {step > 1 && (
@@ -305,7 +352,7 @@ export default function GitHubImportModal({
           </div>
 
           {/* Body */}
-          <div style={{ flex: "1 0 0", overflowY: "auto", padding: "20px 24px" }}>
+          <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "20px 24px" }}>
 
             {/* Error banner */}
             {error && (
@@ -600,6 +647,8 @@ export default function GitHubImportModal({
                 </button>
               )}
             </div>
+          )}
+          </> /* end notConnected else */
           )}
         </div>
       </div>

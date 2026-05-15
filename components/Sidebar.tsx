@@ -73,7 +73,6 @@ function UserProfile() {
     user.primaryEmailAddress?.emailAddress?.[0]?.toUpperCase() ||
     "?";
   const avatarUrl = user.imageUrl;
-  const hasPhoto = !!avatarUrl && !avatarUrl.includes("gravatar");
 
   return (
     <div style={{
@@ -83,10 +82,14 @@ function UserProfile() {
       width: "100%",
     }}>
       {/* Avatar */}
-      {hasPhoto ? (
-        <div style={{ width: "40px", height: "40px", borderRadius: "50%", flexShrink: 0, overflow: "hidden" }}>
-          <Image src={avatarUrl} alt={displayName} width={40} height={40} style={{ objectFit: "cover" }} />
-        </div>
+      {avatarUrl ? (
+        <img
+          src={avatarUrl}
+          alt={displayName}
+          width={40}
+          height={40}
+          style={{ width: "40px", height: "40px", borderRadius: "50%", objectFit: "cover", flexShrink: 0, display: "block" }}
+        />
       ) : (
         <div style={{
           width: "40px",
