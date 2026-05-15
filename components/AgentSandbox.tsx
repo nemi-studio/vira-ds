@@ -1014,17 +1014,6 @@ export function AgentSandbox() {
               <span>Session {uptime}</span>
               <span>·</span>
               <span>{userMessageCount} messages</span>
-              {messages.length > 0 && (
-                <>
-                  <span>·</span>
-                  <button
-                    onClick={clearHistory}
-                    style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-                  >
-                    Clear history
-                  </button>
-                </>
-              )}
             </div>
           )}
         </div>
@@ -1249,32 +1238,28 @@ export function AgentSandbox() {
 
                   {showMoreMenu && (
                     <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", left: 0 }}>
-                      {[
-                        {
-                          label: "Brand latitude",
-                          onClick: () => { window.location.href = "/account#latitude"; setShowMoreMenu(false); },
-                        },
-                        {
-                          label: "Add files or photos",
-                          onClick: () => setShowMoreMenu(false),
-                          stub: true,
-                        },
-                        {
-                          label: "Delete chat",
-                          onClick: () => { clearHistory(); setShowMoreMenu(false); },
-                        },
-                      ].map(({ label, onClick, stub }) => (
-                        <button
-                          key={label}
-                          onClick={onClick}
-                          title={stub ? "Coming soon" : undefined}
-                          style={{ ...dropdownItemStyle, opacity: stub ? 0.4 : 1 }}
-                          onMouseEnter={(e) => { if (!stub) e.currentTarget.style.background = "var(--ui-fill-3)"; }}
-                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                        >
-                          {label}
-                        </button>
-                      ))}
+                      <button style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "default" }}>
+                        Image
+                      </button>
+                      <button style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "default" }}>
+                        Copy
+                      </button>
+                      <button
+                        onClick={() => { setInputMode("code"); setShowMoreMenu(false); setTimeout(() => inputRef.current?.focus(), 0); }}
+                        style={{ ...dropdownItemStyle }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      >
+                        Paste code
+                      </button>
+                      <button
+                        onClick={() => { setInputMode("url"); setShowMoreMenu(false); setTimeout(() => inputRef.current?.focus(), 0); }}
+                        style={{ ...dropdownItemStyle }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      >
+                        URL
+                      </button>
                     </div>
                   )}
                 </div>
@@ -1330,28 +1315,32 @@ export function AgentSandbox() {
 
                   {showPlusMenu && (
                     <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", right: 0 }}>
-                      <button style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "default" }}>
-                        Image
-                      </button>
-                      <button style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "default" }}>
-                        Copy
-                      </button>
-                      <button
-                        onClick={() => { setInputMode("code"); setShowPlusMenu(false); setTimeout(() => inputRef.current?.focus(), 0); }}
-                        style={{ ...dropdownItemStyle }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                      >
-                        Paste code
-                      </button>
-                      <button
-                        onClick={() => { setInputMode("url"); setShowPlusMenu(false); setTimeout(() => inputRef.current?.focus(), 0); }}
-                        style={{ ...dropdownItemStyle }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                      >
-                        URL
-                      </button>
+                      {[
+                        {
+                          label: "Brand latitude",
+                          onClick: () => { window.location.href = "/account#latitude"; setShowPlusMenu(false); },
+                        },
+                        {
+                          label: "Add files or photos",
+                          onClick: () => setShowPlusMenu(false),
+                          stub: true,
+                        },
+                        {
+                          label: "Delete chat",
+                          onClick: () => { clearHistory(); setShowPlusMenu(false); },
+                        },
+                      ].map(({ label, onClick, stub }) => (
+                        <button
+                          key={label}
+                          onClick={onClick}
+                          title={stub ? "Coming soon" : undefined}
+                          style={{ ...dropdownItemStyle, opacity: stub ? 0.4 : 1 }}
+                          onMouseEnter={(e) => { if (!stub) e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                        >
+                          {label}
+                        </button>
+                      ))}
                     </div>
                   )}
                 </div>
