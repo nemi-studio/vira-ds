@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import Rule from "@/models/Rule";
+import { validateProjectAccess } from "@/lib/validateProject";
+import { sanitiseText } from "@/lib/sanitise";
 
 // GET - List all rules for user
 export async function GET(req: Request) {
@@ -64,6 +66,11 @@ export async function POST(req: Request) {
 
     const body = await req.json();
 
+    if (body.projectId) {
+      const deny = await validateProjectAccess(userId, body.projectId);
+      if (deny) return deny;
+    }
+
     // Parse CSS custom property if body arrives as a raw rule string
     if (body.rule && typeof body.rule === "string") {
       const cssMatch = body.rule.match(CSS_VAR_RE);
@@ -77,6 +84,9 @@ export async function POST(req: Request) {
       delete body.rule;
       delete body.severity;
     }
+
+    if (body.name !== undefined) body.name = sanitiseText(body.name, { maxLength: 200 });
+    if (body.value !== undefined) body.value = sanitiseText(body.value, { maxLength: 500 });
 
     await connectToDB();
 

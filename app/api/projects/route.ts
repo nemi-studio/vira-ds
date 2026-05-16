@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import Project from "@/models/Project";
 import Subscription from "@/models/Subscription";
+import { sanitiseText } from "@/lib/sanitise";
 
 // GET - List user's projects
 export async function GET() {
@@ -31,9 +32,12 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const { name, description, url, orgId } = await req.json();
+    const body = await req.json();
+    const name = sanitiseText(body.name, { maxLength: 100 });
+    const description = sanitiseText(body.description, { maxLength: 500 });
+    const { url, orgId } = body;
 
-    if (!name?.trim()) {
+    if (!name) {
       return NextResponse.json({ error: "Project name required" }, { status: 400 });
     }
 
@@ -74,8 +78,8 @@ export async function POST(req: NextRequest) {
     // Create project
     const project = await Project.create({
       userId,
-      name: name.trim(),
-      description: description?.trim() || "",
+      name,
+      description,
       isDefault: projectCount === 0,
       ...(url ? { monitoredUrl: url.trim() } : {}),
       ...(orgId ? { orgId } : {}),

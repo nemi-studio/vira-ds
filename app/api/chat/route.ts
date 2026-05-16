@@ -1,14 +1,28 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { addRuleToVault, updateRuleInVault, deleteRuleFromVault, listVaultRules } from "@/app/actions/vaultTools";
 import { listVaultAssets, getAssetByName } from "@/app/actions/assetVaultTools";
+import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
+import { getUserTier, LIMITS } from "@/lib/getTier";
+import { sanitiseForAI } from "@/lib/sanitise";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
 export async function POST(req: NextRequest) {
-  const { messages } = await req.json();
+  const { userId } = await auth();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const tier = await getUserTier(userId);
+  const limit = LIMITS.counsel[tier];
+  const rl = checkRateLimit(`counsel:${userId}`, limit);
+  if (!rl.allowed) return rateLimitExceeded(rl.resetAt);
+
+  const { messages: rawMessages } = await req.json();
+  // sanitiseForAI returns same shape — cast restores literal role types for the SDK
+  const messages = sanitiseForAI(rawMessages ?? []) as typeof rawMessages;
 
   const tools: Anthropic.Tool[] = [
     {

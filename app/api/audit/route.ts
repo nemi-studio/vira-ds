@@ -3,6 +3,9 @@ import { auth } from "@clerk/nextjs/server";
 import { fetchAndAuditUrl } from "@/app/actions/audit";
 import { connectToDB } from "@/lib/mongoose";
 import AuditLog from "@/models/AuditLog";
+import { validateProjectAccess } from "@/lib/validateProject";
+import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
+import { getUserTier, LIMITS } from "@/lib/getTier";
 
 export const maxDuration = 60;
 
@@ -15,6 +18,16 @@ export async function POST(req: NextRequest) {
 
     if (!projectId) return NextResponse.json({ error: "projectId is required" }, { status: 400 });
     if (!url) return NextResponse.json({ error: "url is required" }, { status: 400 });
+
+    // Verify the project belongs to this user before running an audit against it
+    const deny = await validateProjectAccess(userId, projectId);
+    if (deny) return deny;
+
+    // Tier-aware rate limiting
+    const tier = await getUserTier(userId);
+    const limit = LIMITS.audit[tier];
+    const rl = checkRateLimit(`audit:${userId}`, limit);
+    if (!rl.allowed) return rateLimitExceeded(rl.resetAt);
 
     await connectToDB();
     const recent = await AuditLog.findOne({ userId, timestamp: { $gte: new Date(Date.now() - 60_000) } });
