@@ -15,14 +15,17 @@ function NavLink({
   href,
   icon,
   label,
+  tooltip,
 }: {
   href: string;
   icon: string;
   label: string;
+  tooltip?: string;
 }) {
   const pathname = usePathname();
   const active = pathname === href || pathname.startsWith(href + "/");
   const [hovered, setHovered] = useState(false);
+  const [tooltipPos, setTooltipPos] = useState<{ top: number; left: number } | null>(null);
 
   const bg = active
     ? "var(--ui-fill-4)"
@@ -31,32 +34,62 @@ function NavLink({
     : "transparent";
 
   return (
-    <Link
-      href={href}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "8px",
-        padding: "8px",
-        borderRadius: "8px",
-        height: "40px",
-        width: "100%",
-        textDecoration: "none",
-        cursor: "pointer",
-        color: "var(--ui-text-1)",
-        fontSize: "14px",
-        fontFamily: "var(--font-sans)",
-        fontWeight: active ? 500 : 400,
-        background: bg,
-        transition: "background 150ms ease",
-        boxSizing: "border-box",
-      }}
-    >
-      <Icon name={icon} size={20} />
-      {label}
-    </Link>
+    <>
+      <Link
+        href={href}
+        onMouseEnter={(e) => {
+          setHovered(true);
+          if (tooltip) {
+            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+            setTooltipPos({ top: rect.top + rect.height / 2, left: rect.right + 10 });
+          }
+        }}
+        onMouseLeave={() => { setHovered(false); setTooltipPos(null); }}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+          padding: "8px",
+          borderRadius: "8px",
+          height: "40px",
+          width: "100%",
+          textDecoration: "none",
+          cursor: "pointer",
+          color: "var(--ui-text-1)",
+          fontSize: "14px",
+          fontFamily: "var(--font-sans)",
+          fontWeight: active ? 500 : 400,
+          background: bg,
+          transition: "background 150ms ease",
+          boxSizing: "border-box",
+        }}
+      >
+        <Icon name={icon} size={20} />
+        {label}
+      </Link>
+      {tooltipPos && tooltip && (
+        <div
+          role="tooltip"
+          style={{
+            position: "fixed",
+            top: tooltipPos.top,
+            left: tooltipPos.left,
+            transform: "translateY(-50%)",
+            background: "#1a1a1a",
+            color: "#fff",
+            borderRadius: "6px",
+            padding: "6px 10px",
+            fontSize: "12px",
+            fontFamily: "var(--font-sans)",
+            whiteSpace: "nowrap",
+            zIndex: 9999,
+            pointerEvents: "none",
+          }}
+        >
+          {tooltip}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -212,12 +245,11 @@ export default function Sidebar() {
           flexDirection: "column",
           gap: "4px",
         }}>
-          <NavLink href="/dashboard" icon="electric_bolt" label="Pulse" />
-          <NavLink href="/memory"    icon="cognition"     label="Memory" />
-          <NavLink href="/counsel"   icon="send"          label="Counsel" />
-          <NavLink href="/record"    icon="book_4"        label="Record" />
-          {/* Record tab — stub page, replaces Fixes in the nav */}
-          <NavLink href="/history"   icon="visibility"    label="Watch" />
+          <NavLink href="/dashboard" icon="electric_bolt" label="Pulse"   tooltip="Your brand health overview and audit history" />
+          <NavLink href="/memory"    icon="cognition"     label="Memory"  tooltip="Your design tokens and brand rules" />
+          <NavLink href="/counsel"   icon="send"          label="Counsel" tooltip="Ask Vira anything about your brand" />
+          <NavLink href="/record"    icon="book_4"        label="Record"  tooltip="Suggested fixes from your audits" />
+          <NavLink href="/history"   icon="visibility"    label="Watch"   tooltip="Scheduled monitoring of your live URLs" />
         </div>
       </div>
 

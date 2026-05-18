@@ -88,6 +88,36 @@ function sortedTypoProps(props: Property[]): Property[] {
   return [...ordered, ...rest];
 }
 
+function parseValueUnit(v: string): { num: string; unit: string } {
+  const m = v.match(/^(-?[\d.]+)(px|rem|pt|%|em|ms|s)?$/);
+  if (m) return { num: m[1], unit: m[2] ?? "" };
+  return { num: v, unit: "" };
+}
+
+const CSS_VAR_RE = /^--([^:]+):\s*(.+?);?\s*$/;
+
+function normalizeCssVarName(raw: string): string {
+  return raw
+    .replace(/Primitives[–-]Colours[–-]Color[–-]/gi, "color-")
+    .replace(/Primitives[–-]Colours[–-]Opacity[–-]/gi, "color-opacity-")
+    .replace(/Primitives[–-]Colours[–-]/gi, "color-")
+    .toLowerCase()
+    .replace(/[\s–]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function parseBulkText(text: string, projectId: string): Array<{ name: string; value: string; category: string; projectId: string }> {
+  return text.split("\n").filter((l) => l.trim()).map((line) => {
+    const m = line.trim().match(CSS_VAR_RE);
+    if (m) {
+      const name = normalizeCssVarName(m[1].trim());
+      return { name, value: m[2].trim(), category: inferCategory(name), projectId };
+    }
+    return { name: line.trim(), value: "", category: "Other", projectId };
+  });
+}
+
 // ── Card shared pieces ────────────────────────────────────────────────────────
 
 function SelectedDot() {
@@ -137,12 +167,40 @@ function CopyBtn({ copied, onCopy, label = "Copy" }: { copied: boolean; onCopy: 
   );
 }
 
+function EditBtn({ onEdit }: { onEdit: (e: React.MouseEvent) => void }) {
+  return (
+    <button
+      onClick={onEdit}
+      title="Edit token"
+      className="opacity-0 group-hover:opacity-100 transition-opacity"
+      style={{
+        position: "absolute",
+        top: "34px",
+        right: "8px",
+        background: "var(--ui-fill-1)",
+        border: "0.8px solid var(--ui-border)",
+        borderRadius: "6px",
+        padding: "4px 6px",
+        color: "var(--ui-text-2)",
+        cursor: "pointer",
+        zIndex: 5,
+        display: "flex",
+        alignItems: "center",
+        lineHeight: 1,
+      }}
+    >
+      <Icon name="edit" size={12} />
+    </button>
+  );
+}
+
 type CardProps = {
   rule: Rule;
   copied: boolean;
   onCopy: () => void;
   selected: boolean;
   onToggle: () => void;
+  onEdit?: () => void;
 };
 
 const baseCard: React.CSSProperties = {
@@ -161,7 +219,7 @@ function selectedBorder(selected: boolean): React.CSSProperties {
 
 // ── Typography Card ───────────────────────────────────────────────────────────
 
-function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
+function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardProps) {
   const family = getProp(rule, "font-family") || rule.value;
   const weight = getProp(rule, "font-weight") || "400";
   const compound = isCompound(rule);
@@ -255,6 +313,7 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps)
         onCopy={(e) => { e.stopPropagation(); onCopy(); }}
         label={compound ? "Copy all" : "Copy"}
       />
+      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
       {selected && <SelectedDot />}
     </div>
   );
@@ -262,7 +321,7 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle }: CardProps)
 
 // ── Colour Card ───────────────────────────────────────────────────────────────
 
-function ColorCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
+function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardProps) {
   const modes = (rule.properties ?? []).filter((p) => isHex(p.value));
   const isMultiMode = modes.length > 1;
   const singleHex = isHex(rule.value) ? rule.value : null;
@@ -360,6 +419,7 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
       </div>
 
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
       {selected && <SelectedDot />}
     </div>
   );
@@ -367,7 +427,7 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
 
 // ── Size / Spacing / Radius / Motion / Other cards ────────────────────────────
 
-function SizeCard({ rule, min, max, copied, onCopy, selected, onToggle }: CardProps & { min: number; max: number }) {
+function SizeCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdit }: CardProps & { min: number; max: number }) {
   const px = parsePx(rule.value);
   const pct = max > min ? Math.max(4, ((px - min) / (max - min)) * 96 + 4) : 50;
   return (
@@ -382,12 +442,13 @@ function SizeCard({ rule, min, max, copied, onCopy, selected, onToggle }: CardPr
         <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
       </div>
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
       {selected && <SelectedDot />}
     </div>
   );
 }
 
-function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle }: CardProps & { min: number; max: number }) {
+function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdit }: CardProps & { min: number; max: number }) {
   const px = parsePx(rule.value);
   const pct = max > min ? Math.max(4, ((px - min) / (max - min)) * 96 + 4) : 50;
   return (
@@ -408,12 +469,13 @@ function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle }: Car
         <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
       </div>
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
       {selected && <SelectedDot />}
     </div>
   );
 }
 
-function RadiusCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
+function RadiusCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardProps) {
   const px = Math.min(parsePx(rule.value), 32);
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
@@ -433,12 +495,13 @@ function RadiusCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
         </div>
       </div>
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
       {selected && <SelectedDot />}
     </div>
   );
 }
 
-function MotionCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
+function MotionCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardProps) {
   const dur = getProp(rule, "animation-duration") || rule.value;
   const ease = getProp(rule, "animation-timing-function") || "";
   return (
@@ -461,12 +524,13 @@ function MotionCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
         <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0 }}>{dur}{ease ? ` · ${ease}` : ""}</p>
       </div>
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
       {selected && <SelectedDot />}
     </div>
   );
 }
 
-function OtherCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
+function OtherCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardProps) {
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
       <div style={{ padding: "16px", flex: 1 }}>
@@ -476,6 +540,7 @@ function OtherCard({ rule, copied, onCopy, selected, onToggle }: CardProps) {
         <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rule.value || "—"}</p>
       </div>
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
+      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
       {selected && <SelectedDot />}
     </div>
   );
@@ -638,53 +703,119 @@ function NewTokenModal({
   projectId,
   onClose,
   onCreated,
+  editRule,
 }: {
   projectId: string;
   onClose: () => void;
   onCreated: () => void;
+  editRule?: Rule;
 }) {
-  const [category, setCategory] = useState<ModalCategory>("Colors");
-  const [name, setName] = useState("");
+  const isEditing = !!editRule;
+
+  const [category, setCategory] = useState<ModalCategory>(() => {
+    if (!editRule) return "Colors";
+    return (MODAL_CATEGORIES as readonly string[]).includes(editRule.category)
+      ? (editRule.category as ModalCategory)
+      : "Other";
+  });
+  const [name, setName] = useState(() => editRule?.name ?? "");
   const [nameError, setNameError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   // Colors
   const [colorTab, setColorTab] = useState<"hex" | "rgb">("hex");
-  const [colorHex, setColorHex] = useState("");
+  const [colorHex, setColorHex] = useState(() => {
+    if (editRule?.category !== "Colors") return "";
+    return isHex(editRule.value) ? editRule.value.replace("#", "") : "";
+  });
   const [colorR, setColorR] = useState("");
   const [colorG, setColorG] = useState("");
   const [colorB, setColorB] = useState("");
   const [colorError, setColorError] = useState("");
 
   // Typography
-  const [fontFamily, setFontFamily] = useState("");
-  const [fontSize, setFontSize] = useState("");
-  const [fontSizeUnit, setFontSizeUnit] = useState("px");
-  const [fontWeight, setFontWeight] = useState("400");
-  const [lineHeight, setLineHeight] = useState("");
-  const [lineHeightUnit, setLineHeightUnit] = useState("%");
-  const [letterSpacing, setLetterSpacing] = useState("");
-  const [letterSpacingUnit, setLetterSpacingUnit] = useState("%");
+  const [fontFamily, setFontFamily] = useState(() =>
+    editRule?.category === "Typography" ? getProp(editRule, "font-family") : ""
+  );
+  const [fontSize, setFontSize] = useState(() => {
+    if (editRule?.category !== "Typography") return "";
+    return parseValueUnit(getProp(editRule, "font-size")).num;
+  });
+  const [fontSizeUnit, setFontSizeUnit] = useState(() => {
+    if (editRule?.category !== "Typography") return "px";
+    return parseValueUnit(getProp(editRule, "font-size")).unit || "px";
+  });
+  const [fontWeight, setFontWeight] = useState(() =>
+    editRule?.category === "Typography" ? (getProp(editRule, "font-weight") || "400") : "400"
+  );
+  const [lineHeight, setLineHeight] = useState(() => {
+    if (editRule?.category !== "Typography") return "";
+    return parseValueUnit(getProp(editRule, "line-height")).num;
+  });
+  const [lineHeightUnit, setLineHeightUnit] = useState(() => {
+    if (editRule?.category !== "Typography") return "%";
+    return parseValueUnit(getProp(editRule, "line-height")).unit || "%";
+  });
+  const [letterSpacing, setLetterSpacing] = useState(() => {
+    if (editRule?.category !== "Typography") return "";
+    return parseValueUnit(getProp(editRule, "letter-spacing")).num;
+  });
+  const [letterSpacingUnit, setLetterSpacingUnit] = useState(() => {
+    if (editRule?.category !== "Typography") return "%";
+    return parseValueUnit(getProp(editRule, "letter-spacing")).unit || "%";
+  });
 
   // Size
-  const [sizeValue, setSizeValue] = useState("");
-  const [sizeUnit, setSizeUnit] = useState("px");
+  const [sizeValue, setSizeValue] = useState(() => {
+    if (editRule?.category !== "Size") return "";
+    return parseValueUnit(editRule.value).num;
+  });
+  const [sizeUnit, setSizeUnit] = useState(() => {
+    if (editRule?.category !== "Size") return "px";
+    return parseValueUnit(editRule.value).unit || "px";
+  });
 
   // Spacing
-  const [spacingValue, setSpacingValue] = useState("");
-  const [spacingUnit, setSpacingUnit] = useState("px");
+  const [spacingValue, setSpacingValue] = useState(() => {
+    if (editRule?.category !== "Spacing") return "";
+    return parseValueUnit(editRule.value).num;
+  });
+  const [spacingUnit, setSpacingUnit] = useState(() => {
+    if (editRule?.category !== "Spacing") return "px";
+    return parseValueUnit(editRule.value).unit || "px";
+  });
 
   // Radius
-  const [radiusValue, setRadiusValue] = useState("");
-  const [radiusUnit, setRadiusUnit] = useState("px");
+  const [radiusValue, setRadiusValue] = useState(() => {
+    if (editRule?.category !== "Radius") return "";
+    return parseValueUnit(editRule.value).num;
+  });
+  const [radiusUnit, setRadiusUnit] = useState(() => {
+    if (editRule?.category !== "Radius") return "px";
+    return parseValueUnit(editRule.value).unit || "px";
+  });
 
   // Motion
-  const [duration, setDuration] = useState("");
-  const [durationUnit, setDurationUnit] = useState("ms");
-  const [easing, setEasing] = useState("");
+  const [duration, setDuration] = useState(() => {
+    if (editRule?.category !== "Motion") return "";
+    const dur = getProp(editRule, "duration") || getProp(editRule, "animation-duration") || editRule.value;
+    return parseValueUnit(dur).num;
+  });
+  const [durationUnit, setDurationUnit] = useState(() => {
+    if (editRule?.category !== "Motion") return "ms";
+    const dur = getProp(editRule, "duration") || getProp(editRule, "animation-duration") || editRule.value;
+    return parseValueUnit(dur).unit || "ms";
+  });
+  const [easing, setEasing] = useState(() =>
+    editRule?.category === "Motion"
+      ? (getProp(editRule, "easing") || getProp(editRule, "animation-timing-function"))
+      : ""
+  );
 
   // Other
-  const [otherValue, setOtherValue] = useState("");
+  const [otherValue, setOtherValue] = useState(() =>
+    editRule?.category === "Other" ? editRule.value : ""
+  );
 
   const hexPreview = (() => {
     if (colorTab === "hex") {
@@ -767,13 +898,15 @@ function NewTokenModal({
 
     setSubmitting(true);
     try {
-      const res = await fetch("/api/rules", {
-        method: "POST",
+      const url = isEditing ? `/api/rules/${editRule!._id}` : "/api/rules";
+      const method = isEditing ? "PATCH" : "POST";
+      const res = await fetch(url, {
+        method,
         headers: { "Content-Type": "application/json" },
         credentials: "include",
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error("Failed to create rule");
+      if (!res.ok) throw new Error(isEditing ? "Failed to update token" : "Failed to create token");
       onCreated();
       onClose();
     } catch (err) {
@@ -839,7 +972,7 @@ function NewTokenModal({
         {/* Heading + close */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-            New token
+            {isEditing ? "Edit token" : "New token"}
           </h2>
           <button
             onClick={onClose}
@@ -1191,10 +1324,35 @@ function NewTokenModal({
               opacity: !name.trim() || submitting ? 0.4 : 1,
             }}
           >
-            Create token
+            {isEditing ? "Save changes" : "Create token"}
           </button>
         </div>
       </div>
+    </div>
+  );
+}
+
+// ── Toast ─────────────────────────────────────────────────────────────────────
+
+function Toast({ message }: { message: string }) {
+  return (
+    <div style={{
+      position: "fixed",
+      bottom: "24px",
+      left: "50%",
+      transform: "translateX(-50%)",
+      background: "#29292E",
+      color: "#fff",
+      borderRadius: "40px",
+      padding: "10px 20px",
+      fontFamily: "var(--font-sans)",
+      fontSize: "14px",
+      fontWeight: 500,
+      zIndex: 100,
+      pointerEvents: "none",
+      whiteSpace: "nowrap",
+    }}>
+      {message}
     </div>
   );
 }
@@ -1212,6 +1370,9 @@ export default function MemoryPage() {
   const [showGitHubModal, setShowGitHubModal] = useState(false);
   const [showNewModal, setShowNewModal] = useState(false);
   const [showBulkImport, setShowBulkImport] = useState(false);
+  const [bulkPreview, setBulkPreview] = useState<ReturnType<typeof parseBulkText> | null>(null);
+  const [editingRule, setEditingRule] = useState<Rule | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
   const importMenuRef = useRef<HTMLDivElement>(null);
 
   const [bulkText, setBulkText] = useState("");
@@ -1251,32 +1412,15 @@ export default function MemoryPage() {
     }
   }
 
-  const CSS_VAR_RE = /^--([^:]+):\s*(.+?);?\s*$/;
-
-  function normalizeCssVarName(raw: string): string {
-    return raw
-      .replace(/Primitives[–-]Colours[–-]Color[–-]/gi, "color-")
-      .replace(/Primitives[–-]Colours[–-]Opacity[–-]/gi, "color-opacity-")
-      .replace(/Primitives[–-]Colours[–-]/gi, "color-")
-      .toLowerCase()
-      .replace(/[\s–]+/g, "-")
-      .replace(/-+/g, "-")
-      .replace(/^-|-$/g, "");
+  function handleBulkPreview() {
+    if (!bulkText.trim() || !projectId) return;
+    setBulkPreview(parseBulkText(bulkText, projectId));
   }
 
-  async function bulkImportRules() {
-    if (!bulkText.trim()) return;
+  async function confirmBulkImport() {
+    if (!bulkPreview || !projectId) return;
     try {
-      if (!projectId) { alert("Please select a project first"); return; }
-      const newRules = bulkText.split("\n").filter((l) => l.trim()).map((line) => {
-        const m = line.trim().match(CSS_VAR_RE);
-        if (m) {
-          const name = normalizeCssVarName(m[1].trim());
-          return { name, value: m[2].trim(), category: inferCategory(name), projectId };
-        }
-        return { name: line.trim(), value: "", category: "Other" as const, projectId };
-      });
-      for (const rule of newRules) {
+      for (const rule of bulkPreview) {
         await fetch("/api/rules", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -1284,12 +1428,20 @@ export default function MemoryPage() {
           body: JSON.stringify(rule),
         });
       }
+      const count = bulkPreview.length;
       await fetchRules();
       setShowBulkImport(false);
       setBulkText("");
+      setBulkPreview(null);
+      showToast(`${count} token${count !== 1 ? "s" : ""} imported`);
     } catch (err) {
       console.error("Failed to bulk import:", err);
     }
+  }
+
+  function showToast(msg: string) {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3000);
   }
 
   async function deleteSelected() {
@@ -1439,7 +1591,7 @@ export default function MemoryPage() {
                 cursor: "pointer",
               }}
             >
-              Add new rule
+              Add new token
               <Icon name={showImportMenu ? "keyboard_arrow_up" : "keyboard_arrow_down"} size={16} />
             </button>
 
@@ -1642,6 +1794,7 @@ export default function MemoryPage() {
                       onCopy={() => handleCopyRule(rule)}
                       selected={selectedRules.has(rule._id)}
                       onToggle={() => toggleRule(rule._id)}
+                      onEdit={() => setEditingRule(rule)}
                     />
                   ))}
                 </div>
@@ -1649,7 +1802,7 @@ export default function MemoryPage() {
             ))}
             {lastSynced && (
               <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-2)", textAlign: "center", opacity: 0.6, margin: 0 }}>
-                Last synced {lastSynced}
+                Last updated {lastSynced}
               </p>
             )}
           </div>
@@ -1677,49 +1830,125 @@ export default function MemoryPage() {
         />
       )}
 
+      {/* ── Edit Token Modal ────────────────────────────────────────────── */}
+      {editingRule && (
+        <NewTokenModal
+          key={editingRule._id}
+          projectId={projectId ?? ""}
+          editRule={editingRule}
+          onClose={() => setEditingRule(null)}
+          onCreated={() => { fetchRules(); showToast("Token updated"); }}
+        />
+      )}
+
       {/* ── Bulk Import Modal ───────────────────────────────────────────── */}
       {showBulkImport && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowBulkImport(false)}>
+        <div
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px", zIndex: 50 }}
+          onClick={() => { setShowBulkImport(false); setBulkPreview(null); }}
+        >
           <div
-            className="rounded-2xl max-w-lg w-full p-6 border"
-            style={{ backgroundColor: "var(--ui-fill-1)", borderColor: "var(--ui-border)" }}
+            style={{ background: "var(--ui-fill-1)", borderRadius: "20px", border: "1px solid var(--ui-border)", padding: "24px", width: "520px", maxWidth: "100%", maxHeight: "80vh", overflowY: "auto", display: "flex", flexDirection: "column", gap: "20px" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 className="text-h2 mb-1" style={{ color: "var(--ui-text-1)" }}>Bulk import</h2>
-            <p className="text-sm mb-4" style={{ color: "var(--ui-text-2)", fontFamily: "var(--font-sans)" }}>
-              Paste CSS custom properties — one per line. Categories are inferred from token names.
-            </p>
-            <div className="space-y-4">
-              <textarea
-                autoFocus
-                value={bulkText}
-                onChange={(e) => setBulkText(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border text-sm outline-none resize-none"
-                style={{ ...inputStyle, fontFamily: "var(--font-mono)" }}
-                rows={10}
-                placeholder={"--color-primary: #10b981;\n--spacing-4: 16px;\n--radius-md: 12px;"}
-              />
-              <div className="flex justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowBulkImport(false)}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold hover:opacity-70 transition-opacity"
-                  style={{ color: "var(--ui-text-2)", fontFamily: "var(--font-sans)" }}
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={bulkImportRules}
-                  disabled={!bulkText.trim()}
-                  className="px-4 py-2 rounded-xl text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Import tokens
-                </button>
-              </div>
-            </div>
+            {bulkPreview === null ? (
+              <>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Bulk import</h2>
+                  <button onClick={() => setShowBulkImport(false)} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}>×</button>
+                </div>
+                <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0 }}>
+                  Paste CSS custom properties — one per line. Categories are inferred from token names.
+                </p>
+                <textarea
+                  autoFocus
+                  value={bulkText}
+                  onChange={(e) => setBulkText(e.target.value)}
+                  style={{ ...inputStyle, fontFamily: "var(--font-mono)", fontSize: "13px", padding: "12px", borderRadius: "10px", border: "0.8px solid var(--ui-border)", resize: "none", outline: "none", width: "100%", boxSizing: "border-box" }}
+                  rows={10}
+                  placeholder={"--color-primary: #10b981;\n--spacing-4: 16px;\n--radius-md: 12px;"}
+                />
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                  <button
+                    type="button"
+                    onClick={() => setShowBulkImport(false)}
+                    style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", background: "none", border: "none", cursor: "pointer", padding: "10px 16px" }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    onClick={handleBulkPreview}
+                    disabled={!bulkText.trim()}
+                    style={{ background: "#29292E", color: "white", borderRadius: "40px", padding: "10px 24px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, border: "none", cursor: !bulkText.trim() ? "not-allowed" : "pointer", opacity: !bulkText.trim() ? 0.4 : 1 }}
+                  >
+                    Preview tokens
+                  </button>
+                </div>
+              </>
+            ) : (
+              <>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Preview</h2>
+                    <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, background: "var(--ui-fill-3)", color: "var(--ui-text-2)", borderRadius: "40px", padding: "2px 10px" }}>
+                      {bulkPreview.length} token{bulkPreview.length !== 1 ? "s" : ""}
+                    </span>
+                  </div>
+                  <button onClick={() => { setShowBulkImport(false); setBulkPreview(null); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}>×</button>
+                </div>
+                {/* Category chips */}
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                  {Object.entries(
+                    bulkPreview.reduce((acc, r) => { acc[r.category] = (acc[r.category] ?? 0) + 1; return acc; }, {} as Record<string, number>)
+                  ).map(([cat, count]) => (
+                    <span key={cat} style={{ fontFamily: "var(--font-sans)", fontSize: "12px", fontWeight: 500, background: "var(--ui-fill-3)", color: "var(--ui-text-2)", borderRadius: "40px", padding: "3px 10px", border: "0.8px solid var(--ui-border)" }}>
+                      {cat} <span style={{ color: "var(--ui-text-1)" }}>{count}</span>
+                    </span>
+                  ))}
+                </div>
+                {/* Token list */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "280px", overflowY: "auto" }}>
+                  {bulkPreview.slice(0, 20).map((t, i) => (
+                    <div key={i} style={{ display: "flex", gap: "8px", alignItems: "center", padding: "6px 10px", borderRadius: "8px", background: "var(--ui-fill-2)" }}>
+                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-1)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        --{t.name}
+                      </span>
+                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", flexShrink: 0, maxWidth: "120px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {t.value || "—"}
+                      </span>
+                      <span style={{ fontSize: "10px", color: "var(--ui-text-2)", flexShrink: 0, background: "var(--ui-fill-3)", borderRadius: "4px", padding: "1px 6px", border: "0.8px solid var(--ui-border)" }}>
+                        {t.category}
+                      </span>
+                    </div>
+                  ))}
+                  {bulkPreview.length > 20 && (
+                    <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-2)", textAlign: "center", margin: "4px 0 0 0", fontStyle: "italic" }}>
+                      +{bulkPreview.length - 20} more
+                    </p>
+                  )}
+                </div>
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+                  <button
+                    type="button"
+                    onClick={() => setBulkPreview(null)}
+                    style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", background: "none", border: "0.8px solid var(--ui-border)", borderRadius: "40px", cursor: "pointer", padding: "10px 20px" }}
+                  >
+                    ← Back
+                  </button>
+                  <button
+                    onClick={confirmBulkImport}
+                    style={{ background: "#29292E", color: "white", borderRadius: "40px", padding: "10px 24px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, border: "none", cursor: "pointer" }}
+                  >
+                    Import {bulkPreview.length} token{bulkPreview.length !== 1 ? "s" : ""}
+                  </button>
+                </div>
+              </>
+            )}
           </div>
         </div>
       )}
+
+      {toastMsg && <Toast message={toastMsg} />}
     </div>
   );
 }

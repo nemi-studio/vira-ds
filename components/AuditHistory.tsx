@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
 import { useProject } from "@/lib/context/ProjectContext";
 
@@ -27,6 +27,19 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<string>("All");
   const [selectedAudit, setSelectedAudit] = useState<AuditRecord | null>(null);
+  const [showMenu, setShowMenu] = useState(false);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setShowMenu(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
 
   useEffect(() => {
     fetchHistory();
@@ -78,6 +91,24 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
     a.click();
   }
 
+  async function clearHistory() {
+    if (!projectId) return;
+    setClearing(true);
+    try {
+      await fetch(`/api/audit/history?projectId=${projectId}`, { method: "DELETE", credentials: "include" });
+      setAudits([]);
+      setShowClearConfirm(false);
+      showToast("Audit history cleared. Run a fresh scan to establish a new baseline.");
+    } finally {
+      setClearing(false);
+    }
+  }
+
+  function showToast(msg: string) {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 5000);
+  }
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -98,16 +129,73 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
             Complete Watch records and Pulse tracking
           </p>
         </div>
-        {audits.length > 0 && (
-          <button
-            onClick={exportToCSV}
-            className="px-4 py-2 rounded-lg text-sm font-semibold
-              border border-vira-neutral-200 dark:border-white/10
-              text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
-          >
-            Export CSV
-          </button>
-        )}
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          {audits.length > 0 && (
+            <button
+              onClick={exportToCSV}
+              className="px-4 py-2 rounded-lg text-sm font-semibold
+                border border-vira-neutral-200 dark:border-white/10
+                text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+            >
+              Export CSV
+            </button>
+          )}
+          <div ref={menuRef} style={{ position: "relative" }}>
+            <button
+              onClick={() => setShowMenu((v) => !v)}
+              style={{
+                background: "none",
+                border: "0.8px solid var(--color-border)",
+                borderRadius: "8px",
+                padding: "6px 10px",
+                cursor: "pointer",
+                color: "var(--ui-text-muted)",
+                fontSize: "16px",
+                lineHeight: 1,
+                display: "flex",
+                alignItems: "center",
+              }}
+              aria-label="More options"
+            >
+              ···
+            </button>
+            {showMenu && (
+              <div style={{
+                position: "absolute",
+                top: "calc(100% + 4px)",
+                right: 0,
+                background: "var(--ui-bg-1)",
+                border: "0.8px solid var(--color-border)",
+                borderRadius: "10px",
+                padding: "4px",
+                minWidth: "160px",
+                zIndex: 20,
+                boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
+              }}>
+                <button
+                  onClick={() => { setShowMenu(false); setShowClearConfirm(true); }}
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    textAlign: "left",
+                    padding: "8px 12px",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "14px",
+                    color: "#ef4444",
+                    borderRadius: "6px",
+                    border: "none",
+                    background: "transparent",
+                    cursor: "pointer",
+                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "color-mix(in srgb, #ef4444 8%, transparent)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                >
+                  Clear history
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {audits.length === 0 ? (
@@ -118,7 +206,7 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
           </svg>
           <p className="text-sm font-medium" style={{ color: "var(--ui-text-1)" }}>No watch history yet</p>
           <p className="text-xs" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-serif)", fontStyle: "italic" }}>
-            Configure a URL above and enable scheduling — or trigger a manual scan.
+            Head to Watch to configure a URL and enable scheduling — or trigger a manual scan.
           </p>
         </div>
       ) : (
@@ -252,6 +340,42 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
               })}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Clear history confirmation modal */}
+      {showClearConfirm && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }} onClick={() => setShowClearConfirm(false)}>
+          <div style={{ background: "var(--ui-bg-1)", border: "0.8px solid var(--color-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+              Clear audit history?
+            </h3>
+            <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-muted)", margin: "0 0 20px 0", lineHeight: 1.5 }}>
+              This will permanently remove all audit records for this project. Your current brand health score will reset.
+            </p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <button
+                onClick={() => setShowClearConfirm(false)}
+                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-muted)", background: "none", border: "0.8px solid var(--color-border)", borderRadius: "8px", padding: "8px 16px", cursor: "pointer" }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={clearHistory}
+                disabled={clearing}
+                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "#fff", background: "#ef4444", border: "none", borderRadius: "8px", padding: "8px 16px", cursor: clearing ? "not-allowed" : "pointer", opacity: clearing ? 0.6 : 1 }}
+              >
+                {clearing ? "Clearing…" : "Clear history"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Toast */}
+      {toastMsg && (
+        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "#1a1a1a", color: "#fff", borderRadius: "40px", padding: "10px 20px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, zIndex: 100, pointerEvents: "none", whiteSpace: "nowrap", maxWidth: "480px" }}>
+          {toastMsg}
         </div>
       )}
     </div>

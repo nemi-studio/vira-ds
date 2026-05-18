@@ -38,6 +38,7 @@ type Message = {
   type?: "project-switch" | "audit-report" | "fix-preview";
   data?: AuditReportData;
   fixData?: FixPreviewData;
+  imageUrl?: string;
 };
 
 const STORAGE_KEY = "vira-console-history";
@@ -625,6 +626,11 @@ export function AgentSandbox() {
   // Input mode state
   const [inputMode, setInputMode] = useState<'chat' | 'url' | 'code'>('chat');
 
+  // Image attachment
+  const [imageAttachment, setImageAttachment] = useState<File | null>(null);
+  const [imagePreviewUrl, setImagePreviewUrl] = useState<string | null>(null);
+  const imageFileRef = useRef<HTMLInputElement>(null);
+
   // Bottom bar dropdown/menu state
   const [showPlusMenu, setShowPlusMenu] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
@@ -651,10 +657,21 @@ export function AgentSandbox() {
     }
   }, []);
 
-  // Persist messages
+  // Persist messages — strip blob imageUrls before saving (they're session-only)
   useEffect(() => {
-    if (mounted && messages.length > 0) localStorage.setItem(STORAGE_KEY, JSON.stringify(messages));
+    if (mounted && messages.length > 0) {
+      const toSave = messages.map(({ imageUrl: _, ...m }) => m);
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+    }
   }, [messages, mounted]);
+
+  // Create / revoke object URL for image attachment preview
+  useEffect(() => {
+    if (!imageAttachment) { setImagePreviewUrl(null); return; }
+    const url = URL.createObjectURL(imageAttachment);
+    setImagePreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageAttachment]);
 
   // Scroll to bottom
   useEffect(() => {
@@ -750,6 +767,71 @@ export function AgentSandbox() {
     }
   }
 
+  function fileToBase64(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve((reader.result as string).split(",")[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function sendImageMessage(file: File, textInput: string) {
+    if (!projectId) {
+      setMessages((prev) => [...prev, { role: "assistant", content: "⚠ No project selected. Please select a project first." }]);
+      return;
+    }
+    const text = textInput.trim() || "Check this asset against my brand rules.";
+    const objectUrl = URL.createObjectURL(file);
+    const displayMsg: Message = { role: "user", content: text, imageUrl: objectUrl };
+    setMessages((prev) => [...prev, displayMsg, { role: "assistant", content: "" }]);
+    setInput("");
+    setImageAttachment(null);
+    setIsLoading(true);
+    try {
+      const base64 = await fileToBase64(file);
+      const apiUserMsg = {
+        role: "user" as const,
+        content: [
+          { type: "image" as const, source: { type: "base64" as const, media_type: file.type, data: base64 } },
+          { type: "text" as const, text },
+        ],
+      };
+      const prevApiMessages = messages
+        .filter((m) => (m.role === "user" || m.role === "assistant") && !m.type)
+        .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+      const res = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messages: [...prevApiMessages, apiUserMsg], projectId }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const reader = res.body?.getReader();
+      const decoder = new TextDecoder();
+      let fullContent = "";
+      if (!reader) throw new Error("No response body");
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        fullContent += decoder.decode(value, { stream: true });
+        setMessages((prev) => {
+          const updated = [...prev];
+          updated[updated.length - 1] = { ...updated[updated.length - 1], content: fullContent };
+          return updated;
+        });
+      }
+    } catch (err: any) {
+      setMessages((prev) => {
+        const updated = [...prev];
+        updated[updated.length - 1] = { ...updated[updated.length - 1], content: `⚠ System error: ${err.message}` };
+        return updated;
+      });
+    } finally {
+      setIsLoading(false);
+      inputRef.current?.focus();
+    }
+  }
+
   function handleInput() {
     const el = inputRef.current;
     if (!el) return;
@@ -758,8 +840,13 @@ export function AgentSandbox() {
   }
 
   async function handleModeSubmit() {
+    if (isLoading) return;
+    if (imageAttachment) {
+      await sendImageMessage(imageAttachment, input);
+      return;
+    }
     const val = input.trim();
-    if (!val || isLoading) return;
+    if (!val) return;
     if (inputMode === "url") {
       setInputMode("chat");
       await handleInspect(val);
@@ -1033,7 +1120,7 @@ export function AgentSandbox() {
             minHeight: 0,
           }}>
             {messages.length === 0 ? (
-              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 22 }}>
+              <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
                 <img src="/vira-mark.svg" width={24} height={30} alt="Vira" />
                 <p style={{
                   fontFamily: "var(--font-serif)",
@@ -1044,6 +1131,44 @@ export function AgentSandbox() {
                   margin: 0,
                 }}>
                   Welcome {firstName}. Let&rsquo;s get started.
+                </p>
+                <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
+                  {[
+                    "Audit a URL for brand drift",
+                    "Check this code against my tokens",
+                    "What does my brand health look like?",
+                  ].map((prompt) => (
+                    <button
+                      key={prompt}
+                      onClick={() => sendMessage(prompt)}
+                      style={{
+                        background: "var(--ui-fill-2)",
+                        border: "0.8px solid var(--ui-border)",
+                        borderRadius: 10,
+                        padding: "10px 16px",
+                        fontFamily: "var(--font-sans)",
+                        fontSize: 14,
+                        color: "var(--ui-text-1)",
+                        textAlign: "left",
+                        cursor: "pointer",
+                        transition: "background 120ms ease",
+                      }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "var(--ui-fill-2)"; }}
+                    >
+                      {prompt}
+                    </button>
+                  ))}
+                </div>
+                <p style={{
+                  fontFamily: "var(--font-serif)",
+                  fontSize: 13,
+                  color: "var(--ui-text-2)",
+                  textAlign: "center",
+                  margin: 0,
+                  lineHeight: 1.6,
+                }}>
+                  Counsel knows your brand rules and audit history. Ask it anything.
                 </p>
               </div>
             ) : (
@@ -1079,18 +1204,28 @@ export function AgentSandbox() {
 
                     return (
                       <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
-                        <div style={{
-                          background: "var(--ui-fill-4)",
-                          borderRadius: "16px 16px 4px 16px",
-                          padding: "12px 16px",
-                          maxWidth: "80%",
-                          fontFamily: "var(--font-sans)",
-                          fontSize: 15,
-                          color: "var(--ui-text-1)",
-                          whiteSpace: "pre-wrap",
-                          lineHeight: 1.6,
-                        }}>
-                          {m.content}
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 6, maxWidth: "80%" }}>
+                          {m.imageUrl && (
+                            <img
+                              src={m.imageUrl}
+                              alt="attached"
+                              style={{ maxWidth: 200, maxHeight: 200, borderRadius: 10, objectFit: "contain", border: "0.8px solid var(--ui-border)" }}
+                            />
+                          )}
+                          {m.content && (
+                            <div style={{
+                              background: "var(--ui-fill-4)",
+                              borderRadius: "16px 16px 4px 16px",
+                              padding: "12px 16px",
+                              fontFamily: "var(--font-sans)",
+                              fontSize: 15,
+                              color: "var(--ui-text-1)",
+                              whiteSpace: "pre-wrap",
+                              lineHeight: 1.6,
+                            }}>
+                              {m.content}
+                            </div>
+                          )}
                         </div>
                       </div>
                     );
@@ -1151,6 +1286,26 @@ export function AgentSandbox() {
               flexDirection: "column",
               gap: 8,
             }}>
+              {/* Image attachment chip */}
+              {imageAttachment && imagePreviewUrl && (
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <img
+                    src={imagePreviewUrl}
+                    alt="attachment preview"
+                    style={{ width: 36, height: 36, borderRadius: 6, objectFit: "cover", border: "0.8px solid var(--ui-border)", flexShrink: 0 }}
+                  />
+                  <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--ui-text-2)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                    {imageAttachment.name}
+                  </span>
+                  <button
+                    onClick={() => setImageAttachment(null)}
+                    style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex", color: "var(--ui-text-2)", flexShrink: 0 }}
+                  >
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+              )}
+
               {/* Mode pill */}
               {inputMode !== "chat" && (
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
@@ -1212,7 +1367,7 @@ export function AgentSandbox() {
               {/* Toolbar */}
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
 
-                {/* Inspect button — left */}
+                {/* Scan button — left */}
                 <div ref={moreMenuRef} style={{ position: "relative" }}>
                   <button
                     style={{
@@ -1229,7 +1384,7 @@ export function AgentSandbox() {
                     onClick={() => { setShowMoreMenu((v) => !v); setShowPlusMenu(false); }}
                   >
                     <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)" }}>
-                      Inspect
+                      Scan
                     </span>
                     <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
                       <Icon name="more_horiz" size={20} />
@@ -1238,11 +1393,17 @@ export function AgentSandbox() {
 
                   {showMoreMenu && (
                     <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", left: 0 }}>
-                      <button style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "default" }}>
+                      <button
+                        style={{ ...dropdownItemStyle }}
+                        onClick={() => { imageFileRef.current?.click(); setShowMoreMenu(false); }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      >
                         Image
                       </button>
-                      <button style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "default" }}>
+                      <button style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "default", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                         Copy
+                        <span style={{ fontSize: 10, fontFamily: "var(--font-sans)", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", borderRadius: 4, padding: "1px 5px" }}>Soon</span>
                       </button>
                       <button
                         onClick={() => { setInputMode("code"); setShowMoreMenu(false); setTimeout(() => inputRef.current?.focus(), 0); }}
@@ -1268,7 +1429,7 @@ export function AgentSandbox() {
                 <div style={{ flex: 1 }} />
 
                 {/* Send button */}
-                {input.trim() && (
+                {(input.trim() || imageAttachment) && (
                   <button
                     onClick={(e) => handleSubmit(e)}
                     disabled={isLoading}
@@ -1353,6 +1514,21 @@ export function AgentSandbox() {
         </div>
 
       </div>
+
+      {/* Hidden image file input */}
+      <input
+        ref={imageFileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/jpg,image/svg+xml"
+        style={{ display: "none" }}
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          if (!file) return;
+          setImageAttachment(file);
+          if (!input.trim()) setInput("Check this asset against my brand rules.");
+          e.target.value = "";
+        }}
+      />
 
       {/* GitHub PR modal */}
       {showPRModal && (

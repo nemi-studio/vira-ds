@@ -18,6 +18,7 @@ const AssetSchema = new mongoose.Schema({
   dominantColors: [{ type: String }],
   usageGuidelines: { type: String },
   tags: [{ type: String }],
+  complianceResult: { type: mongoose.Schema.Types.Mixed },
 }, { timestamps: true });
 
 AssetSchema.index({ userId: 1, projectId: 1, category: 1 });

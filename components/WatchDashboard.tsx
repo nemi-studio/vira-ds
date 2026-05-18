@@ -35,6 +35,8 @@ export function WatchDashboard({ userId }: { userId: string }) {
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [refreshTrigger, setRefreshTrigger] = useState(0);
+  const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
+  const [removing, setRemoving] = useState(false);
 
   const fetchProject = useCallback(async () => {
     if (!projectId) return;
@@ -102,6 +104,19 @@ export function WatchDashboard({ userId }: { userId: string }) {
     }
   }
 
+  async function removeUrl() {
+    if (!projectId) return;
+    setRemoving(true);
+    try {
+      await patch({ monitoredUrl: "", scheduleEnabled: false });
+      await fetch(`/api/audit/history?projectId=${projectId}`, { method: "DELETE", credentials: "include" });
+      setRefreshTrigger((n) => n + 1);
+      setShowRemoveConfirm(false);
+    } finally {
+      setRemoving(false);
+    }
+  }
+
   if (!projectId) {
     return (
       <div className="flex flex-col items-center justify-center py-20 gap-2" style={{ color: "var(--ui-text-muted)" }}>
@@ -118,26 +133,33 @@ export function WatchDashboard({ userId }: { userId: string }) {
           <div>
             <h2 className="text-base font-semibold" style={{ color: "var(--ui-text-1)" }}>Monitoring</h2>
             <p className="text-xs mt-0.5" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-serif)", fontStyle: "italic" }}>
-              Vira checks your live URL on schedule and alerts when compliance slips.
+              Vira checks your live URL on schedule and flags when compliance slips.
             </p>
           </div>
 
           {/* Schedule toggle */}
           {project && (
-            <button
-              disabled={saving || !project.monitoredUrl}
-              onClick={() => patch({ scheduleEnabled: !project.scheduleEnabled })}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-40"
-              style={
-                project.scheduleEnabled
-                  ? { backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)", borderColor: "var(--color-vira-primary-500)", color: "var(--color-vira-primary-500)" }
-                  : { backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)", color: "var(--ui-text-muted)" }
-              }
-            >
-              <span className={`w-1.5 h-1.5 rounded-full ${project.scheduleEnabled ? "" : "opacity-50"}`}
-                style={{ backgroundColor: project.scheduleEnabled ? "var(--color-vira-primary-500)" : "currentColor" }} />
-              {project.scheduleEnabled ? "Watching" : "Paused"}
-            </button>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
+              <button
+                disabled={saving || !project.monitoredUrl}
+                onClick={() => patch({ scheduleEnabled: !project.scheduleEnabled })}
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-40"
+                style={
+                  project.scheduleEnabled
+                    ? { backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)", borderColor: "var(--color-vira-primary-500)", color: "var(--color-vira-primary-500)" }
+                    : { backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)", color: "var(--ui-text-muted)" }
+                }
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${project.scheduleEnabled ? "" : "opacity-50"}`}
+                  style={{ backgroundColor: project.scheduleEnabled ? "var(--color-vira-primary-500)" : "currentColor" }} />
+                {project.scheduleEnabled ? "Watching" : "Paused"}
+              </button>
+              {!project.monitoredUrl && (
+                <p style={{ fontFamily: "var(--font-serif)", fontSize: 11, color: "var(--ui-text-muted)", fontStyle: "italic", margin: 0 }}>
+                  Add a URL above to enable scheduling.
+                </p>
+              )}
+            </div>
           )}
         </div>
 
@@ -192,6 +214,15 @@ export function WatchDashboard({ userId }: { userId: string }) {
               >
                 {project?.monitoredUrl || "No URL configured — click to add one"}
               </div>
+              {project?.monitoredUrl && (
+                <button
+                  onClick={() => setShowRemoveConfirm(true)}
+                  className="px-3 py-2 rounded-lg text-xs border transition-colors"
+                  style={{ borderColor: "color-mix(in srgb, #ef4444 40%, transparent)", color: "#ef4444" }}
+                >
+                  Remove
+                </button>
+              )}
               <button
                 onClick={() => setEditingUrl(true)}
                 className="px-3 py-2 rounded-lg text-xs border transition-colors"
@@ -264,6 +295,35 @@ export function WatchDashboard({ userId }: { userId: string }) {
       <div className="rounded-2xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <AuditHistory userId={userId} refreshTrigger={refreshTrigger} />
       </div>
+
+      {/* Remove URL confirmation modal */}
+      {showRemoveConfirm && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }} onClick={() => setShowRemoveConfirm(false)}>
+          <div style={{ background: "var(--ui-bg-1)", border: "0.8px solid var(--color-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+              Remove monitored URL?
+            </h3>
+            <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-muted)", margin: "0 0 20px 0", lineHeight: 1.5 }}>
+              This will stop scheduled monitoring and remove your scan history for this URL.
+            </p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <button
+                onClick={() => setShowRemoveConfirm(false)}
+                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-muted)", background: "none", border: "0.8px solid var(--color-border)", borderRadius: "8px", padding: "8px 16px", cursor: "pointer" }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={removeUrl}
+                disabled={removing}
+                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "#fff", background: "#ef4444", border: "none", borderRadius: "8px", padding: "8px 16px", cursor: removing ? "not-allowed" : "pointer", opacity: removing ? 0.6 : 1 }}
+              >
+                {removing ? "Removing…" : "Remove"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

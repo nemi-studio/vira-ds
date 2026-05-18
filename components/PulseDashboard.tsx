@@ -42,6 +42,42 @@ function timeAgo(iso: string): string {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
+function InfoTooltip({ text }: { text: string }) {
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  return (
+    <span
+      style={{ position: "relative", cursor: "default", marginLeft: "4px", display: "inline-flex", alignItems: "center", verticalAlign: "middle" }}
+      onMouseEnter={(e) => {
+        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+        setPos({ top: rect.top + rect.height / 2, left: rect.right + 8 });
+      }}
+      onMouseLeave={() => setPos(null)}
+    >
+      <span style={{ fontSize: "11px", color: "var(--ui-text-2)", fontFamily: "var(--font-sans)", lineHeight: 1, userSelect: "none" }}>ⓘ</span>
+      {pos && (
+        <div style={{
+          position: "fixed",
+          top: pos.top,
+          left: pos.left,
+          transform: "translateY(-50%)",
+          background: "#1a1a1a",
+          color: "#fff",
+          borderRadius: "6px",
+          padding: "6px 10px",
+          fontSize: "12px",
+          fontFamily: "var(--font-sans)",
+          maxWidth: "220px",
+          zIndex: 9999,
+          pointerEvents: "none",
+          lineHeight: 1.4,
+        }}>
+          {text}
+        </div>
+      )}
+    </span>
+  );
+}
+
 function formatDelta(delta: number | null): string {
   if (delta === null) return "—";
   if (delta > 0) return `+${delta}`;
@@ -297,17 +333,49 @@ const sectionLabelStyle: React.CSSProperties = {
 export function PulseDashboard() {
   const [data, setData] = useState<PulseData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
-  useEffect(() => {
+  function load() {
+    setLoading(true);
+    setError(false);
     fetch("/api/pulse")
       .then((r) => r.json())
       .then(setData)
-      .catch(console.error)
+      .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }, []);
+  }
+
+  useEffect(() => { load(); }, []);
 
   if (loading) return <Skeleton />;
-  if (!data) return null;
+
+  if (error || !data) {
+    return (
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "64px 24px", textAlign: "center" }}>
+        <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+          Couldn't load Pulse
+        </p>
+        <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0 }}>
+          Something went wrong fetching your brand data.
+        </p>
+        <button
+          onClick={load}
+          style={{
+            fontFamily: "var(--font-sans)",
+            fontSize: "14px",
+            fontWeight: 500,
+            color: "var(--color-vira-primary-500)",
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            padding: 0,
+          }}
+        >
+          Try again →
+        </button>
+      </div>
+    );
+  }
 
   const { trend, health, topOffenders, categoryBreakdown, lastAuditDelta, lastAuditAt } = data;
 
@@ -338,6 +406,7 @@ export function PulseDashboard() {
         <div style={cardStyle}>
           <p style={cardLabelStyle}>
             Since last audit
+            <InfoTooltip text="Change in total violations compared to your previous audit. Negative is better." />
             <span style={{ color: "var(--color-vira-primary-500)" }}>
               <Icon name="cognition_2" size={20} />
             </span>
@@ -371,9 +440,18 @@ export function PulseDashboard() {
       </div>
 
       {/* Top Offenders */}
-      {topOffenders.length > 0 && (
-        <div style={sectionStyle}>
-          <p style={sectionLabelStyle}>Top offenders</p>
+      <div style={sectionStyle}>
+        <p style={sectionLabelStyle}>Top offenders</p>
+        {topOffenders.length === 0 ? (
+          <div style={{ padding: "16px 0", textAlign: "center" }}>
+            <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+              No offenders detected
+            </p>
+            <p style={{ fontFamily: "var(--font-serif)", fontSize: "13px", color: "var(--ui-text-2)", margin: 0 }}>
+              Your last audit found no repeated violations. Keep it up.
+            </p>
+          </div>
+        ) : (
           <div>
             {topOffenders.map((o, i) => (
               <div
@@ -435,15 +513,24 @@ export function PulseDashboard() {
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {/* Category Breakdown */}
-      {categoryBreakdown.length > 0 && (
-        <div style={sectionStyle}>
-          <p style={sectionLabelStyle}>
-            Drift by category{totalViolations > 0 && ` · ${totalViolations} total`}
-          </p>
+      <div style={sectionStyle}>
+        <p style={sectionLabelStyle}>
+          Drift by category{totalViolations > 0 && ` · ${totalViolations} total`}
+        </p>
+        {categoryBreakdown.length === 0 ? (
+          <div style={{ padding: "16px 0", textAlign: "center" }}>
+            <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+              No drift data yet
+            </p>
+            <p style={{ fontFamily: "var(--font-serif)", fontSize: "13px", color: "var(--ui-text-2)", margin: 0 }}>
+              Run an audit to see how your brand is holding up across categories.
+            </p>
+          </div>
+        ) : (
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
             {categoryBreakdown.map((c) => (
               <div key={c.category} style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -489,8 +576,8 @@ export function PulseDashboard() {
               </div>
             ))}
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
     </div>
   );

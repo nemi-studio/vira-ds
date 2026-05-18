@@ -119,11 +119,13 @@ function FixCard({
   githubConnected,
   projectId,
   onUpdate,
+  onDismiss,
 }: {
   fix: FixItem;
   githubConnected: boolean;
   projectId: string;
   onUpdate: (id: string, patch: Partial<FixItem>) => void;
+  onDismiss?: (id: string) => void;
 }) {
   const [expanded, setExpanded] = useState(false);
   const [repoUrl, setRepoUrl]   = useState("");
@@ -143,14 +145,18 @@ function FixCard({
 
   const dotOpacity = fix.status === "pending" ? 0.6 : 1;
 
-  async function dismiss() {
-    onUpdate(fix._id, { status: "dismissed" });
-    await fetch(`/api/fixes/${fix._id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ status: "dismissed" }),
-    });
+  function dismiss() {
+    if (onDismiss) {
+      onDismiss(fix._id);
+    } else {
+      onUpdate(fix._id, { status: "dismissed" });
+      fetch(`/api/fixes/${fix._id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ status: "dismissed" }),
+      });
+    }
   }
 
   async function openPR() {
@@ -400,6 +406,9 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
   const [loading, setLoading]               = useState(true);
   const [filter, setFilter]                 = useState<FilterTab>("all");
   const [githubConnected, setGithubConnected] = useState(false);
+  const [undoToast, setUndoToast]           = useState<{ fixId: string; timerId: ReturnType<typeof setTimeout> } | null>(null);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [clearing, setClearing]             = useState(false);
 
   useEffect(() => {
     fetch("/api/github/status", { credentials: "include" })
@@ -435,6 +444,45 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
     setFixes((prev) => prev.map((f) => (f._id === id ? { ...f, ...patch } : f)));
   }
 
+  function handleDismiss(id: string) {
+    handleUpdate(id, { status: "dismissed" });
+    fetch(`/api/fixes/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ status: "dismissed" }),
+    });
+    if (undoToast) clearTimeout(undoToast.timerId);
+    const timerId = setTimeout(() => setUndoToast(null), 5000);
+    setUndoToast({ fixId: id, timerId });
+  }
+
+  function handleUndo() {
+    if (!undoToast) return;
+    clearTimeout(undoToast.timerId);
+    const { fixId } = undoToast;
+    setUndoToast(null);
+    handleUpdate(fixId, { status: "pending" });
+    fetch(`/api/fixes/${fixId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ status: "pending" }),
+    });
+  }
+
+  async function clearDismissed() {
+    if (!projectId) return;
+    setClearing(true);
+    try {
+      await fetch(`/api/fixes?projectId=${projectId}&status=dismissed`, { method: "DELETE", credentials: "include" });
+      setFixes((prev) => prev.filter((f) => f.status !== "dismissed"));
+      setShowClearConfirm(false);
+    } finally {
+      setClearing(false);
+    }
+  }
+
   const pending   = fixes.filter((f) => f.status === "pending").length;
   const applied   = fixes.filter((f) => f.status === "applied").length;
   const dismissed = fixes.filter((f) => f.status === "dismissed").length;
@@ -467,9 +515,19 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
         zIndex: 10,
         flexShrink: 0,
       }}>
-        <h1 style={{ fontFamily: "var(--font-sans)", fontSize: "24px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-          Record
-        </h1>
+        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "4px" }}>
+          <h1 style={{ fontFamily: "var(--font-sans)", fontSize: "24px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+            Record
+          </h1>
+          {dismissed > 0 && (
+            <button
+              onClick={() => setShowClearConfirm(true)}
+              style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "#ef4444", background: "none", border: "none", cursor: "pointer", padding: "4px 0", opacity: 0.7 }}
+            >
+              Clear dismissed
+            </button>
+          )}
+        </div>
         <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: "0 0 20px 0" }}>
           Suggested fixes from Vira, ready to review.
         </p>
@@ -546,7 +604,7 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
                 No fixes recorded yet
               </p>
               <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: 1.6, margin: 0 }}>
-                Run an inspection in Counsel — Vira's suggested fixes will appear here.
+                Run a scan in Counsel — Vira's suggested fixes will appear here.
               </p>
             </div>
           </div>
@@ -562,10 +620,53 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
               githubConnected={githubConnected}
               projectId={projectId ?? ""}
               onUpdate={handleUpdate}
+              onDismiss={handleDismiss}
             />
           ))
         )}
       </div>
+
+      {/* Undo dismiss toast */}
+      {undoToast && (
+        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "#1a1a1a", color: "#fff", borderRadius: "40px", padding: "10px 8px 10px 20px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, zIndex: 100, display: "flex", alignItems: "center", gap: "12px", whiteSpace: "nowrap" }}>
+          Fix dismissed.
+          <button
+            onClick={handleUndo}
+            style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 600, color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: "4px 12px 4px 0" }}
+          >
+            Undo
+          </button>
+        </div>
+      )}
+
+      {/* Clear dismissed confirmation modal */}
+      {showClearConfirm && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }} onClick={() => setShowClearConfirm(false)}>
+          <div style={{ background: "var(--ui-fill-1)", border: "0.8px solid var(--ui-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+              Remove all dismissed fixes?
+            </h3>
+            <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", margin: "0 0 20px 0", lineHeight: 1.5 }}>
+              This can&apos;t be undone.
+            </p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <button
+                onClick={() => setShowClearConfirm(false)}
+                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", background: "none", border: "0.8px solid var(--ui-border)", borderRadius: "8px", padding: "8px 16px", cursor: "pointer" }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={clearDismissed}
+                disabled={clearing}
+                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "#fff", background: "#ef4444", border: "none", borderRadius: "8px", padding: "8px 16px", cursor: clearing ? "not-allowed" : "pointer", opacity: clearing ? 0.6 : 1 }}
+              >
+                {clearing ? "Clearing…" : "Remove dismissed"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

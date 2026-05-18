@@ -6,6 +6,7 @@ import { listVaultAssets, getAssetByName } from "@/app/actions/assetVaultTools";
 import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
 import { getUserTier, LIMITS } from "@/lib/getTier";
 import { sanitiseForAI } from "@/lib/sanitise";
+import { auditImage } from "@/lib/imageAudit";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -20,9 +21,87 @@ export async function POST(req: NextRequest) {
   const rl = checkRateLimit(`counsel:${userId}`, limit);
   if (!rl.allowed) return rateLimitExceeded(rl.resetAt);
 
-  const { messages: rawMessages } = await req.json();
+  const { messages: rawMessages, projectId } = await req.json();
+
+  // Detect image block in last user message and run brand audit before the LLM call
+  let processedMessages = [...(rawMessages ?? [])];
+  if (projectId) {
+    const lastUserIdx = processedMessages.findLastIndex((m: any) => m.role === "user");
+    if (lastUserIdx >= 0) {
+      const msg = processedMessages[lastUserIdx];
+      const blocks = Array.isArray(msg.content) ? msg.content : [];
+      const imageBlock = blocks.find(
+        (b: any) => b.type === "image" && b.source?.type === "base64"
+      );
+      if (imageBlock) {
+        try {
+          const auditResult = await auditImage({
+            imageData: imageBlock.source.data,
+            mimeType: imageBlock.source.media_type,
+            projectId,
+            userId,
+            source: "counsel",
+          });
+
+          if (auditResult.blocked) {
+            // Remove the image block from the message so Claude never sees the content.
+            // Inject a generic notice — the specific moderation reason stays internal.
+            const blockedContext =
+              "[MODERATION NOTICE]\nThis image has been flagged and cannot be processed. Do not attempt to analyse or describe it. Tell the user it could not be processed and suggest they contact their design team if they believe this is an error.\n[END NOTICE]";
+            processedMessages[lastUserIdx] = {
+              ...msg,
+              content: [
+                { type: "text", text: blockedContext },
+                ...blocks.filter((b: any) => b.type !== "image"),
+              ],
+            };
+          } else if (auditResult.total > 0) {
+            const failLines =
+              auditResult.results
+                .filter((r) => r.status === "fail")
+                .map((r) => `- ${r.rule}: ${r.detail}${r.suggestion ? ` → ${r.suggestion}` : ""}`)
+                .join("\n") || "None";
+            const passLines =
+              auditResult.results
+                .filter((r) => r.status === "pass")
+                .map((r) => `- ${r.rule}`)
+                .join("\n") || "None";
+            const latLines =
+              auditResult.results
+                .filter((r) => r.status === "within-latitude")
+                .map((r) => `- ${r.rule}: ${r.detail}`)
+                .join("\n") || "None";
+            const flagNote = auditResult.flagged
+              ? "\n[NOTE: This image has been flagged for moderator review — mention this to the user.]\n"
+              : "";
+            const auditContext = `[BRAND AUDIT RESULT — run automatically against this image]${flagNote}
+Score: ${auditResult.score}/100 | Passed: ${auditResult.passed} | Failed: ${auditResult.failed} | Within latitude: ${auditResult.latitudeInfo.withinLatitude}
+
+Violations:
+${failLines}
+
+Passed:
+${passLines}
+
+Within latitude:
+${latLines}
+[END BRAND AUDIT RESULT]
+
+`;
+            processedMessages[lastUserIdx] = {
+              ...msg,
+              content: [{ type: "text", text: auditContext }, ...blocks],
+            };
+          }
+        } catch (err) {
+          console.error("[chat] image audit failed:", err);
+        }
+      }
+    }
+  }
+
   // sanitiseForAI returns same shape — cast restores literal role types for the SDK
-  const messages = sanitiseForAI(rawMessages ?? []) as typeof rawMessages;
+  const messages = sanitiseForAI(processedMessages) as typeof rawMessages;
 
   const tools: Anthropic.Tool[] = [
     {

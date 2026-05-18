@@ -71,3 +71,47 @@ export function rateLimitExceeded(resetAt: number) {
     }
   );
 }
+
+// ── Slack image submission limits ────────────────────────────────────────────
+// These constants are consumed by the Slack integration handler.
+// Keys: slack_user_{slackUserId}  /  slack_workspace_{teamId}
+
+export const SLACK_IMAGE_LIMITS = {
+  perUserPerHour: 10,
+  perWorkspacePerHour: 50,
+  // User-facing message when either limit is hit
+  exceededMessage:
+    "You've sent a lot of assets to check — please wait a few minutes before trying again.",
+} as const;
+
+export interface SlackRateLimitResult {
+  allowed: boolean;
+  message?: string;
+}
+
+/**
+ * Check both the per-user and per-workspace Slack image limits.
+ * Call this at the start of every Slack image submission handler.
+ */
+export function checkSlackImageLimit(
+  slackUserId: string,
+  teamId: string
+): SlackRateLimitResult {
+  const userRl = checkRateLimit(
+    `slack_user_${slackUserId}`,
+    SLACK_IMAGE_LIMITS.perUserPerHour
+  );
+  if (!userRl.allowed) {
+    return { allowed: false, message: SLACK_IMAGE_LIMITS.exceededMessage };
+  }
+
+  const workspaceRl = checkRateLimit(
+    `slack_workspace_${teamId}`,
+    SLACK_IMAGE_LIMITS.perWorkspacePerHour
+  );
+  if (!workspaceRl.allowed) {
+    return { allowed: false, message: SLACK_IMAGE_LIMITS.exceededMessage };
+  }
+
+  return { allowed: true };
+}

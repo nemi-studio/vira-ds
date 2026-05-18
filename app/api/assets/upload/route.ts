@@ -7,9 +7,19 @@ import crypto from "crypto";
 import sharp from "sharp";
 import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
 import { getUserTier, LIMITS } from "@/lib/getTier";
+import { auditImage } from "@/lib/imageAudit";
 
 const FREE_STORAGE_LIMIT = 50 * 1024 * 1024;   // 50 MB
 const PRO_STORAGE_LIMIT  = 200 * 1024 * 1024;  // 200 MB
+
+// Maximum dimension (width or height) accepted for brand asset images
+const MAX_IMAGE_DIMENSION = 8000;
+// Maximum estimated uncompressed size — decompression bomb guard (50 MB)
+const MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024;
+// Bytes per pixel (RGBA)
+const BYTES_PER_PIXEL = 4;
+
+const RASTER_TYPES = new Set(["image/png", "image/jpeg", "image/jpg"]);
 
 function validateMagicBytes(buffer: Buffer, mimeType: string): boolean {
   switch (mimeType) {
@@ -33,26 +43,16 @@ function validateMagicBytes(buffer: Buffer, mimeType: string): boolean {
   }
 }
 
-// Helper to generate file hash for drift detection
 function generateHash(buffer: Buffer): string {
-  return crypto.createHash('sha256').update(buffer).digest('hex');
+  return crypto.createHash("sha256").update(buffer).digest("hex");
 }
 
-// Helper to extract dominant colors from image
 async function extractColors(buffer: Buffer, mimeType: string): Promise<string[]> {
   try {
-    if (!mimeType.startsWith("image/") || mimeType === "image/svg+xml") {
-      return [];
-    }
-
-    const { dominant } = await sharp(buffer)
-      .resize(100, 100, { fit: "inside" }) // Reduce size for faster processing
-      .stats();
-
-    // Convert RGB to hex
-    const toHex = (r: number, g: number, b: number) => 
-      '#' + [r, g, b].map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
-
+    if (!mimeType.startsWith("image/") || mimeType === "image/svg+xml") return [];
+    const { dominant } = await sharp(buffer).resize(100, 100, { fit: "inside" }).stats();
+    const toHex = (r: number, g: number, b: number) =>
+      "#" + [r, g, b].map((x) => Math.round(x).toString(16).padStart(2, "0")).join("");
     return [toHex(dominant.r, dominant.g, dominant.b)];
   } catch (err) {
     console.error("Color extraction failed:", err);
@@ -60,22 +60,37 @@ async function extractColors(buffer: Buffer, mimeType: string): Promise<string[]
   }
 }
 
-// Helper to extract image metadata
-async function getImageMetadata(buffer: Buffer, mimeType: string): Promise<{ width?: number; height?: number }> {
+async function getImageMetadata(
+  buffer: Buffer,
+  mimeType: string
+): Promise<{ width?: number; height?: number }> {
   try {
-    if (!mimeType.startsWith("image/") || mimeType === "image/svg+xml") {
-      return {};
-    }
-
+    if (!mimeType.startsWith("image/") || mimeType === "image/svg+xml") return {};
     const metadata = await sharp(buffer).metadata();
-    return {
-      width: metadata.width,
-      height: metadata.height,
-    };
+    return { width: metadata.width, height: metadata.height };
   } catch (err) {
     console.error("Metadata extraction failed:", err);
     return {};
   }
+}
+
+/**
+ * Strip EXIF and other metadata from raster images by re-encoding through sharp.
+ * Sharp strips metadata by default when no `.withMetadata()` call is made.
+ * For non-raster types, returns the original buffer unchanged.
+ */
+async function stripExif(buffer: Buffer, mimeType: string): Promise<Buffer> {
+  try {
+    if (mimeType === "image/jpeg" || mimeType === "image/jpg") {
+      return await sharp(buffer).jpeg().toBuffer();
+    }
+    if (mimeType === "image/png") {
+      return await sharp(buffer).png().toBuffer();
+    }
+  } catch (err) {
+    console.error("[upload] EXIF stripping failed — using original buffer:", err);
+  }
+  return buffer;
 }
 
 export async function POST(request: NextRequest) {
@@ -92,41 +107,80 @@ export async function POST(request: NextRequest) {
     const formData = await request.formData();
     const file = formData.get("file") as File;
     const name = formData.get("name") as string;
-    const category = formData.get("category") as string || "Other";
-    const usageGuidelines = formData.get("usageGuidelines") as string || "";
+    const category = (formData.get("category") as string) || "Other";
+    const usageGuidelines = (formData.get("usageGuidelines") as string) || "";
+    const projectId = (formData.get("projectId") as string) || "";
 
     if (!file) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
-    // Validate file type
-    const allowedTypes = ["image/png", "image/jpeg", "image/jpg", "image/svg+xml", "application/json", "text/css"];
+    const allowedTypes = [
+      "image/png",
+      "image/jpeg",
+      "image/jpg",
+      "image/svg+xml",
+      "application/json",
+      "text/css",
+    ];
     if (!allowedTypes.includes(file.type)) {
-      return NextResponse.json({
-        error: "Invalid file type. Only PNG, JPG, SVG, JSON, and CSS are allowed."
-      }, { status: 400 });
+      return NextResponse.json(
+        { error: "Invalid file type. Only PNG, JPG, SVG, JSON, and CSS are allowed." },
+        { status: 400 }
+      );
     }
 
-    // Validate file size (10MB max)
-    const maxSize = 10 * 1024 * 1024; // 10MB
+    const maxSize = 10 * 1024 * 1024; // 10 MB
     if (file.size > maxSize) {
-      return NextResponse.json({
-        error: "File too large. Maximum size is 10MB."
-      }, { status: 400 });
+      return NextResponse.json(
+        { error: "File too large. Maximum size is 10MB." },
+        { status: 400 }
+      );
     }
 
-    // Convert file to buffer
     const bytes = await file.arrayBuffer();
-    const buffer = Buffer.from(bytes);
+    // Declare as Buffer<ArrayBufferLike> so re-assignment after EXIF stripping (which returns the
+    // broader type from sharp) remains compatible.
+    let buffer: Buffer<ArrayBufferLike> = Buffer.from(bytes);
 
-    // Validate file signature (magic bytes) against declared MIME type
     if (!validateMagicBytes(buffer, file.type)) {
-      return NextResponse.json({
-        error: "File content does not match declared type.",
-      }, { status: 400 });
+      return NextResponse.json(
+        { error: "File content does not match declared type." },
+        { status: 400 }
+      );
     }
 
-    // Check workspace storage quota before uploading
+    // ── Image-specific hardening ──────────────────────────────────────────────
+    if (RASTER_TYPES.has(file.type)) {
+      const metadata = await sharp(buffer).metadata();
+      const { width = 0, height = 0 } = metadata;
+
+      // 1. Dimension guard
+      if (width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION) {
+        return NextResponse.json(
+          {
+            error: `Image dimensions are too large. Please resize to under ${MAX_IMAGE_DIMENSION}px on each side.`,
+          },
+          { status: 400 }
+        );
+      }
+
+      // 2. Decompression bomb guard — reject if uncompressed estimate exceeds 50 MB
+      const estimatedUncompressed = width * height * BYTES_PER_PIXEL;
+      if (estimatedUncompressed > MAX_UNCOMPRESSED_BYTES) {
+        return NextResponse.json(
+          {
+            error: "Image dimensions are too large. Please resize to under 8000px on each side.",
+          },
+          { status: 400 }
+        );
+      }
+
+      // 3. EXIF stripping — re-encode through sharp (strips all metadata by default)
+      buffer = await stripExif(buffer, file.type);
+    }
+
+    // Check workspace storage quota
     await connectToDB();
     const tier = await getUserTier(userId);
     const storageLimit = tier === "free" ? FREE_STORAGE_LIMIT : PRO_STORAGE_LIMIT;
@@ -135,43 +189,66 @@ export async function POST(request: NextRequest) {
       { $group: { _id: null, total: { $sum: "$fileSize" } } },
     ]);
     const usedBytes: number = agg[0]?.total ?? 0;
-    if (usedBytes + file.size > storageLimit) {
+    if (usedBytes + buffer.length > storageLimit) {
       const limitMB = storageLimit / (1024 * 1024);
       return NextResponse.json(
-        { error: `Storage limit reached (${limitMB} MB). Delete unused assets or upgrade your plan.` },
+        {
+          error: `Storage limit reached (${limitMB} MB). Delete unused assets or upgrade your plan.`,
+        },
         { status: 413 }
       );
     }
 
-    // Generate hash for drift detection
-    const fileHash = generateHash(buffer);
+    // ── Content moderation + brand audit (before Blob put) ───────────────────
+    // Run for raster images with a project so a blocked image is never stored.
+    let complianceResult: object | undefined;
+    if (projectId && RASTER_TYPES.has(file.type)) {
+      try {
+        const base64 = buffer.toString("base64");
+        const auditResult = await auditImage({
+          imageData: base64,
+          mimeType: file.type,
+          projectId,
+          userId,
+          source: "upload",
+        });
+        if (auditResult.blocked) {
+          return NextResponse.json(
+            { error: auditResult.blockReason ?? "This image couldn't be processed." },
+            { status: 422 }
+          );
+        }
+        complianceResult = auditResult;
+      } catch (err) {
+        console.error("[upload] image audit failed:", err);
+      }
+    }
 
-    // Upload to Vercel Blob
+    // ── Upload stripped buffer to Vercel Blob ─────────────────────────────────
+    const fileHash = generateHash(buffer);
     const blob = await put(`assets/${userId}/${Date.now()}-${file.name}`, buffer, {
       access: "private",
       contentType: file.type,
     });
 
-    // Get image metadata
     const metadata = await getImageMetadata(buffer, file.type);
-
-    // Extract dominant colors
     const dominantColors = await extractColors(buffer, file.type);
 
-    // Save to database
     const asset = await Asset.create({
       userId,
+      ...(projectId ? { projectId } : {}),
       name: name || file.name,
       category,
       fileUrl: blob.url,
       fileHash,
-      fileSize: file.size,
+      fileSize: buffer.length,
       mimeType: file.type,
       width: metadata.width,
       height: metadata.height,
       dominantColors,
       usageGuidelines,
       tags: [],
+      ...(complianceResult ? { complianceResult } : {}),
     });
 
     return NextResponse.json({
@@ -184,13 +261,14 @@ export async function POST(request: NextRequest) {
         fileSize: asset.fileSize,
         mimeType: asset.mimeType,
         dominantColors: asset.dominantColors,
-      }
+        complianceResult: asset.complianceResult,
+      },
     });
-
   } catch (error: any) {
     console.error("Upload error:", error);
-    return NextResponse.json({ 
-      error: error.message || "Failed to upload asset" 
-    }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || "Failed to upload asset" },
+      { status: 500 }
+    );
   }
 }
