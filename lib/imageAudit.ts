@@ -1,46 +1,18 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { connectToDB } from "@/lib/mongoose";
 import RuleModel from "@/models/Rule";
+import CompositionRuleModel from "@/models/CompositionRule";
+import BrandPersonalityProfileModel from "@/models/BrandPersonalityProfile";
 import { buildImageAuditPrompt } from "@/lib/imageAuditPrompt";
 import { moderateImage, type ModerationSource } from "@/lib/imageModeration";
+import type {
+  ExtendedAuditResult,
+  TokenViolation,
+  CompositionalViolation,
+  GestaltObservation,
+} from "@/types/audit";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-// Mirror AuditResult / AuditSummary from app/actions/audit.ts so callers are format-agnostic
-export interface ImageAuditResult {
-  rule: string;
-  status: "pass" | "fail" | "within-latitude";
-  detail: string;
-  suggestion?: string;
-  category?: string;
-  foundValue?: string;
-  deviation?: number;
-}
-
-export interface ImageAuditSummary {
-  score: number;
-  passed: number;
-  failed: number;
-  total: number;
-  results: ImageAuditResult[];
-  categories: Record<string, ImageAuditResult[]>;
-  latitudeInfo: {
-    withinLatitude: number;
-    activeContext: null;
-    tolerances: Record<string, never>;
-  };
-  extractedProperties?: {
-    colors?: string[];
-    fonts?: string[];
-    spacing?: string[];
-    other?: string[];
-  };
-  // Set when content moderation blocks the image — caller must not surface `blockReason` to users
-  blocked?: boolean;
-  blockReason?: string;
-  // Set when moderation allows the image but flags it for downstream attention
-  flagged?: boolean;
-}
 
 export interface ImageAuditInput {
   imageData: string; // base64-encoded
@@ -48,27 +20,113 @@ export interface ImageAuditInput {
   projectId: string;
   userId: string;
   source?: ModerationSource;
+  channelContext?: string;
+}
+
+// ── Raw response shape returned by the vision model ──────────────────────────
+
+interface RawViolation {
+  rule?: string;
+  category?: string;
+  found?: string;
+  expected?: string;
+  severity?: string;
+  description?: string;
+}
+
+interface RawCompViolation {
+  ruleName?: string;
+  type?: string;
+  description?: string;
+  severity?: string;
+  found?: string;
+  expected?: string;
+}
+
+interface RawGestaltObs {
+  dimension?: string;
+  observedPosition?: number;
+  brandPosition?: number;
+  description?: string;
+  severity?: string;
 }
 
 interface RawResponse {
   extractedProperties?: {
     colors?: string[];
-    fonts?: string[];
-    spacing?: string[];
-    other?: string[];
+    fontSizes?: number[];
+    fontFamilies?: string[];
+    fontWeights?: string[];
+    estimatedNegativeSpaceRatio?: number;
+    dominantElements?: string[];
   };
-  violations?: Array<{
-    rule: string;
-    category?: string;
-    detail: string;
-    foundValue?: string;
-    suggestion?: string;
-    deviation?: number;
-  }>;
-  passedRules?: Array<{ rule: string; category?: string; detail: string }>;
-  withinLatitude?: Array<{ rule: string; category?: string; detail: string }>;
+  tokenViolations?: RawViolation[];
+  compositionalViolations?: RawCompViolation[];
+  gestaltObservations?: RawGestaltObs[];
+  passedRules?: string[];
+  scoreBreakdown?: {
+    token?: number;
+    compositional?: number;
+    gestalt?: number;
+  };
   complianceScore?: number;
+  summary?: string;
+  withinLatitude?: boolean;
 }
+
+// ── Lean model shapes ─────────────────────────────────────────────────────────
+
+interface LeanTokenRule {
+  name: string;
+  value: string;
+  category?: string;
+  properties?: { key: string; value: string }[];
+  tolerance?: number | null;
+  usage?: {
+    appliesTo?: string[];
+    neverUse?: string[];
+    dominanceLimit?: number;
+  };
+}
+
+interface LeanCompositionRule {
+  _id: unknown;
+  name: string;
+  description?: string;
+  type: string;
+  checkMethod: string;
+  severity: "error" | "warning";
+  parameters?: {
+    threshold?: number;
+    element?: string;
+    condition?: string;
+    minimumClearSpace?: string;
+    permittedPairings?: string[][];
+    dominanceLimit?: number;
+  };
+}
+
+interface LeanBrandProfile {
+  _id: unknown;
+  dimensions: Array<{
+    axis: string;
+    leftPole: string;
+    rightPole: string;
+    brandPosition: number;
+    tolerance: number;
+  }>;
+  visualLanguage: {
+    descriptors: string[];
+    antiDescriptors: string[];
+  };
+  channelTones: Array<{
+    channel: string;
+    permittedTone: string[];
+    prohibitedTone: string[];
+  }>;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 
 const SUPPORTED_MIME_TYPES = new Set([
   "image/png",
@@ -81,10 +139,14 @@ const SUPPORTED_MIME_TYPES = new Set([
 const USER_BLOCKED_MESSAGE =
   "This image couldn't be processed. If you think this is an error please contact your design team.";
 
-async function callVision(prompt: string, imageData: string, mimeType: string): Promise<string> {
+async function callVision(
+  prompt: string,
+  imageData: string,
+  mimeType: string
+): Promise<string> {
   const response = await anthropic.messages.create({
     model: "claude-sonnet-4-20250514",
-    max_tokens: 1500,
+    max_tokens: 3000,
     messages: [
       {
         role: "user",
@@ -107,19 +169,64 @@ async function callVision(prompt: string, imageData: string, mimeType: string): 
 }
 
 function parseRaw(text: string): RawResponse {
-  const cleaned = text.replace(/^```(?:json)?\s*/i, "").replace(/\s*```$/i, "").trim();
+  const cleaned = text
+    .replace(/^```(?:json)?\s*/i, "")
+    .replace(/\s*```$/i, "")
+    .trim();
   return JSON.parse(cleaned);
 }
 
-function buildFallback(): ImageAuditSummary {
+function buildFallback(summary?: string): ExtendedAuditResult {
   return {
-    score: 0,
-    passed: 0,
-    failed: 0,
-    total: 0,
-    results: [],
-    categories: {},
-    latitudeInfo: { withinLatitude: 0, activeContext: null, tolerances: {} },
+    violations: [],
+    complianceScore: 0,
+    passedRules: [],
+    compositionalViolations: [],
+    gestaltObservations: [],
+    scoreBreakdown: { token: 0, compositional: 100, gestalt: 100 },
+    summary: summary ?? "Brand audit could not be completed. Please try again.",
+    withinLatitude: false,
+  };
+}
+
+function mapTokenViolation(v: RawViolation): TokenViolation {
+  return {
+    rule: v.rule ?? "Unknown rule",
+    status: v.severity === "error" ? "fail" : "within-latitude",
+    detail: v.description ?? v.found ?? "",
+    foundValue: v.found,
+    category: v.category,
+  };
+}
+
+function mapCompViolation(v: RawCompViolation): CompositionalViolation {
+  const validTypes = new Set([
+    "hierarchy",
+    "spacing",
+    "density",
+    "element_usage",
+    "typography_pairing",
+  ]);
+  const type = validTypes.has(v.type ?? "")
+    ? (v.type as CompositionalViolation["type"])
+    : "hierarchy";
+  return {
+    ruleName: v.ruleName ?? "Unknown rule",
+    type,
+    description: v.description ?? v.found ?? "",
+    severity: v.severity === "error" ? "error" : "warning",
+    found: v.found,
+    expected: v.expected,
+  };
+}
+
+function mapGestaltObs(o: RawGestaltObs): GestaltObservation {
+  return {
+    dimension: o.dimension,
+    observedPosition: o.observedPosition,
+    brandPosition: o.brandPosition,
+    description: o.description ?? "",
+    severity: "observation",
   };
 }
 
@@ -129,10 +236,11 @@ export async function auditImage({
   projectId,
   userId,
   source = "upload",
-}: ImageAuditInput): Promise<ImageAuditSummary> {
+  channelContext = "general",
+}: ImageAuditInput): Promise<ExtendedAuditResult> {
   if (!SUPPORTED_MIME_TYPES.has(mimeType)) return buildFallback();
 
-  // ── Step 1: Content moderation — always runs before brand audit ──────────────
+  // ── Step 1: Content moderation — always runs before brand audit ──────────
   const moderation = await moderateImage({ imageData, mimeType, source, userId });
 
   if (!moderation.approved) {
@@ -143,15 +251,31 @@ export async function auditImage({
     };
   }
 
-  // ── Step 2: Brand audit ───────────────────────────────────────────────────────
+  // ── Step 2: Load all three layers of brand data ───────────────────────────
   await connectToDB();
-  const rules = await RuleModel.find({ userId, projectId }).lean();
 
-  if (rules.length === 0) {
-    return { ...buildFallback(), flagged: moderation.flagged };
+  const [tokenRules, compositionRules, brandProfile] = await Promise.all([
+    RuleModel.find({ userId, projectId }).lean() as Promise<LeanTokenRule[]>,
+    CompositionRuleModel.find({ projectId, active: true }).lean() as Promise<LeanCompositionRule[]>,
+    BrandPersonalityProfileModel.findOne({ projectId }).lean() as Promise<LeanBrandProfile | null>,
+  ]);
+
+  if (tokenRules.length === 0 && compositionRules.length === 0 && !brandProfile) {
+    return {
+      ...buildFallback("No brand rules configured for this project."),
+      ...(moderation.flagged ? { flagged: true } : {}),
+      complianceScore: 100,
+      withinLatitude: true,
+    };
   }
 
-  const prompt = buildImageAuditPrompt(rules);
+  // ── Step 3: Build prompt and call vision model ────────────────────────────
+  const prompt = buildImageAuditPrompt(
+    tokenRules,
+    compositionRules,
+    brandProfile,
+    channelContext
+  );
 
   let raw: RawResponse;
   try {
@@ -160,60 +284,62 @@ export async function auditImage({
     try {
       const retryPrompt =
         prompt +
-        "\n\nCRITICAL: Return ONLY the raw JSON object. No markdown, no code fences, no explanation whatsoever.";
+        "\n\nCRITICAL: Return ONLY the raw JSON object. No markdown, no code fences, no explanation.";
       raw = parseRaw(await callVision(retryPrompt, imageData, mimeType));
     } catch {
       console.error("[imageAudit] parse failed on both attempts — returning fallback");
-      return { ...buildFallback(), flagged: moderation.flagged };
+      return {
+        ...buildFallback(),
+        ...(moderation.flagged ? { flagged: true } : {}),
+      };
     }
   }
 
-  const results: ImageAuditResult[] = [
-    ...(raw.violations ?? []).map((v) => ({
-      rule: v.rule,
-      status: "fail" as const,
-      detail: v.detail,
-      suggestion: v.suggestion,
-      category: v.category,
-      foundValue: v.foundValue,
-      deviation: v.deviation,
-    })),
-    ...(raw.passedRules ?? []).map((p) => ({
-      rule: p.rule,
-      status: "pass" as const,
-      detail: p.detail,
-      category: p.category,
-    })),
-    ...(raw.withinLatitude ?? []).map((w) => ({
-      rule: w.rule,
-      status: "within-latitude" as const,
-      detail: w.detail,
-      category: w.category,
-    })),
-  ];
+  // ── Step 4: Map raw response to ExtendedAuditResult ───────────────────────
+  const violations: TokenViolation[] = (raw.tokenViolations ?? []).map(mapTokenViolation);
+  const compositionalViolations: CompositionalViolation[] = (
+    raw.compositionalViolations ?? []
+  ).map(mapCompViolation);
+  const gestaltObservations: GestaltObservation[] = (raw.gestaltObservations ?? []).map(
+    mapGestaltObs
+  );
 
-  const failed = results.filter((r) => r.status === "fail").length;
-  const passed = results.filter((r) => r.status === "pass").length;
-  const latitude = results.filter((r) => r.status === "within-latitude").length;
-  const total = results.length;
-  const score =
-    raw.complianceScore ?? (total > 0 ? Math.round(((passed + latitude) / total) * 100) : 100);
+  const passedRules: string[] = Array.isArray(raw.passedRules)
+    ? raw.passedRules.filter((r) => typeof r === "string")
+    : [];
 
-  const categories: Record<string, ImageAuditResult[]> = {};
-  for (const r of results) {
-    const cat = r.category ?? "Other";
-    (categories[cat] ??= []).push(r);
-  }
+  const scoreBreakdown = {
+    token: typeof raw.scoreBreakdown?.token === "number" ? raw.scoreBreakdown.token : 100,
+    compositional:
+      typeof raw.scoreBreakdown?.compositional === "number"
+        ? raw.scoreBreakdown.compositional
+        : 100,
+    gestalt:
+      typeof raw.scoreBreakdown?.gestalt === "number" ? raw.scoreBreakdown.gestalt : 100,
+  };
+
+  const complianceScore =
+    typeof raw.complianceScore === "number"
+      ? raw.complianceScore
+      : Math.round(
+          scoreBreakdown.token * 0.5 +
+            scoreBreakdown.compositional * 0.3 +
+            scoreBreakdown.gestalt * 0.2
+        );
+
+  const withinLatitude =
+    typeof raw.withinLatitude === "boolean" ? raw.withinLatitude : complianceScore >= 70;
 
   return {
-    score,
-    passed,
-    failed,
-    total,
-    results,
-    categories,
-    latitudeInfo: { withinLatitude: latitude, activeContext: null, tolerances: {} },
+    violations,
+    complianceScore,
+    passedRules,
+    compositionalViolations,
+    gestaltObservations,
+    scoreBreakdown,
+    summary: raw.summary,
     extractedProperties: raw.extractedProperties,
+    withinLatitude,
     ...(moderation.flagged ? { flagged: true } : {}),
   };
 }

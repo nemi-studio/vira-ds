@@ -44,8 +44,8 @@ export async function POST(req: NextRequest) {
           });
 
           if (auditResult.blocked) {
-            // Remove the image block from the message so Claude never sees the content.
-            // Inject a generic notice — the specific moderation reason stays internal.
+            // Remove the image block so Claude never sees the flagged content.
+            // The specific moderation reason stays internal — only the generic notice surfaces.
             const blockedContext =
               "[MODERATION NOTICE]\nThis image has been flagged and cannot be processed. Do not attempt to analyse or describe it. Tell the user it could not be processed and suggest they contact their design team if they believe this is an error.\n[END NOTICE]";
             processedMessages[lastUserIdx] = {
@@ -55,43 +55,62 @@ export async function POST(req: NextRequest) {
                 ...blocks.filter((b: any) => b.type !== "image"),
               ],
             };
-          } else if (auditResult.total > 0) {
-            const failLines =
-              auditResult.results
-                .filter((r) => r.status === "fail")
-                .map((r) => `- ${r.rule}: ${r.detail}${r.suggestion ? ` → ${r.suggestion}` : ""}`)
-                .join("\n") || "None";
-            const passLines =
-              auditResult.results
-                .filter((r) => r.status === "pass")
-                .map((r) => `- ${r.rule}`)
-                .join("\n") || "None";
-            const latLines =
-              auditResult.results
-                .filter((r) => r.status === "within-latitude")
-                .map((r) => `- ${r.rule}: ${r.detail}`)
-                .join("\n") || "None";
-            const flagNote = auditResult.flagged
-              ? "\n[NOTE: This image has been flagged for moderator review — mention this to the user.]\n"
-              : "";
-            const auditContext = `[BRAND AUDIT RESULT — run automatically against this image]${flagNote}
-Score: ${auditResult.score}/100 | Passed: ${auditResult.passed} | Failed: ${auditResult.failed} | Within latitude: ${auditResult.latitudeInfo.withinLatitude}
+          } else {
+            const hasAuditData =
+              auditResult.violations.length > 0 ||
+              (auditResult.compositionalViolations?.length ?? 0) > 0 ||
+              (auditResult.gestaltObservations?.length ?? 0) > 0 ||
+              auditResult.passedRules.length > 0;
 
-Violations:
-${failLines}
+            if (hasAuditData) {
+              const sb = auditResult.scoreBreakdown;
+              const scoreLineDetail = sb
+                ? `Token: ${sb.token} | Compositional: ${sb.compositional} | Gestalt: ${sb.gestalt}`
+                : "";
 
-Passed:
-${passLines}
+              const tokenLines =
+                auditResult.violations
+                  .map((v) => `- ${v.rule}: ${v.detail}${v.foundValue ? ` (found: ${v.foundValue})` : ""}`)
+                  .join("\n") || "None";
 
-Within latitude:
-${latLines}
-[END BRAND AUDIT RESULT]
+              const compLines =
+                (auditResult.compositionalViolations ?? [])
+                  .map((v) => `- ${v.ruleName} [${v.severity}]: ${v.description}${v.found ? ` (found: ${v.found})` : ""}`)
+                  .join("\n") || "None";
 
-`;
-            processedMessages[lastUserIdx] = {
-              ...msg,
-              content: [{ type: "text", text: auditContext }, ...blocks],
-            };
+              const gestaltLines =
+                (auditResult.gestaltObservations ?? [])
+                  .map((o) => {
+                    const pos =
+                      o.observedPosition != null && o.brandPosition != null
+                        ? ` (observed: ${o.observedPosition.toFixed(2)}, target: ${o.brandPosition.toFixed(2)})`
+                        : "";
+                    return `- ${o.dimension ?? "Gestalt"}: ${o.description}${pos}`;
+                  })
+                  .join("\n") || "None";
+
+              const flagNote = auditResult.flagged
+                ? "\n[NOTE: This image has been flagged for moderator review — mention this to the user.]\n"
+                : "";
+
+              const summaryLine = auditResult.summary
+                ? `\nSummary: ${auditResult.summary}`
+                : "";
+
+              const auditContext =
+                `[BRAND AUDIT RESULT — run automatically against this image]${flagNote}\n` +
+                `Compliance score: ${auditResult.complianceScore}/100${scoreLineDetail ? `\n${scoreLineDetail}` : ""}\n\n` +
+                `Token violations (${auditResult.violations.length}):\n${tokenLines}\n\n` +
+                `Compositional violations (${auditResult.compositionalViolations?.length ?? 0}):\n${compLines}\n\n` +
+                `Gestalt observations (${auditResult.gestaltObservations?.length ?? 0}):\n${gestaltLines}` +
+                `${summaryLine}\n` +
+                `[END BRAND AUDIT RESULT]\n\n`;
+
+              processedMessages[lastUserIdx] = {
+                ...msg,
+                content: [{ type: "text", text: auditContext }, ...blocks],
+              };
+            }
           }
         } catch (err) {
           console.error("[chat] image audit failed:", err);

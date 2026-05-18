@@ -4,6 +4,7 @@ import { connectToDB } from "@/lib/mongoose";
 import Project from "@/models/Project";
 import Subscription from "@/models/Subscription";
 import { sanitiseText } from "@/lib/sanitise";
+import { seedDefaultBrandProfile } from "@/lib/seedBrandProfile";
 
 // GET - List user's projects
 export async function GET() {
@@ -84,6 +85,9 @@ export async function POST(req: NextRequest) {
       ...(url ? { monitoredUrl: url.trim() } : {}),
       ...(orgId ? { orgId } : {}),
     });
+
+    // Seed a neutral BrandPersonalityProfile so Layer C is ready to configure
+    await seedDefaultBrandProfile(String(project._id), userId);
 
     return NextResponse.json(project);
   } catch (error: any) {

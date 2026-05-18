@@ -6,6 +6,10 @@ import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
 import GitHubImportModal from "@/components/GitHubImportModal";
+import CompositionTab from "@/components/CompositionTab";
+import BrandProfileTab from "@/components/BrandProfileTab";
+
+type ActiveTab = "tokens" | "composition" | "brand-profile";
 
 const FIGMA_PLUGIN_URL = "https://www.figma.com/community/plugin/vira-design-system";
 
@@ -1361,6 +1365,8 @@ function Toast({ message }: { message: string }) {
 
 export default function MemoryPage() {
   const { projectId } = useProject();
+  const [activeTab, setActiveTab] = useState<ActiveTab>("tokens");
+  const [compAddTriggered, setCompAddTriggered] = useState(false);
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
@@ -1556,26 +1562,95 @@ export default function MemoryPage() {
         </h1>
 
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          {selectedRules.size > 0 ? (
-            <button
-              onClick={deleteSelected}
-              style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px" }}
-            >
-              Delete {selectedRules.size}
-            </button>
-          ) : rules.length > 0 && (
-            <button
-              onClick={deleteAll}
-              style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px", opacity: 0.6 }}
-            >
-              Clear all
-            </button>
+          {activeTab === "tokens" && (
+            <>
+              {selectedRules.size > 0 ? (
+                <button
+                  onClick={deleteSelected}
+                  style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px" }}
+                >
+                  Delete {selectedRules.size}
+                </button>
+              ) : rules.length > 0 && (
+                <button
+                  onClick={deleteAll}
+                  style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px", opacity: 0.6 }}
+                >
+                  Clear all
+                </button>
+              )}
+
+              {/* Add new token dropdown */}
+              <div style={{ position: "relative" }} ref={importMenuRef}>
+                <button
+                  onClick={() => setShowImportMenu(!showImportMenu)}
+                  style={{
+                    background: "#29292E",
+                    color: "#FFFFFF",
+                    borderRadius: "40px",
+                    padding: "10px 20px",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "14px",
+                    fontWeight: 500,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  Add new token
+                  <Icon name={showImportMenu ? "keyboard_arrow_up" : "keyboard_arrow_down"} size={16} />
+                </button>
+
+                {showImportMenu && (
+                  <div style={{
+                    position: "absolute",
+                    top: "calc(100% + 4px)",
+                    right: 0,
+                    background: "var(--ui-fill-1)",
+                    border: "0.8px solid var(--ui-border)",
+                    borderRadius: "12px",
+                    padding: "4px",
+                    minWidth: "160px",
+                    zIndex: 20,
+                  }}>
+                    {DROPDOWN_ITEMS.map((item) => (
+                      <button
+                        key={item.key}
+                        onClick={item.action}
+                        style={{
+                          display: "block",
+                          width: "100%",
+                          textAlign: "left",
+                          padding: "8px 12px",
+                          fontFamily: "var(--font-sans)",
+                          fontSize: "14px",
+                          color: "var(--ui-text-1)",
+                          borderRadius: "8px",
+                          border: "none",
+                          background: "transparent",
+                          cursor: "pointer",
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.background = item.key === "figma" ? "var(--ui-fill-4)" : "var(--ui-fill-3)";
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background = "transparent";
+                        }}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </>
           )}
 
-          {/* Add new rule dropdown */}
-          <div style={{ position: "relative" }} ref={importMenuRef}>
+          {activeTab === "composition" && (
             <button
-              onClick={() => setShowImportMenu(!showImportMenu)}
+              onClick={() => setCompAddTriggered(true)}
               style={{
                 background: "#29292E",
                 color: "#FFFFFF",
@@ -1584,63 +1659,73 @@ export default function MemoryPage() {
                 fontFamily: "var(--font-sans)",
                 fontSize: "14px",
                 fontWeight: 500,
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
                 border: "none",
                 cursor: "pointer",
               }}
             >
-              Add new token
-              <Icon name={showImportMenu ? "keyboard_arrow_up" : "keyboard_arrow_down"} size={16} />
+              Add composition rule
             </button>
-
-            {showImportMenu && (
-              <div style={{
-                position: "absolute",
-                top: "calc(100% + 4px)",
-                right: 0,
-                background: "var(--ui-fill-1)",
-                border: "0.8px solid var(--ui-border)",
-                borderRadius: "12px",
-                padding: "4px",
-                minWidth: "160px",
-                zIndex: 20,
-              }}>
-                {DROPDOWN_ITEMS.map((item) => (
-                  <button
-                    key={item.key}
-                    onClick={item.action}
-                    style={{
-                      display: "block",
-                      width: "100%",
-                      textAlign: "left",
-                      padding: "8px 12px",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "14px",
-                      color: "var(--ui-text-1)",
-                      borderRadius: "8px",
-                      border: "none",
-                      background: "transparent",
-                      cursor: "pointer",
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.background = item.key === "figma" ? "var(--ui-fill-4)" : "var(--ui-fill-3)";
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.background = "transparent";
-                    }}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          )}
         </div>
       </div>
 
+      {/* ── Tab bar ─────────────────────────────────────────────────────── */}
+      <div style={{
+        display: "flex",
+        gap: "0",
+        padding: "0 24px",
+        borderBottom: "0.8px solid var(--ui-border)",
+        background: "var(--ui-fill-1)",
+        flexShrink: 0,
+      }}>
+        {(["tokens", "composition", "brand-profile"] as const).map((tab) => {
+          const labels: Record<ActiveTab, string> = { tokens: "Tokens", composition: "Composition", "brand-profile": "Brand Profile" };
+          const active = activeTab === tab;
+          return (
+            <button
+              key={tab}
+              onClick={() => setActiveTab(tab)}
+              style={{
+                fontFamily: "var(--font-sans)",
+                fontSize: "14px",
+                fontWeight: active ? 500 : 400,
+                color: active ? "var(--ui-text-1)" : "var(--ui-text-2)",
+                background: "none",
+                border: "none",
+                borderBottom: active ? "2px solid var(--ui-text-1)" : "2px solid transparent",
+                padding: "12px 16px",
+                cursor: "pointer",
+                marginBottom: "-0.8px",
+                transition: "color 120ms ease",
+              }}
+            >
+              {labels[tab]}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ── Composition tab ─────────────────────────────────────────────── */}
+      {activeTab === "composition" && projectId && (
+        <div style={{ flex: "1 0 0", overflow: "auto" }}>
+          <CompositionTab
+            projectId={projectId}
+            addTriggered={compAddTriggered}
+            onAddHandled={() => setCompAddTriggered(false)}
+            showToast={showToast}
+          />
+        </div>
+      )}
+
+      {/* ── Brand Profile tab ────────────────────────────────────────────── */}
+      {activeTab === "brand-profile" && projectId && (
+        <div style={{ flex: "1 0 0", overflow: "auto" }}>
+          <BrandProfileTab projectId={projectId} showToast={showToast} />
+        </div>
+      )}
+
       {/* ── Filter section ──────────────────────────────────────────────── */}
+      {activeTab === "tokens" && <>
       <div style={{ flexShrink: 0 }}>
         {/* Row 1 — Category chips */}
         <div style={{ display: "flex", gap: "8px", padding: "16px 24px 0 24px", flexWrap: "wrap" }}>
@@ -1808,6 +1893,7 @@ export default function MemoryPage() {
           </div>
         )}
       </div>
+      </>}
 
       {/* ── Figma Import Modal ──────────────────────────────────────────── */}
       {showFigmaModal && <FigmaImportModal onClose={() => setShowFigmaModal(false)} />}
