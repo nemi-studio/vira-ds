@@ -153,6 +153,44 @@
   --ui-border:  #3F3F45;
 }
 
+/* ── Universal micro-transitions ─────────────────────────────────── */
+*, *::before, *::after {
+  transition-timing-function: ease-in-out;
+  transition-duration: 200ms;
+  transition-property: background-color, border-color, color, opacity, box-shadow;
+}
+
+/* Modal / dropdown animations */
+@keyframes viraFadeIn {
+  from { opacity: 0; transform: scale(0.97); }
+  to   { opacity: 1; transform: scale(1); }
+}
+
+@keyframes viraDropDown {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes viraSlideUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.vira-modal-enter   { animation: viraFadeIn  180ms ease-in-out forwards; }
+.vira-dropdown-enter { animation: viraDropDown 160ms ease-in-out forwards; }
+.vira-toast-enter   { animation: viraSlideUp  200ms ease-in-out forwards; }
+
+/* Card hover — deepen shadow, no transform */
+.vira-card {
+  transition: box-shadow 200ms ease-in-out;
+}
+.vira-card:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+}
+.dark .vira-card:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.32);
+}
+
 /* ── Counsel animations ───────────────────────────────────────────── */
 @keyframes viraThinkPulse {
   0%, 100% { opacity: 0.2; }
