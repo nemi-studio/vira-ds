@@ -10,6 +10,33 @@ import { useSearch } from "@/lib/context/SearchContext";
 import ProjectSelector from "@/components/ProjectSelector";
 import { Icon } from "@/components/Icon";
 
+type SidebarState = "main" | "settings";
+
+const SETTINGS_GROUPS = [
+  {
+    group: "ACCOUNT",
+    items: [
+      { id: "profile",  label: "Profile" },
+      { id: "billing",  label: "Billing" },
+    ],
+  },
+  {
+    group: "WORKSPACE",
+    items: [
+      { id: "projects",     label: "Projects" },
+      { id: "integrations", label: "Integrations" },
+      { id: "api-keys",     label: "API Keys" },
+    ],
+  },
+  {
+    group: "SECURITY",
+    items: [
+      { id: "security", label: "Security & Privacy" },
+      { id: "activity", label: "Activity" },
+    ],
+  },
+];
+
 // ── NavLink ───────────────────────────────────────────────────────────────────
 
 function NavLink({
@@ -28,11 +55,7 @@ function NavLink({
   const [hovered, setHovered] = useState(false);
   const [tooltipPos, setTooltipPos] = useState<{ top: number; left: number } | null>(null);
 
-  const bg = active
-    ? "var(--ui-fill-4)"
-    : hovered
-    ? "var(--ui-fill-2)"
-    : "transparent";
+  const bg = active ? "var(--ui-fill-4)" : hovered ? "var(--ui-fill-2)" : "transparent";
 
   return (
     <>
@@ -94,6 +117,52 @@ function NavLink({
   );
 }
 
+// ── SettingsNavLink ───────────────────────────────────────────────────────────
+
+function SettingsNavLink({
+  sectionId,
+  label,
+  active,
+  onNavigate,
+}: {
+  sectionId: string;
+  label: string;
+  active: boolean;
+  onNavigate: (id: string) => void;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const bg = active ? "var(--ui-fill-4)" : hovered ? "var(--ui-fill-2)" : "transparent";
+
+  return (
+    <Link
+      href={`/account#${sectionId}`}
+      onClick={() => onNavigate(sectionId)}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "8px",
+        padding: "8px",
+        borderRadius: "8px",
+        height: "40px",
+        width: "100%",
+        textDecoration: "none",
+        cursor: "pointer",
+        color: "var(--ui-text-1)",
+        fontSize: "14px",
+        fontFamily: "var(--font-sans)",
+        fontWeight: active ? 500 : 400,
+        background: bg,
+        transition: "background 150ms ease",
+        boxSizing: "border-box",
+      }}
+    >
+      {label}
+    </Link>
+  );
+}
+
 // ── ProfileMenu ───────────────────────────────────────────────────────────────
 
 function ProfileMenu({ onClose }: { onClose: () => void }) {
@@ -151,7 +220,6 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
         boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
       }}
     >
-      {/* Profile */}
       <button
         style={itemStyle}
         onClick={() => { router.push("/account"); onClose(); }}
@@ -162,14 +230,13 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
         Profile
       </button>
 
-      {/* Theme */}
       <div style={{ padding: "4px 0 2px" }}>
         <div style={{ padding: "4px 12px 6px", fontSize: "11px", fontFamily: "var(--font-sans)", color: "var(--ui-text-muted)", fontWeight: 500, letterSpacing: "0.04em" }}>
           Theme
         </div>
         <div style={{ display: "flex", gap: "4px", padding: "0 4px" }}>
           {(["light", "dark", "system"] as const).map((t) => {
-            const active = theme === t;
+            const isActive = theme === t;
             return (
               <button
                 key={t}
@@ -178,12 +245,12 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
                   flex: 1,
                   padding: "5px 0",
                   borderRadius: "6px",
-                  border: `1px solid ${active ? "var(--ui-text-1)" : "var(--ui-border)"}`,
-                  background: active ? "var(--ui-text-1)" : "transparent",
-                  color: active ? "var(--ui-fill-1)" : "var(--ui-text-2)",
+                  border: `1px solid ${isActive ? "var(--ui-text-1)" : "var(--ui-border)"}`,
+                  background: isActive ? "var(--ui-text-1)" : "transparent",
+                  color: isActive ? "var(--ui-fill-1)" : "var(--ui-text-2)",
                   fontFamily: "var(--font-sans)",
                   fontSize: "12px",
-                  fontWeight: active ? 500 : 400,
+                  fontWeight: isActive ? 500 : 400,
                   cursor: "pointer",
                   textTransform: "capitalize",
                 }}
@@ -197,7 +264,6 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
 
       <div style={{ borderTop: "1px solid var(--ui-border)", margin: "6px 0" }} />
 
-      {/* Sign out */}
       <button
         style={{ ...itemStyle, color: "var(--ui-text-2)" }}
         onClick={() => { clerk.signOut({ redirectUrl: "/sign-in" }); onClose(); }}
@@ -232,7 +298,6 @@ function UserRow() {
       {menuOpen && <ProfileMenu onClose={() => setMenuOpen(false)} />}
 
       <div style={{ display: "flex", alignItems: "center", gap: "8px", width: "100%" }}>
-        {/* Avatar */}
         {avatarUrl ? (
           <img
             src={avatarUrl}
@@ -261,35 +326,15 @@ function UserRow() {
           </div>
         )}
 
-        {/* Name + email */}
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{
-            margin: 0,
-            fontSize: "14px",
-            fontWeight: 500,
-            fontFamily: "var(--font-sans)",
-            color: "var(--ui-text-1)",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}>
+          <p style={{ margin: 0, fontSize: "14px", fontWeight: 500, fontFamily: "var(--font-sans)", color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {displayName}
           </p>
-          <p style={{
-            margin: 0,
-            fontSize: "12px",
-            fontWeight: 400,
-            fontFamily: "var(--font-sans)",
-            color: "var(--ui-text-2)",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
-          }}>
+          <p style={{ margin: 0, fontSize: "12px", fontWeight: 400, fontFamily: "var(--font-sans)", color: "var(--ui-text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {email}
           </p>
         </div>
 
-        {/* ··· button */}
         <button
           onClick={() => setMenuOpen((o) => !o)}
           aria-label="User menu"
@@ -325,89 +370,149 @@ function UserRow() {
 
 export default function Sidebar() {
   const { open: openSearch } = useSearch();
+  const router = useRouter();
+  const [sidebarState, setSidebarState] = useState<SidebarState>("main");
+  const [activeSection, setActiveSection] = useState<string>("profile");
+  const [settingsBtnHovered, setSettingsBtnHovered] = useState(false);
+  const [backBtnHovered, setBackBtnHovered] = useState(false);
+
+  function enterSettings() {
+    setSidebarState("settings");
+    router.push("/account");
+  }
+
+  const settingsBg = settingsBtnHovered ? "var(--ui-fill-2)" : "transparent";
+  const backBg = backBtnHovered ? "var(--ui-fill-2)" : "transparent";
 
   return (
-    <nav style={{
-      display: "flex",
-      flexDirection: "column",
-      height: "100vh",
-      background: "var(--ui-fill-3)",
-    }}>
+    <nav style={{ display: "flex", flexDirection: "column", height: "100vh", background: "var(--ui-fill-3)" }}>
 
-      {/* ZONE 1 — Logo + Search */}
-      <div style={{
-        padding: "24px",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        flexShrink: 0,
-      }}>
+      {/* ZONE 1 — Logo + Search (always visible) */}
+      <div style={{ padding: "24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div>
-          <Image
-            src="/vira-logo-dark.svg"
-            alt="Vira"
-            width={80}
-            height={32}
-            className="dark:hidden"
-          />
-          <Image
-            src="/vira-logo-light.svg"
-            alt="Vira"
-            width={80}
-            height={32}
-            className="hidden dark:block"
-          />
+          <Image src="/vira-logo-dark.svg" alt="Vira" width={80} height={32} className="dark:hidden" />
+          <Image src="/vira-logo-light.svg" alt="Vira" width={80} height={32} className="hidden dark:block" />
         </div>
         <button
           onClick={openSearch}
           aria-label="Search"
-          style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            padding: "4px",
-            color: "var(--ui-text-2)",
-            display: "flex",
-            alignItems: "center",
-          }}
+          style={{ background: "none", border: "none", cursor: "pointer", padding: "4px", color: "var(--ui-text-2)", display: "flex", alignItems: "center" }}
         >
           <Icon name="search" size={20} />
         </button>
       </div>
 
-      {/* ZONE 2 — Project selector + Nav links */}
-      <div style={{
-        flex: "1 0 0",
-        display: "flex",
-        flexDirection: "column",
-        padding: "8px 24px 0 24px",
-        gap: "24px",
-        overflow: "hidden",
-      }}>
-        <ProjectSelector />
+      {/* ZONE 2 — Nav content (state-dependent) */}
+      {sidebarState === "main" ? (
 
-        <div style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "4px",
-        }}>
-          <NavLink href="/dashboard" icon="electric_bolt" label="Pulse"   tooltip="Your brand health overview and audit history" />
-          <NavLink href="/memory"    icon="cognition"     label="Memory"  tooltip="Your design tokens and brand rules" />
-          <NavLink href="/counsel"   icon="send"          label="Counsel" tooltip="Ask Vira anything about your brand" />
-          <NavLink href="/record"    icon="book_4"        label="Record"  tooltip="Suggested fixes from your audits" />
-          <NavLink href="/history"   icon="visibility"    label="Watch"   tooltip="Scheduled monitoring of your live URLs" />
+        /* ── Main nav ── */
+        <div style={{ flex: "1 0 0", display: "flex", flexDirection: "column", padding: "8px 24px 0 24px", gap: "24px", overflow: "hidden" }}>
+          <ProjectSelector />
+          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+            <NavLink href="/dashboard" icon="electric_bolt" label="Pulse"   tooltip="Your brand health overview and audit history" />
+            <NavLink href="/memory"    icon="cognition"     label="Memory"  tooltip="Your design tokens and brand rules" />
+            <NavLink href="/counsel"   icon="send"          label="Counsel" tooltip="Ask Vira anything about your brand" />
+            <NavLink href="/record"    icon="book_4"        label="Record"  tooltip="Suggested fixes from your audits" />
+            <NavLink href="/history"   icon="visibility"    label="Watch"   tooltip="Scheduled monitoring of your live URLs" />
+          </div>
         </div>
-      </div>
 
-      {/* ZONE 3 — Settings + User row */}
-      <div style={{
-        padding: "24px",
-        display: "flex",
-        flexDirection: "column",
-        gap: "8px",
-        flexShrink: 0,
-      }}>
-        <NavLink href="/account" icon="settings" label="Settings" />
+      ) : (
+
+        /* ── Settings nav ── */
+        <div style={{ flex: "1 0 0", display: "flex", flexDirection: "column", padding: "8px 16px 0 16px", overflowY: "auto" }}>
+
+          {/* Back arrow row */}
+          <button
+            onClick={() => setSidebarState("main")}
+            onMouseEnter={() => setBackBtnHovered(true)}
+            onMouseLeave={() => setBackBtnHovered(false)}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px",
+              borderRadius: "8px",
+              height: "40px",
+              width: "100%",
+              background: backBg,
+              border: "none",
+              cursor: "pointer",
+              fontFamily: "var(--font-sans)",
+              fontSize: "14px",
+              fontWeight: 600,
+              color: "var(--ui-text-1)",
+              transition: "background 150ms ease",
+              boxSizing: "border-box",
+              marginBottom: "4px",
+            }}
+          >
+            <Icon name="arrow_back" size={20} />
+            Settings
+          </button>
+
+          {/* Settings groups */}
+          {SETTINGS_GROUPS.map(({ group, items }) => (
+            <div key={group}>
+              <div style={{ marginTop: "20px", marginBottom: "4px", padding: "0 8px" }}>
+                <span style={{
+                  fontSize: "10px",
+                  fontWeight: 600,
+                  letterSpacing: "0.08em",
+                  textTransform: "uppercase",
+                  color: "var(--ui-text-2)",
+                  opacity: 0.6,
+                  fontFamily: "var(--font-sans)",
+                }}>
+                  {group}
+                </span>
+              </div>
+              {items.map(({ id, label }) => (
+                <SettingsNavLink
+                  key={id}
+                  sectionId={id}
+                  label={label}
+                  active={activeSection === id}
+                  onNavigate={setActiveSection}
+                />
+              ))}
+            </div>
+          ))}
+        </div>
+
+      )}
+
+      {/* ZONE 3 — Settings link (main only) + User row */}
+      <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "8px", flexShrink: 0 }}>
+        {sidebarState === "main" && (
+          <button
+            onClick={enterSettings}
+            onMouseEnter={() => setSettingsBtnHovered(true)}
+            onMouseLeave={() => setSettingsBtnHovered(false)}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "8px",
+              borderRadius: "8px",
+              height: "40px",
+              width: "100%",
+              background: settingsBg,
+              border: "none",
+              cursor: "pointer",
+              color: "var(--ui-text-1)",
+              fontSize: "14px",
+              fontFamily: "var(--font-sans)",
+              fontWeight: 400,
+              transition: "background 150ms ease",
+              boxSizing: "border-box",
+              textAlign: "left",
+            }}
+          >
+            <Icon name="settings" size={20} />
+            Settings
+          </button>
+        )}
         <UserRow />
       </div>
 

@@ -33,8 +33,6 @@ interface BrandContext {
   tolerances: Partial<Record<Category, number | null>>;
 }
 
-type ActiveSection = "profile" | "billing" | "projects" | "integrations" | "api-keys" | "security" | "activity";
-
 export default function AccountPage() {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -130,7 +128,6 @@ export default function AccountPage() {
   const [ctxError, setCtxError] = useState<string | null>(null);
   const [deletingContextId, setDeletingContextId] = useState<string | null>(null);
   const debounceRefs = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
-  const [activeSection, setActiveSection] = useState<ActiveSection>("profile");
 
   useEffect(() => {
     checkGithubStatus();
@@ -478,970 +475,850 @@ export default function AccountPage() {
 
   const atProjectLimit = subscription && projects.length >= subscription.projectLimit;
 
-  const sectionLabels: Record<ActiveSection, string> = {
-    profile: "Profile",
-    billing: "Billing",
-    projects: "Projects",
-    integrations: "Integrations",
-    "api-keys": "API Keys",
-    security: "Security & Privacy",
-    activity: "Activity",
+  const sectionHeadingStyle: React.CSSProperties = {
+    fontFamily: "var(--font-sans)",
+    fontSize: "20px",
+    fontWeight: 600,
+    color: "var(--ui-text-1)",
+    margin: "0 0 16px",
+  };
+
+  const sectionDividerStyle: React.CSSProperties = {
+    borderTop: "1px solid var(--ui-border)",
+    marginBottom: "24px",
   };
 
   return (
-    <div style={{ display: "flex", flex: "1 0 0", overflow: "hidden" }}>
+    <div style={{ padding: "40px 48px", overflowY: "auto", flex: "1 0 0" }}>
+      <div style={{ maxWidth: "720px" }}>
 
-      {/* ── Secondary nav — desktop ─────────────────────────────── */}
-      <nav
-        className="desktop-only"
-        style={{
-          width: "220px",
-          minWidth: "220px",
-          borderRight: "1px solid var(--ui-border)",
-          overflowY: "auto",
-          paddingTop: "28px",
-          flexShrink: 0,
-        }}
-      >
-        {[
-          {
-            group: "ACCOUNT",
-            items: [
-              { id: "profile", label: "Profile" },
-              { id: "billing", label: "Billing" },
-            ],
-          },
-          {
-            group: "WORKSPACE",
-            items: [
-              { id: "projects", label: "Projects" },
-              { id: "integrations", label: "Integrations" },
-              { id: "api-keys", label: "API Keys" },
-            ],
-          },
-          {
-            group: "SECURITY",
-            items: [
-              { id: "security", label: "Security & Privacy" },
-              { id: "activity", label: "Activity" },
-            ],
-          },
-        ].map(({ group, items }) => (
-          <div key={group} style={{ marginBottom: "20px" }}>
-            <div style={{ padding: "0 16px 6px" }}>
-              <span style={{
-                fontSize: "10px",
-                fontWeight: 600,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                color: "var(--ui-text-muted)",
-                fontFamily: "var(--font-sans)",
-              }}>
-                {group}
-              </span>
-            </div>
-            {items.map(({ id, label }) => {
-              const isActive = activeSection === id;
-              return (
-                <button
-                  key={id}
-                  onClick={() => setActiveSection(id as ActiveSection)}
-                  style={{
-                    display: "block",
-                    width: "100%",
-                    padding: "8px 16px 8px 14px",
-                    boxSizing: "border-box",
-                    background: isActive ? "var(--ui-fill-4)" : "transparent",
-                    borderTop: "none",
-                    borderRight: "none",
-                    borderBottom: "none",
-                    borderLeft: `2px solid ${isActive ? "var(--ui-text-1)" : "transparent"}`,
-                    cursor: "pointer",
-                    textAlign: "left",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "14px",
-                    color: isActive ? "var(--ui-text-1)" : "var(--ui-text-2)",
-                    fontWeight: isActive ? 500 : 400,
-                    transition: "background 150ms ease, color 150ms ease",
-                  }}
-                >
-                  {label}
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </nav>
+        {/* ── PROFILE ──────────────────────────────────────────── */}
+        <section id="profile" style={{ marginBottom: "40px" }}>
+          <h2 style={sectionHeadingStyle}>Profile</h2>
+          <div style={sectionDividerStyle} />
 
-      {/* ── Right content panel ─────────────────────────────────── */}
-      <div style={{ flex: 1, overflowY: "auto", minWidth: 0 }}>
-
-        {/* Mobile chip bar */}
-        <div
-          className="mobile-only"
-          style={{
-            overflowX: "auto",
-            gap: "8px",
-            padding: "16px 20px 0",
-            flexShrink: 0,
-            flexWrap: "nowrap",
-          }}
-        >
-          {(Object.keys(sectionLabels) as ActiveSection[]).map((s) => {
-            const isActive = activeSection === s;
+          {user && (() => {
+            const email = user.emailAddresses?.[0]?.emailAddress ?? "";
+            const displayName = [user.firstName, user.lastName].filter(Boolean).join(" ") || email;
+            const initials =
+              [user.firstName?.[0], user.lastName?.[0]].filter(Boolean).join("").toUpperCase() ||
+              user.primaryEmailAddress?.emailAddress?.[0]?.toUpperCase() ||
+              "?";
+            const hasPhoto = !!user.imageUrl && !user.imageUrl.includes("gravatar");
+            const photoLabel =
+              photoStatus === "uploading" ? "Uploading…" :
+              photoStatus === "done" ? "Photo updated" :
+              photoStatus === "error" ? "Upload failed" :
+              "Change photo";
             return (
-              <button
-                key={s}
-                onClick={() => setActiveSection(s)}
-                style={{
-                  padding: "6px 14px",
-                  borderRadius: "20px",
-                  border: `1px solid ${isActive ? "var(--ui-text-1)" : "var(--ui-border)"}`,
-                  background: isActive ? "var(--ui-fill-4)" : "transparent",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "13px",
-                  fontWeight: isActive ? 500 : 400,
-                  color: isActive ? "var(--ui-text-1)" : "var(--ui-text-2)",
-                  cursor: "pointer",
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
-                }}
-              >
-                {sectionLabels[s]}
-              </button>
-            );
-          })}
-        </div>
-
-        <div style={{ padding: "32px", maxWidth: "680px" }}>
-
-          <div style={{ marginBottom: "28px" }}>
-            <h1 style={{
-              fontFamily: "var(--font-sans)",
-              fontSize: "20px",
-              fontWeight: 600,
-              color: "var(--ui-text-1)",
-              margin: 0,
-            }}>
-              {sectionLabels[activeSection]}
-            </h1>
-          </div>
-
-          {/* ── PROFILE ──────────────────────────────────────────── */}
-          {activeSection === "profile" && (
-            <>
-              {user && (() => {
-                const email = user.emailAddresses?.[0]?.emailAddress ?? "";
-                const displayName = [user.firstName, user.lastName].filter(Boolean).join(" ") || email;
-                const initials =
-                  [user.firstName?.[0], user.lastName?.[0]].filter(Boolean).join("").toUpperCase() ||
-                  user.primaryEmailAddress?.emailAddress?.[0]?.toUpperCase() ||
-                  "?";
-                const hasPhoto = !!user.imageUrl && !user.imageUrl.includes("gravatar");
-                const photoLabel =
-                  photoStatus === "uploading" ? "Uploading…" :
-                  photoStatus === "done" ? "Photo updated" :
-                  photoStatus === "error" ? "Upload failed" :
-                  "Change photo";
-                return (
-                  <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "28px" }}>
-                    {hasPhoto ? (
-                      <div style={{ width: 40, height: 40, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}>
-                        <img src={user.imageUrl} alt="Profile" style={{ width: 40, height: 40, objectFit: "cover" }} />
-                      </div>
-                    ) : (
-                      <div style={{
-                        width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
-                        display: "flex", alignItems: "center", justifyContent: "center",
-                        background: "color-mix(in srgb, var(--color-vira-primary-500) 20%, transparent)",
-                        border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
-                        fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500,
-                        color: "var(--color-vira-primary-500)",
-                      }}>
-                        {initials}
-                      </div>
-                    )}
-                    <div>
-                      <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-                        {displayName}
-                      </p>
-                      <button
-                        onClick={() => photoInputRef.current?.click()}
-                        style={{
-                          fontFamily: "var(--font-sans)", fontSize: "13px",
-                          color: "var(--color-vira-primary-500)",
-                          background: "none", border: "none", cursor: "pointer",
-                          padding: 0, marginTop: 4,
-                        }}
-                      >
-                        {photoLabel}
-                      </button>
-                      <input
-                        ref={photoInputRef}
-                        type="file"
-                        accept="image/*"
-                        style={{ display: "none" }}
-                        onChange={handlePhotoChange}
-                      />
-                    </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "28px" }}>
+                {hasPhoto ? (
+                  <div style={{ width: 40, height: 40, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}>
+                    <img src={user.imageUrl} alt="Profile" style={{ width: 40, height: 40, objectFit: "cover" }} />
                   </div>
-                );
-              })()}
-
-              <div style={{ borderTop: "1px solid var(--ui-border)", marginBottom: "28px" }} />
-
-              <div>
-                <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px" }}>
-                  Appearance
-                </h2>
-                <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)", margin: "0 0 16px" }}>
-                  Choose how Vira looks on this device
-                </p>
-                <div style={{ display: "flex", gap: "12px" }}>
-                  {(["light", "dark", "system"] as const).map((t) => (
-                    <button
-                      key={t}
-                      onClick={() => setTheme(t)}
-                      style={{
-                        flex: 1,
-                        padding: "8px 0",
-                        borderRadius: "8px",
-                        fontFamily: "var(--font-sans)",
-                        fontSize: "14px",
-                        fontWeight: 500,
-                        cursor: "pointer",
-                        textTransform: "capitalize",
-                        border: `1px solid ${theme === t ? "var(--ui-text-1)" : "var(--ui-border)"}`,
-                        background: theme === t ? "var(--ui-text-1)" : "transparent",
-                        color: theme === t ? "var(--ui-fill-1)" : "var(--ui-text-muted)",
-                        transition: "background 150ms ease, color 150ms ease, border-color 150ms ease",
-                      }}
-                    >
-                      {t}
-                    </button>
-                  ))}
+                ) : (
+                  <div style={{
+                    width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    background: "color-mix(in srgb, var(--color-vira-primary-500) 20%, transparent)",
+                    border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
+                    fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500,
+                    color: "var(--color-vira-primary-500)",
+                  }}>
+                    {initials}
+                  </div>
+                )}
+                <div>
+                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+                    {displayName}
+                  </p>
+                  <button
+                    onClick={() => photoInputRef.current?.click()}
+                    style={{
+                      fontFamily: "var(--font-sans)", fontSize: "13px",
+                      color: "var(--color-vira-primary-500)",
+                      background: "none", border: "none", cursor: "pointer",
+                      padding: 0, marginTop: 4,
+                    }}
+                  >
+                    {photoLabel}
+                  </button>
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/*"
+                    style={{ display: "none" }}
+                    onChange={handlePhotoChange}
+                  />
                 </div>
               </div>
-            </>
-          )}
+            );
+          })()}
 
-          {/* ── BILLING ──────────────────────────────────────────── */}
-          {activeSection === "billing" && (
-            <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-              <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px" }}>
-                Current plan
-              </h2>
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "24px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 4px", textTransform: "capitalize" }}>
-                {subscription?.plan ?? "Free"}
-              </p>
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)", margin: "0 0 20px" }}>
-                {subscription?.plan === "pro"
-                  ? "Unlimited projects"
-                  : `${projects.length} / ${subscription?.projectLimit ?? 3} projects used`}
-              </p>
-              {subscription?.plan !== "pro" && (
+          <div style={{ borderTop: "1px solid var(--ui-border)", marginBottom: "28px" }} />
+
+          <div>
+            <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px" }}>
+              Appearance
+            </h2>
+            <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)", margin: "0 0 16px" }}>
+              Choose how Vira looks on this device
+            </p>
+            <div style={{ display: "flex", gap: "12px" }}>
+              {(["light", "dark", "system"] as const).map((t) => (
                 <button
-                  onClick={() => router.push("/pricing")}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+                  key={t}
+                  onClick={() => setTheme(t)}
+                  style={{
+                    flex: 1,
+                    padding: "8px 0",
+                    borderRadius: "8px",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "14px",
+                    fontWeight: 500,
+                    cursor: "pointer",
+                    textTransform: "capitalize",
+                    border: `1px solid ${theme === t ? "var(--ui-text-1)" : "var(--ui-border)"}`,
+                    background: theme === t ? "var(--ui-text-1)" : "transparent",
+                    color: theme === t ? "var(--ui-fill-1)" : "var(--ui-text-muted)",
+                    transition: "background 150ms ease, color 150ms ease, border-color 150ms ease",
+                  }}
                 >
-                  Upgrade to Pro
+                  {t}
                 </button>
-              )}
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* ── BILLING ──────────────────────────────────────────── */}
+        <section id="billing" style={{ marginBottom: "40px" }}>
+          <h2 style={sectionHeadingStyle}>Billing</h2>
+          <div style={sectionDividerStyle} />
+
+          <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+            <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px" }}>
+              Current plan
+            </h2>
+            <p style={{ fontFamily: "var(--font-sans)", fontSize: "24px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 4px", textTransform: "capitalize" }}>
+              {subscription?.plan ?? "Free"}
+            </p>
+            <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)", margin: "0 0 20px" }}>
+              {subscription?.plan === "pro"
+                ? "Unlimited projects"
+                : `${projects.length} / ${subscription?.projectLimit ?? 3} projects used`}
+            </p>
+            {subscription?.plan !== "pro" && (
+              <button
+                onClick={() => router.push("/pricing")}
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+              >
+                Upgrade to Pro
+              </button>
+            )}
+          </div>
+        </section>
+
+        {/* ── PROJECTS ─────────────────────────────────────────── */}
+        <section id="projects" style={{ marginBottom: "40px" }}>
+          <h2 style={sectionHeadingStyle}>Projects</h2>
+          <div style={sectionDividerStyle} />
+
+          {showSuccess && (
+            <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 rounded-xl p-4 mb-6">
+              <div className="flex items-center gap-2">
+                <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
+                  <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
+                  </svg>
+                </div>
+                <span className="text-sm font-semibold text-green-700 dark:text-green-400">
+                  Successfully connected to GitHub!
+                </span>
+              </div>
             </div>
           )}
 
-          {/* ── PROJECTS ─────────────────────────────────────────── */}
-          {activeSection === "projects" && (
-            <>
-              {showSuccess && (
-                <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 rounded-xl p-4 mb-6">
-                  <div className="flex items-center gap-2">
-                    <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
-                      <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                      </svg>
+          <div className="rounded-xl border p-6 mb-8" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Projects</h2>
+                <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+                  {subscription?.plan === "pro" ? "Unlimited projects" : `${projects.length}/3 projects used`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2">
+                {atProjectLimit && subscription?.plan !== "pro" && (
+                  <button
+                    onClick={() => router.push("/pricing")}
+                    className="px-4 py-2 rounded-lg text-sm font-semibold border border-vira-primary-500 text-vira-primary-600 dark:text-vira-primary-400 hover:bg-vira-primary-50 dark:hover:bg-vira-primary-500/10 transition-colors"
+                  >
+                    Upgrade to add more
+                  </button>
+                )}
+                <button
+                  onClick={() => setShowNewProjectModal(true)}
+                  disabled={atProjectLimit && subscription?.plan !== "pro"}
+                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  + New project
+                </button>
+              </div>
+            </div>
+
+            {loadingProjects ? (
+              <div className="text-sm text-vira-neutral-500 dark:text-zinc-500">Loading...</div>
+            ) : (
+              <div className="space-y-2">
+                {projects.map((project) => (
+                  <div
+                    key={project._id}
+                    className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10"
+                  >
+                    <div className="flex-1">
+                      {editingProject === project._id ? (
+                        <input
+                          type="text"
+                          value={editName}
+                          onChange={(e) => setEditName(e.target.value)}
+                          onBlur={() => renameProject(project._id)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") renameProject(project._id);
+                            if (e.key === "Escape") setEditingProject(null);
+                          }}
+                          autoFocus
+                          className="w-full px-2 py-1 text-sm border border-vira-primary-500 rounded bg-white dark:bg-zinc-800 text-black dark:text-white outline-none"
+                        />
+                      ) : (
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold text-black dark:text-white">
+                              {project.name}
+                            </span>
+                            {project.isDefault && (
+                              <span className="px-2 py-0.5 rounded text-xs font-semibold bg-vira-neutral-200 dark:bg-zinc-700 text-vira-neutral-600 dark:text-zinc-400">
+                                Default
+                              </span>
+                            )}
+                          </div>
+                          {project.description && (
+                            <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-0.5">
+                              {project.description}
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <span className="text-sm font-semibold text-green-700 dark:text-green-400">
-                      Successfully connected to GitHub!
-                    </span>
-                  </div>
-                </div>
-              )}
 
-              <div className="rounded-xl border p-6 mb-8" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-                <div className="flex items-center justify-between mb-4">
-                  <div>
-                    <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Projects</h2>
-                    <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-                      {subscription?.plan === "pro" ? "Unlimited projects" : `${projects.length}/3 projects used`}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {atProjectLimit && subscription?.plan !== "pro" && (
+                    <div className="relative">
                       <button
-                        onClick={() => router.push("/pricing")}
-                        className="px-4 py-2 rounded-lg text-sm font-semibold border border-vira-primary-500 text-vira-primary-600 dark:text-vira-primary-400 hover:bg-vira-primary-50 dark:hover:bg-vira-primary-500/10 transition-colors"
+                        onClick={() => setActiveMenu(activeMenu === project._id ? null : project._id)}
+                        className="p-1 rounded hover:bg-vira-neutral-200 dark:hover:bg-zinc-700 transition-colors"
                       >
-                        Upgrade to add more
+                        <svg className="w-5 h-5 text-vira-neutral-600 dark:text-zinc-400" fill="currentColor" viewBox="0 0 24 24">
+                          <circle cx="12" cy="5" r="2" />
+                          <circle cx="12" cy="12" r="2" />
+                          <circle cx="12" cy="19" r="2" />
+                        </svg>
                       </button>
-                    )}
-                    <button
-                      onClick={() => setShowNewProjectModal(true)}
-                      disabled={atProjectLimit && subscription?.plan !== "pro"}
-                      className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      + New project
-                    </button>
-                  </div>
-                </div>
 
-                {loadingProjects ? (
-                  <div className="text-sm text-vira-neutral-500 dark:text-zinc-500">Loading...</div>
+                      {activeMenu === project._id && (
+                        <>
+                          <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
+                          <div className="absolute right-0 mt-1 w-48 rounded-lg z-20 overflow-hidden border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+                            <button
+                              onClick={() => { setEditingProject(project._id); setEditName(project.name); setActiveMenu(null); }}
+                              className="w-full text-left px-3 py-2 text-sm text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                            >
+                              Rename
+                            </button>
+                            {!project.isDefault && (
+                              <>
+                                <button
+                                  onClick={() => setDefaultProject(project._id)}
+                                  className="w-full text-left px-3 py-2 text-sm text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                                >
+                                  Set as default
+                                </button>
+                                <button
+                                  onClick={() => deleteProject(project._id)}
+                                  className="w-full text-left px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                                >
+                                  Delete
+                                </button>
+                              </>
+                            )}
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Brand Latitude */}
+          <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+            <h2 className="text-lg font-semibold mb-1" style={{ color: "var(--ui-text-1)" }}>Brand Latitude</h2>
+            <p className="text-sm mb-5" style={{ fontFamily: "var(--font-serif)", color: "var(--ui-text-muted)" }}>
+              Configure how strictly Vira enforces each token category. Layer 1 tokens are always enforced. Layer 2 and 3 tokens respect these tolerances.
+            </p>
+
+            {!projectId ? (
+              <p className="text-sm" style={{ color: "var(--ui-text-muted)" }}>Select a project to configure tolerances.</p>
+            ) : toleranceLoading ? (
+              <p className="text-sm" style={{ color: "var(--ui-text-muted)" }}>Loading…</p>
+            ) : (
+              <div className="space-y-4">
+                {CATEGORIES.map((cat) => {
+                  const { layer, label } = CATEGORY_LAYERS[cat];
+                  const val = tolerances[cat] ?? DEFAULT_TOLERANCES[cat];
+                  const pct = val;
+                  const isExpression = layer === 3;
+                  const savedHere = toleranceSavedFor === cat;
+                  return (
+                    <div key={cat} className="flex items-center gap-4">
+                      <div className="flex items-center gap-2 w-36 shrink-0">
+                        <span className="text-sm font-medium" style={{ fontFamily: "var(--font-sans)", color: "var(--ui-text-1)" }}>
+                          {cat}
+                        </span>
+                        <span
+                          className="text-[10px] px-1.5 py-0.5 rounded border"
+                          style={{
+                            fontFamily: "var(--font-sans)",
+                            background: isExpression
+                              ? "color-mix(in srgb, var(--color-vira-primary-500) 10%, transparent)"
+                              : "var(--ui-bg-2)",
+                            color: isExpression
+                              ? "color-mix(in srgb, var(--color-vira-primary-500) 70%, transparent)"
+                              : "var(--ui-text-muted)",
+                            borderColor: isExpression
+                              ? "color-mix(in srgb, var(--color-vira-primary-500) 30%, transparent)"
+                              : "var(--color-border)",
+                          }}
+                        >
+                          {label}
+                        </span>
+                      </div>
+                      <div className="flex-1">
+                        <input
+                          type="range"
+                          min={0}
+                          max={100}
+                          step={5}
+                          value={val}
+                          onChange={(e) => handleSliderChange(cat, Number(e.target.value))}
+                          className="w-full h-1 rounded-full appearance-none cursor-pointer"
+                          style={{
+                            background: `linear-gradient(to right, var(--color-vira-primary-500) 0%, var(--color-vira-primary-500) ${pct}%, var(--color-border) ${pct}%, var(--color-border) 100%)`,
+                          }}
+                        />
+                      </div>
+                      <div className="w-14 text-right shrink-0">
+                        {savedHere ? (
+                          <span className="text-xs" style={{ color: "var(--color-vira-primary-500)", fontFamily: "var(--font-sans)" }}>Saved</span>
+                        ) : (
+                          <span className="text-sm font-medium tabular-nums" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>
+                            ±{val}%
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {projectId && (
+              <div className="mt-8">
+                <div className="mb-1">
+                  <span className="text-sm font-semibold" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>
+                    Campaign contexts
+                  </span>
+                </div>
+                <p className="text-xs mb-4" style={{ fontFamily: "var(--font-serif)", color: "var(--ui-text-muted)", fontStyle: "italic" }}>
+                  Override tolerances for a specific campaign or time period. Active contexts take precedence over your base settings.
+                </p>
+
+                {contextsLoading ? (
+                  <p className="text-xs" style={{ color: "var(--ui-text-muted)" }}>Loading…</p>
                 ) : (
                   <div className="space-y-2">
-                    {projects.map((project) => (
-                      <div
-                        key={project._id}
-                        className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10"
-                      >
-                        <div className="flex-1">
-                          {editingProject === project._id ? (
-                            <input
-                              type="text"
-                              value={editName}
-                              onChange={(e) => setEditName(e.target.value)}
-                              onBlur={() => renameProject(project._id)}
-                              onKeyDown={(e) => {
-                                if (e.key === "Enter") renameProject(project._id);
-                                if (e.key === "Escape") setEditingProject(null);
-                              }}
-                              autoFocus
-                              className="w-full px-2 py-1 text-sm border border-vira-primary-500 rounded bg-white dark:bg-zinc-800 text-black dark:text-white outline-none"
-                            />
-                          ) : (
-                            <div>
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-semibold text-black dark:text-white">
-                                  {project.name}
+                    {contexts.map((ctx) => {
+                      const now = new Date();
+                      const start = new Date(ctx.startDate);
+                      const end = new Date(ctx.endDate);
+                      const isCurrentlyActive = ctx.active && start <= now && end >= now;
+                      const overrides = Object.entries(ctx.tolerances).filter(([, v]) => v !== null && v !== undefined) as [string, number][];
+                      return (
+                        <div
+                          key={ctx._id}
+                          className="rounded-lg p-3"
+                          style={{ background: "var(--ui-bg-2)", border: "1px solid var(--color-border)" }}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <span className="text-sm font-medium" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>
+                                  {ctx.name}
                                 </span>
-                                {project.isDefault && (
-                                  <span className="px-2 py-0.5 rounded text-xs font-semibold bg-vira-neutral-200 dark:bg-zinc-700 text-vira-neutral-600 dark:text-zinc-400">
-                                    Default
+                                {isCurrentlyActive && (
+                                  <span
+                                    className="text-[10px] px-1.5 py-0.5 rounded"
+                                    style={{
+                                      background: "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)",
+                                      color: "var(--color-vira-primary-500)",
+                                      fontFamily: "var(--font-sans)",
+                                      fontWeight: 500,
+                                    }}
+                                  >
+                                    Active
                                   </span>
                                 )}
                               </div>
-                              {project.description && (
-                                <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-0.5">
-                                  {project.description}
+                              <p className="text-xs mt-0.5" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                                {start.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                                {" — "}
+                                {end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                              </p>
+                              {overrides.length > 0 && (
+                                <p className="text-xs mt-1" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                                  {overrides.map(([cat, v]) => `${cat}: ±${v}%`).join(" · ")}
                                 </p>
                               )}
                             </div>
-                          )}
-                        </div>
-
-                        <div className="relative">
-                          <button
-                            onClick={() => setActiveMenu(activeMenu === project._id ? null : project._id)}
-                            className="p-1 rounded hover:bg-vira-neutral-200 dark:hover:bg-zinc-700 transition-colors"
-                          >
-                            <svg className="w-5 h-5 text-vira-neutral-600 dark:text-zinc-400" fill="currentColor" viewBox="0 0 24 24">
-                              <circle cx="12" cy="5" r="2" />
-                              <circle cx="12" cy="12" r="2" />
-                              <circle cx="12" cy="19" r="2" />
-                            </svg>
-                          </button>
-
-                          {activeMenu === project._id && (
-                            <>
-                              <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
-                              <div className="absolute right-0 mt-1 w-48 rounded-lg z-20 overflow-hidden border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-                                <button
-                                  onClick={() => { setEditingProject(project._id); setEditName(project.name); setActiveMenu(null); }}
-                                  className="w-full text-left px-3 py-2 text-sm text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
-                                >
-                                  Rename
-                                </button>
-                                {!project.isDefault && (
-                                  <>
-                                    <button
-                                      onClick={() => setDefaultProject(project._id)}
-                                      className="w-full text-left px-3 py-2 text-sm text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
-                                    >
-                                      Set as default
-                                    </button>
-                                    <button
-                                      onClick={() => deleteProject(project._id)}
-                                      className="w-full text-left px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
-                                    >
-                                      Delete
-                                    </button>
-                                  </>
-                                )}
-                              </div>
-                            </>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Brand Latitude */}
-              <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-                <h2 className="text-lg font-semibold mb-1" style={{ color: "var(--ui-text-1)" }}>Brand Latitude</h2>
-                <p className="text-sm mb-5" style={{ fontFamily: "var(--font-serif)", color: "var(--ui-text-muted)" }}>
-                  Configure how strictly Vira enforces each token category. Layer 1 tokens are always enforced. Layer 2 and 3 tokens respect these tolerances.
-                </p>
-
-                {!projectId ? (
-                  <p className="text-sm" style={{ color: "var(--ui-text-muted)" }}>Select a project to configure tolerances.</p>
-                ) : toleranceLoading ? (
-                  <p className="text-sm" style={{ color: "var(--ui-text-muted)" }}>Loading…</p>
-                ) : (
-                  <div className="space-y-4">
-                    {CATEGORIES.map((cat) => {
-                      const { layer, label } = CATEGORY_LAYERS[cat];
-                      const val = tolerances[cat] ?? DEFAULT_TOLERANCES[cat];
-                      const pct = val;
-                      const isExpression = layer === 3;
-                      const savedHere = toleranceSavedFor === cat;
-                      return (
-                        <div key={cat} className="flex items-center gap-4">
-                          <div className="flex items-center gap-2 w-36 shrink-0">
-                            <span className="text-sm font-medium" style={{ fontFamily: "var(--font-sans)", color: "var(--ui-text-1)" }}>
-                              {cat}
-                            </span>
-                            <span
-                              className="text-[10px] px-1.5 py-0.5 rounded border"
+                            <button
+                              onClick={() => deleteContext(ctx._id)}
+                              disabled={deletingContextId === ctx._id}
+                              className="shrink-0 text-xs px-2 py-1 rounded border transition-opacity disabled:opacity-40"
                               style={{
                                 fontFamily: "var(--font-sans)",
-                                background: isExpression
-                                  ? "color-mix(in srgb, var(--color-vira-primary-500) 10%, transparent)"
-                                  : "var(--ui-bg-2)",
-                                color: isExpression
-                                  ? "color-mix(in srgb, var(--color-vira-primary-500) 70%, transparent)"
-                                  : "var(--ui-text-muted)",
-                                borderColor: isExpression
-                                  ? "color-mix(in srgb, var(--color-vira-primary-500) 30%, transparent)"
-                                  : "var(--color-border)",
+                                color: "#ef4444",
+                                borderColor: "rgba(239,68,68,0.2)",
+                                background: "transparent",
                               }}
                             >
-                              {label}
-                            </span>
-                          </div>
-                          <div className="flex-1">
-                            <input
-                              type="range"
-                              min={0}
-                              max={100}
-                              step={5}
-                              value={val}
-                              onChange={(e) => handleSliderChange(cat, Number(e.target.value))}
-                              className="w-full h-1 rounded-full appearance-none cursor-pointer"
-                              style={{
-                                background: `linear-gradient(to right, var(--color-vira-primary-500) 0%, var(--color-vira-primary-500) ${pct}%, var(--color-border) ${pct}%, var(--color-border) 100%)`,
-                              }}
-                            />
-                          </div>
-                          <div className="w-14 text-right shrink-0">
-                            {savedHere ? (
-                              <span className="text-xs" style={{ color: "var(--color-vira-primary-500)", fontFamily: "var(--font-sans)" }}>Saved</span>
-                            ) : (
-                              <span className="text-sm font-medium tabular-nums" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>
-                                ±{val}%
-                              </span>
-                            )}
+                              {deletingContextId === ctx._id ? "…" : "Delete"}
+                            </button>
                           </div>
                         </div>
                       );
                     })}
-                  </div>
-                )}
-
-                {projectId && (
-                  <div className="mt-8">
-                    <div className="mb-1">
-                      <span className="text-sm font-semibold" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>
-                        Campaign contexts
-                      </span>
-                    </div>
-                    <p className="text-xs mb-4" style={{ fontFamily: "var(--font-serif)", color: "var(--ui-text-muted)", fontStyle: "italic" }}>
-                      Override tolerances for a specific campaign or time period. Active contexts take precedence over your base settings.
-                    </p>
-
-                    {contextsLoading ? (
-                      <p className="text-xs" style={{ color: "var(--ui-text-muted)" }}>Loading…</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {contexts.map((ctx) => {
-                          const now = new Date();
-                          const start = new Date(ctx.startDate);
-                          const end = new Date(ctx.endDate);
-                          const isCurrentlyActive = ctx.active && start <= now && end >= now;
-                          const overrides = Object.entries(ctx.tolerances).filter(([, v]) => v !== null && v !== undefined) as [string, number][];
-                          return (
-                            <div
-                              key={ctx._id}
-                              className="rounded-lg p-3"
-                              style={{ background: "var(--ui-bg-2)", border: "1px solid var(--color-border)" }}
-                            >
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2 flex-wrap">
-                                    <span className="text-sm font-medium" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>
-                                      {ctx.name}
-                                    </span>
-                                    {isCurrentlyActive && (
-                                      <span
-                                        className="text-[10px] px-1.5 py-0.5 rounded"
-                                        style={{
-                                          background: "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)",
-                                          color: "var(--color-vira-primary-500)",
-                                          fontFamily: "var(--font-sans)",
-                                          fontWeight: 500,
-                                        }}
-                                      >
-                                        Active
-                                      </span>
-                                    )}
-                                  </div>
-                                  <p className="text-xs mt-0.5" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
-                                    {start.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-                                    {" — "}
-                                    {end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-                                  </p>
-                                  {overrides.length > 0 && (
-                                    <p className="text-xs mt-1" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
-                                      {overrides.map(([cat, v]) => `${cat}: ±${v}%`).join(" · ")}
-                                    </p>
-                                  )}
-                                </div>
-                                <button
-                                  onClick={() => deleteContext(ctx._id)}
-                                  disabled={deletingContextId === ctx._id}
-                                  className="shrink-0 text-xs px-2 py-1 rounded border transition-opacity disabled:opacity-40"
-                                  style={{
-                                    fontFamily: "var(--font-sans)",
-                                    color: "#ef4444",
-                                    borderColor: "rgba(239,68,68,0.2)",
-                                    background: "transparent",
-                                  }}
-                                >
-                                  {deletingContextId === ctx._id ? "…" : "Delete"}
-                                </button>
-                              </div>
-                            </div>
-                          );
-                        })}
-                        {contexts.length === 0 && !showContextForm && (
-                          <p className="text-xs" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
-                            No campaign contexts yet.
-                          </p>
-                        )}
-                      </div>
-                    )}
-
-                    {showContextForm ? (
-                      <div
-                        className="mt-3 rounded-lg p-4 space-y-3"
-                        style={{ background: "var(--ui-bg-2)", border: "1px solid var(--color-border)" }}
-                      >
-                        <input
-                          type="text"
-                          value={ctxName}
-                          onChange={(e) => setCtxName(e.target.value)}
-                          placeholder="Campaign name"
-                          className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                          style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
-                        />
-                        <input
-                          type="text"
-                          value={ctxDescription}
-                          onChange={(e) => setCtxDescription(e.target.value)}
-                          placeholder="Description (optional)"
-                          className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                          style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
-                        />
-                        <div className="grid grid-cols-2 gap-2">
-                          <div>
-                            <label className="text-xs mb-1 block" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>Start date</label>
-                            <input
-                              type="date"
-                              value={ctxStartDate}
-                              onChange={(e) => setCtxStartDate(e.target.value)}
-                              className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                              style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
-                            />
-                          </div>
-                          <div>
-                            <label className="text-xs mb-1 block" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>End date</label>
-                            <input
-                              type="date"
-                              value={ctxEndDate}
-                              onChange={(e) => setCtxEndDate(e.target.value)}
-                              className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                              style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
-                            />
-                          </div>
-                        </div>
-                        <div className="space-y-2">
-                          <p className="text-xs" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
-                            Tolerance overrides (leave blank to inherit base settings)
-                          </p>
-                          {CATEGORIES.map((cat) => (
-                            <div key={cat} className="flex items-center gap-3">
-                              <span className="text-xs w-24 shrink-0" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>{cat}</span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={100}
-                                value={ctxTolerances[cat] ?? ""}
-                                onChange={(e) => {
-                                  const v = e.target.value === "" ? undefined : Number(e.target.value);
-                                  setCtxTolerances((prev) => {
-                                    const next = { ...prev };
-                                    if (v === undefined) delete next[cat];
-                                    else next[cat] = v;
-                                    return next;
-                                  });
-                                }}
-                                placeholder="—"
-                                className="w-20 rounded px-2 py-1 text-sm outline-none text-center"
-                                style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
-                              />
-                              <span className="text-xs" style={{ color: "var(--ui-text-muted)" }}>%</span>
-                            </div>
-                          ))}
-                        </div>
-                        {ctxError && (
-                          <p className="text-xs" style={{ color: "#ef4444", fontFamily: "var(--font-sans)" }}>{ctxError}</p>
-                        )}
-                        <div className="flex gap-2 pt-1">
-                          <button
-                            onClick={saveContext}
-                            disabled={ctxSaving || !ctxName.trim() || !ctxStartDate || !ctxEndDate}
-                            className="px-4 py-1.5 rounded-lg text-sm font-medium disabled:opacity-50"
-                            style={{ background: "var(--color-vira-primary-500)", color: "#fff", fontFamily: "var(--font-sans)" }}
-                          >
-                            {ctxSaving ? "Saving…" : "Save context"}
-                          </button>
-                          <button
-                            onClick={() => { setShowContextForm(false); setCtxError(null); }}
-                            className="px-4 py-1.5 rounded-lg text-sm"
-                            style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={() => setShowContextForm(true)}
-                        className="mt-3 text-sm font-medium"
-                        style={{ color: "var(--color-vira-primary-500)", fontFamily: "var(--font-sans)" }}
-                      >
-                        + Add context
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-
-          {/* ── INTEGRATIONS ─────────────────────────────────────── */}
-          {activeSection === "integrations" && (
-            <>
-              <div className="rounded-xl border p-6 mb-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <h2 className="text-lg font-semibold text-black dark:text-white mb-1">GitHub</h2>
-                    {!githubStatus.connected && (
-                      <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-                        Open pull requests with auto-fixed design token violations
+                    {contexts.length === 0 && !showContextForm && (
+                      <p className="text-xs" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                        No campaign contexts yet.
                       </p>
                     )}
                   </div>
-                  <div className="shrink-0">
-                    <svg className="w-8 h-8 text-black dark:text-white" viewBox="0 0 24 24" fill="currentColor">
-                      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
-                    </svg>
-                  </div>
-                </div>
-                {loadingGithub ? (
-                  <div className="flex items-center gap-2 text-sm text-vira-neutral-500 dark:text-zinc-500">
-                    <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
-                    Checking connection...
-                  </div>
-                ) : githubStatus.connected ? (
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-green-500" />
-                      <span className="text-sm font-semibold text-black dark:text-white">
-                        Connected as @{githubStatus.username}
-                      </span>
+                )}
+
+                {showContextForm ? (
+                  <div
+                    className="mt-3 rounded-lg p-4 space-y-3"
+                    style={{ background: "var(--ui-bg-2)", border: "1px solid var(--color-border)" }}
+                  >
+                    <input
+                      type="text"
+                      value={ctxName}
+                      onChange={(e) => setCtxName(e.target.value)}
+                      placeholder="Campaign name"
+                      className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                      style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+                    />
+                    <input
+                      type="text"
+                      value={ctxDescription}
+                      onChange={(e) => setCtxDescription(e.target.value)}
+                      placeholder="Description (optional)"
+                      className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                      style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+                    />
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="text-xs mb-1 block" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>Start date</label>
+                        <input
+                          type="date"
+                          value={ctxStartDate}
+                          onChange={(e) => setCtxStartDate(e.target.value)}
+                          className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                          style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+                        />
+                      </div>
+                      <div>
+                        <label className="text-xs mb-1 block" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>End date</label>
+                        <input
+                          type="date"
+                          value={ctxEndDate}
+                          onChange={(e) => setCtxEndDate(e.target.value)}
+                          className="w-full rounded-lg px-3 py-2 text-sm outline-none"
+                          style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+                        />
+                      </div>
                     </div>
-                    <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
-                      Vira can now open PRs in any repo you have access to.
-                    </p>
-                    <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
+                    <div className="space-y-2">
+                      <p className="text-xs" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                        Tolerance overrides (leave blank to inherit base settings)
+                      </p>
+                      {CATEGORIES.map((cat) => (
+                        <div key={cat} className="flex items-center gap-3">
+                          <span className="text-xs w-24 shrink-0" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>{cat}</span>
+                          <input
+                            type="number"
+                            min={0}
+                            max={100}
+                            value={ctxTolerances[cat] ?? ""}
+                            onChange={(e) => {
+                              const v = e.target.value === "" ? undefined : Number(e.target.value);
+                              setCtxTolerances((prev) => {
+                                const next = { ...prev };
+                                if (v === undefined) delete next[cat];
+                                else next[cat] = v;
+                                return next;
+                              });
+                            }}
+                            placeholder="—"
+                            className="w-20 rounded px-2 py-1 text-sm outline-none text-center"
+                            style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+                          />
+                          <span className="text-xs" style={{ color: "var(--ui-text-muted)" }}>%</span>
+                        </div>
+                      ))}
+                    </div>
+                    {ctxError && (
+                      <p className="text-xs" style={{ color: "#ef4444", fontFamily: "var(--font-sans)" }}>{ctxError}</p>
+                    )}
+                    <div className="flex gap-2 pt-1">
                       <button
-                        onClick={disconnectGitHub}
-                        className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                        onClick={saveContext}
+                        disabled={ctxSaving || !ctxName.trim() || !ctxStartDate || !ctxEndDate}
+                        className="px-4 py-1.5 rounded-lg text-sm font-medium disabled:opacity-50"
+                        style={{ background: "var(--color-vira-primary-500)", color: "#fff", fontFamily: "var(--font-sans)" }}
                       >
-                        Disconnect
+                        {ctxSaving ? "Saving…" : "Save context"}
+                      </button>
+                      <button
+                        onClick={() => { setShowContextForm(false); setCtxError(null); }}
+                        className="px-4 py-1.5 rounded-lg text-sm"
+                        style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
+                      >
+                        Cancel
                       </button>
                     </div>
                   </div>
                 ) : (
                   <button
-                    onClick={connectGitHub}
-                    className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+                    onClick={() => setShowContextForm(true)}
+                    className="mt-3 text-sm font-medium"
+                    style={{ color: "var(--color-vira-primary-500)", fontFamily: "var(--font-sans)" }}
                   >
-                    Connect GitHub
+                    + Add context
                   </button>
                 )}
               </div>
+            )}
+          </div>
+        </section>
 
-              <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Slack Notifications</h2>
-                    {!slackStatus.connected && (
-                      <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-                        Receive automated brand audit alerts in Slack
-                      </p>
-                    )}
-                  </div>
-                  <div className="shrink-0">
-                    <svg className="w-8 h-8" viewBox="0 0 54 54" fill="none">
-                      <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#36C5F0"/>
-                      <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#2EB67D"/>
-                      <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#ECB22E"/>
-                      <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.387 5.381 5.381 0 0 0-5.376 5.387" fill="#E01E5A"/>
-                    </svg>
+        {/* ── INTEGRATIONS ─────────────────────────────────────── */}
+        <section id="integrations" style={{ marginBottom: "40px" }}>
+          <h2 style={sectionHeadingStyle}>Integrations</h2>
+          <div style={sectionDividerStyle} />
+
+          <div className="rounded-xl border p-6 mb-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h2 className="text-lg font-semibold text-black dark:text-white mb-1">GitHub</h2>
+                {!githubStatus.connected && (
+                  <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+                    Open pull requests with auto-fixed design token violations
+                  </p>
+                )}
+              </div>
+              <div className="shrink-0">
+                <svg className="w-8 h-8 text-black dark:text-white" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+                </svg>
+              </div>
+            </div>
+            {loadingGithub ? (
+              <div className="flex items-center gap-2 text-sm text-vira-neutral-500 dark:text-zinc-500">
+                <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+                Checking connection...
+              </div>
+            ) : githubStatus.connected ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-green-500" />
+                  <span className="text-sm font-semibold text-black dark:text-white">
+                    Connected as @{githubStatus.username}
+                  </span>
+                </div>
+                <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
+                  Vira can now open PRs in any repo you have access to.
+                </p>
+                <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
+                  <button
+                    onClick={disconnectGitHub}
+                    className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                  >
+                    Disconnect
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                onClick={connectGitHub}
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+              >
+                Connect GitHub
+              </button>
+            )}
+          </div>
+
+          <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+            <div className="flex items-start justify-between mb-4">
+              <div>
+                <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Slack Notifications</h2>
+                {!slackStatus.connected && (
+                  <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+                    Receive automated brand audit alerts in Slack
+                  </p>
+                )}
+              </div>
+              <div className="shrink-0">
+                <svg className="w-8 h-8" viewBox="0 0 54 54" fill="none">
+                  <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#36C5F0"/>
+                  <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#2EB67D"/>
+                  <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#ECB22E"/>
+                  <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.387 5.381 5.381 0 0 0-5.376 5.387" fill="#E01E5A"/>
+                </svg>
+              </div>
+            </div>
+            {loadingSlack ? (
+              <div className="flex items-center gap-2 text-sm text-vira-neutral-500 dark:text-zinc-500">
+                <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+                Checking connection...
+              </div>
+            ) : slackStatus.connected ? (
+              <div className="space-y-4">
+                <div className="flex items-center gap-2">
+                  <div className="w-2 h-2 rounded-full bg-green-500" />
+                  <span className="text-sm font-semibold text-black dark:text-white">
+                    Connected{slackStatus.channelName ? ` to #${slackStatus.channelName}` : ""} ✓
+                  </span>
+                </div>
+                <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
+                  Vira will post audit results to your Slack channel after each scheduled scan.
+                </p>
+                <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
+                  <button
+                    onClick={removeSlack}
+                    className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
+                  Create an incoming webhook at{" "}
+                  <span className="font-mono bg-vira-neutral-100 dark:bg-zinc-800 px-1 rounded">api.slack.com/apps</span>
+                  {" "}→ paste the URL here.
+                </p>
+                <div className="space-y-2">
+                  <input
+                    type="url"
+                    value={slackWebhookInput}
+                    onChange={(e) => { setSlackWebhookInput(e.target.value); setSlackError(null); }}
+                    placeholder="https://hooks.slack.com/services/…"
+                    className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  />
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={slackChannelInput}
+                      onChange={(e) => setSlackChannelInput(e.target.value)}
+                      placeholder="channel-name (optional)"
+                      className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                    />
+                    <button
+                      onClick={saveSlack}
+                      disabled={slackSaving || !slackWebhookInput.trim()}
+                      className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {slackSaving ? "Saving…" : "Save"}
+                    </button>
                   </div>
                 </div>
-                {loadingSlack ? (
-                  <div className="flex items-center gap-2 text-sm text-vira-neutral-500 dark:text-zinc-500">
-                    <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
-                    Checking connection...
+                {slackError && (
+                  <p className="text-xs text-red-600 dark:text-red-400">{slackError}</p>
+                )}
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ── API KEYS ──────────────────────────────────────────── */}
+        <section id="api-keys" style={{ marginBottom: "40px" }}>
+          <h2 style={sectionHeadingStyle}>API Keys</h2>
+          <div style={sectionDividerStyle} />
+
+          <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Plugin API Keys</h2>
+                <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+                  Used to authenticate the Vira Figma plugin
+                </p>
+              </div>
+              <button
+                onClick={() => setShowNewKeyModal(true)}
+                className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
+              >
+                Generate key
+              </button>
+            </div>
+
+            {generatedKey && (
+              <div className="mb-4 p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 rounded-xl space-y-2">
+                <p className="text-xs font-semibold text-vira-primary-700 dark:text-vira-primary-400">
+                  Copy this key now — it won&apos;t be shown again
+                </p>
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-vira-primary-600 dark:text-vira-primary-400 w-20 shrink-0">API Key</span>
+                  <code className="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate">
+                    {generatedKey}
+                  </code>
+                  <button
+                    onClick={() => { navigator.clipboard.writeText(generatedKey); setCopiedKey(true); setTimeout(() => setCopiedKey(false), 2000); }}
+                    className="px-3 py-2 rounded-lg text-xs font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors whitespace-nowrap"
+                  >
+                    {copiedKey ? "Copied!" : "Copy"}
+                  </button>
+                </div>
+                {generatedKeyProjectId && (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-vira-primary-600 dark:text-vira-primary-400 w-20 shrink-0">Project ID</span>
+                    <code className="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate">
+                      {generatedKeyProjectId}
+                    </code>
+                    <button
+                      onClick={() => { navigator.clipboard.writeText(generatedKeyProjectId); setCopiedGeneratedProjectId(true); setTimeout(() => setCopiedGeneratedProjectId(false), 2000); }}
+                      className="px-3 py-2 rounded-lg text-xs font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors whitespace-nowrap"
+                    >
+                      {copiedGeneratedProjectId ? "Copied!" : "Copy"}
+                    </button>
                   </div>
-                ) : slackStatus.connected ? (
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-green-500" />
-                      <span className="text-sm font-semibold text-black dark:text-white">
-                        Connected{slackStatus.channelName ? ` to #${slackStatus.channelName}` : ""} ✓
-                      </span>
-                    </div>
-                    <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
-                      Vira will post audit results to your Slack channel after each scheduled scan.
-                    </p>
-                    <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
-                      <button
-                        onClick={removeSlack}
-                        className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
-                      Create an incoming webhook at{" "}
-                      <span className="font-mono bg-vira-neutral-100 dark:bg-zinc-800 px-1 rounded">api.slack.com/apps</span>
-                      {" "}→ paste the URL here.
-                    </p>
-                    <div className="space-y-2">
-                      <input
-                        type="url"
-                        value={slackWebhookInput}
-                        onChange={(e) => { setSlackWebhookInput(e.target.value); setSlackError(null); }}
-                        placeholder="https://hooks.slack.com/services/…"
-                        className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                      />
-                      <div className="flex gap-2">
-                        <input
-                          type="text"
-                          value={slackChannelInput}
-                          onChange={(e) => setSlackChannelInput(e.target.value)}
-                          placeholder="channel-name (optional)"
-                          className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                        />
+                )}
+              </div>
+            )}
+
+            {loadingKeys ? (
+              <div className="text-sm text-vira-neutral-500 dark:text-zinc-500">Loading...</div>
+            ) : apiKeys.length === 0 ? (
+              <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+                No keys yet. Generate one to connect the Figma plugin.
+              </p>
+            ) : (
+              <div className="space-y-2">
+                {apiKeys.map((k) => (
+                  <div
+                    key={k._id}
+                    className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10"
+                  >
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-black dark:text-white">{k.name}</p>
+                      <p className="text-xs font-mono text-vira-neutral-500 dark:text-zinc-500">{k.keyPreview}</p>
+                      <div className="flex items-center gap-1.5 mt-1">
+                        <span className="text-xs font-mono text-vira-neutral-400 dark:text-zinc-600 truncate">
+                          project ID: {k.projectId}
+                        </span>
                         <button
-                          onClick={saveSlack}
-                          disabled={slackSaving || !slackWebhookInput.trim()}
-                          className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                          onClick={() => { navigator.clipboard.writeText(k.projectId); setCopiedListProjectId(k._id); setTimeout(() => setCopiedListProjectId(null), 2000); }}
+                          className="text-xs font-semibold text-vira-primary-500 hover:text-vira-primary-600 whitespace-nowrap shrink-0"
                         >
-                          {slackSaving ? "Saving…" : "Save"}
+                          {copiedListProjectId === k._id ? "Copied!" : "Copy ID"}
                         </button>
                       </div>
                     </div>
-                    {slackError && (
-                      <p className="text-xs text-red-600 dark:text-red-400">{slackError}</p>
-                    )}
-                  </div>
-                )}
-              </div>
-            </>
-          )}
-
-          {/* ── API KEYS ──────────────────────────────────────────── */}
-          {activeSection === "api-keys" && (
-            <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-              <div className="flex items-center justify-between mb-4">
-                <div>
-                  <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Plugin API Keys</h2>
-                  <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-                    Used to authenticate the Vira Figma plugin
-                  </p>
-                </div>
-                <button
-                  onClick={() => setShowNewKeyModal(true)}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
-                >
-                  Generate key
-                </button>
-              </div>
-
-              {generatedKey && (
-                <div className="mb-4 p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 rounded-xl space-y-2">
-                  <p className="text-xs font-semibold text-vira-primary-700 dark:text-vira-primary-400">
-                    Copy this key now — it won&apos;t be shown again
-                  </p>
-                  <div className="flex items-center gap-2">
-                    <span className="text-xs text-vira-primary-600 dark:text-vira-primary-400 w-20 shrink-0">API Key</span>
-                    <code className="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate">
-                      {generatedKey}
-                    </code>
                     <button
-                      onClick={() => { navigator.clipboard.writeText(generatedKey); setCopiedKey(true); setTimeout(() => setCopiedKey(false), 2000); }}
-                      className="px-3 py-2 rounded-lg text-xs font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors whitespace-nowrap"
+                      onClick={() => revokeApiKey(k._id)}
+                      className="ml-3 px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors shrink-0"
                     >
-                      {copiedKey ? "Copied!" : "Copy"}
+                      Revoke
                     </button>
                   </div>
-                  {generatedKeyProjectId && (
-                    <div className="flex items-center gap-2">
-                      <span className="text-xs text-vira-primary-600 dark:text-vira-primary-400 w-20 shrink-0">Project ID</span>
-                      <code className="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate">
-                        {generatedKeyProjectId}
-                      </code>
-                      <button
-                        onClick={() => { navigator.clipboard.writeText(generatedKeyProjectId); setCopiedGeneratedProjectId(true); setTimeout(() => setCopiedGeneratedProjectId(false), 2000); }}
-                        className="px-3 py-2 rounded-lg text-xs font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors whitespace-nowrap"
-                      >
-                        {copiedGeneratedProjectId ? "Copied!" : "Copy"}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {loadingKeys ? (
-                <div className="text-sm text-vira-neutral-500 dark:text-zinc-500">Loading...</div>
-              ) : apiKeys.length === 0 ? (
-                <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
-                  No keys yet. Generate one to connect the Figma plugin.
-                </p>
-              ) : (
-                <div className="space-y-2">
-                  {apiKeys.map((k) => (
-                    <div
-                      key={k._id}
-                      className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10"
-                    >
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-black dark:text-white">{k.name}</p>
-                        <p className="text-xs font-mono text-vira-neutral-500 dark:text-zinc-500">{k.keyPreview}</p>
-                        <div className="flex items-center gap-1.5 mt-1">
-                          <span className="text-xs font-mono text-vira-neutral-400 dark:text-zinc-600 truncate">
-                            project ID: {k.projectId}
-                          </span>
-                          <button
-                            onClick={() => { navigator.clipboard.writeText(k.projectId); setCopiedListProjectId(k._id); setTimeout(() => setCopiedListProjectId(null), 2000); }}
-                            className="text-xs font-semibold text-vira-primary-500 hover:text-vira-primary-600 whitespace-nowrap shrink-0"
-                          >
-                            {copiedListProjectId === k._id ? "Copied!" : "Copy ID"}
-                          </button>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => revokeApiKey(k._id)}
-                        className="ml-3 px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors shrink-0"
-                      >
-                        Revoke
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-
-          {/* ── SECURITY & PRIVACY ───────────────────────────────── */}
-          {activeSection === "security" && (
-            <>
-              <div className="rounded-xl border p-6 mb-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-                <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
-                  Session
-                </h2>
-                {user?.primaryEmailAddress?.emailAddress && (
-                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)", marginBottom: "16px" }}>
-                    Signed in as {user.primaryEmailAddress.emailAddress}
-                  </p>
-                )}
-                <button
-                  onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}
-                  style={{
-                    fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500,
-                    color: "var(--ui-text-1)", backgroundColor: "var(--color-surface-1, var(--ui-bg-2))",
-                    border: "1px solid var(--color-border)", borderRadius: "8px",
-                    padding: "8px 16px", cursor: "pointer", transition: "opacity 150ms",
-                  }}
-                  onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.7")}
-                  onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
-                >
-                  Sign out
-                </button>
+                ))}
               </div>
+            )}
+          </div>
+        </section>
 
-              <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-                <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
-                  Data &amp; Privacy
-                </h2>
-                <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-muted)", lineHeight: 1.6, marginBottom: "16px" }}>
-                  You can request deletion of all your Vira data at any time. This includes your audit
-                  history, Memory rules, API keys, and project data. This action cannot be undone.
-                </p>
-                <button
-                  onClick={() => { setShowDeleteModal(true); setDeleteError(null); setDeleteSuccess(false); }}
-                  style={{
-                    fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500,
-                    color: "var(--ui-text-1)", backgroundColor: "var(--color-surface, var(--ui-bg-2))",
-                    border: "1px solid var(--color-border)", borderRadius: "8px",
-                    padding: "8px 16px", cursor: "pointer", transition: "opacity 150ms",
-                  }}
-                  onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.7")}
-                  onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
-                >
-                  Delete all my data
-                </button>
-              </div>
-            </>
-          )}
+        {/* ── SECURITY & PRIVACY ───────────────────────────────── */}
+        <section id="security" style={{ marginBottom: "40px" }}>
+          <h2 style={sectionHeadingStyle}>Security &amp; Privacy</h2>
+          <div style={sectionDividerStyle} />
 
-          {/* ── ACTIVITY ─────────────────────────────────────────── */}
-          {activeSection === "activity" && (
-            <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-muted)" }}>
-              Activity log coming soon.
+          <div className="rounded-xl border p-6 mb-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+            <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+              Session
+            </h2>
+            {user?.primaryEmailAddress?.emailAddress && (
+              <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)", marginBottom: "16px" }}>
+                Signed in as {user.primaryEmailAddress.emailAddress}
+              </p>
+            )}
+            <button
+              onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}
+              style={{
+                fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500,
+                color: "var(--ui-text-1)", backgroundColor: "var(--color-surface-1, var(--ui-bg-2))",
+                border: "1px solid var(--color-border)", borderRadius: "8px",
+                padding: "8px 16px", cursor: "pointer", transition: "opacity 150ms",
+              }}
+              onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.7")}
+              onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
+            >
+              Sign out
+            </button>
+          </div>
+
+          <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+            <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+              Data &amp; Privacy
+            </h2>
+            <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-muted)", lineHeight: 1.6, marginBottom: "16px" }}>
+              You can request deletion of all your Vira data at any time. This includes your audit
+              history, Memory rules, API keys, and project data. This action cannot be undone.
             </p>
-          )}
+            <button
+              onClick={() => { setShowDeleteModal(true); setDeleteError(null); setDeleteSuccess(false); }}
+              style={{
+                fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500,
+                color: "var(--ui-text-1)", backgroundColor: "var(--color-surface, var(--ui-bg-2))",
+                border: "1px solid var(--color-border)", borderRadius: "8px",
+                padding: "8px 16px", cursor: "pointer", transition: "opacity 150ms",
+              }}
+              onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.7")}
+              onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
+            >
+              Delete all my data
+            </button>
+          </div>
+        </section>
 
-        </div>
+        {/* ── ACTIVITY ─────────────────────────────────────────── */}
+        <section id="activity" style={{ marginBottom: "40px" }}>
+          <h2 style={sectionHeadingStyle}>Activity</h2>
+          <div style={sectionDividerStyle} />
+
+          <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-muted)" }}>
+            Activity log coming soon.
+          </p>
+        </section>
+
       </div>
 
       {/* ── Modals ──────────────────────────────────────────────── */}
