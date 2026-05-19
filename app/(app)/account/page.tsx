@@ -997,21 +997,44 @@ export default function AccountPage() {
 
   const [activeSection, setActiveSection] = useState<ActiveSection>("profile");
 
-  // Read hash on mount and listen for changes
+  // Read hash on mount and keep activeSection in sync with URL hash changes.
+  // Next.js App Router's <Link> uses history.pushState internally, which does
+  // NOT fire the native hashchange event. We intercept pushState/replaceState
+  // to catch those, and also listen to hashchange (native) and popstate
+  // (back/forward) for full coverage.
   useEffect(() => {
-    function getSectionFromHash(): ActiveSection {
+    function readHash() {
       const hash = window.location.hash.slice(1);
-      return (VALID_SECTIONS as string[]).includes(hash) ? (hash as ActiveSection) : "profile";
+      if ((VALID_SECTIONS as string[]).includes(hash)) {
+        setActiveSection(hash as ActiveSection);
+      } else if (!hash) {
+        setActiveSection("profile");
+      }
     }
 
-    setActiveSection(getSectionFromHash());
+    readHash();
 
-    function onHashChange() {
-      setActiveSection(getSectionFromHash());
-    }
+    window.addEventListener("hashchange", readHash);
+    window.addEventListener("popstate", readHash);
 
-    window.addEventListener("hashchange", onHashChange);
-    return () => window.removeEventListener("hashchange", onHashChange);
+    const origPush = history.pushState;
+    const origReplace = history.replaceState;
+
+    history.pushState = function(...args: Parameters<typeof history.pushState>) {
+      origPush.apply(history, args);
+      readHash();
+    };
+    history.replaceState = function(...args: Parameters<typeof history.replaceState>) {
+      origReplace.apply(history, args);
+      readHash();
+    };
+
+    return () => {
+      window.removeEventListener("hashchange", readHash);
+      window.removeEventListener("popstate", readHash);
+      history.pushState = origPush;
+      history.replaceState = origReplace;
+    };
   }, []);
 
   // GitHub state
