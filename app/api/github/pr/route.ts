@@ -39,7 +39,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Invalid repo URL — expected github.com/owner/repo" }, { status: 400 });
   }
   const [, repoOwner, repoName] = repoMatch;
-  console.log("[github-pr] owner:", repoOwner, "repo:", repoName);
 
   await connectToDB();
 
@@ -52,13 +51,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "GitHub not connected" }, { status: 403 });
   }
   const accessToken = decrypt(connection.accessToken);
-  console.log("[github-pr] token preview:", accessToken.slice(0, 10));
 
   try {
     const scopeCheck = await fetch("https://api.github.com/rate_limit", {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-    console.log("[github-pr] token scopes:", scopeCheck.headers.get("x-oauth-scopes"));
 
     const result = await createFixPR({
       repoOwner,
