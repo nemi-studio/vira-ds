@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import { Button, Chip, IconButton } from "@/components/ui";
 
 interface Dimension {
   axis: string;
@@ -29,7 +30,7 @@ interface BrandProfile {
 
 const inputBase: React.CSSProperties = {
   width: "100%",
-  border: "0.8px solid var(--ui-border)",
+  border: "1px solid var(--ui-border)",
   borderRadius: "8px",
   padding: "10px 14px",
   fontFamily: "var(--font-sans)",
@@ -77,7 +78,7 @@ function TagInput({
         flexWrap: "wrap",
         gap: "6px",
         padding: "8px 10px",
-        border: "0.8px solid var(--ui-border)",
+        border: "1px solid var(--ui-border)",
         borderRadius: "8px",
         background: "var(--ui-fill-1)",
         cursor: "text",
@@ -94,7 +95,7 @@ function TagInput({
             alignItems: "center",
             gap: "4px",
             background: "var(--ui-fill-3)",
-            border: "0.8px solid var(--ui-border)",
+            border: "1px solid var(--ui-border)",
             borderRadius: "40px",
             padding: "2px 8px 2px 10px",
             fontFamily: "var(--font-sans)",
@@ -201,7 +202,7 @@ function DimensionSlider({
             height: "6px",
             borderRadius: "3px",
             background: "color-mix(in srgb, var(--color-vira-primary-500) 25%, transparent)",
-            border: "0.8px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
             pointerEvents: "none",
           }} />
           {/* Native range input for thumb drag */}
@@ -277,7 +278,7 @@ function ChannelToneCard({
   return (
     <div style={{
       borderRadius: "12px",
-      border: "0.8px solid var(--ui-border)",
+      border: "1px solid var(--ui-border)",
       background: "var(--ui-fill-2)",
       padding: "16px",
       display: "flex",
@@ -289,13 +290,7 @@ function ChannelToneCard({
           {ct.channel === "general" ? "General" : ct.channel}
         </span>
         {canRemove && (
-          <button
-            type="button"
-            onClick={onRemove}
-            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ui-text-2)", padding: "2px", fontSize: "16px", lineHeight: 1 }}
-          >
-            ×
-          </button>
+          <IconButton icon="close" size="sm" onClick={onRemove} />
         )}
       </div>
 
@@ -359,7 +354,7 @@ function AddChannelModal({
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
           <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Add channel</h2>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}>×</button>
+          <IconButton icon="close" onClick={onClose} />
         </div>
 
         <input
@@ -375,39 +370,14 @@ function AddChannelModal({
         {SUGGESTIONS.length > 0 && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
             {SUGGESTIONS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => { onAdd(s); onClose(); }}
-                style={{
-                  padding: "5px 12px",
-                  borderRadius: "40px",
-                  border: "0.8px solid var(--ui-border)",
-                  background: "var(--ui-fill-3)",
-                  color: "var(--ui-text-2)",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "13px",
-                  cursor: "pointer",
-                }}
-              >
-                {s}
-              </button>
+              <Chip key={s} variant="category" onClick={() => { onAdd(s); onClose(); }}>{s}</Chip>
             ))}
           </div>
         )}
 
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-          <button type="button" onClick={onClose} style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", background: "none", border: "none", cursor: "pointer", padding: "10px 16px" }}>
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!value.trim()}
-            style={{ background: "#29292E", color: "white", borderRadius: "40px", padding: "10px 24px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, border: "none", cursor: !value.trim() ? "not-allowed" : "pointer", opacity: !value.trim() ? 0.4 : 1 }}
-          >
-            Add
-          </button>
+          <Button variant="text" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" disabled={!value.trim()} onClick={handleSubmit}>Add</Button>
         </div>
       </div>
     </div>
@@ -553,7 +523,7 @@ export default function BrandProfileTab({
 
         {/* Auto-save indicator */}
         {showSaved && (
-          <div style={{ position: "fixed", bottom: "24px", right: "24px", background: "#29292E", color: "#fff", borderRadius: "40px", padding: "8px 16px", fontFamily: "var(--font-sans)", fontSize: "13px", zIndex: 100, pointerEvents: "none" }}>
+          <div style={{ position: "fixed", bottom: "24px", right: "24px", background: "var(--ui-text-1)", color: "var(--ui-fill-1)", borderRadius: "40px", padding: "8px 16px", fontFamily: "var(--font-sans)", fontSize: "13px", zIndex: 100, pointerEvents: "none" }}>
             Saved
           </div>
         )}
@@ -571,7 +541,7 @@ export default function BrandProfileTab({
 
           <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
             {profile.dimensions.map((dim, i) => (
-              <div key={dim.axis} style={{ borderRadius: "12px", border: "0.8px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px" }}>
+              <div key={dim.axis} style={{ borderRadius: "12px", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px" }}>
                 <DimensionSlider dim={dim} onChange={(d) => updateDimension(i, d)} />
               </div>
             ))}
@@ -589,7 +559,7 @@ export default function BrandProfileTab({
             </p>
           </div>
 
-          <div style={{ borderRadius: "12px", border: "0.8px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div style={{ borderRadius: "12px", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
             <div>
               <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
                 Descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should feel</span>
@@ -624,24 +594,7 @@ export default function BrandProfileTab({
                 Define tone-of-voice rules per distribution channel.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setShowAddChannel(true)}
-              style={{
-                fontFamily: "var(--font-sans)",
-                fontSize: "13px",
-                fontWeight: 500,
-                color: "var(--ui-text-1)",
-                background: "var(--ui-fill-3)",
-                border: "0.8px solid var(--ui-border)",
-                borderRadius: "40px",
-                padding: "6px 14px",
-                cursor: "pointer",
-                flexShrink: 0,
-              }}
-            >
-              + Add channel
-            </button>
+            <Button variant="ghost" size="sm" onClick={() => setShowAddChannel(true)}>+ Add channel</Button>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>

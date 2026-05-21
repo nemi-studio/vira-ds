@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Icon } from "@/components/Icon";
+import { Button, Chip, IconButton } from "@/components/ui";
 
 interface CompRule {
   _id: string;
@@ -49,7 +50,7 @@ const DEFAULT_CHECK_METHODS: Record<CompRuleType, string> = {
 
 const inputBase: React.CSSProperties = {
   width: "100%",
-  border: "0.8px solid var(--ui-border)",
+  border: "1px solid var(--ui-border)",
   borderRadius: "8px",
   padding: "10px 14px",
   fontFamily: "var(--font-sans)",
@@ -177,7 +178,7 @@ function RuleModal({
           <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             {isEditing ? "Edit composition rule" : "New composition rule"}
           </h2>
-          <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}>×</button>
+          <IconButton icon="close" onClick={onClose} />
         </div>
 
         {/* Type selector */}
@@ -185,23 +186,9 @@ function RuleModal({
           <span style={fieldLabel}>Type</span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
             {(Object.keys(TYPE_LABELS) as CompRuleType[]).map((t) => (
-              <button
-                key={t}
-                type="button"
-                onClick={() => handleTypeChange(t)}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: "40px",
-                  border: "0.8px solid var(--ui-border)",
-                  background: type === t ? "var(--ui-text-1)" : "var(--ui-fill-3)",
-                  color: type === t ? "var(--ui-fill-1)" : "var(--ui-text-2)",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "13px",
-                  cursor: "pointer",
-                }}
-              >
+              <Chip key={t} variant="category" active={type === t} onClick={() => handleTypeChange(t)}>
                 {TYPE_LABELS[t]}
-              </button>
+              </Chip>
             ))}
           </div>
         </div>
@@ -237,24 +224,9 @@ function RuleModal({
           <span style={fieldLabel}>Severity</span>
           <div style={{ display: "flex", gap: "8px" }}>
             {(["error", "warning"] as const).map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => setSeverity(s)}
-                style={{
-                  padding: "6px 16px",
-                  borderRadius: "40px",
-                  border: "0.8px solid var(--ui-border)",
-                  background: severity === s ? (s === "error" ? "#dc2626" : "#d97706") : "var(--ui-fill-3)",
-                  color: severity === s ? "#fff" : "var(--ui-text-2)",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "13px",
-                  cursor: "pointer",
-                  textTransform: "capitalize",
-                }}
-              >
+              <Chip key={s} variant="severity" severityType={s} active={severity === s} onClick={() => setSeverity(s)}>
                 {s}
-              </button>
+              </Chip>
             ))}
           </div>
         </div>
@@ -347,13 +319,7 @@ function RuleModal({
           <div>
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
               <span style={fieldLabel}>Permitted pairings</span>
-              <button
-                type="button"
-                onClick={addPairingRow}
-                style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-              >
-                + Add pair
-              </button>
+              <Button variant="text" onClick={addPairingRow}>+ Add pair</Button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
               {permittedPairings.map((pair, i) => (
@@ -374,13 +340,7 @@ function RuleModal({
                     style={{ ...inputBase, flex: 1 }}
                   />
                   {permittedPairings.length > 1 && (
-                    <button
-                      type="button"
-                      onClick={() => removePairingRow(i)}
-                      style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ui-text-2)", flexShrink: 0, padding: "4px", lineHeight: 1, fontSize: "16px" }}
-                    >
-                      ×
-                    </button>
+                    <IconButton icon="close" size="sm" onClick={() => removePairingRow(i)} />
                   )}
                 </div>
               ))}
@@ -390,32 +350,10 @@ function RuleModal({
 
         {/* Footer */}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", paddingTop: "4px" }}>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", background: "none", border: "none", cursor: "pointer", padding: "10px 16px" }}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            disabled={!name.trim() || submitting}
-            style={{
-              background: "#29292E",
-              color: "white",
-              borderRadius: "40px",
-              padding: "10px 24px",
-              fontFamily: "var(--font-sans)",
-              fontSize: "14px",
-              fontWeight: 500,
-              border: "none",
-              cursor: !name.trim() || submitting ? "not-allowed" : "pointer",
-              opacity: !name.trim() || submitting ? 0.4 : 1,
-            }}
-          >
+          <Button variant="text" onClick={onClose}>Cancel</Button>
+          <Button variant="primary" loading={submitting} disabled={!name.trim() || submitting} onClick={handleSubmit}>
             {isEditing ? "Save changes" : "Create rule"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -449,20 +387,8 @@ function DeleteConfirm({
           "{rule.name}" will be permanently deleted and removed from audits.
         </p>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-          <button
-            type="button"
-            onClick={onCancel}
-            style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", background: "none", border: "0.8px solid var(--ui-border)", borderRadius: "40px", cursor: "pointer", padding: "10px 20px" }}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "#fff", background: "#dc2626", border: "none", borderRadius: "40px", cursor: "pointer", padding: "10px 24px" }}
-          >
-            Delete
-          </button>
+          <Button variant="ghost" onClick={onCancel}>Cancel</Button>
+          <Button variant="destructive" onClick={onConfirm}>Delete</Button>
         </div>
       </div>
     </div>
@@ -490,7 +416,7 @@ function CompRuleCard({
       style={{
         position: "relative",
         borderRadius: "12px",
-        border: "0.8px solid var(--ui-border)",
+        border: "1px solid var(--ui-border)",
         background: "var(--ui-fill-2)",
         padding: "16px",
         display: "flex",
@@ -512,7 +438,7 @@ function CompRuleCard({
               borderRadius: "40px",
               background: colors.bg,
               color: colors.text,
-              border: `0.8px solid ${colors.text}40`,
+              border: `1px solid ${colors.text}40`,
             }}>
               {TYPE_LABELS[rule.type]}
             </span>
@@ -526,7 +452,7 @@ function CompRuleCard({
                 ? "color-mix(in srgb, #dc2626 12%, transparent)"
                 : "color-mix(in srgb, #d97706 12%, transparent)",
               color: rule.severity === "error" ? "#dc2626" : "#d97706",
-              border: `0.8px solid ${rule.severity === "error" ? "#dc262640" : "#d9770640"}`,
+              border: `1px solid ${rule.severity === "error" ? "#dc262640" : "#d9770640"}`,
               textTransform: "capitalize",
             }}>
               {rule.severity}
@@ -586,20 +512,12 @@ function CompRuleCard({
         className="opacity-0 group-hover:opacity-100 transition-opacity"
         style={{ position: "absolute", bottom: "12px", right: "12px", display: "flex", gap: "4px" }}
       >
-        <button
-          onClick={(e) => { e.stopPropagation(); onEdit(); }}
-          title="Edit rule"
-          style={{ background: "var(--ui-fill-1)", border: "0.8px solid var(--ui-border)", borderRadius: "6px", padding: "4px 6px", color: "var(--ui-text-2)", cursor: "pointer", display: "flex", alignItems: "center" }}
-        >
-          <Icon name="edit" size={12} />
-        </button>
-        <button
-          onClick={(e) => { e.stopPropagation(); onDelete(); }}
-          title="Delete rule"
-          style={{ background: "var(--ui-fill-1)", border: "0.8px solid var(--ui-border)", borderRadius: "6px", padding: "4px 6px", color: "#dc2626", cursor: "pointer", display: "flex", alignItems: "center" }}
-        >
-          <Icon name="delete" size={12} />
-        </button>
+        <span onClick={(e) => e.stopPropagation()}>
+          <IconButton icon="edit" size="sm" onClick={onEdit} title="Edit rule" />
+        </span>
+        <span onClick={(e) => e.stopPropagation()}>
+          <IconButton icon="delete" size="sm" onClick={onDelete} title="Delete rule" />
+        </span>
       </div>
     </div>
   );
@@ -697,12 +615,7 @@ export default function CompositionTab({
               Composition rules define layout and structural patterns Vira checks when auditing assets.
             </p>
           </div>
-          <button
-            onClick={() => setModalRule("new")}
-            style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-          >
-            Add a composition rule →
-          </button>
+          <Button variant="text" onClick={() => setModalRule("new")}>Add a composition rule →</Button>
         </div>
       ) : (
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "12px" }}>

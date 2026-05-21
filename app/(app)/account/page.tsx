@@ -6,6 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useProject } from "@/lib/context/ProjectContext";
+import { Button, Chip, IconButton } from "@/components/ui";
 
 // ── Constants & Types ─────────────────────────────────────────────────────────
 
@@ -205,12 +206,7 @@ function BillingSection({
             : `${projects.length} / ${subscription?.projectLimit ?? 3} projects used`}
         </p>
         {subscription?.plan !== "pro" && (
-          <button
-            onClick={() => router.push("/pricing")}
-            className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
-          >
-            Upgrade to Pro
-          </button>
+          <Button variant="primary" onClick={() => router.push("/pricing")}>Upgrade to Pro</Button>
         )}
       </div>
     </SectionShell>
@@ -329,20 +325,9 @@ function ProjectsSection({
           </div>
           <div className="flex items-center gap-2">
             {atProjectLimit && subscription?.plan !== "pro" && (
-              <button
-                onClick={() => router.push("/pricing")}
-                className="px-4 py-2 rounded-lg text-sm font-semibold border border-vira-primary-500 text-vira-primary-600 dark:text-vira-primary-400 hover:bg-vira-primary-50 dark:hover:bg-vira-primary-500/10 transition-colors"
-              >
-                Upgrade to add more
-              </button>
+              <Button variant="ghost" onClick={() => router.push("/pricing")}>Upgrade to add more</Button>
             )}
-            <button
-              onClick={() => setShowNewProjectModal(true)}
-              disabled={atProjectLimit && subscription?.plan !== "pro"}
-              className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              + New project
-            </button>
+            <Button variant="primary" disabled={atProjectLimit && subscription?.plan !== "pro"} onClick={() => setShowNewProjectModal(true)}>+ New project</Button>
           </div>
         </div>
 
@@ -373,11 +358,7 @@ function ProjectsSection({
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="text-sm font-semibold text-black dark:text-white">{project.name}</span>
-                        {project.isDefault && (
-                          <span className="px-2 py-0.5 rounded text-xs font-semibold bg-vira-neutral-200 dark:bg-zinc-700 text-vira-neutral-600 dark:text-zinc-400">
-                            Default
-                          </span>
-                        )}
+                        {project.isDefault && <Chip variant="badge">Default</Chip>}
                       </div>
                       {project.description && (
                         <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-0.5">{project.description}</p>
@@ -387,16 +368,7 @@ function ProjectsSection({
                 </div>
 
                 <div className="relative">
-                  <button
-                    onClick={() => setActiveMenu(activeMenu === project._id ? null : project._id)}
-                    className="p-1 rounded hover:bg-vira-neutral-200 dark:hover:bg-zinc-700 transition-colors"
-                  >
-                    <svg className="w-5 h-5 text-vira-neutral-600 dark:text-zinc-400" fill="currentColor" viewBox="0 0 24 24">
-                      <circle cx="12" cy="5" r="2" />
-                      <circle cx="12" cy="12" r="2" />
-                      <circle cx="12" cy="19" r="2" />
-                    </svg>
-                  </button>
+                  <IconButton icon="more_vert" onClick={() => setActiveMenu(activeMenu === project._id ? null : project._id)} />
 
                   {activeMenu === project._id && (
                     <>
@@ -542,14 +514,9 @@ function ProjectsSection({
                             </p>
                           )}
                         </div>
-                        <button
-                          onClick={() => deleteContext(ctx._id)}
-                          disabled={deletingContextId === ctx._id}
-                          className="shrink-0 text-xs px-2 py-1 rounded border transition-opacity disabled:opacity-40"
-                          style={{ fontFamily: "var(--font-sans)", color: "#ef4444", borderColor: "rgba(239,68,68,0.2)", background: "transparent" }}
-                        >
+                        <Button variant="text-danger" size="sm" disabled={deletingContextId === ctx._id} onClick={() => deleteContext(ctx._id)}>
                           {deletingContextId === ctx._id ? "…" : "Delete"}
-                        </button>
+                        </Button>
                       </div>
                     </div>
                   );
@@ -617,31 +584,14 @@ function ProjectsSection({
                 </div>
                 {ctxError && <p className="text-xs" style={{ color: "#ef4444", fontFamily: "var(--font-sans)" }}>{ctxError}</p>}
                 <div className="flex gap-2 pt-1">
-                  <button
-                    onClick={saveContext}
-                    disabled={ctxSaving || !ctxName.trim() || !ctxStartDate || !ctxEndDate}
-                    className="px-4 py-1.5 rounded-lg text-sm font-medium disabled:opacity-50"
-                    style={{ background: "var(--color-vira-primary-500)", color: "#fff", fontFamily: "var(--font-sans)" }}
-                  >
+                  <Button variant="primary" loading={ctxSaving} disabled={ctxSaving || !ctxName.trim() || !ctxStartDate || !ctxEndDate} onClick={saveContext}>
                     {ctxSaving ? "Saving…" : "Save context"}
-                  </button>
-                  <button
-                    onClick={() => { setShowContextForm(false); }}
-                    className="px-4 py-1.5 rounded-lg text-sm"
-                    style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}
-                  >
-                    Cancel
-                  </button>
+                  </Button>
+                  <Button variant="text" onClick={() => setShowContextForm(false)}>Cancel</Button>
                 </div>
               </div>
             ) : (
-              <button
-                onClick={() => setShowContextForm(true)}
-                className="mt-3 text-sm font-medium"
-                style={{ color: "var(--color-vira-primary-500)", fontFamily: "var(--font-sans)" }}
-              >
-                + Add context
-              </button>
+              <div className="mt-3"><Button variant="text" onClick={() => setShowContextForm(true)}>+ Add context</Button></div>
             )}
           </div>
         )}
@@ -716,15 +666,11 @@ function IntegrationsSection({
             </div>
             <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">Vira can now open PRs in any repo you have access to.</p>
             <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
-              <button onClick={disconnectGitHub} className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
-                Disconnect
-              </button>
+              <Button variant="text-danger" size="sm" onClick={disconnectGitHub}>Disconnect</Button>
             </div>
           </div>
         ) : (
-          <button onClick={connectGitHub} className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors">
-            Connect GitHub
-          </button>
+          <Button variant="primary" onClick={connectGitHub}>Connect GitHub</Button>
         )}
       </div>
 
@@ -760,9 +706,7 @@ function IntegrationsSection({
             </div>
             <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">Vira will post audit results to your Slack channel after each scheduled scan.</p>
             <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
-              <button onClick={removeSlack} className="px-4 py-2 rounded-lg text-sm font-semibold border border-red-500 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors">
-                Remove
-              </button>
+              <Button variant="text-danger" size="sm" onClick={removeSlack}>Remove</Button>
             </div>
           </div>
         ) : (
@@ -786,13 +730,7 @@ function IntegrationsSection({
                   placeholder="channel-name (optional)"
                   className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
                 />
-                <button
-                  onClick={saveSlack}
-                  disabled={slackSaving || !slackWebhookInput.trim()}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {slackSaving ? "Saving…" : "Save"}
-                </button>
+                <Button variant="primary" loading={slackSaving} disabled={slackSaving || !slackWebhookInput.trim()} onClick={saveSlack}>{slackSaving ? "Saving…" : "Save"}</Button>
               </div>
             </div>
             {slackError && <p className="text-xs text-red-600 dark:text-red-400">{slackError}</p>}
@@ -840,9 +778,7 @@ function ApiKeysSection({
             <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Plugin API Keys</h2>
             <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">Used to authenticate the Vira Figma plugin</p>
           </div>
-          <button onClick={() => setShowNewKeyModal(true)} className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors">
-            Generate key
-          </button>
+          <Button variant="primary" onClick={() => setShowNewKeyModal(true)}>Generate key</Button>
         </div>
 
         {generatedKey && (
@@ -853,12 +789,7 @@ function ApiKeysSection({
               <code className="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate">
                 {generatedKey}
               </code>
-              <button
-                onClick={() => { navigator.clipboard.writeText(generatedKey); setCopiedKey(true); setTimeout(() => setCopiedKey(false), 2000); }}
-                className="px-3 py-2 rounded-lg text-xs font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors whitespace-nowrap"
-              >
-                {copiedKey ? "Copied!" : "Copy"}
-              </button>
+              <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(generatedKey); setCopiedKey(true); setTimeout(() => setCopiedKey(false), 2000); }}>{copiedKey ? "Copied!" : "Copy"}</Button>
             </div>
             {generatedKeyProjectId && (
               <div className="flex items-center gap-2">
@@ -866,12 +797,7 @@ function ApiKeysSection({
                 <code className="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate">
                   {generatedKeyProjectId}
                 </code>
-                <button
-                  onClick={() => { navigator.clipboard.writeText(generatedKeyProjectId); setCopiedGeneratedProjectId(true); setTimeout(() => setCopiedGeneratedProjectId(false), 2000); }}
-                  className="px-3 py-2 rounded-lg text-xs font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors whitespace-nowrap"
-                >
-                  {copiedGeneratedProjectId ? "Copied!" : "Copy"}
-                </button>
+                <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(generatedKeyProjectId); setCopiedGeneratedProjectId(true); setTimeout(() => setCopiedGeneratedProjectId(false), 2000); }}>{copiedGeneratedProjectId ? "Copied!" : "Copy"}</Button>
               </div>
             )}
           </div>
@@ -890,20 +816,10 @@ function ApiKeysSection({
                   <p className="text-xs font-mono text-vira-neutral-500 dark:text-zinc-500">{k.keyPreview}</p>
                   <div className="flex items-center gap-1.5 mt-1">
                     <span className="text-xs font-mono text-vira-neutral-400 dark:text-zinc-600 truncate">project ID: {k.projectId}</span>
-                    <button
-                      onClick={() => { navigator.clipboard.writeText(k.projectId); setCopiedListProjectId(k._id); setTimeout(() => setCopiedListProjectId(null), 2000); }}
-                      className="text-xs font-semibold text-vira-primary-500 hover:text-vira-primary-600 whitespace-nowrap shrink-0"
-                    >
-                      {copiedListProjectId === k._id ? "Copied!" : "Copy ID"}
-                    </button>
+                    <Button variant="text" size="sm" onClick={() => { navigator.clipboard.writeText(k.projectId); setCopiedListProjectId(k._id); setTimeout(() => setCopiedListProjectId(null), 2000); }}>{copiedListProjectId === k._id ? "Copied!" : "Copy ID"}</Button>
                   </div>
                 </div>
-                <button
-                  onClick={() => revokeApiKey(k._id)}
-                  className="ml-3 px-3 py-1.5 rounded-lg text-xs font-semibold border border-red-200 dark:border-red-500/20 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors shrink-0"
-                >
-                  Revoke
-                </button>
+                <Button variant="text-danger" size="sm" onClick={() => revokeApiKey(k._id)}>Revoke</Button>
               </div>
             ))}
           </div>
@@ -937,19 +853,7 @@ function SecuritySection({
             Signed in as {user.primaryEmailAddress.emailAddress}
           </p>
         )}
-        <button
-          onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}
-          style={{
-            fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500,
-            color: "var(--ui-text-1)", backgroundColor: "var(--color-surface-1, var(--ui-bg-2))",
-            border: "1px solid var(--color-border)", borderRadius: "8px",
-            padding: "8px 16px", cursor: "pointer", transition: "opacity 150ms",
-          }}
-          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.7")}
-          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
-        >
-          Sign out
-        </button>
+        <Button variant="ghost" onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}>Sign out</Button>
       </div>
 
       <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
@@ -958,19 +862,7 @@ function SecuritySection({
           You can request deletion of all your Vira data at any time. This includes your audit
           history, Memory rules, API keys, and project data. This action cannot be undone.
         </p>
-        <button
-          onClick={() => { setShowDeleteModal(true); setDeleteError(null); setDeleteSuccess(false); }}
-          style={{
-            fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500,
-            color: "var(--ui-text-1)", backgroundColor: "var(--color-surface, var(--ui-bg-2))",
-            border: "1px solid var(--color-border)", borderRadius: "8px",
-            padding: "8px 16px", cursor: "pointer", transition: "opacity 150ms",
-          }}
-          onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.opacity = "0.7")}
-          onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.opacity = "1")}
-        >
-          Delete all my data
-        </button>
+        <Button variant="ghost" onClick={() => { setShowDeleteModal(true); setDeleteError(null); setDeleteSuccess(false); }}>Delete all my data</Button>
       </div>
     </SectionShell>
   );
@@ -1595,8 +1487,8 @@ export default function AccountPage() {
               </p>
             </div>
             <div className="flex gap-2">
-              <button onClick={() => setShowUpgradeModal(false)} className="flex-1 px-4 py-2 rounded-lg text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
-              <button onClick={() => router.push("/pricing")} className="flex-1 px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors">View Plans</button>
+              <div style={{ flex: 1 }}><Button variant="text" onClick={() => setShowUpgradeModal(false)}>Cancel</Button></div>
+              <div style={{ flex: 1 }}><Button variant="primary" onClick={() => router.push("/pricing")}>View Plans</Button></div>
             </div>
           </div>
         </div>
@@ -1628,8 +1520,8 @@ export default function AccountPage() {
                 </select>
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => { setShowNewKeyModal(false); setNewKeyName(""); setNewKeyProjectId(""); }} className="px-4 py-2 rounded-lg text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
-                <button onClick={generateApiKey} disabled={!newKeyName.trim() || !newKeyProjectId} className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Generate</button>
+                <Button variant="text" onClick={() => { setShowNewKeyModal(false); setNewKeyName(""); setNewKeyProjectId(""); }}>Cancel</Button>
+                <Button variant="primary" disabled={!newKeyName.trim() || !newKeyProjectId} onClick={generateApiKey}>Generate</Button>
               </div>
             </div>
           </div>
@@ -1657,10 +1549,8 @@ export default function AccountPage() {
               <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-1)" }}>Your data has been deleted.</p>
             ) : (
               <div className="flex justify-end gap-2">
-                <button onClick={() => setShowDeleteModal(false)} disabled={deleteLoading} style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--ui-text-muted)", background: "none", border: "none", cursor: "pointer", padding: "8px 16px", borderRadius: "8px", opacity: deleteLoading ? 0.5 : 1 }}>Cancel</button>
-                <button onClick={deleteAllData} disabled={deleteLoading} style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--ui-text-1)", backgroundColor: "var(--color-surface, var(--ui-bg-2))", border: "1px solid var(--color-border)", borderRadius: "8px", padding: "8px 16px", cursor: deleteLoading ? "not-allowed" : "pointer", opacity: deleteLoading ? 0.5 : 1, transition: "opacity 150ms" }}>
-                  {deleteLoading ? "Deleting…" : "Yes, delete everything"}
-                </button>
+                <Button variant="text" disabled={deleteLoading} onClick={() => setShowDeleteModal(false)}>Cancel</Button>
+                <Button variant="destructive" loading={deleteLoading} disabled={deleteLoading} onClick={deleteAllData}>{deleteLoading ? "Deleting…" : "Yes, delete everything"}</Button>
               </div>
             )}
           </div>
@@ -1690,8 +1580,8 @@ export default function AccountPage() {
                 />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <button type="button" onClick={() => setShowNewProjectModal(false)} className="px-4 py-2 rounded-lg text-sm font-semibold text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
-                <button onClick={createProject} disabled={!newProjectName.trim()} className="px-4 py-2 rounded-lg text-sm font-semibold bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed">Create project</button>
+                <Button variant="text" onClick={() => setShowNewProjectModal(false)}>Cancel</Button>
+                <Button variant="primary" disabled={!newProjectName.trim()} onClick={createProject}>Create project</Button>
               </div>
             </div>
           </div>

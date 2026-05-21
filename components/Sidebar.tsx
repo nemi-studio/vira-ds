@@ -9,6 +9,7 @@ import { useTheme } from "next-themes";
 import { useSearch } from "@/lib/context/SearchContext";
 import ProjectSelector from "@/components/ProjectSelector";
 import { Icon } from "@/components/Icon";
+import { IconButton, Chip } from "@/components/ui";
 
 type SidebarState = "main" | "settings";
 
@@ -99,8 +100,8 @@ function NavLink({
             top: tooltipPos.top,
             left: tooltipPos.left,
             transform: "translateY(-50%)",
-            background: "#1a1a1a",
-            color: "#fff",
+            background: "var(--ui-text-1)",
+            color: "var(--ui-fill-1)",
             borderRadius: "6px",
             padding: "6px 10px",
             fontSize: "12px",
@@ -235,30 +236,11 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
           Theme
         </div>
         <div style={{ display: "flex", gap: "4px", padding: "0 4px" }}>
-          {(["light", "dark", "system"] as const).map((t) => {
-            const isActive = theme === t;
-            return (
-              <button
-                key={t}
-                onClick={() => setTheme(t)}
-                style={{
-                  flex: 1,
-                  padding: "5px 0",
-                  borderRadius: "6px",
-                  border: `1px solid ${isActive ? "var(--ui-text-1)" : "var(--ui-border)"}`,
-                  background: isActive ? "var(--ui-text-1)" : "transparent",
-                  color: isActive ? "var(--ui-fill-1)" : "var(--ui-text-2)",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "12px",
-                  fontWeight: isActive ? 500 : 400,
-                  cursor: "pointer",
-                  textTransform: "capitalize",
-                }}
-              >
-                {t}
-              </button>
-            );
-          })}
+          {(["light", "dark", "system"] as const).map((t) => (
+            <Chip key={t} variant="category" size="sm" active={theme === t} onClick={() => setTheme(t)}>
+              {t}
+            </Chip>
+          ))}
         </div>
       </div>
 
@@ -393,13 +375,7 @@ export default function Sidebar() {
           <Image src="/vira-logo-dark.svg" alt="Vira" width={80} height={32} className="dark:hidden" />
           <Image src="/vira-logo-light.svg" alt="Vira" width={80} height={32} className="hidden dark:block" />
         </div>
-        <button
-          onClick={openSearch}
-          aria-label="Search"
-          style={{ background: "none", border: "none", cursor: "pointer", padding: "4px", color: "var(--ui-text-2)", display: "flex", alignItems: "center" }}
-        >
-          <Icon name="search" size={20} />
-        </button>
+        <IconButton icon="search" title="Search" onClick={openSearch} />
       </div>
 
       {/* ZONE 2 — Nav content (state-dependent) */}

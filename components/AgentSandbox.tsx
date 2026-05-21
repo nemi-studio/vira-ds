@@ -6,6 +6,7 @@ import { auditCode, auditUrl, patchAuditViolationClassifications } from "@/app/a
 import { useProject } from "@/lib/context/ProjectContext";
 import ViraThinking from "@/components/ViraThinking";
 import { Icon } from "@/components/Icon";
+import { Button, IconButton } from "@/components/ui";
 
 type FixPreviewData = {
   fixes: Array<{ violation: string; diff: string; linesChanged: number }>;
@@ -100,7 +101,7 @@ function CodeBlock({ code, language }: { code: string; language?: string }) {
         padding: "6px 12px",
         background: "var(--ui-fill-3)",
         borderRadius: "8px 8px 0 0",
-        borderBottom: "0.8px solid var(--ui-border)",
+        borderBottom: "1px solid var(--ui-border)",
       }}>
         <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)" }}>{language || "code"}</span>
         <button onClick={copyToClipboard} style={{ fontFamily: "var(--font-sans)", fontSize: "11px", color: "var(--ui-text-2)", background: "none", border: "none", cursor: "pointer" }}>
@@ -109,7 +110,7 @@ function CodeBlock({ code, language }: { code: string; language?: string }) {
       </div>
       <pre style={{
         background: "var(--ui-fill-3)",
-        border: "0.8px solid var(--ui-border)",
+        border: "1px solid var(--ui-border)",
         borderTop: "none",
         borderRadius: "0 0 8px 8px",
         padding: "12px",
@@ -131,7 +132,7 @@ function TextWithSwatches({ text }: { text: string }) {
       {segments.map((seg, i) =>
         hexRegex.test(seg) ? (
           <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 4, margin: "0 2px" }}>
-            <span style={{ display: "inline-block", width: 12, height: 12, borderRadius: "50%", border: "0.8px solid var(--ui-border)", flexShrink: 0, backgroundColor: seg }} />
+            <span style={{ display: "inline-block", width: 12, height: 12, borderRadius: "50%", border: "1px solid var(--ui-border)", flexShrink: 0, backgroundColor: seg }} />
             <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", opacity: 0.9 }}>{seg}</span>
           </span>
         ) : (
@@ -201,7 +202,7 @@ function ViraMessage({ content }: { content: string }) {
         if (part.type === "text") return <TextWithSwatches key={i} text={part.value} />;
         if (part.type === "image") {
           return (
-            <div key={i} style={{ borderRadius: 8, overflow: "hidden", border: "0.8px solid var(--ui-border)", marginTop: 4 }}>
+            <div key={i} style={{ borderRadius: 8, overflow: "hidden", border: "1px solid var(--ui-border)", marginTop: 4 }}>
               {loadingImages[part.value] && (
                 <div style={{ display: "flex", alignItems: "center", gap: 8, padding: 12, fontFamily: "var(--font-mono)", fontSize: 12, opacity: 0.5 }}>
                   <span style={{ animation: "spin 1s linear infinite" }}>⚙</span> Rendering asset...
@@ -227,11 +228,11 @@ function ViraMessage({ content }: { content: string }) {
 function ProjectSwitchDivider({ content }: { content: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "4px 0", userSelect: "none" }}>
-      <div style={{ flex: 1, height: "0.8px", background: "var(--ui-border)" }} />
+      <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
       <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--ui-text-2)", flexShrink: 0 }}>
         {content}
       </span>
-      <div style={{ flex: 1, height: "0.8px", background: "var(--ui-border)" }} />
+      <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
     </div>
   );
 }
@@ -282,7 +283,7 @@ function AuditReportCard({
 
   return (
     <div style={{
-      border: "0.8px solid var(--ui-border)",
+      border: "1px solid var(--ui-border)",
       borderRadius: 16,
       background: "var(--ui-fill-1)",
       overflow: "hidden",
@@ -356,7 +357,7 @@ function AuditReportCard({
                   padding: "12px 16px",
                   cursor: "pointer",
                   border: "none",
-                  borderTop: "0.8px solid var(--ui-border)",
+                  borderTop: "1px solid var(--ui-border)",
                   background: "transparent",
                   transition: "background 120ms ease",
                 }}
@@ -388,7 +389,7 @@ function AuditReportCard({
                 alignItems: "center",
                 justifyContent: "space-between",
                 padding: "12px 16px",
-                borderTop: "0.8px solid var(--ui-border)",
+                borderTop: "1px solid var(--ui-border)",
               }}>
                 <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)" }}>
                   {category}
@@ -518,27 +519,10 @@ function AuditReportCard({
 
       {/* Global apply all button */}
       {canAutoFix && (
-        <div style={{ padding: "0 16px 16px 16px" }}>
-          <button
-            onClick={() => applyFixes()}
-            disabled={isApplying}
-            style={{
-              width: "100%",
-              background: "#29292E",
-              color: "#FFFFFF",
-              borderRadius: 40,
-              padding: "10px 20px",
-              fontFamily: "var(--font-sans)",
-              fontSize: 14,
-              fontWeight: 500,
-              border: "none",
-              marginTop: 8,
-              cursor: isApplying ? "not-allowed" : "pointer",
-              opacity: isApplying ? 0.6 : 1,
-            }}
-          >
+        <div style={{ padding: "0 16px 16px 16px", marginTop: 8 }}>
+          <Button variant="primary" loading={isApplying} onClick={() => applyFixes()} className="w-full">
             {isApplying ? "Applying..." : `Apply all auto-fixes (${autoFixable.length})`}
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -572,28 +556,12 @@ function FixPreviewMessage({
       ))}
       <div>
         {githubConnected ? (
-          <button
-            onClick={() => onOpenPR(fixData)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "10px 20px",
-              borderRadius: 40,
-              background: "#29292E",
-              color: "white",
-              fontFamily: "var(--font-sans)",
-              fontSize: 14,
-              fontWeight: 500,
-              border: "none",
-              cursor: "pointer",
-            }}
-          >
+          <Button variant="primary" onClick={() => onOpenPR(fixData)}>
             <svg style={{ width: 16, height: 16, flexShrink: 0 }} viewBox="0 0 24 24" fill="currentColor">
               <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
             </svg>
             Open PR on GitHub
-          </button>
+          </Button>
         ) : (
           <p style={{ fontFamily: "var(--font-serif)", fontSize: 13, color: "var(--ui-text-2)" }}>
             Connect GitHub in Account Settings to open a pull request with these fixes.
@@ -1057,7 +1025,7 @@ export function AgentSandbox() {
   const dropdownStyle: React.CSSProperties = {
     position: "absolute",
     background: "var(--ui-fill-1)",
-    border: "0.8px solid var(--ui-border)",
+    border: "1px solid var(--ui-border)",
     borderRadius: 8,
     padding: 4,
     zIndex: 20,
@@ -1087,7 +1055,7 @@ export function AgentSandbox() {
         <div style={{
           width: "100%",
           padding: "16px 24px",
-          borderBottom: "0.8px solid var(--ui-border)",
+          borderBottom: "1px solid var(--ui-border)",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
@@ -1143,7 +1111,7 @@ export function AgentSandbox() {
                       onClick={() => sendMessage(prompt)}
                       style={{
                         background: "var(--ui-fill-2)",
-                        border: "0.8px solid var(--ui-border)",
+                        border: "1px solid var(--ui-border)",
                         borderRadius: 10,
                         padding: "10px 16px",
                         fontFamily: "var(--font-sans)",
@@ -1209,7 +1177,7 @@ export function AgentSandbox() {
                             <img
                               src={m.imageUrl}
                               alt="attached"
-                              style={{ maxWidth: 200, maxHeight: 200, borderRadius: 10, objectFit: "contain", border: "0.8px solid var(--ui-border)" }}
+                              style={{ maxWidth: 200, maxHeight: 200, borderRadius: 10, objectFit: "contain", border: "1px solid var(--ui-border)" }}
                             />
                           )}
                           {m.content && (
@@ -1253,7 +1221,7 @@ export function AgentSandbox() {
                             )}
                           </div>
                         ) : m.type === "fix-preview" && m.fixData ? (
-                          <div style={{ padding: 16, borderRadius: 16, border: "0.8px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
+                          <div style={{ padding: 16, borderRadius: 16, border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
                             <FixPreviewMessage fixData={m.fixData} onOpenPR={handleOpenPR} githubConnected={githubConnected} />
                           </div>
                         ) : (
@@ -1278,7 +1246,7 @@ export function AgentSandbox() {
           {/* Bottom input */}
           <div style={{ flexShrink: 0, padding: "0 0 24px 0" }}>
             <div style={{
-              border: "0.8px solid var(--ui-border)",
+              border: "1px solid var(--ui-border)",
               borderRadius: 16,
               background: "var(--ui-fill-2)",
               padding: 16,
@@ -1292,17 +1260,12 @@ export function AgentSandbox() {
                   <img
                     src={imagePreviewUrl}
                     alt="attachment preview"
-                    style={{ width: 36, height: 36, borderRadius: 6, objectFit: "cover", border: "0.8px solid var(--ui-border)", flexShrink: 0 }}
+                    style={{ width: 36, height: 36, borderRadius: 6, objectFit: "cover", border: "1px solid var(--ui-border)", flexShrink: 0 }}
                   />
                   <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--ui-text-2)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {imageAttachment.name}
                   </span>
-                  <button
-                    onClick={() => setImageAttachment(null)}
-                    style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex", color: "var(--ui-text-2)", flexShrink: 0 }}
-                  >
-                    <Icon name="close" size={14} />
-                  </button>
+                  <IconButton icon="close" size="sm" onClick={() => setImageAttachment(null)} />
                 </div>
               )}
 
@@ -1319,14 +1282,7 @@ export function AgentSandbox() {
                   }}>
                     {inputMode === "url" ? "/inspect" : "/code"}
                   </span>
-                  <button
-                    onClick={() => setInputMode("chat")}
-                    style={{ background: "none", border: "none", cursor: "pointer", padding: 0, display: "flex", alignItems: "center" }}
-                  >
-                    <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
-                      <Icon name="close" size={16} />
-                    </span>
-                  </button>
+                  <IconButton icon="close" size="sm" onClick={() => setInputMode("chat")} />
                 </div>
               )}
 
@@ -1537,7 +1493,7 @@ export function AgentSandbox() {
           onClick={() => { if (!prLoading) setShowPRModal(false); }}
         >
           <div
-            style={{ background: "var(--ui-fill-1)", borderRadius: 20, maxWidth: 520, width: "100%", padding: 24, border: "0.8px solid var(--ui-border)" }}
+            style={{ background: "var(--ui-fill-1)", borderRadius: 20, maxWidth: 520, width: "100%", padding: 24, border: "1px solid var(--ui-border)" }}
             onClick={(e) => e.stopPropagation()}
           >
             {prResultUrl ? (
@@ -1547,16 +1503,11 @@ export function AgentSandbox() {
                   href={prResultUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ display: "block", padding: "12px 16px", borderRadius: 12, background: "var(--ui-fill-3)", border: "0.8px solid var(--ui-border)", fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--color-vira-primary-500)", marginBottom: 16, textDecoration: "none", wordBreak: "break-all" }}
+                  style={{ display: "block", padding: "12px 16px", borderRadius: 12, background: "var(--ui-fill-3)", border: "1px solid var(--ui-border)", fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--color-vira-primary-500)", marginBottom: 16, textDecoration: "none", wordBreak: "break-all" }}
                 >
                   {prResultUrl}
                 </a>
-                <button
-                  onClick={() => setShowPRModal(false)}
-                  style={{ width: "100%", padding: "10px 20px", borderRadius: 40, background: "var(--color-vira-primary-500)", color: "white", fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, border: "none", cursor: "pointer" }}
-                >
-                  Done
-                </button>
+                <Button variant="primary" onClick={() => setShowPRModal(false)} className="w-full">Done</Button>
               </>
             ) : (
               <>
@@ -1577,26 +1528,14 @@ export function AgentSandbox() {
                         onChange={(e) => setter(e.target.value)}
                         placeholder={placeholder}
                         disabled={prLoading}
-                        style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "0.8px solid var(--ui-border)", background: "var(--ui-fill-1)", fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--ui-text-1)", outline: "none", boxSizing: "border-box" }}
+                        style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1px solid var(--ui-border)", background: "var(--ui-fill-1)", fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--ui-text-1)", outline: "none", boxSizing: "border-box" }}
                       />
                     </div>
                   ))}
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
-                  <button
-                    onClick={() => setShowPRModal(false)}
-                    disabled={prLoading}
-                    style={{ flex: 1, padding: "10px 20px", borderRadius: 40, background: "var(--ui-fill-3)", border: "0.8px solid var(--ui-border)", fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)", cursor: "pointer" }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={submitPR}
-                    disabled={prLoading || !prRepoUrl.trim() || !prFilePath.trim()}
-                    style={{ flex: 1, padding: "10px 20px", borderRadius: 40, background: "#29292E", color: "white", fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, border: "none", cursor: prLoading || !prRepoUrl.trim() || !prFilePath.trim() ? "not-allowed" : "pointer", opacity: prLoading || !prRepoUrl.trim() || !prFilePath.trim() ? 0.4 : 1 }}
-                  >
-                    {prLoading ? "Opening PR..." : "Open PR"}
-                  </button>
+                  <div style={{ flex: 1 }}><Button variant="ghost" disabled={prLoading} onClick={() => setShowPRModal(false)}>Cancel</Button></div>
+                  <div style={{ flex: 1 }}><Button variant="primary" loading={prLoading} disabled={prLoading || !prRepoUrl.trim() || !prFilePath.trim()} onClick={submitPR}>{prLoading ? "Opening PR..." : "Open PR"}</Button></div>
                 </div>
               </>
             )}

@@ -245,7 +245,7 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: Ca
       <div style={{
         width: "76px",
         minWidth: "76px",
-        background: "#EAE5DE",
+        background: "var(--ui-fill-3)",
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
@@ -1302,8 +1302,8 @@ function Toast({ message }: { message: string }) {
       bottom: "24px",
       left: "50%",
       transform: "translateX(-50%)",
-      background: "#29292E",
-      color: "#fff",
+      background: "var(--ui-text-1)",
+      color: "var(--ui-fill-1)",
       borderRadius: "40px",
       padding: "10px 20px",
       fontFamily: "var(--font-sans)",
@@ -1636,7 +1636,7 @@ export default function MemoryPage() {
                         cursor: "pointer",
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.background = item.key === "figma" ? "var(--ui-fill-4)" : "var(--ui-fill-3)";
+                        e.currentTarget.style.background = "var(--ui-fill-3)";
                       }}
                       onMouseLeave={(e) => {
                         e.currentTarget.style.background = "transparent";

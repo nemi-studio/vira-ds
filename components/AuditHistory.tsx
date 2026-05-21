@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
 import { useProject } from "@/lib/context/ProjectContext";
+import { Button, Chip, IconButton } from "@/components/ui";
 
 interface AuditRecord {
   _id: string;
@@ -131,41 +132,17 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           {audits.length > 0 && (
-            <button
-              onClick={exportToCSV}
-              className="px-4 py-2 rounded-lg text-sm font-semibold
-                border border-vira-neutral-200 dark:border-white/10
-                text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
-            >
-              Export CSV
-            </button>
+            <Button variant="ghost" onClick={exportToCSV}>Export CSV</Button>
           )}
           <div ref={menuRef} style={{ position: "relative" }}>
-            <button
-              onClick={() => setShowMenu((v) => !v)}
-              style={{
-                background: "none",
-                border: "0.8px solid var(--color-border)",
-                borderRadius: "8px",
-                padding: "6px 10px",
-                cursor: "pointer",
-                color: "var(--ui-text-muted)",
-                fontSize: "16px",
-                lineHeight: 1,
-                display: "flex",
-                alignItems: "center",
-              }}
-              aria-label="More options"
-            >
-              ···
-            </button>
+            <IconButton icon="more_horiz" title="More options" onClick={() => setShowMenu((v) => !v)} />
             {showMenu && (
               <div style={{
                 position: "absolute",
                 top: "calc(100% + 4px)",
                 right: 0,
                 background: "var(--ui-bg-1)",
-                border: "0.8px solid var(--color-border)",
+                border: "1px solid var(--color-border)",
                 borderRadius: "10px",
                 padding: "4px",
                 minWidth: "160px",
@@ -178,16 +155,16 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
                     display: "block",
                     width: "100%",
                     textAlign: "left",
-                    padding: "8px 12px",
+                    padding: "var(--0-5) var(--0-75)",
                     fontFamily: "var(--font-sans)",
-                    fontSize: "14px",
+                    fontSize: "var(--body-3)",
                     color: "#ef4444",
-                    borderRadius: "6px",
+                    borderRadius: "var(--radius-xs)",
                     border: "none",
                     background: "transparent",
                     cursor: "pointer",
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = "color-mix(in srgb, #ef4444 8%, transparent)"; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
                   onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
                 >
                   Clear history
@@ -230,17 +207,7 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
           {/* Filters */}
           <div className="flex gap-2">
             {["All", "Code", "URL", "File"].map((f) => (
-              <button
-                key={f}
-                onClick={() => setFilter(f)}
-                className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                  filter === f
-                    ? "bg-vira-primary-500 text-white"
-                    : "bg-vira-neutral-100 dark:bg-zinc-800 text-black dark:text-white hover:bg-vira-neutral-200 dark:hover:bg-zinc-700"
-                }`}
-              >
-                {f}
-              </button>
+              <Chip key={f} variant="filter" active={filter === f} onClick={() => setFilter(f)}>{f}</Chip>
             ))}
           </div>
 
@@ -346,7 +313,7 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
       {/* Clear history confirmation modal */}
       {showClearConfirm && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }} onClick={() => setShowClearConfirm(false)}>
-          <div style={{ background: "var(--ui-bg-1)", border: "0.8px solid var(--color-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
               Clear audit history?
             </h3>
@@ -354,19 +321,10 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
               This will permanently remove all audit records for this project. Your current brand health score will reset.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-              <button
-                onClick={() => setShowClearConfirm(false)}
-                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-muted)", background: "none", border: "0.8px solid var(--color-border)", borderRadius: "8px", padding: "8px 16px", cursor: "pointer" }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={clearHistory}
-                disabled={clearing}
-                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "#fff", background: "#ef4444", border: "none", borderRadius: "8px", padding: "8px 16px", cursor: clearing ? "not-allowed" : "pointer", opacity: clearing ? 0.6 : 1 }}
-              >
+              <Button variant="ghost" onClick={() => setShowClearConfirm(false)}>Cancel</Button>
+              <Button variant="destructive" loading={clearing} onClick={clearHistory}>
                 {clearing ? "Clearing…" : "Clear history"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -374,7 +332,7 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
 
       {/* Toast */}
       {toastMsg && (
-        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "#1a1a1a", color: "#fff", borderRadius: "40px", padding: "10px 20px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, zIndex: 100, pointerEvents: "none", whiteSpace: "nowrap", maxWidth: "480px" }}>
+        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "var(--ui-text-1)", color: "var(--ui-fill-1)", borderRadius: "40px", padding: "10px 20px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, zIndex: 100, pointerEvents: "none", whiteSpace: "nowrap", maxWidth: "480px" }}>
           {toastMsg}
         </div>
       )}

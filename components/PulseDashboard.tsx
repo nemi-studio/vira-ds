@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Icon } from "@/components/Icon";
+import { Button } from "@/components/ui";
 
 interface TrendPoint {
   timestamp: string;
@@ -60,8 +61,8 @@ function InfoTooltip({ text }: { text: string }) {
           top: pos.top,
           left: pos.left,
           transform: "translateY(-50%)",
-          background: "#1a1a1a",
-          color: "#fff",
+          background: "var(--ui-text-1)",
+          color: "var(--ui-fill-1)",
           borderRadius: "6px",
           padding: "6px 10px",
           fontSize: "12px",
@@ -275,7 +276,7 @@ function Skeleton() {
 
 const cardStyle: React.CSSProperties = {
   background: "var(--ui-fill-2)",
-  border: "0.8px solid var(--ui-border)",
+  border: "1px solid var(--ui-border)",
   borderRadius: "16px",
   padding: "16px",
   display: "flex",
@@ -316,7 +317,7 @@ const cardSubLabelStyle: React.CSSProperties = {
 
 const sectionStyle: React.CSSProperties = {
   background: "var(--ui-fill-2)",
-  border: "0.8px solid var(--ui-border)",
+  border: "1px solid var(--ui-border)",
   borderRadius: "16px",
   padding: "16px",
 };
@@ -358,21 +359,7 @@ export function PulseDashboard() {
         <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0 }}>
           Something went wrong fetching your brand data.
         </p>
-        <button
-          onClick={load}
-          style={{
-            fontFamily: "var(--font-sans)",
-            fontSize: "14px",
-            fontWeight: 500,
-            color: "var(--color-vira-primary-500)",
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            padding: 0,
-          }}
-        >
-          Try again →
-        </button>
+        <Button variant="text" onClick={load}>Try again →</Button>
       </div>
     );
   }
@@ -461,7 +448,7 @@ export function PulseDashboard() {
                   alignItems: "center",
                   gap: "12px",
                   padding: "12px 0",
-                  borderBottom: i < topOffenders.length - 1 ? "0.8px solid var(--ui-border)" : "none",
+                  borderBottom: i < topOffenders.length - 1 ? "1px solid var(--ui-border)" : "none",
                 }}
               >
                 <div style={{

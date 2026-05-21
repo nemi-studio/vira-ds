@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useProject } from "@/lib/context/ProjectContext";
+import { Button, Chip, IconButton } from "@/components/ui";
 
 type FixStatus = "pending" | "applied" | "dismissed";
 
@@ -151,9 +152,7 @@ function PRModal({
           <h3 className="text-sm font-semibold" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}>
             Open GitHub PR
           </h3>
-          <button onClick={onClose} style={{ color: "var(--ui-text-muted)" }}>
-            <span className="material-icons text-[18px]">close</span>
-          </button>
+          <IconButton icon="close" onClick={onClose} />
         </div>
 
         <label className="flex flex-col gap-1.5">
@@ -198,18 +197,9 @@ function PRModal({
           <p className="text-xs" style={{ color: "#ef4444" }}>{error}</p>
         )}
 
-        <button
-          onClick={submit}
-          disabled={loading || !repoUrl.trim() || !filePath.trim()}
-          className="rounded-lg px-4 py-2 text-sm font-medium transition-opacity disabled:opacity-50"
-          style={{
-            background: "var(--vira-primary-500, #7c5cfc)",
-            color: "#fff",
-            fontFamily: "var(--font-jakarta)",
-          }}
-        >
+        <Button variant="primary" loading={loading} disabled={loading || !repoUrl.trim() || !filePath.trim()} onClick={submit}>
           {loading ? "Opening PR…" : "Open PR"}
-        </button>
+        </Button>
       </div>
     </div>
   );
@@ -341,40 +331,13 @@ function FixRow({
             {/* Actions */}
             {fix.status === "pending" && (
               <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  onClick={() => setShowPRModal(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-opacity"
-                  style={{
-                    background: "var(--vira-primary-500, #7c5cfc)",
-                    color: "#fff",
-                    fontFamily: "var(--font-jakarta)",
-                  }}
-                >
-                  <span className="material-icons text-[14px]">call_split</span>
-                  Open PR
-                </button>
-                <button
-                  onClick={() => updateStatus("dismissed")}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-opacity"
-                  style={{
-                    background: "var(--ui-bg-3)",
-                    color: "var(--ui-text-muted)",
-                    fontFamily: "var(--font-jakarta)",
-                  }}
-                >
-                  Dismiss
-                </button>
+                <Button variant="primary" size="sm" onClick={() => setShowPRModal(true)}>Open PR</Button>
+                <Button variant="text" size="sm" onClick={() => updateStatus("dismissed")}>Dismiss</Button>
               </div>
             )}
 
             {fix.status === "dismissed" && (
-              <button
-                onClick={() => updateStatus("pending")}
-                className="text-xs w-fit"
-                style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-jakarta)" }}
-              >
-                Restore
-              </button>
+              <Button variant="text" size="sm" onClick={() => updateStatus("pending")}>Restore</Button>
             )}
           </div>
         )}
@@ -448,21 +411,10 @@ export default function FixesDashboard() {
         {/* Filter tabs */}
         <div className="flex gap-1">
           {FILTER_TABS.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className="px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition-colors"
-              style={{
-                background: tab === t ? "var(--ui-bg-3)" : "transparent",
-                color: tab === t ? "var(--ui-text-1)" : "var(--ui-text-muted)",
-                fontFamily: "var(--font-jakarta)",
-              }}
-            >
+            <Chip key={t} variant="filter" active={tab === t} onClick={() => setTab(t)}>
               {t === "all" ? "All" : STATUS_LABEL[t]}
-              {t !== "all" && (
-                <span className="ml-1.5 opacity-60">{counts[t]}</span>
-              )}
-            </button>
+              {t !== "all" && <span className="ml-1.5 opacity-60">{counts[t]}</span>}
+            </Chip>
           ))}
         </div>
 

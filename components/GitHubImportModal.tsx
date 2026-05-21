@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Icon } from "@/components/Icon";
+import { Button, IconButton } from "@/components/ui";
 
 interface ParsedToken {
   name: string;
@@ -25,7 +26,7 @@ const CATEGORY_ICONS: Record<string, string> = {
 
 const inputBase: React.CSSProperties = {
   width: "100%",
-  border: "0.8px solid var(--ui-border)",
+  border: "1px solid var(--ui-border)",
   borderRadius: "8px",
   padding: "10px 14px",
   fontFamily: "var(--font-sans)",
@@ -282,17 +283,11 @@ export default function GitHubImportModal({
           {/* ── Not connected empty state ────────────────────────────────── */}
           {notConnected ? (
             <>
-              <div style={{ padding: "20px 24px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "0.8px solid var(--ui-border)", flexShrink: 0 }}>
+              <div style={{ padding: "20px 24px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--ui-border)", flexShrink: 0 }}>
                 <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
                   Import from GitHub
                 </h2>
-                <button
-                  onClick={onClose}
-                  style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}
-                  aria-label="Close"
-                >
-                  ×
-                </button>
+                <IconButton icon="close" size="sm" onClick={onClose} />
               </div>
 
               <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", gap: "16px", textAlign: "center" }}>
@@ -311,7 +306,7 @@ export default function GitHubImportModal({
                 <a
                   href="/account#github"
                   style={{
-                    background: "#29292E", color: "white",
+                    background: "var(--ui-text-1)", color: "var(--ui-fill-1)",
                     borderRadius: "40px", padding: "10px 24px",
                     fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500,
                     textDecoration: "none", display: "inline-block",
@@ -324,15 +319,9 @@ export default function GitHubImportModal({
           ) : (
           <>
           {/* Header */}
-          <div style={{ padding: "20px 24px 16px", display: "flex", alignItems: "center", gap: "12px", borderBottom: "0.8px solid var(--ui-border)", flexShrink: 0 }}>
+          <div style={{ padding: "20px 24px 16px", display: "flex", alignItems: "center", gap: "12px", borderBottom: "1px solid var(--ui-border)", flexShrink: 0 }}>
             {step > 1 && (
-              <button
-                onClick={() => { setError(""); setStep((s) => (s - 1) as 1 | 2 | 3 | 4); }}
-                style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ui-text-2)", display: "flex", alignItems: "center", padding: 0 }}
-                aria-label="Back"
-              >
-                <Icon name="arrow_back" size={20} />
-              </button>
+              <IconButton icon="arrow_back" onClick={() => { setError(""); setStep((s) => (s - 1) as 1 | 2 | 3 | 4); }} />
             )}
             <div style={{ flex: 1, minWidth: 0 }}>
               <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
@@ -342,13 +331,7 @@ export default function GitHubImportModal({
                 {STEPS[step - 1]}
               </p>
             </div>
-            <button
-              onClick={onClose}
-              style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px", flexShrink: 0 }}
-              aria-label="Close"
-            >
-              ×
-            </button>
+            <IconButton icon="close" size="sm" onClick={onClose} />
           </div>
 
           {/* Body */}
@@ -361,7 +344,7 @@ export default function GitHubImportModal({
                 padding: "10px 14px",
                 borderRadius: "8px",
                 background: "color-mix(in srgb, #dc2626 10%, transparent)",
-                border: "0.8px solid color-mix(in srgb, #dc2626 30%, transparent)",
+                border: "1px solid color-mix(in srgb, #dc2626 30%, transparent)",
                 fontFamily: "var(--font-sans)",
                 fontSize: "13px",
                 color: "#dc2626",
@@ -388,7 +371,7 @@ export default function GitHubImportModal({
                       style={{
                         display: "flex", alignItems: "center", gap: "12px",
                         padding: "12px 14px", borderRadius: "10px",
-                        border: "0.8px solid var(--ui-border)",
+                        border: "1px solid var(--ui-border)",
                         background: "var(--ui-fill-2)",
                         cursor: "pointer", textAlign: "left",
                       }}
@@ -412,7 +395,7 @@ export default function GitHubImportModal({
                             style={{
                               display: "flex", alignItems: "center", gap: "12px",
                               padding: "12px 14px", borderRadius: "10px",
-                              border: "0.8px solid var(--ui-border)",
+                              border: "1px solid var(--ui-border)",
                               background: "var(--ui-fill-2)",
                               cursor: "pointer", textAlign: "left",
                             }}
@@ -436,7 +419,7 @@ export default function GitHubImportModal({
                     Repository
                   </label>
                   {loadingRepos ? (
-                    <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", borderRadius: "8px", border: "0.8px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", borderRadius: "8px", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
                       <Spinner />
                       <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>Loading repositories…</span>
                     </div>
@@ -463,7 +446,7 @@ export default function GitHubImportModal({
                       Branch
                     </label>
                     {loadingBranches ? (
-                      <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", borderRadius: "8px", border: "0.8px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", borderRadius: "8px", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
                         <Spinner />
                         <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>Loading branches…</span>
                       </div>
@@ -495,11 +478,11 @@ export default function GitHubImportModal({
                     <Spinner />
                   </div>
                 ) : truncated ? (
-                  <div style={{ padding: "16px", borderRadius: "10px", background: "var(--ui-fill-2)", border: "0.8px solid var(--ui-border)", fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>
+                  <div style={{ padding: "16px", borderRadius: "10px", background: "var(--ui-fill-2)", border: "1px solid var(--ui-border)", fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>
                     This repository is too large to traverse automatically. Try a smaller repo or a branch with fewer files.
                   </div>
                 ) : files.length === 0 ? (
-                  <div style={{ padding: "16px", borderRadius: "10px", background: "var(--ui-fill-2)", border: "0.8px solid var(--ui-border)", fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>
+                  <div style={{ padding: "16px", borderRadius: "10px", background: "var(--ui-fill-2)", border: "1px solid var(--ui-border)", fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>
                     No JSON files found in this repository.
                   </div>
                 ) : (
@@ -511,7 +494,7 @@ export default function GitHubImportModal({
                         style={{
                           display: "flex", alignItems: "center", gap: "10px",
                           padding: "10px 12px", borderRadius: "8px",
-                          border: `0.8px solid ${selectedFile === f ? "var(--color-vira-primary-500)" : "var(--ui-border)"}`,
+                          border: `1px solid ${selectedFile === f ? "var(--color-vira-primary-500)" : "var(--ui-border)"}`,
                           background: selectedFile === f ? "color-mix(in srgb, var(--color-vira-primary-500) 8%, var(--ui-fill-2))" : "var(--ui-fill-2)",
                           cursor: "pointer", textAlign: "left",
                           transition: "border-color 100ms ease, background 100ms ease",
@@ -531,7 +514,7 @@ export default function GitHubImportModal({
             {/* ── Step 4: Preview ────────────────────────────────────────── */}
             {step === 4 && (
               <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                <div style={{ padding: "14px 16px", borderRadius: "10px", background: "var(--ui-fill-2)", border: "0.8px solid var(--ui-border)" }}>
+                <div style={{ padding: "14px 16px", borderRadius: "10px", background: "var(--ui-fill-2)", border: "1px solid var(--ui-border)" }}>
                   <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-2)", margin: "0 0 4px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {selectedOwner}/{selectedRepo}/{selectedFile}
                   </p>
@@ -551,7 +534,7 @@ export default function GitHubImportModal({
                         style={{
                           display: "flex", alignItems: "center", gap: "6px",
                           padding: "6px 10px", borderRadius: "40px",
-                          border: "0.8px solid var(--ui-border)",
+                          border: "1px solid var(--ui-border)",
                           background: "var(--ui-fill-2)",
                           fontFamily: "var(--font-sans)", fontSize: "13px",
                         }}
@@ -579,72 +562,39 @@ export default function GitHubImportModal({
 
           {/* Footer */}
           {step >= 2 && (
-            <div style={{ padding: "16px 24px", borderTop: "0.8px solid var(--ui-border)", display: "flex", justifyContent: "flex-end", gap: "8px", flexShrink: 0 }}>
-              <button
-                type="button"
-                onClick={onClose}
-                style={{
-                  fontFamily: "var(--font-sans)", fontSize: "14px",
-                  color: "var(--ui-text-2)", background: "none", border: "none",
-                  cursor: "pointer", padding: "10px 16px",
-                }}
-              >
-                Cancel
-              </button>
+            <div style={{ padding: "16px 24px", borderTop: "1px solid var(--ui-border)", display: "flex", justifyContent: "flex-end", gap: "8px", flexShrink: 0 }}>
+              <Button variant="text" onClick={onClose}>Cancel</Button>
 
               {step === 2 && (
-                <button
-                  type="button"
-                  onClick={goToFileStep}
+                <Button
+                  variant="primary"
                   disabled={!selectedRepo || !selectedBranch || loadingBranches}
-                  style={{
-                    background: "#29292E", color: "white", borderRadius: "40px",
-                    padding: "10px 24px", fontFamily: "var(--font-sans)",
-                    fontSize: "14px", fontWeight: 500, border: "none",
-                    cursor: !selectedRepo || !selectedBranch || loadingBranches ? "not-allowed" : "pointer",
-                    opacity: !selectedRepo || !selectedBranch || loadingBranches ? 0.4 : 1,
-                  }}
+                  onClick={goToFileStep}
                 >
                   Next
-                </button>
+                </Button>
               )}
 
               {step === 3 && (
-                <button
-                  type="button"
-                  onClick={goToPreviewStep}
+                <Button
+                  variant="primary"
+                  loading={loadingTokens}
                   disabled={!selectedFile || loadingTokens}
-                  style={{
-                    background: "#29292E", color: "white", borderRadius: "40px",
-                    padding: "10px 24px", fontFamily: "var(--font-sans)",
-                    fontSize: "14px", fontWeight: 500, border: "none",
-                    cursor: !selectedFile || loadingTokens ? "not-allowed" : "pointer",
-                    opacity: !selectedFile || loadingTokens ? 0.4 : 1,
-                    display: "flex", alignItems: "center", gap: "8px",
-                  }}
+                  onClick={goToPreviewStep}
                 >
-                  {loadingTokens && <Spinner />}
                   Preview tokens
-                </button>
+                </Button>
               )}
 
               {step === 4 && (
-                <button
-                  type="button"
-                  onClick={doImport}
+                <Button
+                  variant="primary"
+                  loading={importing}
                   disabled={importing}
-                  style={{
-                    background: "var(--color-vira-primary-500)", color: "white", borderRadius: "40px",
-                    padding: "10px 24px", fontFamily: "var(--font-sans)",
-                    fontSize: "14px", fontWeight: 500, border: "none",
-                    cursor: importing ? "not-allowed" : "pointer",
-                    opacity: importing ? 0.6 : 1,
-                    display: "flex", alignItems: "center", gap: "8px",
-                  }}
+                  onClick={doImport}
                 >
-                  {importing && <Spinner />}
                   Import {tokens.length} tokens
-                </button>
+                </Button>
               )}
             </div>
           )}

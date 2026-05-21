@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useProject } from "@/lib/context/ProjectContext";
+import { Button, Chip } from "@/components/ui";
 
 interface Asset {
   _id: string;
@@ -198,42 +199,21 @@ export default function AssetsClient() {
       {/* Actions bar */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div className="flex items-center gap-2 flex-wrap">
-          <button
-            onClick={() => setActiveCategory("All")}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-              activeCategory === "All"
-                ? "bg-vira-primary-500 text-white"
-                : "bg-vira-neutral-100 dark:bg-zinc-800 text-vira-neutral-600 dark:text-zinc-400 hover:bg-vira-neutral-200 dark:hover:bg-zinc-700"
-            }`}
-          >
+          <Chip variant="filter" active={activeCategory === "All"} onClick={() => setActiveCategory("All")}>
             All ({assets.length})
-          </button>
+          </Chip>
           {CATEGORIES.map((cat) => {
             const count = assets.filter(a => a.category === cat).length;
             if (count === 0) return null;
             return (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  activeCategory === cat
-                    ? "bg-vira-primary-500 text-white"
-                    : "bg-vira-neutral-100 dark:bg-zinc-800 text-vira-neutral-600 dark:text-zinc-400 hover:bg-vira-neutral-200 dark:hover:bg-zinc-700"
-                }`}
-              >
+              <Chip key={cat} variant="filter" active={activeCategory === cat} onClick={() => setActiveCategory(cat)}>
                 {cat} ({count})
-              </button>
+              </Chip>
             );
           })}
         </div>
 
-        <button
-          onClick={() => setShowUploadModal(true)}
-          className="px-4 py-2 rounded-lg text-sm font-semibold
-            bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
-        >
-          Upload asset
-        </button>
+        <Button variant="primary" onClick={() => setShowUploadModal(true)}>Upload asset</Button>
       </div>
 
       {/* Bulk action bar */}
@@ -243,20 +223,8 @@ export default function AssetsClient() {
             {selectedAssets.size} selected
           </span>
           <div className="flex items-center gap-2">
-            <button
-              onClick={() => setSelectedAssets(new Set())}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold
-                text-vira-neutral-700 dark:text-zinc-300 hover:bg-white/50 dark:hover:bg-white/5 transition-colors"
-            >
-              Clear selection
-            </button>
-            <button
-              onClick={handleBulkDelete}
-              className="px-3 py-1.5 rounded-lg text-xs font-semibold
-                bg-red-500 text-white hover:bg-red-600 transition-colors"
-            >
-              Delete {selectedAssets.size} asset{selectedAssets.size > 1 ? 's' : ''}
-            </button>
+            <Button variant="text" size="sm" onClick={() => setSelectedAssets(new Set())}>Clear selection</Button>
+            <Button variant="destructive" size="sm" onClick={handleBulkDelete}>Delete {selectedAssets.size} asset{selectedAssets.size > 1 ? 's' : ''}</Button>
           </div>
         </div>
       )}
@@ -273,13 +241,7 @@ export default function AssetsClient() {
               ? "Upload your first visual asset to get started"
               : `No assets in ${activeCategory} category`}
           </p>
-          <button
-            onClick={() => setShowUploadModal(true)}
-            className="px-5 py-2.5 rounded-xl text-sm font-semibold
-              bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors"
-          >
-            Upload your first asset
-          </button>
+          <Button variant="primary" onClick={() => setShowUploadModal(true)}>Upload your first asset</Button>
         </div>
       ) : (
         <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 overflow-hidden">
@@ -353,12 +315,7 @@ export default function AssetsClient() {
                     {formatFileSize(asset.fileSize)}
                   </td>
                   <td className="px-4 py-3">
-                    <button
-                      onClick={() => handleDelete(asset._id)}
-                      className="text-xs font-semibold text-red-600 dark:text-red-400 hover:text-red-700 dark:hover:text-red-300 transition-colors"
-                    >
-                      Delete
-                    </button>
+                    <Button variant="text-danger" size="sm" onClick={() => handleDelete(asset._id)}>Delete</Button>
                   </td>
                 </tr>
               ))}
@@ -449,25 +406,8 @@ export default function AssetsClient() {
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowUploadModal(false)}
-                  disabled={uploading}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold
-                    text-vira-neutral-700 dark:text-zinc-300 hover:bg-vira-neutral-100 dark:hover:bg-zinc-800 transition-colors
-                    disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={uploading || !uploadForm.file}
-                  className="px-4 py-2 rounded-lg text-sm font-semibold
-                    bg-vira-primary-500 text-white hover:bg-vira-primary-600 transition-colors
-                    disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {uploading ? "Uploading..." : "Upload asset"}
-                </button>
+                <Button variant="ghost" disabled={uploading} onClick={() => setShowUploadModal(false)}>Cancel</Button>
+                <Button variant="primary" loading={uploading} disabled={uploading || !uploadForm.file}>{uploading ? "Uploading..." : "Upload asset"}</Button>
               </div>
             </form>
           </div>

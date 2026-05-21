@@ -91,7 +91,7 @@ export function Chip({
         ? "var(--chip-padding-y-sm) var(--chip-padding-x-sm)"
         : "var(--chip-padding-y-lg) var(--chip-padding-x-lg)",
     cursor: onClick ? "pointer" : "default",
-    transition: "all 200ms ease-in-out",
+    transition: "background-color 200ms ease-in-out, border-color 200ms ease-in-out, color 200ms ease-in-out",
     fontFamily: "var(--font-jakarta), system-ui, sans-serif",
     lineHeight: 1,
     ...variantStyle,

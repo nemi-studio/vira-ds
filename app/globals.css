@@ -2,6 +2,27 @@
 
 @variant dark (.dark &);
 
+/* ── Vira colour palette — Tailwind utility classes + CSS variable aliases ── */
+@theme inline {
+  --color-vira-primary-50:  var(--primary-50);
+  --color-vira-primary-100: var(--primary-100);
+  --color-vira-primary-200: var(--primary-200);
+  --color-vira-primary-300: var(--primary-300);
+  --color-vira-primary-400: var(--primary-400);
+  --color-vira-primary-500: var(--primary-500);
+  --color-vira-primary-600: var(--primary-600);
+  --color-vira-primary-700: var(--primary-700);
+  --color-vira-neutral-50:  var(--neutral-50);
+  --color-vira-neutral-100: var(--neutral-100);
+  --color-vira-neutral-200: var(--neutral-200);
+  --color-vira-neutral-300: var(--neutral-300);
+  --color-vira-neutral-400: var(--neutral-400);
+  --color-vira-neutral-500: var(--neutral-500);
+  --color-vira-neutral-600: var(--neutral-600);
+  --color-vira-neutral-700: var(--neutral-700);
+  --color-vira-neutral-800: var(--neutral-800);
+}
+
 /* ============================================
    COLOUR PRIMITIVES
    ============================================ */
@@ -365,5 +386,11 @@
   .text-h1, .text-h2, .text-h3,
   .text-vira-display-lg, .text-vira-display-md, .text-vira-display-sm {
     font-family: var(--font-jakarta), system-ui, sans-serif;
+  }
+
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+    appearance: none;
   }
 }

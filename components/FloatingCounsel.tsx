@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { usePathname } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
 import ViraThinking from "@/components/ViraThinking";
+import { Button, IconButton } from "@/components/ui";
 
 // Separate localStorage key from full Counsel to avoid scroll/render conflicts
 // with AgentSandbox. Unify to "vira-console-history" in a future pass when
@@ -277,24 +278,7 @@ export function FloatingCounsel() {
                   Counsel
                 </span>
               </div>
-              <button
-                onClick={() => setIsOpen(false)}
-                style={{
-                  background: "none",
-                  border: "none",
-                  cursor: "pointer",
-                  fontSize: "20px",
-                  lineHeight: 1,
-                  color: "var(--ui-text-muted)",
-                  padding: "2px 4px",
-                  transition: "opacity 150ms",
-                }}
-                onMouseEnter={(e) => ((e.target as HTMLElement).style.opacity = "0.6")}
-                onMouseLeave={(e) => ((e.target as HTMLElement).style.opacity = "1")}
-                aria-label="Close"
-              >
-                ×
-              </button>
+              <IconButton icon="close" onClick={() => setIsOpen(false)} />
             </div>
 
             {/* Insight banner */}
@@ -336,23 +320,7 @@ export function FloatingCounsel() {
                   >
                     Updated today
                   </span>
-                  <button
-                    onClick={dismissInsight}
-                    style={{
-                      background: "none",
-                      border: "none",
-                      cursor: "pointer",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "11px",
-                      color: "var(--ui-text-muted)",
-                      padding: 0,
-                      transition: "opacity 150ms",
-                    }}
-                    onMouseEnter={(e) => ((e.target as HTMLElement).style.opacity = "0.6")}
-                    onMouseLeave={(e) => ((e.target as HTMLElement).style.opacity = "1")}
-                  >
-                    Dismiss
-                  </button>
+                  <Button variant="text" size="sm" onClick={dismissInsight}>Dismiss</Button>
                 </div>
               </div>
             )}
@@ -459,25 +427,7 @@ export function FloatingCounsel() {
                 }}
               />
               {input.trim() && (
-                <button
-                  onClick={sendMessage}
-                  disabled={isLoading}
-                  style={{
-                    background: "none",
-                    border: "none",
-                    cursor: "pointer",
-                    color: "var(--color-vira-primary-500)",
-                    fontSize: "18px",
-                    lineHeight: 1,
-                    padding: "2px 0",
-                    flexShrink: 0,
-                    transition: "opacity 150ms",
-                    opacity: isLoading ? 0.4 : 1,
-                  }}
-                  aria-label="Send"
-                >
-                  ↑
-                </button>
+                <IconButton icon="arrow_upward" onClick={sendMessage} disabled={isLoading} title="Send" />
               )}
             </div>
           </div>

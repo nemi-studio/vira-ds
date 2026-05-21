@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
+import { Button, Chip } from "@/components/ui";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -52,7 +53,7 @@ function DiffBlock({ diff }: { diff: string }) {
     <pre style={{
       fontFamily: "var(--font-mono)",
       fontSize: "12px",
-      border: "0.8px solid var(--ui-border)",
+      border: "1px solid var(--ui-border)",
       borderRadius: "6px",
       padding: "10px 12px",
       overflowX: "auto",
@@ -93,7 +94,7 @@ function SkeletonCard() {
   return (
     <div style={{
       background: "var(--ui-fill-2)",
-      border: "0.8px solid var(--ui-border)",
+      border: "1px solid var(--ui-border)",
       borderRadius: "12px",
       padding: "16px",
       marginBottom: "12px",
@@ -193,7 +194,7 @@ function FixCard({
 
   const inputStyle: React.CSSProperties = {
     flex: 1,
-    border: "0.8px solid var(--ui-border)",
+    border: "1px solid var(--ui-border)",
     borderRadius: "8px",
     padding: "8px 12px",
     fontFamily: "var(--font-sans)",
@@ -206,7 +207,7 @@ function FixCard({
   return (
     <div style={{
       background: "var(--ui-fill-2)",
-      border: "0.8px solid var(--ui-border)",
+      border: "1px solid var(--ui-border)",
       borderRadius: "12px",
       padding: "16px",
       marginBottom: "12px",
@@ -226,14 +227,8 @@ function FixCard({
           }}>
             {fix.targetUrl || "Code inspection"}
           </span>
-          <span style={{
-            fontFamily: "var(--font-sans)", fontSize: "11px",
-            background: "var(--ui-fill-2)",
-            border: "0.8px solid var(--ui-border)",
-            borderRadius: "4px", padding: "2px 6px",
-            color: "var(--ui-text-2)", flexShrink: 0,
-          }}>
-            {sourceLabel}
+          <span style={{ flexShrink: 0 }}>
+            <Chip variant="badge">{sourceLabel}</Chip>
           </span>
         </div>
         <span style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-2)", flexShrink: 0 }}>
@@ -254,17 +249,7 @@ function FixCard({
       <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "16px" }}>
         {fix.status === "pending" && (
           <>
-            <button
-              type="button"
-              onClick={dismiss}
-              style={{
-                fontFamily: "var(--font-sans)", fontSize: "13px",
-                color: "var(--ui-text-2)", background: "none",
-                border: "none", cursor: "pointer", padding: 0,
-              }}
-            >
-              Dismiss
-            </button>
+            <Button variant="text" size="sm" onClick={dismiss}>Dismiss</Button>
             <button
               type="button"
               onClick={() => setExpanded((v) => !v)}
@@ -337,7 +322,7 @@ function FixCard({
           ))}
 
           {/* GitHub PR section */}
-          <div style={{ borderTop: "0.8px solid var(--ui-border)", paddingTop: "12px" }}>
+          <div style={{ borderTop: "1px solid var(--ui-border)", paddingTop: "12px" }}>
             {githubConnected ? (
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                 <div style={{ display: "flex", gap: "8px" }}>
@@ -362,25 +347,7 @@ function FixCard({
                   </p>
                 )}
                 <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                  <button
-                    type="button"
-                    onClick={openPR}
-                    disabled={prLoading}
-                    style={{
-                      background: "#29292E",
-                      color: "white",
-                      borderRadius: "40px",
-                      padding: "8px 20px",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "13px",
-                      fontWeight: 500,
-                      border: "none",
-                      cursor: prLoading ? "not-allowed" : "pointer",
-                      opacity: prLoading ? 0.5 : 1,
-                    }}
-                  >
-                    {prLoading ? "Opening…" : "Open PR →"}
-                  </button>
+                  <Button variant="primary" loading={prLoading} onClick={openPR}>Open PR →</Button>
                 </div>
               </div>
             ) : (
@@ -508,7 +475,7 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div style={{
         padding: "24px 24px 0 24px",
-        borderBottom: "0.8px solid var(--ui-border)",
+        borderBottom: "1px solid var(--ui-border)",
         background: "var(--ui-fill-1)",
         position: "sticky",
         top: 0,
@@ -520,12 +487,9 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
             Record
           </h1>
           {dismissed > 0 && (
-            <button
-              onClick={() => setShowClearConfirm(true)}
-              style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "#ef4444", background: "none", border: "none", cursor: "pointer", padding: "4px 0", opacity: 0.7 }}
-            >
-              Clear dismissed
-            </button>
+            <span style={{ opacity: 0.7 }}>
+              <Button variant="text-danger" size="sm" onClick={() => setShowClearConfirm(true)}>Clear dismissed</Button>
+            </span>
           )}
         </div>
         <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: "0 0 20px 0" }}>
@@ -537,7 +501,7 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
           {statCards.map(({ label, value }) => (
             <div key={label} style={{
               background: "var(--ui-fill-2)",
-              border: "0.8px solid var(--ui-border)",
+              border: "1px solid var(--ui-border)",
               borderRadius: "16px",
               padding: "16px",
               minWidth: "100px",
@@ -553,32 +517,12 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
         </div>
 
         {/* Filter tabs */}
-        <div style={{ display: "flex" }}>
-          {FILTER_TABS.map(({ key, label }) => {
-            const active = filter === key;
-            return (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilter(key)}
-                style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "14px",
-                  color: active ? "var(--ui-text-1)" : "var(--ui-text-2)",
-                  fontWeight: active ? 500 : 400,
-                  background: "none",
-                  border: "none",
-                  borderBottom: active ? "2px solid var(--ui-text-1)" : "2px solid transparent",
-                  padding: "8px 0",
-                  marginRight: "24px",
-                  cursor: "pointer",
-                  marginBottom: "-0.8px",
-                }}
-              >
-                {label}
-              </button>
-            );
-          })}
+        <div style={{ display: "flex", gap: "8px", paddingBottom: "16px" }}>
+          {FILTER_TABS.map(({ key, label }) => (
+            <Chip key={key} variant="filter" active={filter === key} onClick={() => setFilter(key)}>
+              {label}
+            </Chip>
+          ))}
         </div>
       </div>
 
@@ -628,7 +572,7 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
 
       {/* Undo dismiss toast */}
       {undoToast && (
-        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "#1a1a1a", color: "#fff", borderRadius: "40px", padding: "10px 8px 10px 20px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, zIndex: 100, display: "flex", alignItems: "center", gap: "12px", whiteSpace: "nowrap" }}>
+        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "var(--ui-text-1)", color: "var(--ui-fill-1)", borderRadius: "40px", padding: "10px 8px 10px 20px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, zIndex: 100, display: "flex", alignItems: "center", gap: "12px", whiteSpace: "nowrap" }}>
           Fix dismissed.
           <button
             onClick={handleUndo}
@@ -642,7 +586,7 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
       {/* Clear dismissed confirmation modal */}
       {showClearConfirm && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }} onClick={() => setShowClearConfirm(false)}>
-          <div style={{ background: "var(--ui-fill-1)", border: "0.8px solid var(--ui-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ background: "var(--ui-fill-1)", border: "1px solid var(--ui-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
               Remove all dismissed fixes?
             </h3>
@@ -650,19 +594,10 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
               This can&apos;t be undone.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-              <button
-                onClick={() => setShowClearConfirm(false)}
-                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", background: "none", border: "0.8px solid var(--ui-border)", borderRadius: "8px", padding: "8px 16px", cursor: "pointer" }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={clearDismissed}
-                disabled={clearing}
-                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "#fff", background: "#ef4444", border: "none", borderRadius: "8px", padding: "8px 16px", cursor: clearing ? "not-allowed" : "pointer", opacity: clearing ? 0.6 : 1 }}
-              >
+              <Button variant="ghost" onClick={() => setShowClearConfirm(false)}>Cancel</Button>
+              <Button variant="destructive" loading={clearing} onClick={clearDismissed}>
                 {clearing ? "Clearing…" : "Remove dismissed"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useProject } from "@/lib/context/ProjectContext";
 import { AuditHistory } from "@/components/AuditHistory";
+import { Button, Chip } from "@/components/ui";
 
 interface Project {
   _id: string;
@@ -183,21 +184,8 @@ export function WatchDashboard({ userId }: { userId: string }) {
                   "--tw-ring-color": "var(--color-vira-primary-500)",
                 } as React.CSSProperties}
               />
-              <button
-                onClick={saveUrl}
-                disabled={saving}
-                className="px-4 py-2 rounded-lg text-sm font-semibold transition-colors disabled:opacity-50"
-                style={{ backgroundColor: "var(--color-vira-primary-500)", color: "#fff" }}
-              >
-                Save
-              </button>
-              <button
-                onClick={() => { setEditingUrl(false); setUrlInput(project?.monitoredUrl || ""); setScanError(null); }}
-                className="px-3 py-2 rounded-lg text-sm border transition-colors"
-                style={{ borderColor: "var(--color-border)", color: "var(--ui-text-muted)" }}
-              >
-                Cancel
-              </button>
+              <Button variant="primary" loading={saving} onClick={saveUrl}>Save</Button>
+              <Button variant="ghost" onClick={() => { setEditingUrl(false); setUrlInput(project?.monitoredUrl || ""); setScanError(null); }}>Cancel</Button>
             </div>
           ) : (
             <div className="flex items-center gap-2">
@@ -215,21 +203,9 @@ export function WatchDashboard({ userId }: { userId: string }) {
                 {project?.monitoredUrl || "No URL configured — click to add one"}
               </div>
               {project?.monitoredUrl && (
-                <button
-                  onClick={() => setShowRemoveConfirm(true)}
-                  className="px-3 py-2 rounded-lg text-xs border transition-colors"
-                  style={{ borderColor: "color-mix(in srgb, #ef4444 40%, transparent)", color: "#ef4444" }}
-                >
-                  Remove
-                </button>
+                <Button variant="text-danger" size="sm" onClick={() => setShowRemoveConfirm(true)}>Remove</Button>
               )}
-              <button
-                onClick={() => setEditingUrl(true)}
-                className="px-3 py-2 rounded-lg text-xs border transition-colors"
-                style={{ borderColor: "var(--color-border)", color: "var(--ui-text-muted)" }}
-              >
-                Edit
-              </button>
+              <Button variant="ghost" size="sm" onClick={() => setEditingUrl(true)}>Edit</Button>
             </div>
           )}
           {scanError && <p className="text-xs" style={{ color: "#ef4444" }}>{scanError}</p>}
@@ -241,30 +217,20 @@ export function WatchDashboard({ userId }: { userId: string }) {
             <div className="flex items-center gap-2">
               <span className="text-xs" style={{ color: "var(--ui-text-muted)" }}>Schedule:</span>
               {(["daily", "weekly"] as const).map((f) => (
-                <button
+                <Chip
                   key={f}
-                  disabled={saving}
-                  onClick={() => patch({ scheduleFrequency: f })}
-                  className="px-3 py-1 rounded-full text-xs font-semibold border transition-colors disabled:opacity-40"
-                  style={
-                    project.scheduleFrequency === f
-                      ? { backgroundColor: "var(--ui-text-1)", borderColor: "var(--ui-text-1)", color: "var(--ui-bg-1)" }
-                      : { backgroundColor: "transparent", borderColor: "var(--color-border)", color: "var(--ui-text-muted)" }
-                  }
+                  variant="category"
+                  active={project.scheduleFrequency === f}
+                  onClick={saving ? undefined : () => patch({ scheduleFrequency: f })}
                 >
                   {f.charAt(0).toUpperCase() + f.slice(1)}
-                </button>
+                </Chip>
               ))}
             </div>
 
-            <button
-              disabled={scanning || !project.monitoredUrl}
-              onClick={triggerManualScan}
-              className="px-4 py-2 rounded-lg text-sm font-semibold border transition-colors disabled:opacity-40"
-              style={{ borderColor: "var(--color-vira-primary-500)", color: "var(--color-vira-primary-500)" }}
-            >
+            <Button variant="ghost" loading={scanning} disabled={!project.monitoredUrl} onClick={triggerManualScan}>
               {scanning ? "Scanning…" : "Scan now →"}
-            </button>
+            </Button>
           </div>
         )}
 
@@ -299,7 +265,7 @@ export function WatchDashboard({ userId }: { userId: string }) {
       {/* Remove URL confirmation modal */}
       {showRemoveConfirm && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }} onClick={() => setShowRemoveConfirm(false)}>
-          <div style={{ background: "var(--ui-bg-1)", border: "0.8px solid var(--color-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
               Remove monitored URL?
             </h3>
@@ -307,19 +273,10 @@ export function WatchDashboard({ userId }: { userId: string }) {
               This will stop scheduled monitoring and remove your scan history for this URL.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-              <button
-                onClick={() => setShowRemoveConfirm(false)}
-                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-muted)", background: "none", border: "0.8px solid var(--color-border)", borderRadius: "8px", padding: "8px 16px", cursor: "pointer" }}
-              >
-                Cancel
-              </button>
-              <button
-                onClick={removeUrl}
-                disabled={removing}
-                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "#fff", background: "#ef4444", border: "none", borderRadius: "8px", padding: "8px 16px", cursor: removing ? "not-allowed" : "pointer", opacity: removing ? 0.6 : 1 }}
-              >
+              <Button variant="ghost" onClick={() => setShowRemoveConfirm(false)}>Cancel</Button>
+              <Button variant="destructive" loading={removing} onClick={removeUrl}>
                 {removing ? "Removing…" : "Remove"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
