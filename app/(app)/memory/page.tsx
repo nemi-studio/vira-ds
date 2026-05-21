@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
+import { Button, Chip, IconButton, Input } from "@/components/ui";
 import GitHubImportModal from "@/components/GitHubImportModal";
 import CompositionTab from "@/components/CompositionTab";
 import BrandProfileTab from "@/components/BrandProfileTab";
@@ -589,13 +590,9 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          onClick={onClose}
-          style={{ position: "absolute", top: "16px", right: "16px", background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}
-          aria-label="Close"
-        >
-          ×
-        </button>
+        <div style={{ position: "absolute", top: "16px", right: "16px" }}>
+          <IconButton icon="close" size="sm" onClick={onClose} title="Close" />
+        </div>
 
         <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, paddingRight: "24px" }}>
           Sync your Figma design tokens to Memory
@@ -978,13 +975,7 @@ function NewTokenModal({
           <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             {isEditing ? "Edit token" : "New token"}
           </h2>
-          <button
-            onClick={onClose}
-            style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}
-            aria-label="Close"
-          >
-            ×
-          </button>
+          <IconButton icon="close" size="sm" onClick={onClose} title="Close" />
         </div>
 
         {/* Category selector */}
@@ -992,24 +983,15 @@ function NewTokenModal({
           <span style={fieldLabel}>Category</span>
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
             {MODAL_CATEGORIES.map((cat) => (
-              <button
+              <Chip
                 key={cat}
-                type="button"
+                variant="category"
+                active={category === cat}
+                size="sm"
                 onClick={() => setCategory(cat)}
-                style={{
-                  padding: "6px 12px",
-                  borderRadius: "40px",
-                  border: "0.8px solid var(--ui-border)",
-                  background: category === cat ? "var(--ui-text-1)" : "var(--ui-fill-3)",
-                  color: category === cat ? "var(--ui-fill-1)" : "var(--ui-text-2)",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "13px",
-                  fontWeight: 400,
-                  cursor: "pointer",
-                }}
               >
                 {cat}
-              </button>
+              </Chip>
             ))}
           </div>
         </div>
@@ -1296,40 +1278,15 @@ function NewTokenModal({
 
         {/* Footer */}
         <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px", paddingTop: "4px" }}>
-          <button
-            type="button"
-            onClick={onClose}
-            style={{
-              fontFamily: "var(--font-sans)",
-              fontSize: "14px",
-              color: "var(--ui-text-2)",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              padding: "10px 16px",
-            }}
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
+          <Button variant="text" onClick={onClose}>Cancel</Button>
+          <Button
+            variant="primary"
             onClick={handleSubmit}
-            disabled={!name.trim() || submitting}
-            style={{
-              background: "#29292E",
-              color: "white",
-              borderRadius: "40px",
-              padding: "10px 24px",
-              fontFamily: "var(--font-sans)",
-              fontSize: "14px",
-              fontWeight: 500,
-              border: "none",
-              cursor: !name.trim() || submitting ? "not-allowed" : "pointer",
-              opacity: !name.trim() || submitting ? 0.4 : 1,
-            }}
+            disabled={!name.trim()}
+            loading={submitting}
           >
             {isEditing ? "Save changes" : "Create token"}
-          </button>
+          </Button>
         </div>
       </div>
     </div>
@@ -1564,22 +1521,9 @@ export default function MemoryPage() {
             Memory
           </h1>
           {activeTab === "composition" && (
-            <button
-              onClick={() => setCompAddTriggered(true)}
-              style={{
-                background: "#29292E",
-                color: "#FFFFFF",
-                borderRadius: "40px",
-                padding: "10px 20px",
-                fontFamily: "var(--font-sans)",
-                fontSize: "14px",
-                fontWeight: 500,
-                border: "none",
-                cursor: "pointer",
-              }}
-            >
+            <Button variant="primary" onClick={() => setCompAddTriggered(true)}>
               Add composition rule
-            </button>
+            </Button>
           )}
         </div>
 
@@ -1588,32 +1532,16 @@ export default function MemoryPage() {
           {(["tokens", "composition", "brand-profile"] as const).map((tab) => {
             const labels: Record<ActiveTab, string> = { tokens: "Tokens", composition: "Composition", "brand-profile": "Brand Profile" };
             const icons: Record<ActiveTab, string> = { tokens: "sell", composition: "layers", "brand-profile": "palette" };
-            const active = activeTab === tab;
             return (
-              <button
+              <Chip
                 key={tab}
+                variant="nav"
+                active={activeTab === tab}
+                icon={icons[tab]}
                 onClick={() => setActiveTab(tab)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  padding: "8px 14px",
-                  borderRadius: "40px",
-                  border: active ? "none" : "1px solid var(--ui-border)",
-                  background: active ? "var(--ui-fill-4)" : "var(--ui-fill-2)",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "13px",
-                  fontWeight: active ? 700 : 500,
-                  color: "var(--ui-text-1)",
-                  cursor: "pointer",
-                  transition: "background 120ms ease",
-                }}
               >
-                <span style={{ color: active ? "var(--ui-text-1)" : "var(--ui-fill-6)", display: "flex" }}>
-                  <Icon name={icons[tab]} size={16} />
-                </span>
                 {labels[tab]}
-              </button>
+              </Chip>
             );
           })}
         </div>
@@ -1631,96 +1559,52 @@ export default function MemoryPage() {
             {CHIP_CATEGORIES.map((cat) => {
               const active = filterCategory === cat;
               return (
-                <button
+                <Chip
                   key={cat}
+                  variant="filter"
+                  active={active}
+                  icon={CHIP_ICONS[cat]}
+                  size="sm"
                   onClick={() => setFilterCategory(active ? "All" : cat)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    padding: "6px 12px",
-                    borderRadius: "40px",
-                    border: active ? "none" : "1px solid var(--ui-border)",
-                    background: active ? "var(--ui-fill-4)" : "var(--ui-fill-2)",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "13px",
-                    fontWeight: active ? 700 : 500,
-                    color: "var(--ui-text-1)",
-                    cursor: "pointer",
-                    flexShrink: 0,
-                    transition: "background 120ms ease",
-                  }}
                 >
-                  <span style={{ color: active ? "var(--ui-text-1)" : "var(--ui-fill-6)", display: "flex" }}>
-                    <Icon name={CHIP_ICONS[cat]} size={16} />
-                  </span>
                   {cat}
-                </button>
+                </Chip>
               );
             })}
 
             {/* Search — centre, grows to fill remaining space */}
-            <div style={{ position: "relative", flex: 1 }}>
-              <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--ui-text-2)", display: "flex" }}>
-                <Icon name="search" size={16} />
-              </span>
-              <input
-                type="text"
-                value={filterText}
-                onChange={(e) => setFilterText(e.target.value)}
+            <div style={{ flex: 1 }}>
+              <Input
+                icon="search"
                 placeholder="Search tokens"
-                style={{
-                  ...inputStyle,
-                  width: "100%",
-                  border: "1px solid var(--ui-border)",
-                  borderRadius: "40px",
-                  padding: "8px 16px 8px 36px",
-                  fontSize: "14px",
-                  outline: "none",
-                  boxSizing: "border-box",
-                }}
+                value={filterText}
+                onChange={setFilterText}
+                type="search"
               />
             </div>
 
             {/* Delete / clear — right zone */}
             {selectedRules.size > 0 ? (
-              <button
-                onClick={deleteSelected}
-                style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px", flexShrink: 0 }}
-              >
+              <Button variant="text-danger" size="sm" onClick={deleteSelected}>
                 Delete {selectedRules.size}
-              </button>
+              </Button>
             ) : rules.length > 0 && (
-              <button
-                onClick={deleteAll}
-                style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px", opacity: 0.6, flexShrink: 0 }}
-              >
-                Clear all
-              </button>
+              <span style={{ opacity: 0.6 }}>
+                <Button variant="text-danger" size="sm" onClick={deleteAll}>
+                  Clear all
+                </Button>
+              </span>
             )}
 
             {/* Add new token dropdown — rightmost */}
             <div style={{ position: "relative", flexShrink: 0 }} ref={importMenuRef}>
-              <button
+              <Button
+                variant="primary"
+                icon="add"
                 onClick={() => setShowImportMenu(!showImportMenu)}
-                style={{
-                  background: "#29292E",
-                  color: "#FFFFFF",
-                  borderRadius: "40px",
-                  padding: "10px 20px",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "14px",
-                  fontWeight: 500,
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  border: "none",
-                  cursor: "pointer",
-                }}
               >
                 Add new token
-                <Icon name={showImportMenu ? "keyboard_arrow_up" : "keyboard_arrow_down"} size={16} />
-              </button>
+              </Button>
 
               {showImportMenu && (
                 <div style={{
@@ -1917,7 +1801,7 @@ export default function MemoryPage() {
               <>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Bulk import</h2>
-                  <button onClick={() => setShowBulkImport(false)} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}>×</button>
+                  <IconButton icon="close" size="sm" onClick={() => setShowBulkImport(false)} title="Close" />
                 </div>
                 <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0 }}>
                   Paste CSS custom properties — one per line. Categories are inferred from token names.
@@ -1931,20 +1815,10 @@ export default function MemoryPage() {
                   placeholder={"--color-primary: #10b981;\n--spacing-4: 16px;\n--radius-md: 12px;"}
                 />
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                  <button
-                    type="button"
-                    onClick={() => setShowBulkImport(false)}
-                    style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", background: "none", border: "none", cursor: "pointer", padding: "10px 16px" }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    onClick={handleBulkPreview}
-                    disabled={!bulkText.trim()}
-                    style={{ background: "#29292E", color: "white", borderRadius: "40px", padding: "10px 24px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, border: "none", cursor: !bulkText.trim() ? "not-allowed" : "pointer", opacity: !bulkText.trim() ? 0.4 : 1 }}
-                  >
+                  <Button variant="text" onClick={() => setShowBulkImport(false)}>Cancel</Button>
+                  <Button variant="primary" onClick={handleBulkPreview} disabled={!bulkText.trim()}>
                     Preview tokens
-                  </button>
+                  </Button>
                 </div>
               </>
             ) : (
@@ -1952,20 +1826,20 @@ export default function MemoryPage() {
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                     <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Preview</h2>
-                    <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, background: "var(--ui-fill-3)", color: "var(--ui-text-2)", borderRadius: "40px", padding: "2px 10px" }}>
+                    <Chip variant="badge">
                       {bulkPreview.length} token{bulkPreview.length !== 1 ? "s" : ""}
-                    </span>
+                    </Chip>
                   </div>
-                  <button onClick={() => { setShowBulkImport(false); setBulkPreview(null); }} style={{ background: "none", border: "none", cursor: "pointer", fontSize: "18px", color: "var(--ui-text-2)", lineHeight: 1, padding: "2px" }}>×</button>
+                  <IconButton icon="close" size="sm" onClick={() => { setShowBulkImport(false); setBulkPreview(null); }} title="Close" />
                 </div>
                 {/* Category chips */}
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                   {Object.entries(
                     bulkPreview.reduce((acc, r) => { acc[r.category] = (acc[r.category] ?? 0) + 1; return acc; }, {} as Record<string, number>)
                   ).map(([cat, count]) => (
-                    <span key={cat} style={{ fontFamily: "var(--font-sans)", fontSize: "12px", fontWeight: 500, background: "var(--ui-fill-3)", color: "var(--ui-text-2)", borderRadius: "40px", padding: "3px 10px", border: "0.8px solid var(--ui-border)" }}>
+                    <Chip key={cat} variant="badge">
                       {cat} <span style={{ color: "var(--ui-text-1)" }}>{count}</span>
-                    </span>
+                    </Chip>
                   ))}
                 </div>
                 {/* Token list */}
@@ -1990,19 +1864,10 @@ export default function MemoryPage() {
                   )}
                 </div>
                 <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                  <button
-                    type="button"
-                    onClick={() => setBulkPreview(null)}
-                    style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", background: "none", border: "0.8px solid var(--ui-border)", borderRadius: "40px", cursor: "pointer", padding: "10px 20px" }}
-                  >
-                    ← Back
-                  </button>
-                  <button
-                    onClick={confirmBulkImport}
-                    style={{ background: "#29292E", color: "white", borderRadius: "40px", padding: "10px 24px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, border: "none", cursor: "pointer" }}
-                  >
+                  <Button variant="ghost" onClick={() => setBulkPreview(null)}>← Back</Button>
+                  <Button variant="primary" onClick={confirmBulkImport}>
                     Import {bulkPreview.length} token{bulkPreview.length !== 1 ? "s" : ""}
-                  </button>
+                  </Button>
                 </div>
               </>
             )}
