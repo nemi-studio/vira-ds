@@ -1495,8 +1495,6 @@ export default function MemoryPage() {
     return matchesCat && matchesText;
   });
 
-  const isFiltering = filterText.trim() !== "" || filterCategory !== "All";
-
   const groupedSections = ALL_CATEGORIES.slice(1).map((cat) => ({
     cat,
     sectionRules: filteredRules.filter((r) => r.category === cat),
@@ -1560,6 +1558,7 @@ export default function MemoryPage() {
           padding: "16px 24px 12px 24px",
           justifyContent: "space-between",
           alignItems: "center",
+          borderBottom: "1px solid var(--ui-border)",
         }}>
           <h1 style={{ fontFamily: "var(--font-sans)", fontSize: "24px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             Memory
@@ -1585,7 +1584,7 @@ export default function MemoryPage() {
         </div>
 
         {/* Level 2 — pill tabs */}
-        <div style={{ display: "flex", gap: "8px", padding: "0 24px 12px 24px" }}>
+        <div style={{ display: "flex", gap: "8px", padding: "16px 24px" }}>
           {(["tokens", "composition", "brand-profile"] as const).map((tab) => {
             const labels: Record<ActiveTab, string> = { tokens: "Tokens", composition: "Composition", "brand-profile": "Brand Profile" };
             const icons: Record<ActiveTab, string> = { tokens: "sell", composition: "layers", "brand-profile": "palette" };
@@ -1600,8 +1599,7 @@ export default function MemoryPage() {
                   gap: "6px",
                   padding: "8px 14px",
                   borderRadius: "40px",
-                  border: "0.8px solid",
-                  borderColor: active ? "transparent" : "var(--ui-border)",
+                  border: active ? "1px solid transparent" : "1px solid var(--ui-border)",
                   background: active ? "var(--ui-text-1)" : "transparent",
                   fontFamily: "var(--font-sans)",
                   fontSize: "13px",
@@ -1618,173 +1616,149 @@ export default function MemoryPage() {
           })}
         </div>
 
-        {/* Level 3 — filters + search + actions (tokens tab only) */}
+        {/* Level 3 — single row: chips · search · actions (tokens tab only) */}
         {activeTab === "tokens" && (
-          <div style={{ borderTop: "0.8px solid var(--ui-border)" }}>
-            {/* Category chips */}
-            <div style={{ display: "flex", gap: "8px", padding: "12px 24px 0 24px", flexWrap: "wrap" }}>
-              {CHIP_CATEGORIES.map((cat) => {
-                const active = filterCategory === cat;
-                return (
-                  <button
-                    key={cat}
-                    onClick={() => setFilterCategory(active ? "All" : cat)}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "4px",
-                      padding: "6px 12px",
-                      borderRadius: "40px",
-                      border: "0.8px solid var(--ui-border)",
-                      background: active ? "var(--ui-text-1)" : "transparent",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "13px",
-                      fontWeight: 400,
-                      color: active ? "var(--ui-fill-1)" : "var(--ui-text-2)",
-                      cursor: "pointer",
-                      transition: "background 120ms ease, color 120ms ease",
-                    }}
-                  >
-                    <Icon name={CHIP_ICONS[cat]} size={16} />
-                    {cat}
-                  </button>
-                );
-              })}
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            padding: "12px 24px",
+            borderTop: "1px solid var(--ui-border)",
+          }}>
+            {/* Filter chips — left zone */}
+            {CHIP_CATEGORIES.map((cat) => {
+              const active = filterCategory === cat;
+              return (
+                <button
+                  key={cat}
+                  onClick={() => setFilterCategory(active ? "All" : cat)}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "4px",
+                    padding: "6px 12px",
+                    borderRadius: "40px",
+                    border: active ? "1px solid transparent" : "1px solid var(--ui-border)",
+                    background: active ? "var(--ui-text-1)" : "transparent",
+                    fontFamily: "var(--font-sans)",
+                    fontSize: "13px",
+                    fontWeight: 400,
+                    color: active ? "var(--ui-fill-1)" : "var(--ui-text-2)",
+                    cursor: "pointer",
+                    flexShrink: 0,
+                    transition: "background 120ms ease, color 120ms ease",
+                  }}
+                >
+                  <Icon name={CHIP_ICONS[cat]} size={16} />
+                  {cat}
+                </button>
+              );
+            })}
+
+            {/* Search — centre, grows to fill remaining space */}
+            <div style={{ position: "relative", flex: 1 }}>
+              <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--ui-text-2)", display: "flex" }}>
+                <Icon name="search" size={16} />
+              </span>
+              <input
+                type="text"
+                value={filterText}
+                onChange={(e) => setFilterText(e.target.value)}
+                placeholder="Search tokens"
+                style={{
+                  ...inputStyle,
+                  width: "100%",
+                  border: "1px solid var(--ui-border)",
+                  borderRadius: "40px",
+                  padding: "8px 16px 8px 36px",
+                  fontSize: "14px",
+                  outline: "none",
+                  boxSizing: "border-box",
+                }}
+              />
             </div>
 
-            {/* Filters pill + search + action buttons */}
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", padding: "12px 24px" }}>
+            {/* Delete / clear — right zone */}
+            {selectedRules.size > 0 ? (
               <button
-                onClick={() => isFiltering && (setFilterText(""), setFilterCategory("All"))}
+                onClick={deleteSelected}
+                style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px", flexShrink: 0 }}
+              >
+                Delete {selectedRules.size}
+              </button>
+            ) : rules.length > 0 && (
+              <button
+                onClick={deleteAll}
+                style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px", opacity: 0.6, flexShrink: 0 }}
+              >
+                Clear all
+              </button>
+            )}
+
+            {/* Add new token dropdown — rightmost */}
+            <div style={{ position: "relative", flexShrink: 0 }} ref={importMenuRef}>
+              <button
+                onClick={() => setShowImportMenu(!showImportMenu)}
                 style={{
-                  background: "var(--ui-text-1)",
-                  color: "var(--ui-fill-1)",
+                  background: "#29292E",
+                  color: "#FFFFFF",
                   borderRadius: "40px",
-                  padding: "8px 16px",
+                  padding: "10px 20px",
                   fontFamily: "var(--font-sans)",
-                  fontSize: "13px",
+                  fontSize: "14px",
                   fontWeight: 500,
                   display: "flex",
                   alignItems: "center",
-                  gap: "6px",
+                  gap: "8px",
                   border: "none",
-                  cursor: isFiltering ? "pointer" : "default",
-                  flexShrink: 0,
+                  cursor: "pointer",
                 }}
               >
-                <Icon name="tune" size={16} />
-                Filters
-                {isFiltering && (
-                  <>
-                    <span style={{ width: "1px", height: "12px", background: "rgba(255,255,255,0.25)", margin: "0 2px" }} />
-                    <span style={{ lineHeight: 1 }}>×</span>
-                  </>
-                )}
+                Add new token
+                <Icon name={showImportMenu ? "keyboard_arrow_up" : "keyboard_arrow_down"} size={16} />
               </button>
 
-              <div style={{ position: "relative", flex: 1 }}>
-                <span style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: "var(--ui-text-2)", display: "flex" }}>
-                  <Icon name="search" size={16} />
-                </span>
-                <input
-                  type="text"
-                  value={filterText}
-                  onChange={(e) => setFilterText(e.target.value)}
-                  placeholder="Search tokens"
-                  style={{
-                    ...inputStyle,
-                    width: "100%",
-                    border: "0.8px solid var(--ui-border)",
-                    borderRadius: "40px",
-                    padding: "8px 16px 8px 36px",
-                    fontSize: "14px",
-                    outline: "none",
-                    boxSizing: "border-box",
-                  }}
-                />
-              </div>
-
-              {selectedRules.size > 0 ? (
-                <button
-                  onClick={deleteSelected}
-                  style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px", flexShrink: 0 }}
-                >
-                  Delete {selectedRules.size}
-                </button>
-              ) : rules.length > 0 && (
-                <button
-                  onClick={deleteAll}
-                  style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "#dc2626", background: "none", border: "none", cursor: "pointer", padding: "6px 12px", opacity: 0.6, flexShrink: 0 }}
-                >
-                  Clear all
-                </button>
+              {showImportMenu && (
+                <div style={{
+                  position: "absolute",
+                  top: "calc(100% + 4px)",
+                  right: 0,
+                  background: "var(--ui-fill-1)",
+                  border: "1px solid var(--ui-border)",
+                  borderRadius: "12px",
+                  padding: "4px",
+                  minWidth: "160px",
+                  zIndex: 20,
+                }}>
+                  {DROPDOWN_ITEMS.map((item) => (
+                    <button
+                      key={item.key}
+                      onClick={item.action}
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        textAlign: "left",
+                        padding: "8px 12px",
+                        fontFamily: "var(--font-sans)",
+                        fontSize: "14px",
+                        color: "var(--ui-text-1)",
+                        borderRadius: "8px",
+                        border: "none",
+                        background: "transparent",
+                        cursor: "pointer",
+                      }}
+                      onMouseEnter={(e) => {
+                        e.currentTarget.style.background = item.key === "figma" ? "var(--ui-fill-4)" : "var(--ui-fill-3)";
+                      }}
+                      onMouseLeave={(e) => {
+                        e.currentTarget.style.background = "transparent";
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
               )}
-
-              {/* Add new token dropdown */}
-              <div style={{ position: "relative", flexShrink: 0 }} ref={importMenuRef}>
-                <button
-                  onClick={() => setShowImportMenu(!showImportMenu)}
-                  style={{
-                    background: "#29292E",
-                    color: "#FFFFFF",
-                    borderRadius: "40px",
-                    padding: "10px 20px",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "14px",
-                    fontWeight: 500,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "8px",
-                    border: "none",
-                    cursor: "pointer",
-                  }}
-                >
-                  Add new token
-                  <Icon name={showImportMenu ? "keyboard_arrow_up" : "keyboard_arrow_down"} size={16} />
-                </button>
-
-                {showImportMenu && (
-                  <div style={{
-                    position: "absolute",
-                    top: "calc(100% + 4px)",
-                    right: 0,
-                    background: "var(--ui-fill-1)",
-                    border: "0.8px solid var(--ui-border)",
-                    borderRadius: "12px",
-                    padding: "4px",
-                    minWidth: "160px",
-                    zIndex: 20,
-                  }}>
-                    {DROPDOWN_ITEMS.map((item) => (
-                      <button
-                        key={item.key}
-                        onClick={item.action}
-                        style={{
-                          display: "block",
-                          width: "100%",
-                          textAlign: "left",
-                          padding: "8px 12px",
-                          fontFamily: "var(--font-sans)",
-                          fontSize: "14px",
-                          color: "var(--ui-text-1)",
-                          borderRadius: "8px",
-                          border: "none",
-                          background: "transparent",
-                          cursor: "pointer",
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.background = item.key === "figma" ? "var(--ui-fill-4)" : "var(--ui-fill-3)";
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.background = "transparent";
-                        }}
-                      >
-                        {item.label}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
             </div>
           </div>
         )}
