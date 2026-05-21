@@ -134,7 +134,7 @@ function SelectedDot() {
       width: "16px",
       height: "16px",
       borderRadius: "50%",
-      backgroundColor: "var(--color-vira-primary-500)",
+      backgroundColor: "var(--primary-500)",
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
@@ -160,8 +160,8 @@ function CopyBtn({ copied, onCopy, label = "Copy" }: { copied: boolean; onCopy: 
         border: "0.8px solid var(--ui-border)",
         borderRadius: "6px",
         padding: "4px 8px",
-        fontSize: "11px",
-        fontFamily: "var(--font-sans)",
+        fontSize: "var(--text-small)",
+        fontFamily: "var(--font-jakarta)",
         color: "var(--ui-text-2)",
         cursor: "pointer",
         zIndex: 5,
@@ -191,7 +191,7 @@ function EditBtn({ onEdit }: { onEdit: (e: React.MouseEvent) => void }) {
         zIndex: 5,
         display: "flex",
         alignItems: "center",
-        lineHeight: 1,
+        lineHeight: "var(--line-height-tight)",
       }}
     >
       <Icon name="edit" size={12} />
@@ -219,7 +219,7 @@ const baseCard: React.CSSProperties = {
 };
 
 function selectedBorder(selected: boolean): React.CSSProperties {
-  return selected ? { border: "0.8px solid var(--color-vira-primary-500)" } : {};
+  return selected ? { border: "0.8px solid var(--primary-500)" } : {};
 }
 
 // ── Typography Card ───────────────────────────────────────────────────────────
@@ -253,10 +253,10 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: Ca
       }}>
         <span style={{
           fontFamily: family,
-          fontSize: "32px",
+          fontSize: "var(--text-metric)",
           fontWeight: weight,
           color: "var(--ui-text-1)",
-          lineHeight: 1,
+          lineHeight: "var(--line-height-tight)",
           userSelect: "none",
         }}>
           Aa
@@ -274,8 +274,8 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: Ca
         overflow: "hidden",
       }}>
         <p style={{
-          fontFamily: "var(--font-sans)",
-          fontSize: "12px",
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-small)",
           fontWeight: 500,
           color: "var(--ui-text-1)",
           margin: 0,
@@ -294,8 +294,8 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: Ca
                   <Icon name={PROP_ICONS[key] ?? "text_fields"} size={10} />
                 </span>
                 <span style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "11px",
+                  fontFamily: "var(--font-jetbrains)",
+                  fontSize: "var(--text-small)",
                   color: "var(--ui-text-2)",
                   whiteSpace: "nowrap",
                   overflow: "hidden",
@@ -306,7 +306,7 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: Ca
               </div>
             ))
           ) : (
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)" }}>
+            <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
               {rule.value}
             </span>
           )}
@@ -362,10 +362,10 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
                 minHeight: "30px",
               }}>
                 <span style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "9px",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-micro)",
                   color: lum > 0.45 ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.7)",
-                  lineHeight: 1,
+                  lineHeight: "var(--line-height-tight)",
                 }}>
                   {mode.key}
                 </span>
@@ -392,8 +392,8 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
         minWidth: 0,
       }}>
         <p style={{
-          fontFamily: "var(--font-sans)",
-          fontSize: "13px",
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-secondary)",
           fontWeight: 500,
           color: "var(--ui-text-1)",
           margin: 0,
@@ -406,18 +406,18 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
 
         {isMultiMode ? (
           <>
-            <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-2)", margin: 0 }}>
+            <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
               {modes[0]?.value}
             </p>
             <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
               <Icon name="invert_colors" size={12} />
-              <span style={{ fontFamily: "var(--font-sans)", fontSize: "11px", color: "var(--ui-text-2)" }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
                 {modes.length} modes
               </span>
             </div>
           </>
         ) : (
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-2)", margin: 0 }}>
+          <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
             {singleHex ?? rule.value}
           </p>
         )}
@@ -438,13 +438,13 @@ function SizeCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdit }
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
       <div style={{ padding: "16px", flex: 1 }}>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
         <div style={{ height: "6px", borderRadius: "3px", background: "var(--ui-fill-3)", marginBottom: "8px" }}>
-          <div style={{ height: "6px", borderRadius: "3px", width: `${pct}%`, backgroundColor: "var(--color-vira-primary-500)", opacity: 0.65 }} />
+          <div style={{ height: "6px", borderRadius: "3px", width: `${pct}%`, backgroundColor: "var(--primary-500)", opacity: 0.65 }} />
         </div>
-        <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
+        <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
       </div>
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
       {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
@@ -459,7 +459,7 @@ function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdi
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
       <div style={{ padding: "16px", flex: 1 }}>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
         <div style={{ display: "flex", alignItems: "center", gap: "4px", marginBottom: "8px" }}>
@@ -467,11 +467,11 @@ function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdi
             height: "12px",
             borderRadius: "2px",
             width: `${pct}%`,
-            backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
-            border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 60%, transparent)",
+            backgroundColor: "color-mix(in srgb, var(--primary-500) 40%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--primary-500) 60%, transparent)",
           }} />
         </div>
-        <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
+        <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
       </div>
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
       {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
@@ -485,18 +485,18 @@ function RadiusCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
       <div style={{ padding: "16px", flex: 1 }}>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
         <div style={{ display: "flex", alignItems: "flex-end", gap: "12px" }}>
           <div style={{
             width: "36px", height: "36px", flexShrink: 0,
             borderRadius: `${px}px`,
-            border: "2px solid var(--color-vira-primary-500)",
+            border: "2px solid var(--primary-500)",
             opacity: 0.6,
-            backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 10%, transparent)",
+            backgroundColor: "color-mix(in srgb, var(--primary-500) 10%, transparent)",
           }} />
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: "0 0 2px 0" }}>{rule.value}</p>
+          <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: "0 0 2px 0" }}>{rule.value}</p>
         </div>
       </div>
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
@@ -520,13 +520,13 @@ function MotionCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
       }}
     >
       <div style={{ padding: "16px", flex: 1 }}>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
         <div style={{ position: "relative", height: "16px", borderRadius: "8px", overflow: "hidden", background: "var(--ui-fill-3)", marginBottom: "8px" }}>
-          <div className="motion-dot" style={{ position: "absolute", top: "50%", width: "12px", height: "12px", borderRadius: "50%", backgroundColor: "var(--color-vira-primary-500)", left: "4px" }} />
+          <div className="motion-dot" style={{ position: "absolute", top: "50%", width: "12px", height: "12px", borderRadius: "50%", backgroundColor: "var(--primary-500)", left: "4px" }} />
         </div>
-        <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0 }}>{dur}{ease ? ` · ${ease}` : ""}</p>
+        <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>{dur}{ease ? ` · ${ease}` : ""}</p>
       </div>
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
       {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
@@ -539,10 +539,10 @@ function OtherCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
       <div style={{ padding: "16px", flex: 1 }}>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
-        <p style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rule.value || "—"}</p>
+        <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rule.value || "—"}</p>
       </div>
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
       {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
@@ -596,7 +596,7 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
           <IconButton icon="close" size="sm" onClick={onClose} title="Close" />
         </div>
 
-        <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, paddingRight: "24px" }}>
+        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, paddingRight: "24px" }}>
           Sync your Figma design tokens to Memory
         </h2>
 
@@ -606,8 +606,8 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
             "Go to Account → API Keys and generate a key for this project",
             "Paste the key into the plugin and click Sync",
           ].map((step, i) => (
-            <li key={i} style={{ display: "flex", gap: "12px", fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", lineHeight: 1.6 }}>
-              <span style={{ fontFamily: "var(--font-sans)", fontWeight: 500, color: "var(--ui-text-2)", flexShrink: 0 }}>{i + 1}.</span>
+            <li key={i} style={{ display: "flex", gap: "12px", fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)" }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontWeight: 500, color: "var(--ui-text-2)", flexShrink: 0 }}>{i + 1}.</span>
               {step}
             </li>
           ))}
@@ -623,8 +623,8 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
               color: "var(--ui-fill-1)",
               padding: "10px 20px",
               borderRadius: "40px",
-              fontFamily: "var(--font-sans)",
-              fontSize: "14px",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
               fontWeight: 500,
               textDecoration: "none",
               display: "flex",
@@ -641,8 +641,8 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
               border: "0.8px solid var(--ui-border)",
               padding: "10px 20px",
               borderRadius: "40px",
-              fontFamily: "var(--font-sans)",
-              fontSize: "14px",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
               fontWeight: 500,
               textDecoration: "none",
               display: "flex",
@@ -670,8 +670,8 @@ function UnitToggle({ units, value, onChange }: { units: string[]; value: string
           style={{
             padding: "3px 8px",
             borderRadius: "4px",
-            fontSize: "11px",
-            fontFamily: "var(--font-sans)",
+            fontSize: "var(--text-small)",
+            fontFamily: "var(--font-jakarta)",
             border: "none",
             cursor: "pointer",
             background: value === u ? "var(--ui-text-1)" : "transparent",
@@ -924,8 +924,8 @@ function NewTokenModal({
     border: "0.8px solid var(--ui-border)",
     borderRadius: "8px",
     padding: "10px 14px",
-    fontFamily: "var(--font-sans)",
-    fontSize: "14px",
+    fontFamily: "var(--font-jakarta)",
+    fontSize: "var(--text-secondary)",
     background: "var(--ui-fill-1)",
     color: "var(--ui-text-1)",
     outline: "none",
@@ -933,8 +933,8 @@ function NewTokenModal({
   };
 
   const fieldLabel: React.CSSProperties = {
-    fontFamily: "var(--font-sans)",
-    fontSize: "13px",
+    fontFamily: "var(--font-jakarta)",
+    fontSize: "var(--text-secondary)",
     fontWeight: 500,
     color: "var(--ui-text-1)",
     display: "block",
@@ -974,7 +974,7 @@ function NewTokenModal({
       >
         {/* Heading + close */}
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+          <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             {isEditing ? "Edit token" : "New token"}
           </h2>
           <IconButton icon="close" size="sm" onClick={onClose} title="Close" />
@@ -1013,7 +1013,7 @@ function NewTokenModal({
               style={inputBase}
             />
             {nameError && (
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "#dc2626", margin: "4px 0 0 0" }}>{nameError}</p>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)", margin: "4px 0 0 0" }}>{nameError}</p>
             )}
           </div>
 
@@ -1032,8 +1032,8 @@ function NewTokenModal({
                       padding: "6px 0",
                       marginRight: "16px",
                       marginBottom: "-0.8px",
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "13px",
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-secondary)",
                       fontWeight: colorTab === tab.toLowerCase() ? 500 : 400,
                       color: colorTab === tab.toLowerCase() ? "var(--ui-text-1)" : "var(--ui-text-2)",
                       background: "none",
@@ -1050,7 +1050,7 @@ function NewTokenModal({
               {colorTab === "hex" ? (
                 <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                   <div style={{ position: "relative", flex: 1 }}>
-                    <span style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", fontFamily: "var(--font-mono)", fontSize: "14px", color: "var(--ui-text-2)", userSelect: "none", pointerEvents: "none" }}>
+                    <span style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", userSelect: "none", pointerEvents: "none" }}>
                       #
                     </span>
                     <input
@@ -1102,7 +1102,7 @@ function NewTokenModal({
                 </div>
               )}
               {colorError && (
-                <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "#dc2626", margin: "4px 0 0 0" }}>{colorError}</p>
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)", margin: "4px 0 0 0" }}>{colorError}</p>
               )}
             </div>
           )}
@@ -1226,8 +1226,8 @@ function NewTokenModal({
                   height: "40px",
                   flexShrink: 0,
                   borderRadius: radiusUnit === "%" ? `${Math.min(50, radiusPx)}%` : `${radiusPx}px`,
-                  background: "color-mix(in srgb, var(--color-vira-primary-500) 15%, transparent)",
-                  border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
+                  background: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
                 }} />
               </div>
             </div>
@@ -1308,8 +1308,8 @@ function Toast({ message }: { message: string }) {
       color: "var(--ui-fill-1)",
       borderRadius: "40px",
       padding: "10px 20px",
-      fontFamily: "var(--font-sans)",
-      fontSize: "14px",
+      fontFamily: "var(--font-jakarta)",
+      fontSize: "var(--text-secondary)",
       fontWeight: 500,
       zIndex: 100,
       pointerEvents: "none",
@@ -1468,7 +1468,7 @@ export default function MemoryPage() {
     backgroundColor: "var(--ui-fill-1)",
     borderColor: "var(--ui-border)",
     color: "var(--ui-text-1)",
-    fontFamily: "var(--font-sans)",
+    fontFamily: "var(--font-jakarta)",
   };
 
   const DROPDOWN_ITEMS = [
@@ -1519,7 +1519,7 @@ export default function MemoryPage() {
           alignItems: "center",
           borderBottom: "1px solid var(--ui-border)",
         }}>
-          <h1 style={{ fontFamily: "var(--font-sans)", fontSize: "24px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+          <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             Memory
           </h1>
           {activeTab === "composition" && (
@@ -1627,8 +1627,8 @@ export default function MemoryPage() {
                         width: "100%",
                         textAlign: "left",
                         padding: "8px 12px",
-                        fontFamily: "var(--font-sans)",
-                        fontSize: "14px",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
                         color: "var(--ui-text-1)",
                         borderRadius: "8px",
                         border: "none",
@@ -1687,24 +1687,24 @@ export default function MemoryPage() {
               <rect x="25" y="25" width="16" height="16" rx="2" stroke="var(--ui-border)" strokeWidth="1.5" />
             </svg>
             <div style={{ textAlign: "center" }}>
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
                 Memory is empty
               </p>
-              <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: 1.6, margin: 0 }}>
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: "var(--line-height-prose)", margin: 0 }}>
                 Your design tokens will appear here once you sync from Figma or add them manually.
               </p>
             </div>
             <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
               <button
                 onClick={() => setShowFigmaModal(true)}
-                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+                style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
               >
                 Sync from Figma →
               </button>
               <span style={{ color: "var(--ui-border)" }}>·</span>
               <button
                 onClick={() => setShowNewModal(true)}
-                style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+                style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
               >
                 Add a token manually →
               </button>
@@ -1712,7 +1712,7 @@ export default function MemoryPage() {
           </div>
         ) : filteredRules.length === 0 ? (
           <div style={{ padding: "48px 24px", textAlign: "center" }}>
-            <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)" }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
               No tokens match this filter.
             </p>
           </div>
@@ -1721,8 +1721,8 @@ export default function MemoryPage() {
             {groupedSections.map(({ cat, sectionRules }) => (
               <div key={cat} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 <h2 style={{
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "22px",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-section)",
                   fontWeight: 500,
                   color: "var(--ui-text-1)",
                   margin: 0,
@@ -1746,7 +1746,7 @@ export default function MemoryPage() {
               </div>
             ))}
             {lastSynced && (
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-2)", textAlign: "center", opacity: 0.6, margin: 0 }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", textAlign: "center", opacity: 0.6, margin: 0 }}>
                 Last updated {lastSynced}
               </p>
             )}
@@ -1800,17 +1800,17 @@ export default function MemoryPage() {
             {bulkPreview === null ? (
               <>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Bulk import</h2>
+                  <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Bulk import</h2>
                   <IconButton icon="close" size="sm" onClick={() => setShowBulkImport(false)} title="Close" />
                 </div>
-                <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0 }}>
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
                   Paste CSS custom properties — one per line. Categories are inferred from token names.
                 </p>
                 <textarea
                   autoFocus
                   value={bulkText}
                   onChange={(e) => setBulkText(e.target.value)}
-                  style={{ ...inputStyle, fontFamily: "var(--font-mono)", fontSize: "13px", padding: "12px", borderRadius: "10px", border: "0.8px solid var(--ui-border)", resize: "none", outline: "none", width: "100%", boxSizing: "border-box" }}
+                  style={{ ...inputStyle, fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)", padding: "12px", borderRadius: "10px", border: "0.8px solid var(--ui-border)", resize: "none", outline: "none", width: "100%", boxSizing: "border-box" }}
                   rows={10}
                   placeholder={"--color-primary: #10b981;\n--spacing-4: 16px;\n--radius-md: 12px;"}
                 />
@@ -1825,7 +1825,7 @@ export default function MemoryPage() {
               <>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Preview</h2>
+                    <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Preview</h2>
                     <Chip variant="badge">
                       {bulkPreview.length} token{bulkPreview.length !== 1 ? "s" : ""}
                     </Chip>
@@ -1846,19 +1846,19 @@ export default function MemoryPage() {
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "280px", overflowY: "auto" }}>
                   {bulkPreview.slice(0, 20).map((t, i) => (
                     <div key={i} style={{ display: "flex", gap: "8px", alignItems: "center", padding: "6px 10px", borderRadius: "8px", background: "var(--ui-fill-2)" }}>
-                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-1)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         --{t.name}
                       </span>
-                      <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", flexShrink: 0, maxWidth: "120px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0, maxWidth: "120px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {t.value || "—"}
                       </span>
-                      <span style={{ fontSize: "10px", color: "var(--ui-text-2)", flexShrink: 0, background: "var(--ui-fill-3)", borderRadius: "4px", padding: "1px 6px", border: "0.8px solid var(--ui-border)" }}>
+                      <span style={{ fontSize: "var(--text-micro)", color: "var(--ui-text-2)", flexShrink: 0, background: "var(--ui-fill-3)", borderRadius: "4px", padding: "1px 6px", border: "0.8px solid var(--ui-border)" }}>
                         {t.category}
                       </span>
                     </div>
                   ))}
                   {bulkPreview.length > 20 && (
-                    <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-2)", textAlign: "center", margin: "4px 0 0 0", fontStyle: "italic" }}>
+                    <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", textAlign: "center", margin: "4px 0 0 0", fontStyle: "italic" }}>
                       +{bulkPreview.length - 20} more
                     </p>
                   )}

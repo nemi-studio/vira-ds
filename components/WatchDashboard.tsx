@@ -120,8 +120,8 @@ export function WatchDashboard({ userId }: { userId: string }) {
 
   if (!projectId) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 gap-2" style={{ color: "var(--ui-text-muted)" }}>
-        <p className="text-sm">Select a project to configure Watch.</p>
+      <div className="flex flex-col items-center justify-center py-20 gap-2" style={{ color: "var(--ui-text-2)" }}>
+        <p style={{ fontSize: "var(--text-secondary)" }}>Select a project to configure Watch.</p>
       </div>
     );
   }
@@ -132,8 +132,8 @@ export function WatchDashboard({ userId }: { userId: string }) {
       <div className="rounded-2xl border p-6 space-y-5" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold" style={{ color: "var(--ui-text-1)" }}>Monitoring</h2>
-            <p className="text-xs mt-0.5" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-serif)", fontStyle: "italic" }}>
+            <h2 style={{ fontSize: "var(--text-body)", fontWeight: 600, color: "var(--ui-text-1)", margin: 0 }}>Monitoring</h2>
+            <p className="mt-0.5" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-lora)", fontStyle: "italic" }}>
               Vira checks your live URL on schedule and flags when compliance slips.
             </p>
           </div>
@@ -144,19 +144,20 @@ export function WatchDashboard({ userId }: { userId: string }) {
               <button
                 disabled={saving || !project.monitoredUrl}
                 onClick={() => patch({ scheduleEnabled: !project.scheduleEnabled })}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold border transition-colors disabled:opacity-40"
-                style={
-                  project.scheduleEnabled
-                    ? { backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)", borderColor: "var(--color-vira-primary-500)", color: "var(--color-vira-primary-500)" }
-                    : { backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)", color: "var(--ui-text-muted)" }
-                }
+                className="flex items-center gap-2 px-3 py-1.5 rounded-full border transition-colors disabled:opacity-40"
+                style={{
+                  fontSize: "var(--text-small)", fontWeight: 600,
+                  ...(project.scheduleEnabled
+                    ? { backgroundColor: "color-mix(in srgb, var(--primary-500) 12%, transparent)", borderColor: "var(--primary-500)", color: "var(--primary-500)" }
+                    : { backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)", color: "var(--ui-text-2)" })
+                }}
               >
                 <span className={`w-1.5 h-1.5 rounded-full ${project.scheduleEnabled ? "" : "opacity-50"}`}
-                  style={{ backgroundColor: project.scheduleEnabled ? "var(--color-vira-primary-500)" : "currentColor" }} />
+                  style={{ backgroundColor: project.scheduleEnabled ? "var(--primary-500)" : "currentColor" }} />
                 {project.scheduleEnabled ? "Watching" : "Paused"}
               </button>
               {!project.monitoredUrl && (
-                <p style={{ fontFamily: "var(--font-serif)", fontSize: 11, color: "var(--ui-text-muted)", fontStyle: "italic", margin: 0 }}>
+                <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontStyle: "italic", margin: 0 }}>
                   Add a URL above to enable scheduling.
                 </p>
               )}
@@ -166,7 +167,7 @@ export function WatchDashboard({ userId }: { userId: string }) {
 
         {/* URL row */}
         <div className="space-y-2">
-          <label className="text-xs font-medium" style={{ color: "var(--ui-text-muted)" }}>Monitored URL</label>
+          <label style={{ fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>Monitored URL</label>
           {editingUrl ? (
             <div className="flex gap-2">
               <input
@@ -175,13 +176,14 @@ export function WatchDashboard({ userId }: { userId: string }) {
                 onChange={(e) => setUrlInput(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") saveUrl(); if (e.key === "Escape") { setEditingUrl(false); setUrlInput(project?.monitoredUrl || ""); } }}
                 placeholder="https://yoursite.com"
-                className="flex-1 px-3 py-2 rounded-lg border text-sm outline-none focus:ring-2"
+                className="flex-1 px-3 py-2 rounded-lg border outline-none focus:ring-2"
                 style={{
+                  fontSize: "var(--text-secondary)",
                   backgroundColor: "var(--ui-bg-2)",
                   borderColor: "var(--color-border)",
                   color: "var(--ui-text-1)",
-                  fontFamily: "var(--font-mono)",
-                  "--tw-ring-color": "var(--color-vira-primary-500)",
+                  fontFamily: "var(--font-jetbrains)",
+                  "--tw-ring-color": "var(--primary-500)",
                 } as React.CSSProperties}
               />
               <Button variant="primary" loading={saving} onClick={saveUrl}>Save</Button>
@@ -190,12 +192,13 @@ export function WatchDashboard({ userId }: { userId: string }) {
           ) : (
             <div className="flex items-center gap-2">
               <div
-                className="flex-1 px-3 py-2 rounded-lg border text-sm cursor-pointer truncate"
+                className="flex-1 px-3 py-2 rounded-lg border cursor-pointer truncate"
                 style={{
+                  fontSize: "var(--text-secondary)",
                   backgroundColor: "var(--ui-bg-2)",
                   borderColor: "var(--color-border)",
-                  color: project?.monitoredUrl ? "var(--ui-text-1)" : "var(--ui-text-muted)",
-                  fontFamily: project?.monitoredUrl ? "var(--font-mono)" : "var(--font-serif)",
+                  color: project?.monitoredUrl ? "var(--ui-text-1)" : "var(--ui-text-2)",
+                  fontFamily: project?.monitoredUrl ? "var(--font-jetbrains)" : "var(--font-lora)",
                   fontStyle: project?.monitoredUrl ? "normal" : "italic",
                 }}
                 onClick={() => setEditingUrl(true)}
@@ -208,14 +211,14 @@ export function WatchDashboard({ userId }: { userId: string }) {
               <Button variant="ghost" size="sm" onClick={() => setEditingUrl(true)}>Edit</Button>
             </div>
           )}
-          {scanError && <p className="text-xs" style={{ color: "#ef4444" }}>{scanError}</p>}
+          {scanError && <p style={{ fontSize: "var(--text-small)", color: "var(--color-destructive)" }}>{scanError}</p>}
         </div>
 
         {/* Frequency + trigger row */}
         {project && (
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <span className="text-xs" style={{ color: "var(--ui-text-muted)" }}>Schedule:</span>
+              <span style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Schedule:</span>
               {(["daily", "weekly"] as const).map((f) => (
                 <Chip
                   key={f}
@@ -238,7 +241,7 @@ export function WatchDashboard({ userId }: { userId: string }) {
         {project && (project.lastAuditedAt || project.scheduleEnabled) && (
           <div className="flex items-center gap-6 pt-1 border-t" style={{ borderColor: "var(--color-border)" }}>
             {project.lastAuditedAt && (
-              <p className="text-xs" style={{ color: "var(--ui-text-muted)" }}>
+              <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
                 Last scan:{" "}
                 <span style={{ color: "var(--ui-text-1)" }}>
                   {new Date(project.lastAuditedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
@@ -246,7 +249,7 @@ export function WatchDashboard({ userId }: { userId: string }) {
               </p>
             )}
             {project.scheduleEnabled && (
-              <p className="text-xs" style={{ color: "var(--ui-text-muted)" }}>
+              <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
                 Next scan:{" "}
                 <span style={{ color: "var(--ui-text-1)" }}>
                   {nextScanLabel(project.lastAuditedAt, project.scheduleFrequency)}
@@ -266,10 +269,10 @@ export function WatchDashboard({ userId }: { userId: string }) {
       {showRemoveConfirm && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }} onClick={() => setShowRemoveConfirm(false)}>
           <div style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+            <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
               Remove monitored URL?
             </h3>
-            <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-muted)", margin: "0 0 20px 0", lineHeight: 1.5 }}>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px 0", lineHeight: "var(--line-height-ui)" }}>
               This will stop scheduled monitoring and remove your scan history for this URL.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>

@@ -103,8 +103,8 @@ function CodeBlock({ code, language }: { code: string; language?: string }) {
         borderRadius: "8px 8px 0 0",
         borderBottom: "1px solid var(--ui-border)",
       }}>
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)" }}>{language || "code"}</span>
-        <button onClick={copyToClipboard} style={{ fontFamily: "var(--font-sans)", fontSize: "11px", color: "var(--ui-text-2)", background: "none", border: "none", cursor: "pointer" }}>
+        <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>{language || "code"}</span>
+        <button onClick={copyToClipboard} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", background: "none", border: "none", cursor: "pointer" }}>
           {copied ? "✓ Copied" : "Copy"}
         </button>
       </div>
@@ -117,7 +117,7 @@ function CodeBlock({ code, language }: { code: string; language?: string }) {
         overflowX: "auto",
         margin: 0,
       }}>
-        <code style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-1)" }}>{code}</code>
+        <code style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-1)" }}>{code}</code>
       </pre>
     </div>
   );
@@ -133,7 +133,7 @@ function TextWithSwatches({ text }: { text: string }) {
         hexRegex.test(seg) ? (
           <span key={i} style={{ display: "inline-flex", alignItems: "center", gap: 4, margin: "0 2px" }}>
             <span style={{ display: "inline-block", width: 12, height: 12, borderRadius: "50%", border: "1px solid var(--ui-border)", flexShrink: 0, backgroundColor: seg }} />
-            <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", opacity: 0.9 }}>{seg}</span>
+            <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", opacity: 0.9 }}>{seg}</span>
           </span>
         ) : (
           <span key={i}>{seg}</span>
@@ -204,12 +204,12 @@ function ViraMessage({ content }: { content: string }) {
           return (
             <div key={i} style={{ borderRadius: 8, overflow: "hidden", border: "1px solid var(--ui-border)", marginTop: 4 }}>
               {loadingImages[part.value] && (
-                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: 12, fontFamily: "var(--font-mono)", fontSize: 12, opacity: 0.5 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, padding: 12, fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", opacity: 0.5 }}>
                   <span style={{ animation: "spin 1s linear infinite" }}>⚙</span> Rendering asset...
                 </div>
               )}
               {images[part.value] === "error" && (
-                <p style={{ padding: 12, fontFamily: "var(--font-mono)", fontSize: 12, color: "#ef4444" }}>⚠ Image generation failed</p>
+                <p style={{ padding: 12, fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--color-destructive)" }}>⚠ Image generation failed</p>
               )}
               {images[part.value] && images[part.value] !== "error" && (
                 <img src={images[part.value]} alt="Vira generated" style={{ width: "100%", display: "block" }} />
@@ -229,7 +229,7 @@ function ProjectSwitchDivider({ content }: { content: string }) {
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "4px 0", userSelect: "none" }}>
       <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
-      <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--ui-text-2)", flexShrink: 0 }}>
+      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0 }}>
         {content}
       </span>
       <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
@@ -268,8 +268,8 @@ function AuditReportCard({
     background: "var(--ui-fill-4)",
     borderRadius: 4,
     padding: "2px 6px",
-    fontFamily: "var(--font-mono)",
-    fontSize: 12,
+    fontFamily: "var(--font-jetbrains)",
+    fontSize: "var(--text-small)",
     color: "var(--ui-text-1)",
     flexShrink: 0,
   };
@@ -296,10 +296,10 @@ function AuditReportCard({
           display: "flex",
           alignItems: "center",
           gap: 8,
-          background: "color-mix(in srgb, var(--color-vira-primary-500) 6%, transparent)",
-          borderLeft: "2px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
+          background: "color-mix(in srgb, var(--primary-500) 6%, transparent)",
+          borderLeft: "2px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
         }}>
-          <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--color-vira-primary-500)", fontWeight: 500 }}>
+          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--primary-500)", fontWeight: 500 }}>
             Campaign context active: {data.latitudeInfo.activeContext} — tolerances adjusted
           </span>
         </div>
@@ -307,10 +307,10 @@ function AuditReportCard({
 
       {/* Score header */}
       <div style={{ padding: 16, display: "flex", alignItems: "baseline", gap: 12 }}>
-        <span style={{ fontFamily: "var(--font-sans)", fontSize: 40, fontWeight: 500, lineHeight: 1, color: "var(--ui-text-1)" }}>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-display)", fontWeight: 500, lineHeight: "var(--line-height-tight)", color: "var(--ui-text-1)" }}>
           {data.score}%
         </span>
-        <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--ui-text-2)" }}>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
           {data.passed} of {data.total} checks passed
         </span>
       </div>
@@ -320,14 +320,14 @@ function AuditReportCard({
         <div style={{
           height: 4,
           width: `${data.score}%`,
-          background: "var(--color-vira-primary-500)",
+          background: "var(--primary-500)",
           transition: "width 600ms ease",
         }} />
       </div>
 
       {/* Within-latitude inline note */}
       {data.latitudeInfo && !data.latitudeInfo.activeContext && data.latitudeInfo.withinLatitude > 0 && (
-        <p style={{ margin: "8px 16px 0", fontFamily: "var(--font-serif)", fontSize: 12, color: "var(--ui-text-2)", fontStyle: "italic" }}>
+        <p style={{ margin: "8px 16px 0", fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontStyle: "italic" }}>
           {data.latitudeInfo.withinLatitude} deviation{data.latitudeInfo.withinLatitude !== 1 ? "s" : ""} within your configured tolerance — not flagged as violations.
         </p>
       )}
@@ -364,7 +364,7 @@ function AuditReportCard({
                 onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
                 onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
               >
-                <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)" }}>
+                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
                   {category}
                 </span>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -372,8 +372,8 @@ function AuditReportCard({
                     background: "var(--ui-fill-4)",
                     borderRadius: 6,
                     padding: "2px 8px",
-                    fontFamily: "var(--font-sans)",
-                    fontSize: 12,
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-small)",
                     color: "var(--ui-text-1)",
                   }}>
                     {catFailed}/{catTotal}
@@ -391,16 +391,16 @@ function AuditReportCard({
                 padding: "12px 16px",
                 borderTop: "1px solid var(--ui-border)",
               }}>
-                <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)" }}>
+                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
                   {category}
                 </span>
                 <span style={{
-                  background: "color-mix(in srgb, var(--color-vira-primary-500) 15%, transparent)",
-                  color: "var(--color-vira-primary-500)",
+                  background: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
+                  color: "var(--primary-500)",
                   borderRadius: 6,
                   padding: "2px 8px",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: 12,
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
                 }}>
                   {catTotal}/{catTotal}
                 </span>
@@ -411,7 +411,7 @@ function AuditReportCard({
               <div style={{ padding: "0 16px 16px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
                 {catAutoFixable.length > 0 && data.sourceCode && onApplyFixes && (
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                    <span style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--ui-text-2)" }}>
+                    <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
                       {catAutoFixable.length} auto-fixable in this category
                     </span>
                     <button
@@ -419,9 +419,9 @@ function AuditReportCard({
                       disabled={isApplying}
                       style={{
                         background: "transparent",
-                        color: "var(--color-vira-primary-500)",
-                        fontFamily: "var(--font-sans)",
-                        fontSize: 13,
+                        color: "var(--primary-500)",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
                         fontWeight: 500,
                         border: "none",
                         cursor: isApplying ? "default" : "pointer",
@@ -449,23 +449,23 @@ function AuditReportCard({
                       gap: 6,
                     }}>
                       <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <span style={{ fontFamily: "var(--font-sans)", fontSize: 11, color: "var(--ui-text-2)", flexShrink: 0 }}>Found</span>
+                        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0 }}>Found</span>
                         <span style={codeBadge}>{r.rule}</span>
                       </div>
 
                       {r.suggestion && (
                         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span style={{ fontFamily: "var(--font-sans)", fontSize: 11, color: "var(--ui-text-2)", flexShrink: 0 }}>Replace with</span>
+                          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0 }}>Replace with</span>
                           <span style={codeBadge}>{r.suggestion}</span>
                         </div>
                       )}
 
                       {(cls?.reasoning || r.detail) && (
                         <p style={{
-                          fontFamily: "var(--font-serif)",
-                          fontSize: 12,
+                          fontFamily: "var(--font-lora)",
+                          fontSize: "var(--text-small)",
                           color: "var(--ui-text-2)",
-                          lineHeight: 1.5,
+                          lineHeight: "var(--line-height-ui)",
                           margin: 0,
                           ...clampStyle,
                         } as React.CSSProperties}>
@@ -498,11 +498,11 @@ function AuditReportCard({
                             pointerEvents: isApplied ? "none" : "auto",
                           }}
                         >
-                          <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, fontWeight: 500, color: "var(--ui-text-1)" }}>
+                          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-1)" }}>
                             {isApplied ? "Applied ✓" : "Apply fix"}
                           </span>
                           {!isApplied && (
-                            <span style={{ color: "var(--color-vira-primary-500)", display: "flex" }}>
+                            <span style={{ color: "var(--primary-500)", display: "flex" }}>
                               <Icon name="check" size={14} />
                             </span>
                           )}
@@ -542,13 +542,13 @@ function FixPreviewMessage({
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-      <p style={{ fontFamily: "var(--font-serif)", fontSize: 15, color: "var(--ui-text-1)", margin: 0 }}>
+      <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", margin: 0 }}>
         Applied <strong>{fixData.summary.applied}</strong> auto-fix{fixData.summary.applied !== 1 ? "es" : ""}
         {fixData.summary.skipped > 0 ? ` · ${fixData.summary.skipped} skipped` : ""}
       </p>
       {fixData.fixes.map((f, i) => (
         <div key={i}>
-          <p style={{ fontFamily: "var(--font-mono)", fontSize: 11, color: "var(--ui-text-2)", marginBottom: 4 }}>
+          <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", marginBottom: 4 }}>
             {f.violation} — {f.linesChanged} line{f.linesChanged !== 1 ? "s" : ""} changed
           </p>
           <CodeBlock code={f.diff} language="diff" />
@@ -563,7 +563,7 @@ function FixPreviewMessage({
             Open PR on GitHub
           </Button>
         ) : (
-          <p style={{ fontFamily: "var(--font-serif)", fontSize: 13, color: "var(--ui-text-2)" }}>
+          <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
             Connect GitHub in Account Settings to open a pull request with these fixes.
           </p>
         )}
@@ -1037,8 +1037,8 @@ export function AgentSandbox() {
     display: "block",
     width: "100%",
     padding: "8px 12px",
-    fontFamily: "var(--font-sans)",
-    fontSize: 14,
+    fontFamily: "var(--font-jakarta)",
+    fontSize: "var(--text-secondary)",
     color: "var(--ui-text-1)",
     borderRadius: 6,
     background: "transparent",
@@ -1061,11 +1061,11 @@ export function AgentSandbox() {
           justifyContent: "space-between",
           flexShrink: 0,
         }}>
-          <h1 style={{ fontFamily: "var(--font-sans)", fontSize: 24, fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+          <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             Counsel
           </h1>
           {mounted && (
-            <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--ui-text-2)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
               <span>Session {uptime}</span>
               <span>·</span>
               <span>{userMessageCount} messages</span>
@@ -1091,8 +1091,8 @@ export function AgentSandbox() {
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
                 <img src="/vira-mark.svg" width={24} height={30} alt="Vira" />
                 <p style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: 22,
+                  fontFamily: "var(--font-lora)",
+                  fontSize: "var(--text-section)",
                   fontWeight: 400,
                   color: "var(--ui-text-1)",
                   textAlign: "center",
@@ -1114,8 +1114,8 @@ export function AgentSandbox() {
                         border: "1px solid var(--ui-border)",
                         borderRadius: 10,
                         padding: "10px 16px",
-                        fontFamily: "var(--font-sans)",
-                        fontSize: 14,
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
                         color: "var(--ui-text-1)",
                         textAlign: "left",
                         cursor: "pointer",
@@ -1129,12 +1129,12 @@ export function AgentSandbox() {
                   ))}
                 </div>
                 <p style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: 13,
+                  fontFamily: "var(--font-lora)",
+                  fontSize: "var(--text-secondary)",
                   color: "var(--ui-text-2)",
                   textAlign: "center",
                   margin: 0,
-                  lineHeight: 1.6,
+                  lineHeight: "var(--line-height-prose)",
                 }}>
                   Counsel knows your brand rules and audit history. Ask it anything.
                 </p>
@@ -1157,13 +1157,13 @@ export function AgentSandbox() {
                             color: "var(--ui-text-1)",
                             borderRadius: 4,
                             padding: "2px 8px",
-                            fontFamily: "var(--font-mono)",
-                            fontSize: 13,
+                            fontFamily: "var(--font-jetbrains)",
+                            fontSize: "var(--text-secondary)",
                             flexShrink: 0,
                           }}>
                             {inspectMatch ? "/inspect" : "/code"}
                           </span>
-                          <span style={{ fontFamily: "var(--font-sans)", fontSize: 15, color: "var(--ui-text-1)" }}>
+                          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)" }}>
                             {inspectMatch ? inspectMatch[1] : "code snippet"}
                           </span>
                         </div>
@@ -1185,11 +1185,11 @@ export function AgentSandbox() {
                               background: "var(--ui-fill-4)",
                               borderRadius: "16px 16px 4px 16px",
                               padding: "12px 16px",
-                              fontFamily: "var(--font-sans)",
-                              fontSize: 15,
+                              fontFamily: "var(--font-jakarta)",
+                              fontSize: "var(--text-secondary)",
                               color: "var(--ui-text-1)",
                               whiteSpace: "pre-wrap",
-                              lineHeight: 1.6,
+                              lineHeight: "var(--line-height-prose)",
                             }}>
                               {m.content}
                             </div>
@@ -1214,8 +1214,8 @@ export function AgentSandbox() {
                           <div>
                             <AuditReportCard data={m.data} onApplyFixes={handleApplyFixes} />
                             {isClassifying && i === messages.length - 1 && (
-                              <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 8, fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--ui-text-2)" }}>
-                                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--color-vira-primary-500)", animation: "viraThinkPulse 1.4s ease-in-out infinite", flexShrink: 0 }} />
+                              <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 8, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+                                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--primary-500)", animation: "viraThinkPulse 1.4s ease-in-out infinite", flexShrink: 0 }} />
                                 Vira is reviewing violations...
                               </div>
                             )}
@@ -1226,9 +1226,9 @@ export function AgentSandbox() {
                           </div>
                         ) : (
                           <div style={{
-                            fontFamily: "var(--font-serif)",
-                            fontSize: 15,
-                            lineHeight: 1.7,
+                            fontFamily: "var(--font-lora)",
+                            fontSize: "var(--text-secondary)",
+                            lineHeight: "var(--line-height-prose)",
                             color: "var(--ui-text-1)",
                           }}>
                             <ViraMessage content={m.content} />
@@ -1262,7 +1262,7 @@ export function AgentSandbox() {
                     alt="attachment preview"
                     style={{ width: 36, height: 36, borderRadius: 6, objectFit: "cover", border: "1px solid var(--ui-border)", flexShrink: 0 }}
                   />
-                  <span style={{ fontFamily: "var(--font-sans)", fontSize: 12, color: "var(--ui-text-2)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {imageAttachment.name}
                   </span>
                   <IconButton icon="close" size="sm" onClick={() => setImageAttachment(null)} />
@@ -1276,8 +1276,8 @@ export function AgentSandbox() {
                     background: "#9ED7BA",
                     borderRadius: 4,
                     padding: "2px 8px",
-                    fontFamily: "var(--font-mono)",
-                    fontSize: 12,
+                    fontFamily: "var(--font-jetbrains)",
+                    fontSize: "var(--text-small)",
                     color: "var(--ui-text-1)",
                   }}>
                     {inputMode === "url" ? "/inspect" : "/code"}
@@ -1307,8 +1307,8 @@ export function AgentSandbox() {
                   background: "transparent",
                   border: "none",
                   outline: "none",
-                  fontFamily: inputMode === "code" ? "var(--font-mono)" : "var(--font-sans)",
-                  fontSize: inputMode === "code" ? 13 : 15,
+                  fontFamily: inputMode === "code" ? "var(--font-jetbrains)" : "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
                   color: "var(--ui-text-1)",
                   resize: "none",
                   width: "100%",
@@ -1316,7 +1316,7 @@ export function AgentSandbox() {
                   minHeight: inputMode === "code" ? 120 : 52,
                   maxHeight: 200,
                   overflowY: "auto",
-                  lineHeight: 1.6,
+                  lineHeight: "var(--line-height-prose)",
                 }}
               />
 
@@ -1339,7 +1339,7 @@ export function AgentSandbox() {
                     }}
                     onClick={() => { setShowMoreMenu((v) => !v); setShowPlusMenu(false); }}
                   >
-                    <span style={{ fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500, color: "var(--ui-text-1)" }}>
+                    <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
                       Scan
                     </span>
                     <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
@@ -1359,7 +1359,7 @@ export function AgentSandbox() {
                       </button>
                       <button style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "default", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                         Copy
-                        <span style={{ fontSize: 10, fontFamily: "var(--font-sans)", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", borderRadius: 4, padding: "1px 5px" }}>Soon</span>
+                        <span style={{ fontSize: "var(--text-micro)", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", borderRadius: 4, padding: "1px 5px" }}>Soon</span>
                       </button>
                       <button
                         onClick={() => { setInputMode("code"); setShowMoreMenu(false); setTimeout(() => inputRef.current?.focus(), 0); }}
@@ -1397,7 +1397,7 @@ export function AgentSandbox() {
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
-                      color: "var(--color-vira-primary-500)",
+                      color: "var(--primary-500)",
                       opacity: isLoading ? 0.4 : 1,
                       transition: "opacity 150ms ease",
                     }}
@@ -1498,12 +1498,12 @@ export function AgentSandbox() {
           >
             {prResultUrl ? (
               <>
-                <h3 style={{ fontFamily: "var(--font-sans)", fontSize: 16, fontWeight: 500, color: "var(--ui-text-1)", marginBottom: 16 }}>Pull request opened</h3>
+                <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-body)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: 16 }}>Pull request opened</h3>
                 <a
                   href={prResultUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ display: "block", padding: "12px 16px", borderRadius: 12, background: "var(--ui-fill-3)", border: "1px solid var(--ui-border)", fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--color-vira-primary-500)", marginBottom: 16, textDecoration: "none", wordBreak: "break-all" }}
+                  style={{ display: "block", padding: "12px 16px", borderRadius: 12, background: "var(--ui-fill-3)", border: "1px solid var(--ui-border)", fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)", color: "var(--primary-500)", marginBottom: 16, textDecoration: "none", wordBreak: "break-all" }}
                 >
                   {prResultUrl}
                 </a>
@@ -1511,8 +1511,8 @@ export function AgentSandbox() {
               </>
             ) : (
               <>
-                <h3 style={{ fontFamily: "var(--font-sans)", fontSize: 16, fontWeight: 500, color: "var(--ui-text-1)", marginBottom: 4 }}>Open PR on GitHub</h3>
-                <p style={{ fontFamily: "var(--font-sans)", fontSize: 13, color: "var(--ui-text-2)", marginBottom: 20 }}>
+                <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-body)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: 4 }}>Open PR on GitHub</h3>
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", marginBottom: 20 }}>
                   Vira will create a branch, commit the fixed file, and open a pull request.
                 </p>
                 <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 20 }}>
@@ -1521,14 +1521,14 @@ export function AgentSandbox() {
                     { label: "File path to update", value: prFilePath, setter: setPrFilePath, placeholder: "src/styles/tokens.css" },
                   ].map(({ label, value, setter, placeholder }) => (
                     <div key={label}>
-                      <label style={{ display: "block", fontFamily: "var(--font-sans)", fontSize: 12, fontWeight: 600, color: "var(--ui-text-1)", marginBottom: 4 }}>{label}</label>
+                      <label style={{ display: "block", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: 4 }}>{label}</label>
                       <input
                         type="text"
                         value={value}
                         onChange={(e) => setter(e.target.value)}
                         placeholder={placeholder}
                         disabled={prLoading}
-                        style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1px solid var(--ui-border)", background: "var(--ui-fill-1)", fontFamily: "var(--font-sans)", fontSize: 14, color: "var(--ui-text-1)", outline: "none", boxSizing: "border-box" }}
+                        style={{ width: "100%", padding: "8px 12px", borderRadius: 8, border: "1px solid var(--ui-border)", background: "var(--ui-fill-1)", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", outline: "none", boxSizing: "border-box" }}
                       />
                     </div>
                   ))}

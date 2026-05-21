@@ -81,8 +81,8 @@ function NavLink({
           textDecoration: "none",
           cursor: "pointer",
           color: "var(--ui-text-1)",
-          fontSize: "14px",
-          fontFamily: "var(--font-sans)",
+          fontSize: "var(--text-secondary)",
+          fontFamily: "var(--font-jakarta)",
           fontWeight: active ? 500 : 400,
           background: bg,
           transition: "background 150ms ease",
@@ -104,8 +104,8 @@ function NavLink({
             color: "var(--ui-fill-1)",
             borderRadius: "6px",
             padding: "6px 10px",
-            fontSize: "12px",
-            fontFamily: "var(--font-sans)",
+            fontSize: "var(--text-small)",
+            fontFamily: "var(--font-jakarta)",
             whiteSpace: "nowrap",
             zIndex: 9999,
             pointerEvents: "none",
@@ -151,8 +151,8 @@ function SettingsNavLink({
         textDecoration: "none",
         cursor: "pointer",
         color: "var(--ui-text-1)",
-        fontSize: "14px",
-        fontFamily: "var(--font-sans)",
+        fontSize: "var(--text-secondary)",
+        fontFamily: "var(--font-jakarta)",
         fontWeight: active ? 500 : 400,
         background: bg,
         transition: "background 150ms ease",
@@ -196,8 +196,8 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
     background: "none",
     border: "none",
     cursor: "pointer",
-    fontFamily: "var(--font-sans)",
-    fontSize: "14px",
+    fontFamily: "var(--font-jakarta)",
+    fontSize: "var(--text-secondary)",
     color: "var(--ui-text-1)",
     borderRadius: "8px",
     textAlign: "left",
@@ -232,7 +232,7 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
       </button>
 
       <div style={{ padding: "4px 0 2px" }}>
-        <div style={{ padding: "4px 12px 6px", fontSize: "11px", fontFamily: "var(--font-sans)", color: "var(--ui-text-muted)", fontWeight: 500, letterSpacing: "0.04em" }}>
+        <div style={{ padding: "4px 12px 6px", fontSize: "var(--text-small)", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)", fontWeight: 500, letterSpacing: "0.08em" }}>
           Theme
         </div>
         <div style={{ display: "flex", gap: "4px", padding: "0 4px" }}>
@@ -299,8 +299,8 @@ function UserRow() {
             justifyContent: "center",
             background: "color-mix(in srgb, var(--color-vira-primary-500) 20%, transparent)",
             border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
-            fontFamily: "var(--font-sans)",
-            fontSize: "14px",
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-secondary)",
             fontWeight: 500,
             color: "var(--color-vira-primary-500)",
           }}>
@@ -309,10 +309,10 @@ function UserRow() {
         )}
 
         <div style={{ flex: 1, minWidth: 0 }}>
-          <p style={{ margin: 0, fontSize: "14px", fontWeight: 500, fontFamily: "var(--font-sans)", color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <p style={{ margin: 0, fontSize: "var(--text-secondary)", fontWeight: 500, fontFamily: "var(--font-jakarta)", color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {displayName}
           </p>
-          <p style={{ margin: 0, fontSize: "12px", fontWeight: 400, fontFamily: "var(--font-sans)", color: "var(--ui-text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <p style={{ margin: 0, fontSize: "var(--text-small)", fontWeight: 400, fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {email}
           </p>
         </div>
@@ -414,8 +414,8 @@ export default function Sidebar() {
               background: backBg,
               border: "none",
               cursor: "pointer",
-              fontFamily: "var(--font-sans)",
-              fontSize: "14px",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
               fontWeight: 600,
               color: "var(--ui-text-1)",
               transition: "background 150ms ease",
@@ -432,13 +432,13 @@ export default function Sidebar() {
             <div key={group}>
               <div style={{ marginTop: "20px", marginBottom: "4px", padding: "0 8px" }}>
                 <span style={{
-                  fontSize: "10px",
+                  fontSize: "var(--text-micro)",
                   fontWeight: 600,
                   letterSpacing: "0.08em",
                   textTransform: "uppercase",
                   color: "var(--ui-text-2)",
                   opacity: 0.6,
-                  fontFamily: "var(--font-sans)",
+                  fontFamily: "var(--font-jakarta)",
                 }}>
                   {group}
                 </span>
@@ -477,8 +477,8 @@ export default function Sidebar() {
               border: "none",
               cursor: "pointer",
               color: "var(--ui-text-1)",
-              fontSize: "14px",
-              fontFamily: "var(--font-sans)",
+              fontSize: "var(--text-secondary)",
+              fontFamily: "var(--font-jakarta)",
               fontWeight: 400,
               transition: "background 150ms ease",
               boxSizing: "border-box",

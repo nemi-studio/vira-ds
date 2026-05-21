@@ -33,8 +33,8 @@ const inputBase: React.CSSProperties = {
   border: "1px solid var(--ui-border)",
   borderRadius: "8px",
   padding: "10px 14px",
-  fontFamily: "var(--font-sans)",
-  fontSize: "14px",
+  fontFamily: "var(--font-jakarta)",
+  fontSize: "var(--text-secondary)",
   background: "var(--ui-fill-1)",
   color: "var(--ui-text-1)",
   outline: "none",
@@ -98,8 +98,8 @@ function TagInput({
             border: "1px solid var(--ui-border)",
             borderRadius: "40px",
             padding: "2px 8px 2px 10px",
-            fontFamily: "var(--font-sans)",
-            fontSize: "13px",
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-secondary)",
             color: "var(--ui-text-1)",
           }}
         >
@@ -107,7 +107,7 @@ function TagInput({
           <button
             type="button"
             onClick={() => removeTag(i)}
-            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ui-text-2)", padding: 0, lineHeight: 1, fontSize: "14px", display: "flex", alignItems: "center" }}
+            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ui-text-2)", padding: 0, lineHeight: "var(--line-height-tight)", fontSize: "var(--text-secondary)", display: "flex", alignItems: "center" }}
           >
             ×
           </button>
@@ -123,8 +123,8 @@ function TagInput({
           border: "none",
           outline: "none",
           background: "transparent",
-          fontFamily: "var(--font-sans)",
-          fontSize: "14px",
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-secondary)",
           color: "var(--ui-text-1)",
           flex: 1,
           minWidth: "120px",
@@ -162,10 +162,10 @@ function DimensionSlider({
     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
       {/* Axis label */}
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)" }}>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
           {dim.axis}
         </span>
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)" }}>
+        <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
           {Math.round(pos * 100)}%
         </span>
       </div>
@@ -174,8 +174,8 @@ function DimensionSlider({
       <div style={{ position: "relative", paddingBottom: "4px" }}>
         {/* Pole labels */}
         <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
-          <span style={{ fontFamily: "var(--font-sans)", fontSize: "11px", color: "var(--ui-text-2)" }}>{dim.leftPole}</span>
-          <span style={{ fontFamily: "var(--font-sans)", fontSize: "11px", color: "var(--ui-text-2)" }}>{dim.rightPole}</span>
+          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>{dim.leftPole}</span>
+          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>{dim.rightPole}</span>
         </div>
 
         {/* Slider wrapper */}
@@ -201,8 +201,8 @@ function DimensionSlider({
             width: `${bandWidth}%`,
             height: "6px",
             borderRadius: "3px",
-            background: "color-mix(in srgb, var(--color-vira-primary-500) 25%, transparent)",
-            border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
+            background: "color-mix(in srgb, var(--primary-500) 25%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
             pointerEvents: "none",
           }} />
           {/* Native range input for thumb drag */}
@@ -231,7 +231,7 @@ function DimensionSlider({
 
         {/* Tolerance input */}
         <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "10px" }}>
-          <span style={{ fontFamily: "var(--font-sans)", fontSize: "11px", color: "var(--ui-text-2)", flexShrink: 0 }}>
+          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0 }}>
             Tolerance ±
           </span>
           <input
@@ -253,7 +253,7 @@ function DimensionSlider({
               margin: 0,
             }}
           />
-          <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)", flexShrink: 0, width: "28px", textAlign: "right" }}>
+          <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0, width: "28px", textAlign: "right" }}>
             {Math.round(tol * 100)}%
           </span>
         </div>
@@ -286,7 +286,7 @@ function ChannelToneCard({
       gap: "14px",
     }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <span style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--ui-text-1)", textTransform: ct.channel === "general" ? "capitalize" : "none" }}>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", textTransform: ct.channel === "general" ? "capitalize" : "none" }}>
           {ct.channel === "general" ? "General" : ct.channel}
         </span>
         {canRemove && (
@@ -295,7 +295,7 @@ function ChannelToneCard({
       </div>
 
       <div>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", fontWeight: 500, color: "var(--ui-text-2)", margin: "0 0 6px 0" }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)", margin: "0 0 6px 0" }}>
           Permitted tone
         </p>
         <TagInput
@@ -306,7 +306,7 @@ function ChannelToneCard({
       </div>
 
       <div>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", fontWeight: 500, color: "var(--ui-text-2)", margin: "0 0 6px 0" }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)", margin: "0 0 6px 0" }}>
           Prohibited tone
         </p>
         <TagInput
@@ -353,7 +353,7 @@ function AddChannelModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Add channel</h2>
+          <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Add channel</h2>
           <IconButton icon="close" onClick={onClose} />
         </div>
 
@@ -488,7 +488,7 @@ export default function BrandProfileTab({
   if (!profile) {
     return (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", gap: "12px" }}>
-        <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)" }}>
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
           No brand profile found for this project.
         </p>
       </div>
@@ -523,7 +523,7 @@ export default function BrandProfileTab({
 
         {/* Auto-save indicator */}
         {showSaved && (
-          <div style={{ position: "fixed", bottom: "24px", right: "24px", background: "var(--ui-text-1)", color: "var(--ui-fill-1)", borderRadius: "40px", padding: "8px 16px", fontFamily: "var(--font-sans)", fontSize: "13px", zIndex: 100, pointerEvents: "none" }}>
+          <div style={{ position: "fixed", bottom: "24px", right: "24px", background: "var(--ui-text-1)", color: "var(--ui-fill-1)", borderRadius: "40px", padding: "8px 16px", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", zIndex: 100, pointerEvents: "none" }}>
             Saved
           </div>
         )}
@@ -531,10 +531,10 @@ export default function BrandProfileTab({
         {/* ── Personality dimensions ── */}
         <section style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
           <div>
-            <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
               Brand personality
             </h2>
-            <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0, lineHeight: 1.6 }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
               Position your brand on each axis. The tolerance band defines acceptable variation Vira will allow before flagging an asset.
             </p>
           </div>
@@ -551,17 +551,17 @@ export default function BrandProfileTab({
         {/* ── Visual language ── */}
         <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div>
-            <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
               Visual language
             </h2>
-            <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0, lineHeight: 1.6 }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
               Words that should and should not describe the visual feel of your brand assets.
             </p>
           </div>
 
           <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
             <div>
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
                 Descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should feel</span>
               </p>
               <TagInput
@@ -571,7 +571,7 @@ export default function BrandProfileTab({
               />
             </div>
             <div>
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
                 Anti-descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should never feel</span>
               </p>
               <TagInput
@@ -587,10 +587,10 @@ export default function BrandProfileTab({
         <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
             <div>
-              <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+              <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
                 Channel tones
               </h2>
-              <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0, lineHeight: 1.6 }}>
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
                 Define tone-of-voice rules per distribution channel.
               </p>
             </div>

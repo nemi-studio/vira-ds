@@ -9,10 +9,10 @@ export default async function WatchPage() {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
       <div style={{ padding: "16px 24px 12px 24px", borderBottom: "1px solid var(--ui-border)", flexShrink: 0 }}>
-        <h1 style={{ fontFamily: "var(--font-sans)", fontSize: "24px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+        <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
           Watch
         </h1>
-        <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: "4px 0 0", fontStyle: "italic" }}>
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "4px 0 0", fontStyle: "italic", lineHeight: "var(--line-height-prose)" }}>
           Continuous compliance monitoring for your live product.
         </p>
       </div>

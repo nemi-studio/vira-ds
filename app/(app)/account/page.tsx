@@ -55,8 +55,8 @@ function SectionShell({ title, children }: { title: string; children: ReactNode 
   return (
     <div>
       <h2 style={{
-        fontFamily: "var(--font-sans)",
-        fontSize: "20px",
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-section)",
         fontWeight: 600,
         color: "var(--ui-text-1)",
         margin: "0 0 16px",
@@ -112,23 +112,23 @@ function ProfileSection({
               <div style={{
                 width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
                 display: "flex", alignItems: "center", justifyContent: "center",
-                background: "color-mix(in srgb, var(--color-vira-primary-500) 20%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--color-vira-primary-500) 40%, transparent)",
-                fontFamily: "var(--font-sans)", fontSize: 14, fontWeight: 500,
-                color: "var(--color-vira-primary-500)",
+                background: "color-mix(in srgb, var(--primary-500) 20%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
+                fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
+                color: "var(--primary-500)",
               }}>
                 {initials}
               </div>
             )}
             <div>
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
                 {displayName}
               </p>
               <button
                 onClick={() => photoInputRef.current?.click()}
                 style={{
-                  fontFamily: "var(--font-sans)", fontSize: "13px",
-                  color: "var(--color-vira-primary-500)",
+                  fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)",
+                  color: "var(--primary-500)",
                   background: "none", border: "none", cursor: "pointer",
                   padding: 0, marginTop: 4,
                 }}
@@ -150,10 +150,10 @@ function ProfileSection({
       <div style={{ borderTop: "1px solid var(--ui-border)", marginBottom: "28px" }} />
 
       <div>
-        <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px" }}>
+        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px" }}>
           Appearance
         </h2>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)", margin: "0 0 16px" }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 16px" }}>
           Choose how Vira looks on this device
         </p>
         <div style={{ display: "flex", gap: "12px" }}>
@@ -163,11 +163,11 @@ function ProfileSection({
               onClick={() => setTheme(t)}
               style={{
                 flex: 1, padding: "8px 0", borderRadius: "8px",
-                fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500,
+                fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
                 cursor: "pointer", textTransform: "capitalize",
                 border: `1px solid ${theme === t ? "var(--ui-text-1)" : "var(--ui-border)"}`,
                 background: theme === t ? "var(--ui-text-1)" : "transparent",
-                color: theme === t ? "var(--ui-fill-1)" : "var(--ui-text-muted)",
+                color: theme === t ? "var(--ui-fill-1)" : "var(--ui-text-2)",
                 transition: "background 150ms ease, color 150ms ease, border-color 150ms ease",
               }}
             >
@@ -194,13 +194,13 @@ function BillingSection({
   return (
     <SectionShell title="Billing">
       <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px" }}>
+        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px" }}>
           Current plan
         </h2>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "24px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 4px", textTransform: "capitalize" }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 4px", textTransform: "capitalize" }}>
           {subscription?.plan ?? "Free"}
         </p>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)", margin: "0 0 20px" }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px" }}>
           {subscription?.plan === "pro"
             ? "Unlimited projects"
             : `${projects.length} / ${subscription?.projectLimit ?? 3} projects used`}
@@ -344,7 +344,7 @@ function ProjectsSection({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <span className="text-sm font-semibold text-green-700 dark:text-green-400">
+            <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "#15803d" }}>
               Successfully connected to GitHub!
             </span>
           </div>
@@ -354,8 +354,8 @@ function ProjectsSection({
       <div className="rounded-xl border p-6 mb-8" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Projects</h2>
-            <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+            <h2 className="mb-1" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>Projects</h2>
+            <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
               {subscription?.plan === "pro" ? "Unlimited projects" : `${projects.length}/3 projects used`}
             </p>
           </div>
@@ -368,7 +368,7 @@ function ProjectsSection({
         </div>
 
         {loadingProjects ? (
-          <div className="text-sm text-vira-neutral-500 dark:text-zinc-500">Loading...</div>
+          <div style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading...</div>
         ) : (
           <div className="space-y-2">
             {projects.map((project) => (
@@ -388,16 +388,17 @@ function ProjectsSection({
                         if (e.key === "Escape") setEditingProject(null);
                       }}
                       autoFocus
-                      className="w-full px-2 py-1 text-sm border border-vira-primary-500 rounded bg-white dark:bg-zinc-800 text-black dark:text-white outline-none"
+                      className="w-full px-2 py-1 border border-vira-primary-500 rounded bg-white dark:bg-zinc-800 text-black dark:text-white outline-none"
+                      style={{ fontSize: "var(--text-secondary)" }}
                     />
                   ) : (
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-black dark:text-white">{project.name}</span>
+                        <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>{project.name}</span>
                         {project.isDefault && <Chip variant="badge">Default</Chip>}
                       </div>
                       {project.description && (
-                        <p className="text-xs text-vira-neutral-500 dark:text-zinc-500 mt-0.5">{project.description}</p>
+                        <p className="mt-0.5" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>{project.description}</p>
                       )}
                     </div>
                   )}
@@ -412,7 +413,7 @@ function ProjectsSection({
                       <div style={{ position: "absolute", right: 0, marginTop: "4px", width: "192px", borderRadius: "var(--radius-s)", zIndex: 20, backgroundColor: "var(--ui-fill-1)", border: "1px solid var(--ui-border)", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", padding: "4px" }}>
                         <button
                           onClick={() => { setEditingProject(project._id); setEditName(project.name); setActiveMenu(null); }}
-                          style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--ui-text-1)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-sans)" }}
+                          style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--ui-text-1)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)" }}
                           onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
                           onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                         >
@@ -422,7 +423,7 @@ function ProjectsSection({
                           <>
                             <button
                               onClick={() => setDefaultProject(project._id)}
-                              style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--ui-text-1)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-sans)" }}
+                              style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--ui-text-1)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)" }}
                               onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
                               onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                             >
@@ -430,7 +431,7 @@ function ProjectsSection({
                             </button>
                             <button
                               onClick={() => deleteProject(project._id)}
-                              style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--color-destructive)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-sans)" }}
+                              style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--color-destructive)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)" }}
                               onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
                               onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                             >
@@ -450,15 +451,15 @@ function ProjectsSection({
 
       {/* Brand Latitude */}
       <div className="rounded-xl border p-6 brand-latitude-sliders" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <h2 className="text-lg font-semibold mb-1" style={{ color: "var(--ui-text-1)" }}>Brand Latitude</h2>
-        <p className="text-sm mb-5" style={{ fontFamily: "var(--font-serif)", color: "var(--ui-text-muted)" }}>
+        <h2 className="mb-1" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>Brand Latitude</h2>
+        <p className="mb-5" style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
           Configure how strictly Vira enforces each token category. Layer 1 tokens are always enforced. Layer 2 and 3 tokens respect these tolerances.
         </p>
 
         {!projectId ? (
-          <p className="text-sm" style={{ color: "var(--ui-text-muted)" }}>Select a project to configure tolerances.</p>
+          <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Select a project to configure tolerances.</p>
         ) : toleranceLoading ? (
-          <p className="text-sm" style={{ color: "var(--ui-text-muted)" }}>Loading…</p>
+          <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading…</p>
         ) : (
           <div className="space-y-4">
             {CATEGORIES.map((cat) => {
@@ -469,19 +470,20 @@ function ProjectsSection({
               return (
                 <div key={cat} className="flex items-center gap-4">
                   <div className="flex items-center gap-2 w-36 shrink-0">
-                    <span className="text-sm font-medium" style={{ fontFamily: "var(--font-sans)", color: "var(--ui-text-1)" }}>{cat}</span>
+                    <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>{cat}</span>
                     <span
-                      className="text-[10px] px-1.5 py-0.5 rounded border"
+                      className="px-1.5 py-0.5 rounded border"
                       style={{
-                        fontFamily: "var(--font-sans)",
+                        fontSize: "var(--text-micro)",
+                        fontFamily: "var(--font-jakarta)",
                         background: isExpression
-                          ? "color-mix(in srgb, var(--color-vira-primary-500) 10%, transparent)"
+                          ? "color-mix(in srgb, var(--primary-500) 10%, transparent)"
                           : "var(--ui-bg-2)",
                         color: isExpression
-                          ? "color-mix(in srgb, var(--color-vira-primary-500) 70%, transparent)"
-                          : "var(--ui-text-muted)",
+                          ? "color-mix(in srgb, var(--primary-500) 70%, transparent)"
+                          : "var(--ui-text-2)",
                         borderColor: isExpression
-                          ? "color-mix(in srgb, var(--color-vira-primary-500) 30%, transparent)"
+                          ? "color-mix(in srgb, var(--primary-500) 30%, transparent)"
                           : "var(--color-border)",
                       }}
                     >
@@ -499,9 +501,9 @@ function ProjectsSection({
                   </div>
                   <div className="w-14 text-right shrink-0">
                     {savedHere ? (
-                      <span className="text-xs" style={{ color: "var(--color-vira-primary-500)", fontFamily: "var(--font-sans)" }}>Saved</span>
+                      <span style={{ fontSize: "var(--text-small)", color: "var(--primary-500)", fontFamily: "var(--font-jakarta)" }}>Saved</span>
                     ) : (
-                      <span className="text-sm font-medium tabular-nums" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>±{val}%</span>
+                      <span className="tabular-nums" style={{ fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}>±{val}%</span>
                     )}
                   </div>
                 </div>
@@ -513,14 +515,14 @@ function ProjectsSection({
         {projectId && (
           <div className="mt-8">
             <div className="mb-1">
-              <span className="text-sm font-semibold" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>Campaign contexts</span>
+              <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}>Campaign contexts</span>
             </div>
-            <p className="text-xs mb-4" style={{ fontFamily: "var(--font-serif)", color: "var(--ui-text-muted)", fontStyle: "italic" }}>
+            <p className="mb-4" style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontStyle: "italic" }}>
               Override tolerances for a specific campaign or time period. Active contexts take precedence over your base settings.
             </p>
 
             {contextsLoading ? (
-              <p className="text-xs" style={{ color: "var(--ui-text-muted)" }}>Loading…</p>
+              <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Loading…</p>
             ) : (
               <div className="space-y-2">
                 {contexts.map((ctx) => {
@@ -534,20 +536,20 @@ function ProjectsSection({
                       <div className="flex items-start justify-between gap-2">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-sm font-medium" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>{ctx.name}</span>
+                            <span style={{ fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}>{ctx.name}</span>
                             {isCurrentlyActive && (
-                              <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)", color: "var(--color-vira-primary-500)", fontFamily: "var(--font-sans)", fontWeight: 500 }}>
+                              <span className="px-1.5 py-0.5 rounded" style={{ fontSize: "var(--text-micro)", background: "color-mix(in srgb, var(--primary-500) 12%, transparent)", color: "var(--primary-500)", fontFamily: "var(--font-jakarta)", fontWeight: 500 }}>
                                 Active
                               </span>
                             )}
                           </div>
-                          <p className="text-xs mt-0.5" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                          <p className="mt-0.5" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>
                             {start.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                             {" — "}
                             {end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                           </p>
                           {overrides.length > 0 && (
-                            <p className="text-xs mt-1" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                            <p className="mt-1" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>
                               {overrides.map(([cat, v]) => `${cat}: ±${v}%`).join(" · ")}
                             </p>
                           )}
@@ -560,7 +562,7 @@ function ProjectsSection({
                   );
                 })}
                 {contexts.length === 0 && !showContextForm && (
-                  <p className="text-xs" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>No campaign contexts yet.</p>
+                  <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>No campaign contexts yet.</p>
                 )}
               </div>
             )}
@@ -569,37 +571,37 @@ function ProjectsSection({
               <div className="mt-3 rounded-lg p-4 space-y-3" style={{ background: "var(--ui-bg-2)", border: "1px solid var(--color-border)" }}>
                 <input
                   type="text" value={ctxName} onChange={(e) => setCtxName(e.target.value)}
-                  placeholder="Campaign name" className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                  style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+                  placeholder="Campaign name" className="w-full rounded-lg px-3 py-2 outline-none"
+                  style={{ fontSize: "var(--text-secondary)", background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}
                 />
                 <input
                   type="text" value={ctxDescription} onChange={(e) => setCtxDescription(e.target.value)}
-                  placeholder="Description (optional)" className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                  style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+                  placeholder="Description (optional)" className="w-full rounded-lg px-3 py-2 outline-none"
+                  style={{ fontSize: "var(--text-secondary)", background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="text-xs mb-1 block" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>Start date</label>
+                    <label className="mb-1 block" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>Start date</label>
                     <input type="date" value={ctxStartDate} onChange={(e) => setCtxStartDate(e.target.value)}
-                      className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                      style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+                      className="w-full rounded-lg px-3 py-2 outline-none"
+                      style={{ fontSize: "var(--text-secondary)", background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}
                     />
                   </div>
                   <div>
-                    <label className="text-xs mb-1 block" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>End date</label>
+                    <label className="mb-1 block" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>End date</label>
                     <input type="date" value={ctxEndDate} onChange={(e) => setCtxEndDate(e.target.value)}
-                      className="w-full rounded-lg px-3 py-2 text-sm outline-none"
-                      style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+                      className="w-full rounded-lg px-3 py-2 outline-none"
+                      style={{ fontSize: "var(--text-secondary)", background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}
                     />
                   </div>
                 </div>
                 <div className="space-y-2">
-                  <p className="text-xs" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-sans)" }}>
+                  <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>
                     Tolerance overrides (leave blank to inherit base settings)
                   </p>
                   {CATEGORIES.map((cat) => (
                     <div key={cat} className="flex items-center gap-3">
-                      <span className="text-xs w-24 shrink-0" style={{ color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}>{cat}</span>
+                      <span className="w-24 shrink-0" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}>{cat}</span>
                       <input
                         type="number" min={0} max={100}
                         value={ctxTolerances[cat] ?? ""}
@@ -613,14 +615,14 @@ function ProjectsSection({
                           });
                         }}
                         placeholder="—"
-                        className="w-20 rounded px-2 py-1 text-sm outline-none text-center"
-                        style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-sans)" }}
+                        className="w-20 rounded px-2 py-1 outline-none text-center"
+                        style={{ fontSize: "var(--text-secondary)", background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}
                       />
-                      <span className="text-xs" style={{ color: "var(--ui-text-muted)" }}>%</span>
+                      <span style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>%</span>
                     </div>
                   ))}
                 </div>
-                {ctxError && <p className="text-xs" style={{ color: "#ef4444", fontFamily: "var(--font-sans)" }}>{ctxError}</p>}
+                {ctxError && <p style={{ fontSize: "var(--text-small)", color: "var(--color-destructive)", fontFamily: "var(--font-jakarta)" }}>{ctxError}</p>}
                 <div className="flex gap-2 pt-1">
                   <Button variant="primary" loading={ctxSaving} disabled={ctxSaving || !ctxName.trim() || !ctxStartDate || !ctxEndDate} onClick={saveContext}>
                     {ctxSaving ? "Saving…" : "Save context"}
@@ -679,9 +681,9 @@ function IntegrationsSection({
       <div className="rounded-xl border p-6 mb-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-start justify-between mb-4">
           <div>
-            <h2 className="text-lg font-semibold text-black dark:text-white mb-1">GitHub</h2>
+            <h2 className="mb-1" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>GitHub</h2>
             {!githubStatus.connected && (
-              <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+              <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
                 Open pull requests with auto-fixed design token violations
               </p>
             )}
@@ -693,7 +695,7 @@ function IntegrationsSection({
           </div>
         </div>
         {loadingGithub ? (
-          <div className="flex items-center gap-2 text-sm text-vira-neutral-500 dark:text-zinc-500">
+          <div className="flex items-center gap-2" style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
             <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
             Checking connection...
           </div>
@@ -701,9 +703,9 @@ function IntegrationsSection({
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-green-500" />
-              <span className="text-sm font-semibold text-black dark:text-white">Connected as @{githubStatus.username}</span>
+              <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>Connected as @{githubStatus.username}</span>
             </div>
-            <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">Vira can now open PRs in any repo you have access to.</p>
+            <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Vira can now open PRs in any repo you have access to.</p>
             <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
               <Button variant="text-danger" size="sm" onClick={disconnectGitHub}>Disconnect</Button>
             </div>
@@ -716,9 +718,9 @@ function IntegrationsSection({
       <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-start justify-between mb-4">
           <div>
-            <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Slack Notifications</h2>
+            <h2 className="mb-1" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>Slack Notifications</h2>
             {!slackStatus.connected && (
-              <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">Receive automated brand audit alerts in Slack</p>
+              <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Receive automated brand audit alerts in Slack</p>
             )}
           </div>
           <div className="shrink-0">
@@ -731,7 +733,7 @@ function IntegrationsSection({
           </div>
         </div>
         {loadingSlack ? (
-          <div className="flex items-center gap-2 text-sm text-vira-neutral-500 dark:text-zinc-500">
+          <div className="flex items-center gap-2" style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
             <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
             Checking connection...
           </div>
@@ -739,20 +741,20 @@ function IntegrationsSection({
           <div className="space-y-4">
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-green-500" />
-              <span className="text-sm font-semibold text-black dark:text-white">
+              <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>
                 Connected{slackStatus.channelName ? ` to #${slackStatus.channelName}` : ""} ✓
               </span>
             </div>
-            <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">Vira will post audit results to your Slack channel after each scheduled scan.</p>
+            <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Vira will post audit results to your Slack channel after each scheduled scan.</p>
             <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
               <Button variant="text-danger" size="sm" onClick={removeSlack}>Remove</Button>
             </div>
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="text-xs text-vira-neutral-500 dark:text-zinc-500">
+            <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
               Create an incoming webhook at{" "}
-              <span className="font-mono bg-vira-neutral-100 dark:bg-zinc-800 px-1 rounded">api.slack.com/apps</span>
+              <span className="bg-vira-neutral-100 dark:bg-zinc-800 px-1 rounded" style={{ fontFamily: "var(--font-jetbrains)" }}>api.slack.com/apps</span>
               {" "}→ paste the URL here.
             </p>
             <div className="space-y-2">
@@ -760,19 +762,21 @@ function IntegrationsSection({
                 type="url" value={slackWebhookInput}
                 onChange={(e) => { setSlackWebhookInput(e.target.value); setSlackError(null); }}
                 placeholder="https://hooks.slack.com/services/…"
-                className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                style={{ fontSize: "var(--text-secondary)" }}
               />
               <div className="flex gap-2">
                 <input
                   type="text" value={slackChannelInput}
                   onChange={(e) => setSlackChannelInput(e.target.value)}
                   placeholder="channel-name (optional)"
-                  className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  style={{ fontSize: "var(--text-secondary)" }}
                 />
                 <Button variant="primary" loading={slackSaving} disabled={slackSaving || !slackWebhookInput.trim()} onClick={saveSlack}>{slackSaving ? "Saving…" : "Save"}</Button>
               </div>
             </div>
-            {slackError && <p className="text-xs text-red-600 dark:text-red-400">{slackError}</p>}
+            {slackError && <p style={{ fontSize: "var(--text-small)", color: "var(--color-destructive)" }}>{slackError}</p>}
           </div>
         )}
       </div>
@@ -814,26 +818,26 @@ function ApiKeysSection({
       <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Plugin API Keys</h2>
-            <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">Used to authenticate the Vira Figma plugin</p>
+            <h2 className="mb-1" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>Plugin API Keys</h2>
+            <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Used to authenticate the Vira Figma plugin</p>
           </div>
           <Button variant="primary" onClick={() => setShowNewKeyModal(true)}>Generate key</Button>
         </div>
 
         {generatedKey && (
           <div className="mb-4 p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 rounded-xl space-y-2">
-            <p className="text-xs font-semibold text-vira-primary-700 dark:text-vira-primary-400">Copy this key now — it won&apos;t be shown again</p>
+            <p style={{ fontSize: "var(--text-small)", fontWeight: 600, color: "var(--primary-500)" }}>Copy this key now — it won&apos;t be shown again</p>
             <div className="flex items-center gap-2">
-              <span className="text-xs text-vira-primary-600 dark:text-vira-primary-400 w-20 shrink-0">API Key</span>
-              <code className="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate">
+              <span className="w-20 shrink-0" style={{ fontSize: "var(--text-small)", color: "var(--primary-500)" }}>API Key</span>
+              <code className="flex-1 bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate" style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)" }}>
                 {generatedKey}
               </code>
               <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(generatedKey); setCopiedKey(true); setTimeout(() => setCopiedKey(false), 2000); }}>{copiedKey ? "Copied!" : "Copy"}</Button>
             </div>
             {generatedKeyProjectId && (
               <div className="flex items-center gap-2">
-                <span className="text-xs text-vira-primary-600 dark:text-vira-primary-400 w-20 shrink-0">Project ID</span>
-                <code className="flex-1 text-xs font-mono bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate">
+                <span className="w-20 shrink-0" style={{ fontSize: "var(--text-small)", color: "var(--primary-500)" }}>Project ID</span>
+                <code className="flex-1 bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate" style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)" }}>
                   {generatedKeyProjectId}
                 </code>
                 <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(generatedKeyProjectId); setCopiedGeneratedProjectId(true); setTimeout(() => setCopiedGeneratedProjectId(false), 2000); }}>{copiedGeneratedProjectId ? "Copied!" : "Copy"}</Button>
@@ -843,18 +847,18 @@ function ApiKeysSection({
         )}
 
         {loadingKeys ? (
-          <div className="text-sm text-vira-neutral-500 dark:text-zinc-500">Loading...</div>
+          <div style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading...</div>
         ) : apiKeys.length === 0 ? (
-          <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">No keys yet. Generate one to connect the Figma plugin.</p>
+          <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>No keys yet. Generate one to connect the Figma plugin.</p>
         ) : (
           <div className="space-y-2">
             {apiKeys.map((k) => (
               <div key={k._id} className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10">
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-black dark:text-white">{k.name}</p>
-                  <p className="text-xs font-mono text-vira-neutral-500 dark:text-zinc-500">{k.keyPreview}</p>
+                  <p style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>{k.name}</p>
+                  <p style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)", color: "var(--ui-text-2)" }}>{k.keyPreview}</p>
                   <div className="flex items-center gap-1.5 mt-1">
-                    <span className="text-xs font-mono text-vira-neutral-400 dark:text-zinc-600 truncate">project ID: {k.projectId}</span>
+                    <span className="truncate" style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)", color: "var(--ui-text-2)" }}>project ID: {k.projectId}</span>
                     <Button variant="text" size="sm" onClick={() => { navigator.clipboard.writeText(k.projectId); setCopiedListProjectId(k._id); setTimeout(() => setCopiedListProjectId(null), 2000); }}>{copiedListProjectId === k._id ? "Copied!" : "Copy ID"}</Button>
                   </div>
                 </div>
@@ -886,9 +890,9 @@ function SecuritySection({
   return (
     <SectionShell title="Security &amp; Privacy">
       <div className="rounded-xl border p-6 mb-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>Session</h2>
+        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>Session</h2>
         {user?.primaryEmailAddress?.emailAddress && (
-          <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)", marginBottom: "16px" }}>
+          <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", marginBottom: "16px" }}>
             Signed in as {user.primaryEmailAddress.emailAddress}
           </p>
         )}
@@ -896,8 +900,8 @@ function SecuritySection({
       </div>
 
       <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>Data &amp; Privacy</h2>
-        <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-muted)", lineHeight: 1.6, marginBottom: "16px" }}>
+        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>Data &amp; Privacy</h2>
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "16px" }}>
           You can request deletion of all your Vira data at any time. This includes your audit
           history, Memory rules, API keys, and project data. This action cannot be undone.
         </p>
@@ -912,7 +916,7 @@ function SecuritySection({
 function ActivitySection() {
   return (
     <SectionShell title="Activity">
-      <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-muted)" }}>
+      <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
         Activity log coming soon.
       </p>
     </SectionShell>
@@ -1513,12 +1517,12 @@ export default function AccountPage() {
           <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
             <div className="text-center mb-6">
               <div className="w-12 h-12 rounded-full bg-vira-primary-100 dark:bg-vira-primary-500/10 flex items-center justify-center mx-auto mb-4">
-                <svg className="w-6 h-6 text-vira-primary-600 dark:text-vira-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <svg className="w-6 h-6" style={{ color: "var(--primary-500)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h2 className="text-xl font-semibold text-black dark:text-white mb-2">Project Limit Reached</h2>
-              <p className="text-sm text-vira-neutral-500 dark:text-zinc-500">
+              <h2 className="mb-2" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>Project Limit Reached</h2>
+              <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
                 You&apos;ve reached your limit of 3 projects. Upgrade to add unlimited projects.
               </p>
             </div>
@@ -1533,23 +1537,25 @@ export default function AccountPage() {
       {showNewKeyModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewKeyModal(false)}>
           <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-lg)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-h2 text-black dark:text-white mb-4">Generate API key</h2>
+            <h2 className="text-h2 mb-4" style={{ color: "var(--ui-text-1)" }}>Generate API key</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Key name</label>
+                <label className="block mb-1" style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>Key name</label>
                 <input
                   type="text" autoFocus value={newKeyName}
                   onChange={(e) => setNewKeyName(e.target.value)}
                   onKeyDown={(e) => { if (e.key === "Enter" && newKeyName.trim() && newKeyProjectId) generateApiKey(); }}
                   placeholder="e.g., Figma Plugin – Marketing"
-                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  style={{ fontSize: "var(--text-secondary)" }}
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Project</label>
+                <label className="block mb-1" style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>Project</label>
                 <select
                   value={newKeyProjectId} onChange={(e) => setNewKeyProjectId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  style={{ fontSize: "var(--text-secondary)" }}
                 >
                   <option value="">Select a project…</option>
                   {projects.map((p) => <option key={p._id} value={p._id}>{p.name}</option>)}
@@ -1571,18 +1577,18 @@ export default function AccountPage() {
           onClick={() => !deleteLoading && setShowDeleteModal(false)}
         >
           <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
               Delete all your data?
             </h2>
-            <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-muted)", lineHeight: 1.6, marginBottom: "20px" }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
               This will permanently delete your audit history, Memory rules, API keys, and all
               project data. Your Vira account will remain active but empty. This cannot be undone.
             </p>
             {deleteError && (
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--color-vira-accent-500, #ef4444)", marginBottom: "16px" }}>{deleteError}</p>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--color-destructive)", marginBottom: "16px" }}>{deleteError}</p>
             )}
             {deleteSuccess ? (
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-1)" }}>Your data has been deleted.</p>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)" }}>Your data has been deleted.</p>
             ) : (
               <div className="flex justify-end gap-2">
                 <Button variant="text" disabled={deleteLoading} onClick={() => setShowDeleteModal(false)}>Cancel</Button>
@@ -1596,22 +1602,24 @@ export default function AccountPage() {
       {showNewProjectModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewProjectModal(false)}>
           <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-lg)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-h2 text-black dark:text-white mb-4">Create new project</h2>
+            <h2 className="text-h2 mb-4" style={{ color: "var(--ui-text-1)" }}>Create new project</h2>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Project name</label>
+                <label className="block mb-1" style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>Project name</label>
                 <input
                   type="text" autoFocus value={newProjectName}
                   onChange={(e) => setNewProjectName(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                  style={{ fontSize: "var(--text-secondary)" }}
                   placeholder="e.g., Marketing Website"
                 />
               </div>
               <div>
-                <label className="block text-sm font-semibold text-black dark:text-white mb-1">Description (optional)</label>
+                <label className="block mb-1" style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>Description (optional)</label>
                 <textarea
                   value={newProjectDescription} onChange={(e) => setNewProjectDescription(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white text-sm focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none"
+                  className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none resize-none"
+                  style={{ fontSize: "var(--text-secondary)" }}
                   rows={3} placeholder="What is this project for?"
                 />
               </div>

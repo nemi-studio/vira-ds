@@ -53,8 +53,8 @@ const inputBase: React.CSSProperties = {
   border: "1px solid var(--ui-border)",
   borderRadius: "8px",
   padding: "10px 14px",
-  fontFamily: "var(--font-sans)",
-  fontSize: "14px",
+  fontFamily: "var(--font-jakarta)",
+  fontSize: "var(--text-secondary)",
   background: "var(--ui-fill-1)",
   color: "var(--ui-text-1)",
   outline: "none",
@@ -62,8 +62,8 @@ const inputBase: React.CSSProperties = {
 };
 
 const fieldLabel: React.CSSProperties = {
-  fontFamily: "var(--font-sans)",
-  fontSize: "13px",
+  fontFamily: "var(--font-jakarta)",
+  fontSize: "var(--text-secondary)",
   fontWeight: 500,
   color: "var(--ui-text-1)",
   display: "block",
@@ -175,7 +175,7 @@ function RuleModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "20px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+          <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             {isEditing ? "Edit composition rule" : "New composition rule"}
           </h2>
           <IconButton icon="close" onClick={onClose} />
@@ -204,7 +204,7 @@ function RuleModal({
             placeholder="e.g. Hero headline dominance"
             style={inputBase}
           />
-          {nameError && <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "#dc2626", margin: "4px 0 0 0" }}>{nameError}</p>}
+          {nameError && <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)", margin: "4px 0 0 0" }}>{nameError}</p>}
         </div>
 
         {/* Description */}
@@ -331,7 +331,7 @@ function RuleModal({
                     placeholder="Font A"
                     style={{ ...inputBase, flex: 1 }}
                   />
-                  <span style={{ color: "var(--ui-text-2)", flexShrink: 0, fontFamily: "var(--font-sans)", fontSize: "14px" }}>+</span>
+                  <span style={{ color: "var(--ui-text-2)", flexShrink: 0, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)" }}>+</span>
                   <input
                     type="text"
                     value={pair[1]}
@@ -380,10 +380,10 @@ function DeleteConfirm({
         style={{ background: "var(--ui-fill-1)", borderRadius: "var(--modal-radius)", border: "1px solid var(--ui-border)", padding: "var(--modal-padding)", width: "var(--modal-sm)", maxWidth: "100%", maxHeight: "var(--modal-max-height)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "16px" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
           Delete rule?
         </h2>
-        <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0, lineHeight: 1.6 }}>
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
           "{rule.name}" will be permanently deleted and removed from audits.
         </p>
         <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
@@ -431,8 +431,8 @@ function CompRuleCard({
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "8px" }}>
             {/* Type badge */}
             <span style={{
-              fontFamily: "var(--font-sans)",
-              fontSize: "11px",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
               fontWeight: 500,
               padding: "2px 8px",
               borderRadius: "40px",
@@ -444,25 +444,25 @@ function CompRuleCard({
             </span>
             {/* Severity badge */}
             <span style={{
-              fontFamily: "var(--font-sans)",
-              fontSize: "11px",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
               padding: "2px 8px",
               borderRadius: "40px",
               background: rule.severity === "error"
-                ? "color-mix(in srgb, #dc2626 12%, transparent)"
+                ? "color-mix(in srgb, var(--color-destructive) 12%, transparent)"
                 : "color-mix(in srgb, #d97706 12%, transparent)",
-              color: rule.severity === "error" ? "#dc2626" : "#d97706",
-              border: `1px solid ${rule.severity === "error" ? "#dc262640" : "#d9770640"}`,
+              color: rule.severity === "error" ? "var(--color-destructive)" : "#d97706",
+              border: `1px solid ${rule.severity === "error" ? "color-mix(in srgb, var(--color-destructive) 25%, transparent)" : "#d9770640"}`,
               textTransform: "capitalize",
             }}>
               {rule.severity}
             </span>
           </div>
-          <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
             {rule.name}
           </p>
           {rule.description && (
-            <p style={{ fontFamily: "var(--font-serif)", fontSize: "13px", color: "var(--ui-text-2)", margin: "4px 0 0 0", lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "4px 0 0 0", lineHeight: "var(--line-height-ui)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
               {rule.description}
             </p>
           )}
@@ -479,7 +479,7 @@ function CompRuleCard({
             borderRadius: "10px",
             border: "none",
             cursor: "pointer",
-            background: rule.active ? "var(--color-vira-primary-500)" : "var(--ui-fill-3)",
+            background: rule.active ? "var(--primary-500)" : "var(--ui-fill-3)",
             position: "relative",
             flexShrink: 0,
             transition: "background 150ms ease",
@@ -502,7 +502,7 @@ function CompRuleCard({
       {/* Check method */}
       <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
         <Icon name="code" size={12} />
-        <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--ui-text-2)" }}>
+        <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
           {rule.checkMethod}
         </span>
       </div>
@@ -608,10 +608,10 @@ export default function CompositionTab({
             <path d="M14 19h14M14 23h10" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
           </svg>
           <div style={{ textAlign: "center" }}>
-            <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
               No composition rules yet
             </p>
-            <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: 1.6, margin: 0 }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: "var(--line-height-prose)", margin: 0 }}>
               Composition rules define layout and structural patterns Vira checks when auditing assets.
             </p>
           </div>

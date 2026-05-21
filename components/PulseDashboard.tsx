@@ -54,7 +54,7 @@ function InfoTooltip({ text }: { text: string }) {
       }}
       onMouseLeave={() => setPos(null)}
     >
-      <span style={{ fontSize: "11px", color: "var(--ui-text-2)", fontFamily: "var(--font-sans)", lineHeight: 1, userSelect: "none" }}>ⓘ</span>
+      <span style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)", lineHeight: 1, userSelect: "none" }}>ⓘ</span>
       {pos && (
         <div style={{
           position: "fixed",
@@ -65,12 +65,12 @@ function InfoTooltip({ text }: { text: string }) {
           color: "var(--ui-fill-1)",
           borderRadius: "6px",
           padding: "6px 10px",
-          fontSize: "12px",
-          fontFamily: "var(--font-sans)",
+          fontSize: "var(--text-small)",
+          fontFamily: "var(--font-jakarta)",
           maxWidth: "220px",
           zIndex: 9999,
           pointerEvents: "none",
-          lineHeight: 1.4,
+          lineHeight: "var(--line-height-ui)",
         }}>
           {text}
         </div>
@@ -117,13 +117,13 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
             strokeLinejoin="round"
           />
         </svg>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
           No pulse yet
         </p>
-        <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", textAlign: "center", maxWidth: "280px", margin: 0 }}>
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", textAlign: "center", maxWidth: "280px", margin: 0 }}>
           Run a Watch audit to start tracking your brand&apos;s compliance over time.
         </p>
-        <Link href="/watch" style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--color-vira-primary-500)" }}>
+        <Link href="/watch" style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--primary-500)" }}>
           Go to Watch →
         </Link>
       </div>
@@ -186,8 +186,8 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
       >
         <defs>
           <linearGradient id="pulseGradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={dims.height}>
-            <stop offset="0%" stopColor="var(--color-vira-primary-500)" stopOpacity={0.3} />
-            <stop offset="100%" stopColor="var(--color-vira-primary-500)" stopOpacity={0} />
+            <stop offset="0%" stopColor="var(--primary-500)" stopOpacity={0.3} />
+            <stop offset="100%" stopColor="var(--primary-500)" stopOpacity={0} />
           </linearGradient>
         </defs>
 
@@ -196,7 +196,7 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
         <polyline
           points={linePoints}
           fill="none"
-          stroke="var(--color-vira-primary-500)"
+          stroke="var(--primary-500)"
           strokeWidth="1.5"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -207,8 +207,8 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
             key={key}
             x={x.toFixed(1)}
             y={plotBottom + 16}
-            fontFamily="var(--font-sans)"
-            fontSize={10}
+            fontFamily="var(--font-jakarta)"
+            fontSize="var(--text-micro)"
             fill="var(--ui-text-2)"
             textAnchor="middle"
           >
@@ -222,15 +222,15 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
               cx={pts[maxIdx].x.toFixed(1)}
               cy={pts[maxIdx].y.toFixed(1)}
               r={3}
-              fill="var(--color-vira-primary-500)"
+              fill="var(--primary-500)"
             />
             <text
               x={pts[maxIdx].x.toFixed(1)}
               y={(pts[maxIdx].y - 8).toFixed(1)}
-              fontFamily="var(--font-sans)"
-              fontSize={10}
+              fontFamily="var(--font-jakarta)"
+              fontSize="var(--text-micro)"
               fontWeight={500}
-              fill="var(--color-vira-primary-500)"
+              fill="var(--primary-500)"
               textAnchor="middle"
             >
               {maxScore}%
@@ -245,8 +245,8 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
             <text
               x={pts[minIdx].x.toFixed(1)}
               y={(pts[minIdx].y + 14).toFixed(1)}
-              fontFamily="var(--font-sans)"
-              fontSize={10}
+              fontFamily="var(--font-jakarta)"
+              fontSize="var(--text-micro)"
               fill="var(--ui-text-2)"
               textAnchor="middle"
             >
@@ -289,27 +289,27 @@ const cardLabelStyle: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
   justifyContent: "space-between",
-  fontFamily: "var(--font-sans)",
-  fontSize: "14px",
+  fontFamily: "var(--font-jakarta)",
+  fontSize: "var(--text-secondary)",
   fontWeight: 400,
   color: "var(--ui-text-2)",
   margin: 0,
 };
 
 const cardValueStyle: React.CSSProperties = {
-  fontFamily: "var(--font-sans)",
-  fontSize: "40px",
+  fontFamily: "var(--font-jakarta)",
+  fontSize: "var(--text-display)",
   fontWeight: 500,
   color: "var(--ui-text-1)",
-  lineHeight: 1.2,
+  lineHeight: "var(--line-height-tight)",
   paddingBottom: "4px",
   overflow: "visible",
   margin: 0,
 };
 
 const cardSubLabelStyle: React.CSSProperties = {
-  fontFamily: "var(--font-sans)",
-  fontSize: "14px",
+  fontFamily: "var(--font-jakarta)",
+  fontSize: "var(--text-secondary)",
   fontWeight: 400,
   color: "var(--ui-text-2)",
   margin: 0,
@@ -323,8 +323,8 @@ const sectionStyle: React.CSSProperties = {
 };
 
 const sectionLabelStyle: React.CSSProperties = {
-  fontFamily: "var(--font-sans)",
-  fontSize: "13px",
+  fontFamily: "var(--font-jakarta)",
+  fontSize: "var(--text-secondary)",
   fontWeight: 500,
   color: "var(--ui-text-2)",
   marginBottom: "12px",
@@ -353,10 +353,10 @@ export function PulseDashboard() {
   if (error || !data) {
     return (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "64px 24px", textAlign: "center" }}>
-        <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
           Couldn't load Pulse
         </p>
-        <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0 }}>
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
           Something went wrong fetching your brand data.
         </p>
         <Button variant="text" onClick={load}>Try again →</Button>
@@ -384,7 +384,7 @@ export function PulseDashboard() {
         <div style={cardStyle}>
           <p style={cardLabelStyle}>
             Brand health
-            <span style={{ color: "var(--color-vira-primary-500)" }}>
+            <span style={{ color: "var(--primary-500)" }}>
               <Icon name="cognition_2" size={20} />
             </span>
           </p>
@@ -399,7 +399,7 @@ export function PulseDashboard() {
           <p style={cardLabelStyle}>
             Since last audit
             <InfoTooltip text="Change in total violations compared to your previous audit. Negative is better." />
-            <span style={{ color: "var(--color-vira-primary-500)" }}>
+            <span style={{ color: "var(--primary-500)" }}>
               <Icon name="cognition_2" size={20} />
             </span>
           </p>
@@ -411,7 +411,7 @@ export function PulseDashboard() {
         <div style={cardStyle}>
           <p style={cardLabelStyle}>
             Biggest drift area
-            <span style={{ color: "var(--color-vira-primary-500)" }}>
+            <span style={{ color: "var(--primary-500)" }}>
               <Icon name="stat_minus_1" size={20} />
             </span>
           </p>
@@ -436,10 +436,10 @@ export function PulseDashboard() {
         <p style={sectionLabelStyle}>Top offenders</p>
         {topOffenders.length === 0 ? (
           <div style={{ padding: "16px 0", textAlign: "center" }}>
-            <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
               No offenders detected
             </p>
-            <p style={{ fontFamily: "var(--font-serif)", fontSize: "13px", color: "var(--ui-text-2)", margin: 0 }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
               Your last audit found no repeated violations. Keep it up.
             </p>
           </div>
@@ -463,7 +463,7 @@ export function PulseDashboard() {
                   flexShrink: 0,
                   backgroundColor:
                     o.latestSeverity === "high"
-                      ? "var(--color-vira-primary-500)"
+                      ? "var(--primary-500)"
                       : o.latestSeverity === "medium"
                       ? "var(--ui-text-2)"
                       : "var(--ui-border)",
@@ -474,8 +474,8 @@ export function PulseDashboard() {
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "14px",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
                   fontWeight: 500,
                   color: "var(--ui-text-1)",
                   margin: 0,
@@ -486,17 +486,17 @@ export function PulseDashboard() {
                   flexShrink: 0,
                   padding: "2px 8px",
                   borderRadius: "4px",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "11px",
-                  backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 15%, transparent)",
-                  color: "var(--color-vira-primary-500)",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  backgroundColor: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
+                  color: "var(--primary-500)",
                 }}>
                   {o.category}
                 </span>
                 <p style={{
                   flexShrink: 0,
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "13px",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
                   color: "var(--ui-text-2)",
                   margin: 0,
                 }}>
@@ -515,10 +515,10 @@ export function PulseDashboard() {
         </p>
         {categoryBreakdown.length === 0 ? (
           <div style={{ padding: "16px 0", textAlign: "center" }}>
-            <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
               No drift data yet
             </p>
-            <p style={{ fontFamily: "var(--font-serif)", fontSize: "13px", color: "var(--ui-text-2)", margin: 0 }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
               Run an audit to see how your brand is holding up across categories.
             </p>
           </div>
@@ -532,8 +532,8 @@ export function PulseDashboard() {
                   overflow: "hidden",
                   textOverflow: "ellipsis",
                   whiteSpace: "nowrap",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "13px",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
                   color: "var(--ui-text-1)",
                   margin: 0,
                 }}>
@@ -544,13 +544,13 @@ export function PulseDashboard() {
                   height: "6px",
                   borderRadius: "3px",
                   overflow: "hidden",
-                  backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 15%, transparent)",
+                  backgroundColor: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
                 }}>
                   <div style={{
                     height: "6px",
                     width: `${(c.count / Math.max(totalViolations, 1)) * 100}%`,
                     borderRadius: "3px",
-                    backgroundColor: "color-mix(in srgb, var(--color-vira-primary-500) 80%, transparent)",
+                    backgroundColor: "color-mix(in srgb, var(--primary-500) 80%, transparent)",
                     transition: "width 0.4s ease",
                   }} />
                 </div>
@@ -558,8 +558,8 @@ export function PulseDashboard() {
                   flexShrink: 0,
                   width: "2rem",
                   textAlign: "right",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "12px",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
                   color: "var(--ui-text-2)",
                   margin: 0,
                 }}>

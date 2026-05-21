@@ -127,7 +127,7 @@ export default function ProjectSelector() {
           border border-vira-neutral-200 dark:border-white/10
           transition-colors"
       >
-        <span style={{ fontFamily: "var(--font-serif)", fontSize: "16px", fontWeight: 500 }} className="truncate">
+        <span style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", fontWeight: 500 }} className="truncate">
           {currentProject.name}
         </span>
         <svg className="w-4 h-4 text-vira-neutral-600 dark:text-zinc-400 shrink-0 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -145,16 +145,21 @@ export default function ProjectSelector() {
                 <button
                   key={project._id}
                   onClick={() => switchProject(project._id)}
-                  className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                  className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
                     project._id === currentProjectId
-                      ? "bg-vira-primary-50 dark:bg-vira-primary-500/10 text-vira-primary-600 dark:text-vira-primary-400 font-semibold"
-                      : "hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 text-black dark:text-white"
+                      ? "bg-vira-primary-50 dark:bg-vira-primary-500/10"
+                      : "hover:bg-vira-neutral-50 dark:hover:bg-zinc-800"
                   }`}
+                  style={{
+                    fontSize: "var(--text-secondary)",
+                    fontWeight: project._id === currentProjectId ? 600 : 400,
+                    color: project._id === currentProjectId ? "var(--primary-500)" : "var(--ui-text-1)",
+                  }}
                 >
                   <div className="flex items-center justify-between">
-                    <span style={{ fontFamily: "var(--font-serif)", fontSize: "16px", fontWeight: 500, color: "var(--ui-text-1)" }} className="truncate">{project.name}</span>
+                    <span style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", fontWeight: 500, color: "var(--ui-text-1)" }} className="truncate">{project.name}</span>
                     {project.isDefault && (
-                      <span className="text-xs text-vira-neutral-500 dark:text-zinc-500 shrink-0 ml-2">Default</span>
+                      <span className="shrink-0 ml-2" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Default</span>
                     )}
                   </div>
                 </button>
@@ -167,9 +172,8 @@ export default function ProjectSelector() {
                   setShowDropdown(false);
                   router.push("/account#projects");
                 }}
-                className="w-full text-left px-3 py-2 rounded-lg text-sm
-                  text-vira-primary-600 dark:text-vira-primary-400 font-semibold
-                  hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                className="w-full text-left px-3 py-2 rounded-lg hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--primary-500)" }}
               >
                 + New project
               </button>

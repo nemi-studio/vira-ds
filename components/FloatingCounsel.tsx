@@ -259,9 +259,9 @@ export function FloatingCounsel() {
                 {label && (
                   <span
                     style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "11px",
-                      color: "var(--ui-text-muted)",
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-micro)",
+                      color: "var(--ui-text-2)",
                     }}
                   >
                     {label}
@@ -269,8 +269,8 @@ export function FloatingCounsel() {
                 )}
                 <span
                   style={{
-                    fontFamily: "var(--font-sans)",
-                    fontSize: "14px",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-secondary)",
                     fontWeight: 500,
                     color: "var(--ui-text-1)",
                   }}
@@ -288,17 +288,17 @@ export function FloatingCounsel() {
                   padding: "12px 16px",
                   borderBottom: "1px solid var(--color-border)",
                   backgroundColor:
-                    "color-mix(in srgb, var(--color-vira-primary-500) 6%, transparent)",
+                    "color-mix(in srgb, var(--primary-500) 6%, transparent)",
                   flexShrink: 0,
                 }}
               >
                 <p
                   style={{
-                    fontFamily: "var(--font-serif)",
-                    fontSize: "14px",
+                    fontFamily: "var(--font-lora)",
+                    fontSize: "var(--text-secondary)",
                     fontStyle: "italic",
                     color: "var(--ui-text-1)",
-                    lineHeight: 1.6,
+                    lineHeight: "var(--line-height-prose)",
                     marginBottom: "6px",
                   }}
                 >
@@ -313,9 +313,9 @@ export function FloatingCounsel() {
                 >
                   <span
                     style={{
-                      fontFamily: "var(--font-sans)",
-                      fontSize: "11px",
-                      color: "var(--ui-text-muted)",
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-micro)",
+                      color: "var(--ui-text-2)",
                     }}
                   >
                     Updated today
@@ -341,10 +341,10 @@ export function FloatingCounsel() {
               {messages.length === 0 && (
                 <p
                   style={{
-                    fontFamily: "var(--font-serif)",
-                    fontSize: "14px",
+                    fontFamily: "var(--font-lora)",
+                    fontSize: "var(--text-secondary)",
                     fontStyle: "italic",
-                    color: "var(--ui-text-muted)",
+                    color: "var(--ui-text-2)",
                     margin: "auto 0",
                     paddingTop: "24px",
                     textAlign: "center",
@@ -359,15 +359,15 @@ export function FloatingCounsel() {
                   <div key={i} style={{ display: "flex", justifyContent: "flex-end" }}>
                     <div
                       style={{
-                        fontFamily: "var(--font-sans)",
-                        fontSize: "14px",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
                         color: "var(--ui-text-1)",
                         backgroundColor: "var(--ui-bg-2)",
                         border: "1px solid var(--color-border)",
                         borderRadius: "20px",
                         padding: "8px 12px",
                         maxWidth: "80%",
-                        lineHeight: 1.5,
+                        lineHeight: "var(--line-height-ui)",
                       }}
                     >
                       {m.content}
@@ -377,10 +377,10 @@ export function FloatingCounsel() {
                   <div
                     key={i}
                     style={{
-                      fontFamily: "var(--font-serif)",
-                      fontSize: "14px",
+                      fontFamily: "var(--font-lora)",
+                      fontSize: "var(--text-secondary)",
                       color: "var(--ui-text-1)",
-                      lineHeight: 1.7,
+                      lineHeight: "var(--line-height-prose)",
                     }}
                   >
                     {m.content ? (
@@ -418,10 +418,10 @@ export function FloatingCounsel() {
                   border: "none",
                   background: "transparent",
                   outline: "none",
-                  fontFamily: "var(--font-sans)",
-                  fontSize: "14px",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
                   color: "var(--ui-text-1)",
-                  lineHeight: 1.5,
+                  lineHeight: "var(--line-height-ui)",
                   overflowY: "hidden",
                   padding: 0,
                 }}
@@ -445,7 +445,7 @@ export function FloatingCounsel() {
                 width: "8px",
                 height: "8px",
                 borderRadius: "50%",
-                backgroundColor: "var(--color-vira-primary-500)",
+                backgroundColor: "var(--primary-500)",
                 border: "2px solid var(--ui-bg-2)",
                 zIndex: 1,
               }}
@@ -461,12 +461,12 @@ export function FloatingCounsel() {
                 left: "50%",
                 transform: "translateX(-50%)",
                 whiteSpace: "nowrap",
-                backgroundColor: "var(--color-vira-primary-500)",
+                backgroundColor: "var(--primary-500)",
                 color: "var(--ui-bg-1)",
                 padding: "4px 10px",
                 borderRadius: "6px",
-                fontFamily: "var(--font-sans)",
-                fontSize: "12px",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
                 pointerEvents: "none",
               }}
             >
@@ -484,7 +484,7 @@ export function FloatingCounsel() {
               width: "48px",
               height: "48px",
               borderRadius: "50%",
-              backgroundColor: "var(--color-vira-primary-500)",
+              backgroundColor: "var(--primary-500)",
               border: "none",
               cursor: "pointer",
               display: "flex",

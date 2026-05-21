@@ -51,14 +51,14 @@ function relativeTime(date: string | Date): string {
 function DiffBlock({ diff }: { diff: string }) {
   return (
     <pre style={{
-      fontFamily: "var(--font-mono)",
-      fontSize: "12px",
+      fontFamily: "var(--font-jetbrains)",
+      fontSize: "var(--text-small)",
       border: "1px solid var(--ui-border)",
       borderRadius: "6px",
       padding: "10px 12px",
       overflowX: "auto",
       margin: 0,
-      lineHeight: 1.6,
+      lineHeight: "var(--line-height-prose)",
     }}>
       {diff.split("\n").map((line, i) => {
         const isAdd    = line.startsWith("+") && !line.startsWith("+++");
@@ -69,12 +69,12 @@ function DiffBlock({ diff }: { diff: string }) {
             style={{
               display: "block",
               background: isAdd
-                ? "color-mix(in srgb, var(--color-vira-primary-500) 12%, transparent)"
+                ? "color-mix(in srgb, var(--primary-500) 12%, transparent)"
                 : isRemove
-                ? "color-mix(in srgb, var(--color-vira-primary-500) 6%, transparent)"
+                ? "color-mix(in srgb, var(--primary-500) 6%, transparent)"
                 : "var(--ui-fill-3)",
               color: isAdd
-                ? "var(--color-vira-primary-500)"
+                ? "var(--primary-500)"
                 : "var(--ui-text-2)",
               padding: "0 4px",
               borderRadius: "2px",
@@ -139,9 +139,9 @@ function FixCard({
 
   const dotColor =
     fix.status === "applied"
-      ? "var(--color-vira-primary-500)"
+      ? "var(--primary-500)"
       : fix.status === "pending"
-      ? "var(--color-vira-primary-500)"
+      ? "var(--primary-500)"
       : "var(--ui-border)";
 
   const dotOpacity = fix.status === "pending" ? 0.6 : 1;
@@ -197,8 +197,8 @@ function FixCard({
     border: "1px solid var(--ui-border)",
     borderRadius: "8px",
     padding: "8px 12px",
-    fontFamily: "var(--font-sans)",
-    fontSize: "13px",
+    fontFamily: "var(--font-jakarta)",
+    fontSize: "var(--text-secondary)",
     background: "var(--ui-fill-1)",
     color: "var(--ui-text-1)",
     outline: "none",
@@ -221,7 +221,7 @@ function FixCard({
             opacity: dotOpacity,
           }} />
           <span style={{
-            fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500,
+            fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
             color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis",
             whiteSpace: "nowrap",
           }}>
@@ -231,14 +231,14 @@ function FixCard({
             <Chip variant="badge">{sourceLabel}</Chip>
           </span>
         </div>
-        <span style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-2)", flexShrink: 0 }}>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0 }}>
           {relativeTime(fix.createdAt)}
         </span>
       </div>
 
       {/* Summary row */}
       <p style={{
-        fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)",
+        fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)",
         margin: "0 0 12px 0",
       }}>
         {fix.summary.applied} of {fix.summary.total} fixes
@@ -254,8 +254,8 @@ function FixCard({
               type="button"
               onClick={() => setExpanded((v) => !v)}
               style={{
-                fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500,
-                color: "var(--color-vira-primary-500)", background: "none",
+                fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
+                color: "var(--primary-500)", background: "none",
                 border: "none", cursor: "pointer", padding: 0,
               }}
             >
@@ -270,8 +270,8 @@ function FixCard({
             target="_blank"
             rel="noopener noreferrer"
             style={{
-              fontFamily: "var(--font-sans)", fontSize: "13px",
-              color: "var(--color-vira-primary-500)", textDecoration: "none",
+              fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)",
+              color: "var(--primary-500)", textDecoration: "none",
             }}
           >
             View PR →
@@ -279,13 +279,13 @@ function FixCard({
         )}
 
         {fix.status === "applied" && !fix.prUrl && (
-          <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>
+          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
             Applied
           </span>
         )}
 
         {fix.status === "dismissed" && (
-          <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>
+          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
             Dismissed
           </span>
         )}
@@ -306,7 +306,7 @@ function FixCard({
           {fix.fixes.map((entry, i) => (
             <div key={i}>
               <p style={{
-                fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500,
+                fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
                 color: "var(--ui-text-1)", margin: "0 0 6px 0",
               }}>
                 {entry.violation}
@@ -314,7 +314,7 @@ function FixCard({
               {entry.diff ? (
                 <DiffBlock diff={entry.diff} />
               ) : (
-                <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-2)", margin: 0 }}>
+                <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
                   No diff available.
                 </p>
               )}
@@ -342,7 +342,7 @@ function FixCard({
                   />
                 </div>
                 {prError && (
-                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "#dc2626", margin: 0 }}>
+                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)", margin: 0 }}>
                     {prError}
                   </p>
                 )}
@@ -351,9 +351,9 @@ function FixCard({
                 </div>
               </div>
             ) : (
-              <p style={{ fontFamily: "var(--font-serif)", fontSize: "13px", color: "var(--ui-text-2)", margin: 0, lineHeight: 1.6 }}>
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
                 Connect GitHub in Settings to open a PR with these fixes.{" "}
-                <Link href="/account" style={{ color: "var(--color-vira-primary-500)", textDecoration: "none" }}>
+                <Link href="/account" style={{ color: "var(--primary-500)", textDecoration: "none" }}>
                   Go to Settings →
                 </Link>
               </p>
@@ -483,7 +483,7 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
         flexShrink: 0,
       }}>
         <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "4px" }}>
-          <h1 style={{ fontFamily: "var(--font-sans)", fontSize: "24px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+          <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             Record
           </h1>
           {dismissed > 0 && (
@@ -492,7 +492,7 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
             </span>
           )}
         </div>
-        <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: "0 0 20px 0" }}>
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px 0" }}>
           Suggested fixes from Vira, ready to review.
         </p>
 
@@ -506,10 +506,10 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
               padding: "16px",
               minWidth: "100px",
             }}>
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)", margin: "0 0 4px 0" }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 4px 0" }}>
                 {label}
               </p>
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "32px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, lineHeight: 1 }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-metric)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, lineHeight: "var(--line-height-tight)" }}>
                 {value}
               </p>
             </div>
@@ -544,16 +544,16 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
               <line x1="10" y1="15" x2="20" y2="15" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
             <div style={{ textAlign: "center" }}>
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
                 No fixes recorded yet
               </p>
-              <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: 1.6, margin: 0 }}>
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: "var(--line-height-prose)", margin: 0 }}>
                 Run a scan in Counsel — Vira's suggested fixes will appear here.
               </p>
             </div>
           </div>
         ) : filteredFixes.length === 0 ? (
-          <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", padding: "32px 0", textAlign: "center" }}>
+          <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "32px 0", textAlign: "center" }}>
             No {filter} fixes.
           </p>
         ) : (
@@ -572,11 +572,11 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
 
       {/* Undo dismiss toast */}
       {undoToast && (
-        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "var(--ui-text-1)", color: "var(--ui-fill-1)", borderRadius: "40px", padding: "10px 8px 10px 20px", fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, zIndex: 100, display: "flex", alignItems: "center", gap: "12px", whiteSpace: "nowrap" }}>
+        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "var(--ui-text-1)", color: "var(--ui-fill-1)", borderRadius: "40px", padding: "10px 8px 10px 20px", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, zIndex: 100, display: "flex", alignItems: "center", gap: "12px", whiteSpace: "nowrap" }}>
           Fix dismissed.
           <button
             onClick={handleUndo}
-            style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 600, color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: "4px 12px 4px 0" }}
+            style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: "4px 12px 4px 0" }}
           >
             Undo
           </button>
@@ -587,10 +587,10 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
       {showClearConfirm && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }} onClick={() => setShowClearConfirm(false)}>
           <div style={{ background: "var(--ui-fill-1)", border: "1px solid var(--ui-border)", borderRadius: "var(--modal-radius)", padding: "var(--modal-padding)", maxWidth: "var(--modal-sm)", maxHeight: "var(--modal-max-height)", overflowY: "auto", width: "100%" }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+            <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
               Remove all dismissed fixes?
             </h3>
-            <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", color: "var(--ui-text-2)", margin: "0 0 20px 0", lineHeight: 1.5 }}>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px 0", lineHeight: "var(--line-height-ui)" }}>
               This can&apos;t be undone.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>

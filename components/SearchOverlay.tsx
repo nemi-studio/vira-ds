@@ -111,7 +111,7 @@ export default function SearchOverlay() {
             viewBox="0 0 24 24"
             stroke="currentColor"
             strokeWidth={2}
-            style={{ color: "var(--ui-text-muted)", flexShrink: 0 }}
+            style={{ color: "var(--ui-text-2)", flexShrink: 0 }}
           >
             <circle cx="11" cy="11" r="8" />
             <path strokeLinecap="round" d="M21 21l-4.35-4.35" />
@@ -123,16 +123,17 @@ export default function SearchOverlay() {
             placeholder="Search tokens and audits..."
             className="flex-1 bg-transparent outline-none"
             style={{
-              fontFamily: "var(--font-sans)",
-              fontSize: "15px",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
               color: "var(--ui-text-1)",
             }}
           />
           <kbd
-            className="text-[11px] px-1.5 py-0.5 rounded border"
+            className="px-1.5 py-0.5 rounded border"
             style={{
-              fontFamily: "var(--font-sans)",
-              color: "var(--ui-text-muted)",
+              fontSize: "var(--text-micro)",
+              fontFamily: "var(--font-jakarta)",
+              color: "var(--ui-text-2)",
               borderColor: "var(--color-border)",
             }}
           >
@@ -152,9 +153,9 @@ export default function SearchOverlay() {
             <div className="py-10 text-center">
               <p
                 style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "14px",
-                  color: "var(--ui-text-muted)",
+                  fontFamily: "var(--font-lora)",
+                  fontSize: "var(--text-secondary)",
+                  color: "var(--ui-text-2)",
                 }}
               >
                 No results for &ldquo;{query}&rdquo;
@@ -166,9 +167,9 @@ export default function SearchOverlay() {
             <div className="py-8 text-center">
               <p
                 style={{
-                  fontFamily: "var(--font-serif)",
-                  fontSize: "14px",
-                  color: "var(--ui-text-muted)",
+                  fontFamily: "var(--font-lora)",
+                  fontSize: "var(--text-secondary)",
+                  color: "var(--ui-text-2)",
                 }}
               >
                 Type to search across memory tokens and audit history.
@@ -180,8 +181,8 @@ export default function SearchOverlay() {
           {!loading && hasMemories && (
             <div>
               <p
-                className="px-4 pt-4 pb-1 text-[11px] font-semibold tracking-wide uppercase"
-                style={{ fontFamily: "var(--font-sans)", color: "var(--ui-text-muted)" }}
+                className="px-4 pt-4 pb-1 uppercase"
+                style={{ fontSize: "var(--text-micro)", fontWeight: 500, letterSpacing: "0.08em", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)" }}
               >
                 Memory
               </p>
@@ -197,26 +198,29 @@ export default function SearchOverlay() {
                   onMouseEnter={() => setSelectedIndex(i)}
                 >
                   <span
-                    className="text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0"
+                    className="px-1.5 py-0.5 rounded shrink-0"
                     style={{
+                      fontSize: "var(--text-micro)",
+                      fontWeight: 500,
                       backgroundColor: "rgba(16,185,129,0.1)",
-                      color: "var(--color-vira-primary-500)",
-                      fontFamily: "var(--font-sans)",
+                      color: "var(--primary-500)",
+                      fontFamily: "var(--font-jakarta)",
                     }}
                   >
                     {item.category}
                   </span>
                   <span
-                    className="flex-1 truncate text-sm"
-                    style={{ fontFamily: "var(--font-sans)", color: "var(--ui-text-1)" }}
+                    className="flex-1 truncate"
+                    style={{ fontSize: "var(--text-secondary)", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-1)" }}
                   >
                     {item.name}
                   </span>
                   <span
-                    className="truncate text-xs"
+                    className="truncate"
                     style={{
-                      fontFamily: "var(--font-mono)",
-                      color: "var(--ui-text-muted)",
+                      fontSize: "var(--text-small)",
+                      fontFamily: "var(--font-jetbrains)",
+                      color: "var(--ui-text-2)",
                       maxWidth: "120px",
                     }}
                   >
@@ -231,8 +235,8 @@ export default function SearchOverlay() {
           {!loading && hasAudits && (
             <div>
               <p
-                className="px-4 pt-4 pb-1 text-[11px] font-semibold tracking-wide uppercase"
-                style={{ fontFamily: "var(--font-sans)", color: "var(--ui-text-muted)" }}
+                className="px-4 pt-4 pb-1 uppercase"
+                style={{ fontSize: "var(--text-micro)", fontWeight: 500, letterSpacing: "0.08em", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)" }}
               >
                 Audits
               </p>
@@ -240,10 +244,10 @@ export default function SearchOverlay() {
                 const globalIdx = memoryCount + i;
                 const scoreColor =
                   item.score >= 80
-                    ? "var(--color-vira-primary-500)"
+                    ? "var(--primary-500)"
                     : item.score >= 60
                     ? "var(--color-vira-accent-500)"
-                    : "#ef4444";
+                    : "var(--color-destructive)";
                 return (
                   <button
                     key={item._id}
@@ -256,26 +260,29 @@ export default function SearchOverlay() {
                     onMouseEnter={() => setSelectedIndex(globalIdx)}
                   >
                     <span
-                      className="text-sm font-semibold shrink-0"
+                      className="shrink-0"
                       style={{
+                        fontSize: "var(--text-secondary)",
+                        fontWeight: 500,
                         color: scoreColor,
-                        fontFamily: "var(--font-sans)",
+                        fontFamily: "var(--font-jakarta)",
                         minWidth: "3ch",
                       }}
                     >
                       {item.score}%
                     </span>
                     <span
-                      className="flex-1 truncate text-sm"
-                      style={{ fontFamily: "var(--font-sans)", color: "var(--ui-text-1)" }}
+                      className="flex-1 truncate"
+                      style={{ fontSize: "var(--text-secondary)", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-1)" }}
                     >
                       {item.target || "System"}
                     </span>
                     <span
-                      className="text-xs shrink-0"
+                      className="shrink-0"
                       style={{
-                        color: "var(--ui-text-muted)",
-                        fontFamily: "var(--font-sans)",
+                        fontSize: "var(--text-small)",
+                        color: "var(--ui-text-2)",
+                        fontFamily: "var(--font-jakarta)",
                       }}
                     >
                       {new Date(item.timestamp).toLocaleDateString()}

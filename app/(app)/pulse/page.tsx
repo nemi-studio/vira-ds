@@ -49,8 +49,8 @@ export default function DashboardPage() {
         borderBottom: "1px solid var(--ui-border)",
       }}>
         <h1 style={{
-          fontFamily: "var(--font-sans)",
-          fontSize: "24px",
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-page-title)",
           fontWeight: 500,
           color: "var(--ui-text-1)",
           margin: 0,
@@ -72,11 +72,11 @@ export default function DashboardPage() {
         }}>
           <p style={{
             margin: 0,
-            fontSize: "14px",
+            fontSize: "var(--text-secondary)",
             fontWeight: 500,
             paddingRight: "32px",
             color: "var(--ui-text-1)",
-            fontFamily: "var(--font-sans)",
+            fontFamily: "var(--font-jakarta)",
           }}>
             Your workspace is ready — here&apos;s what Vira found during setup.
           </p>
@@ -110,7 +110,7 @@ export default function DashboardPage() {
           <div style={{
             background: "var(--ui-fill-2)",
             border: "1px solid var(--ui-border)",
-            borderRadius: "16px",
+            borderRadius: "var(--card-radius-list)",
             padding: "16px",
           }}>
             <AuditHistory userId={user!.id} />

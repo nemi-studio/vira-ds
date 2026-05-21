@@ -29,8 +29,8 @@ const inputBase: React.CSSProperties = {
   border: "1px solid var(--ui-border)",
   borderRadius: "8px",
   padding: "10px 14px",
-  fontFamily: "var(--font-sans)",
-  fontSize: "14px",
+  fontFamily: "var(--font-jakarta)",
+  fontSize: "var(--text-secondary)",
   background: "var(--ui-fill-2)",
   color: "var(--ui-text-1)",
   outline: "none",
@@ -42,7 +42,7 @@ function Spinner() {
     <div style={{
       width: "20px", height: "20px", borderRadius: "50%",
       border: "2px solid var(--ui-border)",
-      borderTopColor: "var(--color-vira-primary-500)",
+      borderTopColor: "var(--primary-500)",
       animation: "spin 0.6s linear infinite",
     }} />
   );
@@ -284,7 +284,7 @@ export default function GitHubImportModal({
           {notConnected ? (
             <>
               <div style={{ padding: "20px 24px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--ui-border)", flexShrink: 0 }}>
-                <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+                <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
                   Import from GitHub
                 </h2>
                 <IconButton icon="close" size="sm" onClick={onClose} />
@@ -296,10 +296,10 @@ export default function GitHubImportModal({
                   <path d="M20 10C14.477 10 10 14.477 10 20c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0120 13.836a9.578 9.578 0 012.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.338-.012 2.419-.012 2.747 0 .268.18.579.688.481C27.138 28.163 30 24.418 30 20c0-5.523-4.477-10-10-10z" fill="var(--ui-border)" />
                 </svg>
                 <div>
-                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 6px 0" }}>
+                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 6px 0" }}>
                     GitHub isn&apos;t connected yet
                   </p>
-                  <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", margin: 0, lineHeight: 1.6, maxWidth: "280px" }}>
+                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)", maxWidth: "280px" }}>
                     Connect your GitHub account in Settings to import token files directly from a repository.
                   </p>
                 </div>
@@ -308,7 +308,7 @@ export default function GitHubImportModal({
                   style={{
                     background: "var(--ui-text-1)", color: "var(--ui-fill-1)",
                     borderRadius: "40px", padding: "10px 24px",
-                    fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500,
+                    fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
                     textDecoration: "none", display: "inline-block",
                   }}
                 >
@@ -324,10 +324,10 @@ export default function GitHubImportModal({
               <IconButton icon="arrow_back" onClick={() => { setError(""); setStep((s) => (s - 1) as 1 | 2 | 3 | 4); }} />
             )}
             <div style={{ flex: 1, minWidth: 0 }}>
-              <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+              <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
                 Import from GitHub
               </h2>
-              <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-2)", margin: "2px 0 0 0" }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: "2px 0 0 0" }}>
                 {STEPS[step - 1]}
               </p>
             </div>
@@ -343,11 +343,11 @@ export default function GitHubImportModal({
                 marginBottom: "16px",
                 padding: "10px 14px",
                 borderRadius: "8px",
-                background: "color-mix(in srgb, #dc2626 10%, transparent)",
-                border: "1px solid color-mix(in srgb, #dc2626 30%, transparent)",
-                fontFamily: "var(--font-sans)",
-                fontSize: "13px",
-                color: "#dc2626",
+                background: "color-mix(in srgb, var(--color-destructive) 10%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--color-destructive) 30%, transparent)",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-secondary)",
+                color: "var(--color-destructive)",
               }}>
                 {error}
               </div>
@@ -362,7 +362,7 @@ export default function GitHubImportModal({
                   </div>
                 ) : !error ? (
                   <>
-                    <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)", margin: "0 0 8px 0" }}>
+                    <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 8px 0" }}>
                       Which account should we import from?
                     </p>
                     {/* User */}
@@ -378,14 +378,14 @@ export default function GitHubImportModal({
                     >
                       <OwnerAvatar avatarUrl={userAvatar} login={userLogin} />
                       <div>
-                        <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>{userLogin}</p>
-                        <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", color: "var(--ui-text-2)", margin: 0 }}>Personal account</p>
+                        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>{userLogin}</p>
+                        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>Personal account</p>
                       </div>
                     </button>
 
                     {orgs.length > 0 && (
                       <>
-                        <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", fontWeight: 500, color: "var(--ui-text-2)", margin: "8px 0 0 0", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)", margin: "8px 0 0 0", textTransform: "uppercase", letterSpacing: "0.08em" }}>
                           Organisations
                         </p>
                         {orgs.map((org) => (
@@ -401,7 +401,7 @@ export default function GitHubImportModal({
                             }}
                           >
                             <OwnerAvatar avatarUrl={org.avatarUrl} login={org.login} />
-                            <p style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>{org.login}</p>
+                            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>{org.login}</p>
                           </button>
                         ))}
                       </>
@@ -415,13 +415,13 @@ export default function GitHubImportModal({
             {step === 2 && (
               <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 <div>
-                  <label style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", display: "block", marginBottom: "6px" }}>
+                  <label style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", display: "block", marginBottom: "6px" }}>
                     Repository
                   </label>
                   {loadingRepos ? (
                     <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", borderRadius: "8px", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
                       <Spinner />
-                      <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>Loading repositories…</span>
+                      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading repositories…</span>
                     </div>
                   ) : (
                     <select
@@ -442,13 +442,13 @@ export default function GitHubImportModal({
 
                 {selectedRepo && (
                   <div>
-                    <label style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", display: "block", marginBottom: "6px" }}>
+                    <label style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", display: "block", marginBottom: "6px" }}>
                       Branch
                     </label>
                     {loadingBranches ? (
                       <div style={{ display: "flex", alignItems: "center", gap: "10px", padding: "10px 14px", borderRadius: "8px", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
                         <Spinner />
-                        <span style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>Loading branches…</span>
+                        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading branches…</span>
                       </div>
                     ) : (
                       <select
@@ -469,7 +469,7 @@ export default function GitHubImportModal({
             {/* ── Step 3: File ───────────────────────────────────────────── */}
             {step === 3 && (
               <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)", margin: 0 }}>
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
                   Select a JSON token file from <strong style={{ color: "var(--ui-text-1)" }}>{selectedOwner}/{selectedRepo}</strong> ({selectedBranch})
                 </p>
 
@@ -478,11 +478,11 @@ export default function GitHubImportModal({
                     <Spinner />
                   </div>
                 ) : truncated ? (
-                  <div style={{ padding: "16px", borderRadius: "10px", background: "var(--ui-fill-2)", border: "1px solid var(--ui-border)", fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>
+                  <div style={{ padding: "16px", borderRadius: "10px", background: "var(--ui-fill-2)", border: "1px solid var(--ui-border)", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
                     This repository is too large to traverse automatically. Try a smaller repo or a branch with fewer files.
                   </div>
                 ) : files.length === 0 ? (
-                  <div style={{ padding: "16px", borderRadius: "10px", background: "var(--ui-fill-2)", border: "1px solid var(--ui-border)", fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-2)" }}>
+                  <div style={{ padding: "16px", borderRadius: "10px", background: "var(--ui-fill-2)", border: "1px solid var(--ui-border)", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
                     No JSON files found in this repository.
                   </div>
                 ) : (
@@ -494,14 +494,14 @@ export default function GitHubImportModal({
                         style={{
                           display: "flex", alignItems: "center", gap: "10px",
                           padding: "10px 12px", borderRadius: "8px",
-                          border: `1px solid ${selectedFile === f ? "var(--color-vira-primary-500)" : "var(--ui-border)"}`,
-                          background: selectedFile === f ? "color-mix(in srgb, var(--color-vira-primary-500) 8%, var(--ui-fill-2))" : "var(--ui-fill-2)",
+                          border: `1px solid ${selectedFile === f ? "var(--primary-500)" : "var(--ui-border)"}`,
+                          background: selectedFile === f ? "color-mix(in srgb, var(--primary-500) 8%, var(--ui-fill-2))" : "var(--ui-fill-2)",
                           cursor: "pointer", textAlign: "left",
                           transition: "border-color 100ms ease, background 100ms ease",
                         }}
                       >
                         <Icon name="description" size={16} />
-                        <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                           {f}
                         </span>
                       </button>
@@ -515,16 +515,16 @@ export default function GitHubImportModal({
             {step === 4 && (
               <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 <div style={{ padding: "14px 16px", borderRadius: "10px", background: "var(--ui-fill-2)", border: "1px solid var(--ui-border)" }}>
-                  <p style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--ui-text-2)", margin: "0 0 4px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: "0 0 4px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {selectedOwner}/{selectedRepo}/{selectedFile}
                   </p>
-                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "22px", fontWeight: 600, color: "var(--ui-text-1)", margin: 0 }}>
-                    {tokens.length} <span style={{ fontWeight: 400, fontSize: "16px" }}>tokens found</span>
+                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", margin: 0 }}>
+                    {tokens.length} <span style={{ fontWeight: 400, fontSize: "var(--text-body)" }}>tokens found</span>
                   </p>
                 </div>
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                  <p style={{ fontFamily: "var(--font-sans)", fontSize: "12px", fontWeight: 500, color: "var(--ui-text-2)", margin: 0, textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)", margin: 0, textTransform: "uppercase", letterSpacing: "0.08em" }}>
                     By category
                   </p>
                   <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
@@ -536,7 +536,7 @@ export default function GitHubImportModal({
                           padding: "6px 10px", borderRadius: "40px",
                           border: "1px solid var(--ui-border)",
                           background: "var(--ui-fill-2)",
-                          fontFamily: "var(--font-sans)", fontSize: "13px",
+                          fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)",
                         }}
                       >
                         <Icon name={CATEGORY_ICONS[cat] ?? "adjust"} size={14} />
@@ -544,7 +544,7 @@ export default function GitHubImportModal({
                         <span style={{
                           padding: "1px 6px", borderRadius: "10px",
                           background: "var(--ui-fill-3)",
-                          fontSize: "11px", color: "var(--ui-text-2)",
+                          fontSize: "var(--text-small)", color: "var(--ui-text-2)",
                         }}>
                           {count}
                         </span>
@@ -553,7 +553,7 @@ export default function GitHubImportModal({
                   </div>
                 </div>
 
-                <p style={{ fontFamily: "var(--font-serif)", fontSize: "13px", color: "var(--ui-text-2)", margin: 0, lineHeight: 1.6 }}>
+                <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
                   Existing tokens with the same name will be updated. New tokens will be added.
                 </p>
               </div>
