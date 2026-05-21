@@ -127,7 +127,7 @@ export function WatchDashboard({ userId }: { userId: string }) {
   }
 
   return (
-    <div className="space-y-6">
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       {/* MonitoringConfig card */}
       <div className="rounded-2xl border p-6 space-y-5" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-start justify-between gap-4">

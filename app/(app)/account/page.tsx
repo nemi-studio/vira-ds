@@ -193,7 +193,7 @@ function BillingSection({
 }) {
   return (
     <SectionShell title="Billing">
-      <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px" }}>
           Current plan
         </h2>
@@ -299,6 +299,42 @@ function ProjectsSection({
   deletingContextId: string | null;
 }) {
   return (
+    <>
+      <style>{`
+        .brand-latitude-sliders input[type="range"] {
+          -webkit-appearance: none;
+          appearance: none;
+          background: transparent;
+          cursor: pointer;
+          width: 100%;
+        }
+        .brand-latitude-sliders input[type="range"]::-webkit-slider-runnable-track {
+          background: var(--ui-border);
+          height: 4px;
+          border-radius: 2px;
+        }
+        .brand-latitude-sliders input[type="range"]::-webkit-slider-thumb {
+          -webkit-appearance: none;
+          appearance: none;
+          background: var(--primary-500);
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          margin-top: -6px;
+        }
+        .brand-latitude-sliders input[type="range"]::-moz-range-thumb {
+          background: var(--primary-500);
+          width: 16px;
+          height: 16px;
+          border-radius: 50%;
+          border: none;
+        }
+        .brand-latitude-sliders input[type="range"]::-moz-range-track {
+          background: var(--ui-border);
+          height: 4px;
+          border-radius: 2px;
+        }
+      `}</style>
     <SectionShell title="Projects">
       {showSuccess && (
         <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 rounded-xl p-4 mb-6">
@@ -315,7 +351,7 @@ function ProjectsSection({
         </div>
       )}
 
-      <div className="rounded-xl border p-6 mb-8" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+      <div className="rounded-xl border p-6 mb-8" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Projects</h2>
@@ -373,10 +409,12 @@ function ProjectsSection({
                   {activeMenu === project._id && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
-                      <div className="absolute right-0 mt-1 w-48 rounded-lg z-20 overflow-hidden border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+                      <div style={{ position: "absolute", right: 0, marginTop: "4px", width: "192px", borderRadius: "var(--radius-s)", zIndex: 20, backgroundColor: "var(--ui-fill-1)", border: "1px solid var(--ui-border)", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", padding: "4px" }}>
                         <button
                           onClick={() => { setEditingProject(project._id); setEditName(project.name); setActiveMenu(null); }}
-                          className="w-full text-left px-3 py-2 text-sm text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                          style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--ui-text-1)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-sans)" }}
+                          onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
+                          onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                         >
                           Rename
                         </button>
@@ -384,13 +422,17 @@ function ProjectsSection({
                           <>
                             <button
                               onClick={() => setDefaultProject(project._id)}
-                              className="w-full text-left px-3 py-2 text-sm text-black dark:text-white hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
+                              style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--ui-text-1)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-sans)" }}
+                              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
+                              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                             >
                               Set as default
                             </button>
                             <button
                               onClick={() => deleteProject(project._id)}
-                              className="w-full text-left px-3 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-500/10 transition-colors"
+                              style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--color-destructive)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-sans)" }}
+                              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
+                              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
                             >
                               Delete
                             </button>
@@ -407,7 +449,7 @@ function ProjectsSection({
       </div>
 
       {/* Brand Latitude */}
-      <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+      <div className="rounded-xl border p-6 brand-latitude-sliders" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <h2 className="text-lg font-semibold mb-1" style={{ color: "var(--ui-text-1)" }}>Brand Latitude</h2>
         <p className="text-sm mb-5" style={{ fontFamily: "var(--font-serif)", color: "var(--ui-text-muted)" }}>
           Configure how strictly Vira enforces each token category. Layer 1 tokens are always enforced. Layer 2 and 3 tokens respect these tolerances.
@@ -422,7 +464,6 @@ function ProjectsSection({
             {CATEGORIES.map((cat) => {
               const { layer, label } = CATEGORY_LAYERS[cat];
               const val = tolerances[cat] ?? DEFAULT_TOLERANCES[cat];
-              const pct = val;
               const isExpression = layer === 3;
               const savedHere = toleranceSavedFor === cat;
               return (
@@ -453,10 +494,7 @@ function ProjectsSection({
                       min={0} max={100} step={5}
                       value={val}
                       onChange={(e) => handleSliderChange(cat, Number(e.target.value))}
-                      className="w-full h-1 rounded-full appearance-none cursor-pointer"
-                      style={{
-                        background: `linear-gradient(to right, var(--color-vira-primary-500) 0%, var(--color-vira-primary-500) ${pct}%, var(--color-border) ${pct}%, var(--color-border) 100%)`,
-                      }}
+                      className="w-full appearance-none cursor-pointer"
                     />
                   </div>
                   <div className="w-14 text-right shrink-0">
@@ -597,6 +635,7 @@ function ProjectsSection({
         )}
       </div>
     </SectionShell>
+    </>
   );
 }
 
@@ -637,7 +676,7 @@ function IntegrationsSection({
 }) {
   return (
     <SectionShell title="Integrations">
-      <div className="rounded-xl border p-6 mb-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+      <div className="rounded-xl border p-6 mb-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-start justify-between mb-4">
           <div>
             <h2 className="text-lg font-semibold text-black dark:text-white mb-1">GitHub</h2>
@@ -674,7 +713,7 @@ function IntegrationsSection({
         )}
       </div>
 
-      <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-start justify-between mb-4">
           <div>
             <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Slack Notifications</h2>
@@ -772,7 +811,7 @@ function ApiKeysSection({
 }) {
   return (
     <SectionShell title="API Keys">
-      <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="text-lg font-semibold text-black dark:text-white mb-1">Plugin API Keys</h2>
@@ -846,7 +885,7 @@ function SecuritySection({
 }) {
   return (
     <SectionShell title="Security &amp; Privacy">
-      <div className="rounded-xl border p-6 mb-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+      <div className="rounded-xl border p-6 mb-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>Session</h2>
         {user?.primaryEmailAddress?.emailAddress && (
           <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", color: "var(--ui-text-muted)", marginBottom: "16px" }}>
@@ -856,7 +895,7 @@ function SecuritySection({
         <Button variant="ghost" onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}>Sign out</Button>
       </div>
 
-      <div className="rounded-xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>Data &amp; Privacy</h2>
         <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-muted)", lineHeight: 1.6, marginBottom: "16px" }}>
           You can request deletion of all your Vira data at any time. This includes your audit
@@ -1352,8 +1391,7 @@ export default function AccountPage() {
   const atProjectLimit = subscription && projects.length >= subscription.projectLimit;
 
   return (
-    <div style={{ padding: "40px 48px" }}>
-      <div style={{ maxWidth: "720px" }}>
+    <div style={{ padding: "var(--1-5)" }}>
 
         {activeSection === "profile" && (
           <ProfileSection
@@ -1468,13 +1506,11 @@ export default function AccountPage() {
 
         {activeSection === "activity" && <ActivitySection />}
 
-      </div>
-
       {/* ── Modals ──────────────────────────────────────────────── */}
 
       {showUpgradeModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowUpgradeModal(false)}>
-          <div className="rounded-2xl max-w-md w-full p-6 border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
+          <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
             <div className="text-center mb-6">
               <div className="w-12 h-12 rounded-full bg-vira-primary-100 dark:bg-vira-primary-500/10 flex items-center justify-center mx-auto mb-4">
                 <svg className="w-6 h-6 text-vira-primary-600 dark:text-vira-primary-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -1496,7 +1532,7 @@ export default function AccountPage() {
 
       {showNewKeyModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewKeyModal(false)}>
-          <div className="rounded-2xl max-w-lg w-full p-6 border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
+          <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-lg)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
             <h2 className="text-h2 text-black dark:text-white mb-4">Generate API key</h2>
             <div className="space-y-4">
               <div>
@@ -1534,7 +1570,7 @@ export default function AccountPage() {
           style={{ backgroundColor: "var(--color-overlay, rgba(0,0,0,0.5))" }}
           onClick={() => !deleteLoading && setShowDeleteModal(false)}
         >
-          <div className="rounded-2xl max-w-md w-full p-6 border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
+          <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
             <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "15px", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
               Delete all your data?
             </h2>
@@ -1559,7 +1595,7 @@ export default function AccountPage() {
 
       {showNewProjectModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewProjectModal(false)}>
-          <div className="rounded-2xl max-w-lg w-full p-6 border" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
+          <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-lg)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
             <h2 className="text-h2 text-black dark:text-white mb-4">Create new project</h2>
             <div className="space-y-4">
               <div>

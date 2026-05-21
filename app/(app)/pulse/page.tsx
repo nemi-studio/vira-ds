@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
 import { PulseDashboard } from "@/components/PulseDashboard";
 import { AuditHistory } from "@/components/AuditHistory";
-import { IconButton } from "@/components/ui";
+import { Chip, IconButton } from "@/components/ui";
 
 type Tab = "Overview" | "History";
 
@@ -40,17 +40,24 @@ export default function DashboardPage() {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
 
-      {/* Header */}
-      <h1 style={{
-        fontFamily: "var(--font-sans)",
-        fontSize: "28px",
-        fontWeight: 500,
-        color: "var(--ui-text-1)",
-        padding: "24px 24px 0 24px",
-        margin: 0,
+      {/* Level 1 — page title */}
+      <div style={{
+        display: "flex",
+        padding: "16px 24px 12px 24px",
+        justifyContent: "space-between",
+        alignItems: "center",
+        borderBottom: "1px solid var(--ui-border)",
       }}>
-        Pulse
-      </h1>
+        <h1 style={{
+          fontFamily: "var(--font-sans)",
+          fontSize: "24px",
+          fontWeight: 500,
+          color: "var(--ui-text-1)",
+          margin: 0,
+        }}>
+          Pulse
+        </h1>
+      </div>
 
       {/* Welcome banner */}
       {showWelcome && (
@@ -79,33 +86,12 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Tabs */}
-      <div style={{
-        display: "flex",
-        padding: "0 24px",
-        marginTop: "8px",
-        borderBottom: "1px solid var(--ui-border)",
-      }}>
+      {/* Level 2 — pill tabs */}
+      <div style={{ display: "flex", gap: "8px", padding: "16px 24px" }}>
         {(["Overview", "History"] as Tab[]).map((tab) => (
-          <button
-            key={tab}
-            onClick={() => setActiveTab(tab)}
-            style={{
-              fontFamily: "var(--font-sans)",
-              fontSize: "14px",
-              fontWeight: activeTab === tab ? 500 : 400,
-              color: activeTab === tab ? "var(--ui-text-1)" : "var(--ui-text-2)",
-              padding: "8px 0",
-              marginRight: "24px",
-              marginBottom: "-1px",
-              background: "none",
-              border: "none",
-              borderBottom: activeTab === tab ? "2px solid var(--ui-text-1)" : "2px solid transparent",
-              cursor: "pointer",
-            }}
-          >
+          <Chip key={tab} variant="nav" active={activeTab === tab} onClick={() => setActiveTab(tab)}>
             {tab}
-          </button>
+          </Chip>
         ))}
       </div>
 

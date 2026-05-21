@@ -1140,7 +1140,7 @@ export function AgentSandbox() {
                 </p>
               </div>
             ) : (
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: 32 }}>
+              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
                 {messages.map((m, i) => {
                   if (m.type === "project-switch") {
                     return <ProjectSwitchDivider key={i} content={m.content} />;
@@ -1493,7 +1493,7 @@ export function AgentSandbox() {
           onClick={() => { if (!prLoading) setShowPRModal(false); }}
         >
           <div
-            style={{ background: "var(--ui-fill-1)", borderRadius: 20, maxWidth: 520, width: "100%", padding: 24, border: "1px solid var(--ui-border)" }}
+            style={{ background: "var(--ui-fill-1)", borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-lg)", width: "100%", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", border: "1px solid var(--ui-border)" }}
             onClick={(e) => e.stopPropagation()}
           >
             {prResultUrl ? (

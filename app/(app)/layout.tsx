@@ -21,8 +21,8 @@ export default async function AppLayout({
 
           {/* Left sidebar */}
           <aside style={{
-            width: "264px",
-            minWidth: "264px",
+            width: "var(--sidebar-width)",
+            minWidth: "var(--sidebar-width)",
             background: "var(--ui-fill-3)",
             display: "flex",
             flexDirection: "column",
@@ -39,13 +39,13 @@ export default async function AppLayout({
             overflow: "auto",
             display: "flex",
             flexDirection: "column",
-            padding: "16px",
+            padding: "var(--content-padding)",
             minHeight: 0,
           }}>
             <div style={{
               background: "var(--ui-fill-1)",
-              borderRadius: "16px",
-              border: "0.8px solid var(--ui-border)",
+              borderRadius: "var(--card-radius-metric)",
+              border: "1px solid var(--ui-border)",
               flex: "1 0 0",
               overflow: "auto",
               display: "flex",

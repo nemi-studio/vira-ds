@@ -123,7 +123,7 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
         <p style={{ fontFamily: "var(--font-serif)", fontSize: "14px", color: "var(--ui-text-2)", textAlign: "center", maxWidth: "280px", margin: 0 }}>
           Run a Watch audit to start tracking your brand&apos;s compliance over time.
         </p>
-        <Link href="/history" style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--color-vira-primary-500)" }}>
+        <Link href="/watch" style={{ fontFamily: "var(--font-sans)", fontSize: "14px", fontWeight: 500, color: "var(--color-vira-primary-500)" }}>
           Go to Watch →
         </Link>
       </div>
@@ -261,14 +261,14 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
 
 function Skeleton() {
   return (
-    <div className="animate-pulse" style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
+    <div className="animate-pulse" style={{ display: "flex", flexDirection: "column", gap: "var(--card-gap)" }}>
+      <div className="pulse-kpi-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--card-gap)" }}>
         {[0, 1, 2].map((i) => (
-          <div key={i} style={{ height: "120px", borderRadius: "16px", background: "var(--ui-fill-3)" }} />
+          <div key={i} style={{ height: "120px", borderRadius: "var(--card-radius-metric)", background: "var(--ui-fill-3)" }} />
         ))}
       </div>
       {[144, 160, 128].map((h, i) => (
-        <div key={i} style={{ height: `${h}px`, borderRadius: "16px", background: "var(--ui-fill-3)" }} />
+        <div key={i} style={{ height: `${h}px`, borderRadius: "var(--card-radius-metric)", background: "var(--ui-fill-3)" }} />
       ))}
     </div>
   );
@@ -277,11 +277,11 @@ function Skeleton() {
 const cardStyle: React.CSSProperties = {
   background: "var(--ui-fill-2)",
   border: "1px solid var(--ui-border)",
-  borderRadius: "16px",
+  borderRadius: "var(--card-radius-metric)",
   padding: "16px",
   display: "flex",
   flexDirection: "column",
-  gap: "12px",
+  gap: "var(--card-gap)",
   overflow: "visible",
 };
 
@@ -318,7 +318,7 @@ const cardSubLabelStyle: React.CSSProperties = {
 const sectionStyle: React.CSSProperties = {
   background: "var(--ui-fill-2)",
   border: "1px solid var(--ui-border)",
-  borderRadius: "16px",
+  borderRadius: "var(--card-radius-metric)",
   padding: "16px",
 };
 
@@ -370,10 +370,15 @@ export function PulseDashboard() {
   const totalViolations = categoryBreakdown.reduce((sum, c) => sum + c.count, 0);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--card-gap)" }}>
+      <style>{`
+        .pulse-kpi-grid { grid-template-columns: repeat(3, 1fr); }
+        @media (max-width: 1024px) { .pulse-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+        @media (max-width: 640px)  { .pulse-kpi-grid { grid-template-columns: 1fr; } }
+      `}</style>
 
       {/* KPI Cards */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
+      <div className="pulse-kpi-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--card-gap)" }}>
 
         {/* Card 1: Brand Health */}
         <div style={cardStyle}>

@@ -444,7 +444,7 @@ export default function OnboardingPage() {
     } catch {
       // Don't block redirect on error
     }
-    router.push("/dashboard");
+    router.push("/pulse");
   }
 
   // ── Step renderer ─────────────────────────────────────────────────────────────

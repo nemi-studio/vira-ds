@@ -210,7 +210,7 @@ type CardProps = {
 
 const baseCard: React.CSSProperties = {
   position: "relative",
-  borderRadius: "12px",
+  borderRadius: "var(--card-radius-list)",
   border: "0.8px solid var(--ui-border)",
   background: "var(--ui-fill-2)",
   overflow: "hidden",
@@ -578,11 +578,13 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
     >
       <div
         style={{
-          width: "400px",
-          padding: "24px",
-          borderRadius: "20px",
+          width: "var(--modal-sm)",
+          padding: "var(--modal-padding)",
+          borderRadius: "var(--modal-radius)",
           border: "1px solid var(--ui-border)",
           background: "var(--ui-fill-1)",
+          maxHeight: "var(--modal-max-height)",
+          overflowY: "auto",
           display: "flex",
           flexDirection: "column",
           gap: "16px",
@@ -957,12 +959,12 @@ function NewTokenModal({
       <div
         style={{
           background: "var(--ui-fill-1)",
-          borderRadius: "20px",
+          borderRadius: "var(--modal-radius)",
           border: "1px solid var(--ui-border)",
-          padding: "24px",
-          width: "480px",
+          padding: "var(--modal-padding)",
+          width: "var(--modal-md)",
           maxWidth: "100%",
-          maxHeight: "80vh",
+          maxHeight: "var(--modal-max-height)",
           overflowY: "auto",
           display: "flex",
           flexDirection: "column",
@@ -1589,11 +1591,9 @@ export default function MemoryPage() {
                 Delete {selectedRules.size}
               </Button>
             ) : rules.length > 0 && (
-              <span style={{ opacity: 0.6 }}>
-                <Button variant="text-danger" size="sm" onClick={deleteAll}>
-                  Clear all
-                </Button>
-              </span>
+              <Button variant="danger-outline" size="sm" onClick={deleteAll}>
+                Delete all tokens
+              </Button>
             )}
 
             {/* Add new token dropdown — rightmost */}
@@ -1717,7 +1717,7 @@ export default function MemoryPage() {
             </p>
           </div>
         ) : (
-          <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "32px" }}>
+          <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
             {groupedSections.map(({ cat, sectionRules }) => (
               <div key={cat} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
                 <h2 style={{
@@ -1794,7 +1794,7 @@ export default function MemoryPage() {
           onClick={() => { setShowBulkImport(false); setBulkPreview(null); }}
         >
           <div
-            style={{ background: "var(--ui-fill-1)", borderRadius: "20px", border: "1px solid var(--ui-border)", padding: "24px", width: "520px", maxWidth: "100%", maxHeight: "80vh", overflowY: "auto", display: "flex", flexDirection: "column", gap: "20px" }}
+            style={{ background: "var(--ui-fill-1)", borderRadius: "var(--modal-radius)", border: "1px solid var(--ui-border)", padding: "var(--modal-padding)", width: "var(--modal-lg)", maxWidth: "100%", maxHeight: "var(--modal-max-height)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "20px" }}
             onClick={(e) => e.stopPropagation()}
           >
             {bulkPreview === null ? (

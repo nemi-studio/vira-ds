@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
             violations: summary.results
               .filter(r => r.status === "fail")
               .map(r => ({ rule: r.rule, message: r.detail, category: r.category })),
-            consoleUrl: `${appUrl}/history`,
+            consoleUrl: `${appUrl}/watch`,
           });
           console.log(`[cron/audit] Slack notified for project=${projectId}`);
         } catch (slackErr: any) {

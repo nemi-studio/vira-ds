@@ -95,7 +95,7 @@ function SkeletonCard() {
     <div style={{
       background: "var(--ui-fill-2)",
       border: "1px solid var(--ui-border)",
-      borderRadius: "12px",
+      borderRadius: "var(--card-radius-list)",
       padding: "16px",
       marginBottom: "12px",
     }}>
@@ -208,7 +208,7 @@ function FixCard({
     <div style={{
       background: "var(--ui-fill-2)",
       border: "1px solid var(--ui-border)",
-      borderRadius: "12px",
+      borderRadius: "var(--card-radius-list)",
       padding: "16px",
       marginBottom: "12px",
     }}>
@@ -474,7 +474,7 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
 
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div style={{
-        padding: "24px 24px 0 24px",
+        padding: "16px 24px 12px 24px",
         borderBottom: "1px solid var(--ui-border)",
         background: "var(--ui-fill-1)",
         position: "sticky",
@@ -497,12 +497,12 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
         </p>
 
         {/* Stat cards */}
-        <div style={{ display: "flex", gap: "12px", marginBottom: "20px" }}>
+        <div style={{ display: "flex", gap: "var(--card-gap)", marginBottom: "20px" }}>
           {statCards.map(({ label, value }) => (
             <div key={label} style={{
               background: "var(--ui-fill-2)",
               border: "1px solid var(--ui-border)",
-              borderRadius: "16px",
+              borderRadius: "var(--card-radius-metric)",
               padding: "16px",
               minWidth: "100px",
             }}>
@@ -586,7 +586,7 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
       {/* Clear dismissed confirmation modal */}
       {showClearConfirm && (
         <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }} onClick={() => setShowClearConfirm(false)}>
-          <div style={{ background: "var(--ui-fill-1)", border: "1px solid var(--ui-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
+          <div style={{ background: "var(--ui-fill-1)", border: "1px solid var(--ui-border)", borderRadius: "var(--modal-radius)", padding: "var(--modal-padding)", maxWidth: "var(--modal-sm)", maxHeight: "var(--modal-max-height)", overflowY: "auto", width: "100%" }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
               Remove all dismissed fixes?
             </h3>

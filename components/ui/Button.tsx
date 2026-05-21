@@ -1,8 +1,8 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 
-type ButtonVariant = "primary" | "ghost" | "destructive" | "text" | "text-danger";
+type ButtonVariant = "primary" | "ghost" | "destructive" | "danger-outline" | "text" | "text-danger";
 type ButtonSize = "default" | "sm";
 
 interface ButtonProps {
@@ -32,9 +32,15 @@ const variantStyles: Record<ButtonVariant, React.CSSProperties> = {
     fontWeight: 400,
   },
   destructive: {
-    background: "#dc2626",
-    color: "#ffffff",
+    background: "var(--color-destructive)",
+    color: "var(--color-destructive-text)",
     border: "none",
+    fontWeight: 500,
+  },
+  "danger-outline": {
+    background: "transparent",
+    color: "var(--color-destructive)",
+    border: "1px solid var(--color-destructive)",
     fontWeight: 500,
   },
   text: {
@@ -45,7 +51,7 @@ const variantStyles: Record<ButtonVariant, React.CSSProperties> = {
   },
   "text-danger": {
     background: "transparent",
-    color: "#dc2626",
+    color: "var(--color-destructive)",
     border: "none",
     fontWeight: 500,
   },
@@ -68,6 +74,8 @@ function Spinner() {
   );
 }
 
+const HOVER_BG_VARIANTS = new Set<ButtonVariant>(["danger-outline", "text-danger"]);
+
 export function Button({
   variant,
   size = "default",
@@ -80,7 +88,13 @@ export function Button({
   className,
   type = "button",
 }: ButtonProps) {
+  const [isHovered, setIsHovered] = useState(false);
   const isDisabled = disabled || loading;
+
+  const hoverOverride: React.CSSProperties =
+    isHovered && !isDisabled && HOVER_BG_VARIANTS.has(variant)
+      ? { background: "var(--color-destructive-subtle)" }
+      : {};
 
   const baseStyle: React.CSSProperties = {
     display: "inline-flex",
@@ -94,10 +108,11 @@ export function Button({
         : "var(--btn-padding-y) var(--btn-padding-x)",
     cursor: isDisabled ? "not-allowed" : "pointer",
     opacity: isDisabled ? 0.4 : 1,
-    transition: "opacity 200ms ease-in-out",
+    transition: "opacity 200ms ease-in-out, background 150ms ease-in-out",
     fontFamily: "var(--font-jakarta), system-ui, sans-serif",
     lineHeight: 1,
     ...variantStyles[variant],
+    ...hoverOverride,
   };
 
   const iconEl = loading ? (
@@ -116,6 +131,8 @@ export function Button({
         style={baseStyle}
         disabled={isDisabled}
         onClick={!isDisabled ? onClick : undefined}
+        onMouseEnter={!isDisabled ? () => setIsHovered(true) : undefined}
+        onMouseLeave={() => setIsHovered(false)}
         className={className}
       >
         {iconPosition === "left" && iconEl}

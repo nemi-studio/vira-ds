@@ -241,6 +241,25 @@
 }
 
 /* ============================================
+   LAYOUT TOKENS
+   ============================================ */
+:root {
+  --sidebar-width: 264px;
+  --content-padding: var(--1);        /* 16px */
+  --section-gap: var(--1-5);          /* 24px */
+  --card-gap: var(--0-75);            /* 12px */
+  --block-gap: var(--2);              /* 32px */
+  --modal-padding: var(--1-5);        /* 24px */
+  --modal-radius: 20px;
+  --modal-max-height: 85vh;
+  --modal-sm: 400px;
+  --modal-md: 480px;
+  --modal-lg: 520px;
+  --card-radius-metric: var(--radius-s);   /* 16px */
+  --card-radius-list: var(--radius-xs);    /* 12px */
+}
+
+/* ============================================
    FONT FAMILIES
    ============================================ */
 :root {
@@ -254,6 +273,10 @@
    Kept for compatibility — remove in cleanup pass
    ============================================ */
 :root {
+  --color-destructive:        #dc2626;
+  --color-destructive-subtle: rgba(220, 38, 38, 0.08);
+  --color-destructive-text:   #ffffff;
+
   --color-bg:           #ffffff;
   --color-surface-1:    #fafaf9;
   --color-surface-2:    #f5f5f5;
@@ -285,6 +308,10 @@
 }
 
 .dark {
+  --color-destructive:        #ef4444;
+  --color-destructive-subtle: rgba(239, 68, 68, 0.12);
+  --color-destructive-text:   #ffffff;
+
   --color-overlay:      rgba(9, 9, 11, 0.97);
   --color-bg:           #09090b;
   --color-surface-1:    #18181b;

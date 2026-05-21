@@ -32,8 +32,8 @@ function todayKey(projectId: string) {
 }
 
 function pageLabel(pathname: string): string {
-  if (pathname.startsWith("/dashboard")) return "Viewing Pulse";
-  if (pathname.startsWith("/history")) return "Viewing Watch";
+  if (pathname.startsWith("/pulse")) return "Viewing Pulse";
+  if (pathname.startsWith("/watch")) return "Viewing Watch";
   if (pathname.startsWith("/memory")) return "Viewing Memory";
   if (pathname.startsWith("/assets")) return "Viewing Assets";
   if (pathname.startsWith("/account")) return "In Account";

@@ -52,6 +52,13 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  async redirects() {
+    return [
+      { source: "/dashboard", destination: "/pulse",  permanent: true },
+      { source: "/history",   destination: "/watch",  permanent: true },
+      { source: "/fixes",     destination: "/record", permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;

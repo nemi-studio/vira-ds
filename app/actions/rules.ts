@@ -6,7 +6,7 @@ import { connectToDB } from "@/lib/mongoose";
 import { revalidatePath } from "next/cache";
 
 function revalidateAll() {
-  revalidatePath("/dashboard");
+  revalidatePath("/pulse");
   revalidatePath("/source");
   revalidatePath("/sandbox");
 }

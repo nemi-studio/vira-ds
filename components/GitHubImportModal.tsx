@@ -269,11 +269,11 @@ export default function GitHubImportModal({
         <div
           style={{
             background: "var(--ui-fill-1)",
-            borderRadius: "20px",
+            borderRadius: "var(--modal-radius)",
             border: "1px solid var(--ui-border)",
-            width: "480px",
+            width: "var(--modal-md)",
             maxWidth: "100%",
-            maxHeight: "min(600px, 85vh)",
+            maxHeight: "var(--modal-max-height)",
             display: "flex",
             flexDirection: "column",
             overflow: "hidden",

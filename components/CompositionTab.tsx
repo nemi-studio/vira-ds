@@ -171,7 +171,7 @@ function RuleModal({
       onClick={onClose}
     >
       <div
-        style={{ background: "var(--ui-fill-1)", borderRadius: "20px", border: "1px solid var(--ui-border)", padding: "24px", width: "520px", maxWidth: "100%", maxHeight: "85vh", overflowY: "auto", display: "flex", flexDirection: "column", gap: "20px" }}
+        style={{ background: "var(--ui-fill-1)", borderRadius: "var(--modal-radius)", border: "1px solid var(--ui-border)", padding: "var(--modal-padding)", width: "var(--modal-lg)", maxWidth: "100%", maxHeight: "var(--modal-max-height)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "20px" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -377,7 +377,7 @@ function DeleteConfirm({
       onClick={onCancel}
     >
       <div
-        style={{ background: "var(--ui-fill-1)", borderRadius: "20px", border: "1px solid var(--ui-border)", padding: "24px", width: "400px", maxWidth: "100%", display: "flex", flexDirection: "column", gap: "16px" }}
+        style={{ background: "var(--ui-fill-1)", borderRadius: "var(--modal-radius)", border: "1px solid var(--ui-border)", padding: "var(--modal-padding)", width: "var(--modal-sm)", maxWidth: "100%", maxHeight: "var(--modal-max-height)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "16px" }}
         onClick={(e) => e.stopPropagation()}
       >
         <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
@@ -415,7 +415,7 @@ function CompRuleCard({
       className="group"
       style={{
         position: "relative",
-        borderRadius: "12px",
+        borderRadius: "var(--card-radius-list)",
         border: "1px solid var(--ui-border)",
         background: "var(--ui-fill-2)",
         padding: "16px",
@@ -600,7 +600,7 @@ export default function CompositionTab({
   }
 
   return (
-    <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "24px" }}>
+    <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       {rules.length === 0 ? (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", gap: "16px" }}>
           <svg width="42" height="42" viewBox="0 0 42 42" fill="none">

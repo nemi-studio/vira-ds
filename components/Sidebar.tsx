@@ -385,18 +385,18 @@ export default function Sidebar() {
         <div style={{ flex: "1 0 0", display: "flex", flexDirection: "column", padding: "8px 24px 0 24px", gap: "24px", overflow: "hidden" }}>
           <ProjectSelector />
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-            <NavLink href="/dashboard" icon="electric_bolt" label="Pulse"   tooltip="Your brand health overview and audit history" />
+            <NavLink href="/pulse"     icon="electric_bolt" label="Pulse"   tooltip="Your brand health overview and audit history" />
             <NavLink href="/memory"    icon="cognition"     label="Memory"  tooltip="Your design tokens and brand rules" />
             <NavLink href="/counsel"   icon="send"          label="Counsel" tooltip="Ask Vira anything about your brand" />
             <NavLink href="/record"    icon="book_4"        label="Record"  tooltip="Suggested fixes from your audits" />
-            <NavLink href="/history"   icon="visibility"    label="Watch"   tooltip="Scheduled monitoring of your live URLs" />
+            <NavLink href="/watch"     icon="visibility"    label="Watch"   tooltip="Scheduled monitoring of your live URLs" />
           </div>
         </div>
 
       ) : (
 
         /* ── Settings nav ── */
-        <div style={{ flex: "1 0 0", display: "flex", flexDirection: "column", padding: "8px 16px 0 16px", overflowY: "auto" }}>
+        <div style={{ flex: "1 0 0", display: "flex", flexDirection: "column", padding: "8px 24px 0 24px", overflowY: "auto" }}>
 
           {/* Back arrow row */}
           <button

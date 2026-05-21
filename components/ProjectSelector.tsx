@@ -165,7 +165,7 @@ export default function ProjectSelector() {
               <button
                 onClick={() => {
                   setShowDropdown(false);
-                  router.push("/account");
+                  router.push("/account#projects");
                 }}
                 className="w-full text-left px-3 py-2 rounded-lg text-sm
                   text-vira-primary-600 dark:text-vira-primary-400 font-semibold

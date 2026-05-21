@@ -519,7 +519,7 @@ export default function BrandProfileTab({
         }
       `}</style>
 
-      <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "40px", maxWidth: "800px" }}>
+      <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "var(--block-gap)", maxWidth: "800px" }}>
 
         {/* Auto-save indicator */}
         {showSaved && (
@@ -529,7 +529,7 @@ export default function BrandProfileTab({
         )}
 
         {/* ── Personality dimensions ── */}
-        <section style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+        <section style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
           <div>
             <h2 style={{ fontFamily: "var(--font-sans)", fontSize: "18px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
               Brand personality
@@ -539,9 +539,9 @@ export default function BrandProfileTab({
             </p>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "28px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
             {profile.dimensions.map((dim, i) => (
-              <div key={dim.axis} style={{ borderRadius: "12px", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px" }}>
+              <div key={dim.axis} style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px" }}>
                 <DimensionSlider dim={dim} onChange={(d) => updateDimension(i, d)} />
               </div>
             ))}
@@ -559,7 +559,7 @@ export default function BrandProfileTab({
             </p>
           </div>
 
-          <div style={{ borderRadius: "12px", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
             <div>
               <p style={{ fontFamily: "var(--font-sans)", fontSize: "13px", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
                 Descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should feel</span>
