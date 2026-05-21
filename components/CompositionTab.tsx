@@ -1,54 +1,861 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { Icon } from "@/components/Icon";
+import { useState, useEffect, useRef, useLayoutEffect } from "react";
 import { Button, Chip, IconButton } from "@/components/ui";
 
-interface CompRule {
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+interface TokenRule {
   _id: string;
   name: string;
+  value: string;
+  category: string;
   description?: string;
-  type: CompRuleType;
-  checkMethod: string;
-  severity: "error" | "warning";
-  active: boolean;
-  parameters?: {
-    threshold?: number;
-    element?: string;
-    condition?: string;
-    minimumClearSpace?: string;
-    permittedPairings?: string[][];
-    dominanceLimit?: number;
-  };
+  properties?: { key: string; value: string }[];
+  layer?: number;
+  usage?: { appliesTo?: string[]; neverUse?: string[]; dominanceLimit?: number };
 }
 
-type CompRuleType = "hierarchy" | "spacing" | "density" | "element_usage" | "typography_pairing";
+interface TokenRelationship {
+  _id: string;
+  sourceTokenId: string;
+  targetTokenId: string;
+  relationshipType: "works_well_with" | "doesnt_work_with" | "derived_from";
+}
 
-const TYPE_LABELS: Record<CompRuleType, string> = {
-  hierarchy: "Hierarchy",
-  spacing: "Spacing",
-  density: "Density",
-  element_usage: "Element usage",
-  typography_pairing: "Typography pairing",
+type CompositionView = "list" | "relationships";
+type RelType = TokenRelationship["relationshipType"];
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+
+function getProp(rule: TokenRule, key: string): string {
+  return rule.properties?.find((p) => p.key === key)?.value ?? "";
+}
+
+function isHex(v: string): boolean {
+  return /^#[0-9a-fA-F]{3,8}$/.test(v.trim());
+}
+
+function hexLuminance(hex: string): number {
+  const clean = hex.replace("#", "").padEnd(6, "0");
+  const r = parseInt(clean.slice(0, 2), 16) / 255;
+  const g = parseInt(clean.slice(2, 4), 16) / 255;
+  const b = parseInt(clean.slice(4, 6), 16) / 255;
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+
+function inferTypographyRole(rule: TokenRule): string {
+  const n = rule.name.toLowerCase();
+  if (/heading|display|h[1-6]|title/.test(n)) return "Heading";
+  if (/body|paragraph|content|prose/.test(n)) return "Body";
+  if (/caption|micro|small|label|tag/.test(n)) return "Caption";
+  if (/mono|code|technical/.test(n)) return "Code";
+  return "Other";
+}
+
+function inferColourRole(rule: TokenRule): string {
+  const n = rule.name.toLowerCase();
+  if (/primary|brand|main/.test(n)) return "Primary";
+  if (/secondary|accent/.test(n)) return "Accent";
+  if (/neutral|base|surface|background/.test(n)) return "Neutral";
+  if (/error|danger|destructive|warning|success|semantic/.test(n)) return "Semantic";
+  return "Other";
+}
+
+function groupBy<T>(arr: T[], fn: (t: T) => string): [string, T[]][] {
+  const map: Record<string, T[]> = {};
+  for (const item of arr) {
+    const key = fn(item);
+    (map[key] ??= []).push(item);
+  }
+  return Object.entries(map);
+}
+
+const LAYER_LABELS: Record<number, string> = { 1: "Core", 2: "System", 3: "Expression" };
+
+const REL_STYLES: Record<RelType, { label: string; color: string; dasharray: string }> = {
+  works_well_with: { label: "Works well with", color: "#10b981", dasharray: "none" },
+  doesnt_work_with: { label: "Doesn't work with", color: "#ef4444", dasharray: "6 4" },
+  derived_from: { label: "Derived from", color: "#6366f1", dasharray: "2 4" },
 };
 
-const TYPE_COLORS: Record<CompRuleType, { bg: string; text: string }> = {
-  hierarchy:          { bg: "color-mix(in srgb, #3b82f6 15%, transparent)", text: "#3b82f6" },
-  spacing:            { bg: "color-mix(in srgb, #10b981 15%, transparent)", text: "#10b981" },
-  density:            { bg: "color-mix(in srgb, #f97316 15%, transparent)", text: "#f97316" },
-  element_usage:      { bg: "color-mix(in srgb, #8b5cf6 15%, transparent)", text: "#8b5cf6" },
-  typography_pairing: { bg: "color-mix(in srgb, #0d9488 15%, transparent)", text: "#0d9488" },
-};
+// ── MetaChip ──────────────────────────────────────────────────────────────────
 
-const DEFAULT_CHECK_METHODS: Record<CompRuleType, string> = {
-  hierarchy:          "relative_size_ratio",
-  spacing:            "proximity_analysis",
-  density:            "negative_space_ratio",
-  element_usage:      "saturation_analysis",
-  typography_pairing: "font_family_detection",
-};
+function MetaChip({ label, accent }: { label: string; accent?: boolean }) {
+  return (
+    <span
+      style={{
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-micro)",
+        fontWeight: 500,
+        padding: "2px 8px",
+        borderRadius: "var(--radius-full, 999px)",
+        background: accent
+          ? "color-mix(in srgb, var(--primary-500) 12%, transparent)"
+          : "var(--ui-fill-3)",
+        color: accent ? "var(--primary-500)" : "var(--ui-text-2)",
+        whiteSpace: "nowrap",
+      }}
+    >
+      {label}
+    </span>
+  );
+}
 
-const inputBase: React.CSSProperties = {
+// ── Typography specimen card ───────────────────────────────────────────────────
+
+function TypographyCard({ rule }: { rule: TokenRule }) {
+  const fontFamily =
+    getProp(rule, "font-family") || getProp(rule, "fontFamily") || "";
+  const fontSize =
+    getProp(rule, "font-size") || getProp(rule, "fontSize") || rule.value;
+  const fontWeight =
+    getProp(rule, "font-weight") || getProp(rule, "fontWeight") || "";
+  const letterSpacing =
+    getProp(rule, "letter-spacing") || getProp(rule, "letterSpacing") || "";
+  const lineHeight =
+    getProp(rule, "line-height") || getProp(rule, "lineHeight") || "";
+
+  const rawPx = parseInt(fontSize, 10);
+  const cappedPx = isNaN(rawPx) ? 24 : Math.min(rawPx, 80);
+
+  return (
+    <div
+      style={{
+        border: "1px solid var(--ui-border)",
+        borderRadius: "var(--radius-md, 12px)",
+        padding: "20px",
+        display: "flex",
+        flexDirection: "column",
+        gap: "14px",
+      }}
+    >
+      <div
+        style={{
+          fontFamily: fontFamily || "var(--font-jakarta)",
+          fontSize: `${cappedPx}px`,
+          fontWeight: fontWeight || undefined,
+          letterSpacing: letterSpacing || undefined,
+          lineHeight: lineHeight ? lineHeight : 1.2,
+          color: "var(--ui-text-1)",
+          overflow: "hidden",
+          whiteSpace: "nowrap",
+          textOverflow: "ellipsis",
+        }}
+      >
+        The quick brown fox
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+        <p
+          style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-secondary)",
+            fontWeight: 500,
+            color: "var(--ui-text-1)",
+            margin: 0,
+          }}
+        >
+          {rule.name}
+        </p>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+          {fontFamily && <MetaChip label={fontFamily} />}
+          {fontSize && <MetaChip label={fontSize} />}
+          {fontWeight && <MetaChip label={`wt ${fontWeight}`} />}
+          {letterSpacing && <MetaChip label={`ls ${letterSpacing}`} />}
+          {rule.layer != null && (
+            <MetaChip label={LAYER_LABELS[rule.layer] ?? `L${rule.layer}`} accent />
+          )}
+        </div>
+        {rule.description && (
+          <p
+            style={{
+              fontFamily: "var(--font-lora)",
+              fontSize: "var(--text-small)",
+              color: "var(--ui-text-2)",
+              fontStyle: "italic",
+              margin: 0,
+            }}
+          >
+            {rule.description}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Colour swatch card ────────────────────────────────────────────────────────
+
+function ColourCard({ rule }: { rule: TokenRule }) {
+  const hex = isHex(rule.value)
+    ? rule.value
+    : getProp(rule, "color") || getProp(rule, "hex") || "";
+  const hasHex = !!hex;
+  const lum = hasHex ? hexLuminance(hex) : 0.5;
+  const textOnColour = lum > 0.35 ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.85)";
+
+  return (
+    <div
+      style={{
+        border: "1px solid var(--ui-border)",
+        borderRadius: "var(--radius-md, 12px)",
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+      }}
+    >
+      <div style={{ height: "88px", display: "flex" }}>
+        {hasHex ? (
+          <>
+            <div
+              style={{
+                width: "36px",
+                flexShrink: 0,
+                background: "#ffffff",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                borderRight: "1px solid var(--ui-border)",
+              }}
+            >
+              <div
+                style={{
+                  width: "18px",
+                  height: "18px",
+                  borderRadius: "50%",
+                  background: hex,
+                  border: "1px solid rgba(0,0,0,0.1)",
+                }}
+              />
+            </div>
+            <div
+              style={{
+                flex: 1,
+                background: hex,
+                display: "flex",
+                alignItems: "flex-end",
+                padding: "6px 10px",
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: "var(--font-jetbrains)",
+                  fontSize: "var(--text-micro)",
+                  color: textOnColour,
+                }}
+              >
+                {hex.toUpperCase()}
+              </span>
+            </div>
+            <div
+              style={{
+                width: "36px",
+                flexShrink: 0,
+                background: "#18181b",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                borderLeft: "1px solid rgba(255,255,255,0.08)",
+              }}
+            >
+              <div
+                style={{
+                  width: "18px",
+                  height: "18px",
+                  borderRadius: "50%",
+                  background: hex,
+                  border: "1px solid rgba(255,255,255,0.15)",
+                }}
+              />
+            </div>
+          </>
+        ) : (
+          <div
+            style={{
+              flex: 1,
+              background: "var(--ui-fill-3)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+            }}
+          >
+            <span
+              style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-micro)",
+                color: "var(--ui-text-2)",
+              }}
+            >
+              {rule.value || "No value"}
+            </span>
+          </div>
+        )}
+      </div>
+
+      <div
+        style={{
+          padding: "10px 12px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "3px",
+        }}
+      >
+        <p
+          style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-small)",
+            fontWeight: 500,
+            color: "var(--ui-text-1)",
+            margin: 0,
+            overflow: "hidden",
+            whiteSpace: "nowrap",
+            textOverflow: "ellipsis",
+          }}
+        >
+          {rule.name}
+        </p>
+        {rule.description && (
+          <p
+            style={{
+              fontFamily: "var(--font-lora)",
+              fontSize: "var(--text-micro)",
+              color: "var(--ui-text-2)",
+              fontStyle: "italic",
+              margin: 0,
+            }}
+          >
+            {rule.description}
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Section heading ───────────────────────────────────────────────────────────
+
+function SectionHeading({
+  title,
+  count,
+}: {
+  title: string;
+  count: number;
+}) {
+  return (
+    <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "16px" }}>
+      <h3
+        style={{
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-section)",
+          fontWeight: 500,
+          color: "var(--ui-text-1)",
+          margin: 0,
+        }}
+      >
+        {title}
+      </h3>
+      <span
+        style={{
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-small)",
+          color: "var(--ui-text-2)",
+        }}
+      >
+        {count}
+      </span>
+    </div>
+  );
+}
+
+// ── Empty state ───────────────────────────────────────────────────────────────
+
+function EmptyState({ message, sub }: { message: string; sub?: string }) {
+  return (
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "48px 24px",
+        gap: "8px",
+        border: "1px dashed var(--ui-border)",
+        borderRadius: "var(--radius-md, 12px)",
+      }}
+    >
+      <p
+        style={{
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-secondary)",
+          fontWeight: 500,
+          color: "var(--ui-text-2)",
+          margin: 0,
+          textAlign: "center",
+        }}
+      >
+        {message}
+      </p>
+      {sub && (
+        <p
+          style={{
+            fontFamily: "var(--font-lora)",
+            fontSize: "var(--text-small)",
+            color: "var(--ui-text-2)",
+            fontStyle: "italic",
+            margin: 0,
+            textAlign: "center",
+          }}
+        >
+          {sub}
+        </p>
+      )}
+    </div>
+  );
+}
+
+// ── Relationship canvas ────────────────────────────────────────────────────────
+
+interface ConnectorLine {
+  id: string;
+  type: RelType;
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+}
+
+function RelationshipCanvas({
+  tokens,
+  relationships,
+  onDeleteRelationship,
+}: {
+  tokens: TokenRule[];
+  relationships: TokenRelationship[];
+  onDeleteRelationship: (id: string) => Promise<void>;
+}) {
+  const canvasRef = useRef<HTMLDivElement>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const nodeRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const [connectors, setConnectors] = useState<ConnectorLine[]>([]);
+  const [svgSize, setSvgSize] = useState({ width: 0, height: 0 });
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+
+  function computeLayout() {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const cr = canvas.getBoundingClientRect();
+    setSvgSize({ width: cr.width, height: canvas.scrollHeight });
+
+    const lines: ConnectorLine[] = [];
+    for (const rel of relationships) {
+      const sEl = nodeRefs.current.get(rel.sourceTokenId);
+      const tEl = nodeRefs.current.get(rel.targetTokenId);
+      if (!sEl || !tEl) continue;
+      const sr = sEl.getBoundingClientRect();
+      const tr = tEl.getBoundingClientRect();
+      const scrollTop = canvas.scrollTop;
+      lines.push({
+        id: rel._id,
+        type: rel.relationshipType,
+        x1: sr.left - cr.left + sr.width / 2,
+        y1: sr.top - cr.top + scrollTop + sr.height / 2,
+        x2: tr.left - cr.left + tr.width / 2,
+        y2: tr.top - cr.top + scrollTop + tr.height / 2,
+      });
+    }
+    setConnectors(lines);
+  }
+
+  useLayoutEffect(() => {
+    const raf = requestAnimationFrame(computeLayout);
+    return () => cancelAnimationFrame(raf);
+  });
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const observer = new ResizeObserver(computeLayout);
+    observer.observe(canvas);
+    canvas.addEventListener("scroll", computeLayout);
+    return () => {
+      observer.disconnect();
+      canvas.removeEventListener("scroll", computeLayout);
+    };
+  }, [relationships]);
+
+  const relatedIds = new Set(
+    relationships.flatMap((r) => [r.sourceTokenId, r.targetTokenId])
+  );
+
+  async function handleDelete(id: string) {
+    setDeletingId(id);
+    await onDeleteRelationship(id);
+    setDeletingId(null);
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+      {/* Canvas */}
+      <div
+        ref={canvasRef}
+        style={{
+          position: "relative",
+          minHeight: "480px",
+          maxHeight: "600px",
+          overflowY: "auto",
+          borderRadius: "var(--radius-md, 12px)",
+          border: "1px solid var(--ui-border)",
+          backgroundImage:
+            "radial-gradient(circle, var(--ui-border) 1.5px, transparent 1.5px)",
+          backgroundSize: "24px 24px",
+        }}
+      >
+        {/* SVG connector layer */}
+        <svg
+          ref={svgRef}
+          width={svgSize.width}
+          height={svgSize.height}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            pointerEvents: "none",
+            zIndex: 1,
+            overflow: "visible",
+          }}
+        >
+          <defs>
+            {(Object.keys(REL_STYLES) as RelType[]).map((type) => (
+              <marker
+                key={type}
+                id={`arr-${type}`}
+                markerWidth="7"
+                markerHeight="7"
+                refX="5"
+                refY="3.5"
+                orient="auto"
+              >
+                <polygon
+                  points="0 0, 7 3.5, 0 7"
+                  fill={REL_STYLES[type].color}
+                  opacity={0.65}
+                />
+              </marker>
+            ))}
+          </defs>
+          {connectors.map((c) => {
+            const style = REL_STYLES[c.type];
+            const dx = c.x2 - c.x1;
+            const cpx = Math.abs(dx) * 0.5;
+            const d = `M ${c.x1} ${c.y1} C ${c.x1 + cpx} ${c.y1} ${c.x2 - cpx} ${c.y2} ${c.x2} ${c.y2}`;
+            return (
+              <path
+                key={c.id}
+                d={d}
+                fill="none"
+                stroke={style.color}
+                strokeWidth={1.5}
+                strokeDasharray={style.dasharray === "none" ? undefined : style.dasharray}
+                strokeOpacity={0.75}
+                markerEnd={`url(#arr-${c.type})`}
+              />
+            );
+          })}
+        </svg>
+
+        {/* Token nodes */}
+        {tokens.length === 0 ? (
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              minHeight: "480px",
+            }}
+          >
+            <p
+              style={{
+                fontFamily: "var(--font-lora)",
+                fontSize: "var(--text-secondary)",
+                color: "var(--ui-text-2)",
+                fontStyle: "italic",
+              }}
+            >
+              No tokens yet — add some in the Tokens tab.
+            </p>
+          </div>
+        ) : (
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
+              gap: "12px",
+              padding: "20px",
+              position: "relative",
+              zIndex: 2,
+            }}
+          >
+            {tokens.map((token) => {
+              const isLinked = relatedIds.has(token._id);
+              return (
+                <div
+                  key={token._id}
+                  ref={(el) => {
+                    if (el) nodeRefs.current.set(token._id, el);
+                    else nodeRefs.current.delete(token._id);
+                  }}
+                  style={{
+                    background: "var(--ui-bg-1)",
+                    border: `1.5px solid ${isLinked ? "var(--primary-500)" : "var(--ui-border)"}`,
+                    borderRadius: "var(--radius-sm, 8px)",
+                    padding: "10px 12px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "3px",
+                    boxShadow: isLinked
+                      ? "0 0 0 3px color-mix(in srgb, var(--primary-500) 12%, transparent)"
+                      : "none",
+                  }}
+                >
+                  <p
+                    style={{
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-small)",
+                      fontWeight: 500,
+                      color: "var(--ui-text-1)",
+                      margin: 0,
+                      overflow: "hidden",
+                      whiteSpace: "nowrap",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {token.name}
+                  </p>
+                  <span
+                    style={{
+                      fontFamily: "var(--font-jetbrains)",
+                      fontSize: "var(--text-micro)",
+                      color: "var(--ui-text-2)",
+                      overflow: "hidden",
+                      whiteSpace: "nowrap",
+                      textOverflow: "ellipsis",
+                    }}
+                  >
+                    {token.value}
+                  </span>
+                  <span
+                    style={{
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-micro)",
+                      color: "var(--ui-text-2)",
+                    }}
+                  >
+                    {token.category}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Legend */}
+        <div
+          style={{
+            position: "sticky",
+            bottom: "12px",
+            marginLeft: "auto",
+            marginRight: "12px",
+            width: "fit-content",
+            background: "var(--ui-bg-1)",
+            border: "1px solid var(--ui-border)",
+            borderRadius: "var(--radius-sm, 8px)",
+            padding: "8px 12px",
+            display: "flex",
+            flexDirection: "column",
+            gap: "4px",
+            zIndex: 3,
+          }}
+        >
+          {(Object.entries(REL_STYLES) as [RelType, (typeof REL_STYLES)[RelType]][]).map(
+            ([type, style]) => (
+              <div key={type} style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <svg width="24" height="10" style={{ flexShrink: 0 }}>
+                  <line
+                    x1="0"
+                    y1="5"
+                    x2="24"
+                    y2="5"
+                    stroke={style.color}
+                    strokeWidth="2"
+                    strokeDasharray={
+                      style.dasharray === "none" ? undefined : style.dasharray
+                    }
+                  />
+                </svg>
+                <span
+                  style={{
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-micro)",
+                    color: "var(--ui-text-2)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  {style.label}
+                </span>
+              </div>
+            )
+          )}
+        </div>
+      </div>
+
+      {/* Relationship list */}
+      {relationships.length > 0 && (
+        <div
+          style={{
+            border: "1px solid var(--ui-border)",
+            borderRadius: "var(--radius-md, 12px)",
+            overflow: "hidden",
+          }}
+        >
+          <div
+            style={{
+              padding: "12px 16px",
+              borderBottom: "1px solid var(--ui-border)",
+              display: "flex",
+              alignItems: "center",
+              gap: "8px",
+            }}
+          >
+            <p
+              style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-secondary)",
+                fontWeight: 500,
+                color: "var(--ui-text-1)",
+                margin: 0,
+              }}
+            >
+              Relationships
+            </p>
+            <span
+              style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-micro)",
+                color: "var(--ui-text-2)",
+              }}
+            >
+              {relationships.length}
+            </span>
+          </div>
+          {relationships.map((rel) => {
+            const style = REL_STYLES[rel.relationshipType];
+            return (
+              <div
+                key={rel._id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  padding: "10px 16px",
+                  borderBottom: "1px solid var(--ui-border)",
+                }}
+              >
+                <div
+                  style={{
+                    width: "8px",
+                    height: "8px",
+                    borderRadius: "50%",
+                    background: style.color,
+                    flexShrink: 0,
+                  }}
+                />
+                <div style={{ display: "flex", flex: 1, alignItems: "center", gap: "8px", minWidth: 0 }}>
+                  <RelTokenLabel id={rel.sourceTokenId} tokens={tokens} />
+                  <span
+                    style={{
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-micro)",
+                      color: style.color,
+                      fontWeight: 500,
+                      whiteSpace: "nowrap",
+                      flexShrink: 0,
+                    }}
+                  >
+                    {style.label.toLowerCase()}
+                  </span>
+                  <RelTokenLabel id={rel.targetTokenId} tokens={tokens} />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDelete(rel._id)}
+                  disabled={deletingId === rel._id}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    width: "28px",
+                    height: "28px",
+                    borderRadius: "var(--radius-xs, 6px)",
+                    border: "none",
+                    background: "transparent",
+                    cursor: deletingId === rel._id ? "not-allowed" : "pointer",
+                    color: "var(--ui-text-2)",
+                    opacity: deletingId === rel._id ? 0.4 : 1,
+                    flexShrink: 0,
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = "var(--ui-fill-3)";
+                    e.currentTarget.style.color = "var(--color-destructive)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = "transparent";
+                    e.currentTarget.style.color = "var(--ui-text-2)";
+                  }}
+                >
+                  <span className="material-symbols-rounded" style={{ fontSize: "16px" }}>
+                    close
+                  </span>
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {relationships.length === 0 && tokens.length > 0 && (
+        <EmptyState
+          message="No relationships yet"
+          sub="Use the Add button above to connect tokens and describe how they work together."
+        />
+      )}
+    </div>
+  );
+}
+
+function RelTokenLabel({ id, tokens }: { id: string; tokens: TokenRule[] }) {
+  const token = tokens.find((t) => t._id === id);
+  return (
+    <span
+      style={{
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-small)",
+        color: "var(--ui-text-1)",
+        overflow: "hidden",
+        whiteSpace: "nowrap",
+        textOverflow: "ellipsis",
+        minWidth: 0,
+      }}
+    >
+      {token?.name ?? id}
+    </span>
+  );
+}
+
+// ── Add relationship modal ─────────────────────────────────────────────────────
+
+const SELECT_STYLE: React.CSSProperties = {
   width: "100%",
   border: "1px solid var(--ui-border)",
   borderRadius: "8px",
@@ -58,10 +865,12 @@ const inputBase: React.CSSProperties = {
   background: "var(--ui-fill-1)",
   color: "var(--ui-text-1)",
   outline: "none",
-  boxSizing: "border-box",
+  appearance: "none",
+  WebkitAppearance: "none",
+  cursor: "pointer",
 };
 
-const fieldLabel: React.CSSProperties = {
+const FIELD_LABEL: React.CSSProperties = {
   fontFamily: "var(--font-jakarta)",
   fontSize: "var(--text-secondary)",
   fontWeight: 500,
@@ -70,289 +879,176 @@ const fieldLabel: React.CSSProperties = {
   marginBottom: "6px",
 };
 
-// ── Rule Modal ────────────────────────────────────────────────────────────────
-
-function RuleModal({
+function AddRelationshipModal({
+  tokens,
   projectId,
-  editRule,
   onClose,
   onSaved,
 }: {
+  tokens: TokenRule[];
   projectId: string;
-  editRule: CompRule | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  const isEditing = !!editRule;
-
-  const [name, setName] = useState(editRule?.name ?? "");
-  const [description, setDescription] = useState(editRule?.description ?? "");
-  const [type, setType] = useState<CompRuleType>(editRule?.type ?? "hierarchy");
-  const [severity, setSeverity] = useState<"error" | "warning">(editRule?.severity ?? "warning");
-  const [checkMethod, setCheckMethod] = useState(editRule?.checkMethod ?? DEFAULT_CHECK_METHODS["hierarchy"]);
-  const [threshold, setThreshold] = useState(editRule?.parameters?.threshold?.toString() ?? "");
-  const [element, setElement] = useState(editRule?.parameters?.element ?? "");
-  const [condition, setCondition] = useState(editRule?.parameters?.condition ?? "");
-  const [minimumClearSpace, setMinimumClearSpace] = useState(editRule?.parameters?.minimumClearSpace ?? "");
-  const [dominanceLimit, setDominanceLimit] = useState(editRule?.parameters?.dominanceLimit?.toString() ?? "");
-  const [permittedPairings, setPermittedPairings] = useState<string[][]>(
-    editRule?.parameters?.permittedPairings ?? [["", ""]]
-  );
-  const [nameError, setNameError] = useState("");
+  const [sourceId, setSourceId] = useState("");
+  const [targetId, setTargetId] = useState("");
+  const [relType, setRelType] = useState<RelType>("works_well_with");
   const [submitting, setSubmitting] = useState(false);
-
-  function handleTypeChange(t: CompRuleType) {
-    setType(t);
-    if (!isEditing) setCheckMethod(DEFAULT_CHECK_METHODS[t]);
-  }
-
-  const showThreshold = type !== "typography_pairing";
-  const showElement = type === "spacing" || type === "element_usage";
-  const showCondition = type === "element_usage";
-  const showMinClearSpace = type === "spacing";
-  const showDominance = type === "element_usage" || type === "density";
-  const showPairings = type === "typography_pairing";
-
-  function addPairingRow() {
-    setPermittedPairings((p) => [...p, ["", ""]]);
-  }
-
-  function removePairingRow(i: number) {
-    setPermittedPairings((p) => p.filter((_, idx) => idx !== i));
-  }
-
-  function updatePairingCell(row: number, col: number, val: string) {
-    setPermittedPairings((p) => p.map((r, ri) => ri === row ? r.map((c, ci) => ci === col ? val : c) : r));
-  }
+  const [error, setError] = useState("");
 
   async function handleSubmit() {
-    setNameError("");
-    if (!name.trim()) { setNameError("Rule name is required"); return; }
+    setError("");
+    if (!sourceId || !targetId) {
+      setError("Please select both tokens.");
+      return;
+    }
+    if (sourceId === targetId) {
+      setError("Source and target must be different tokens.");
+      return;
+    }
     setSubmitting(true);
     try {
-      const body: Record<string, unknown> = {
-        name: name.trim(),
-        description: description.trim(),
-        type,
-        severity,
-        checkMethod: checkMethod.trim(),
-        parameters: {
-          ...(showThreshold && threshold ? { threshold: Number(threshold) } : {}),
-          ...(showElement && element ? { element: element.trim() } : {}),
-          ...(showCondition && condition ? { condition: condition.trim() } : {}),
-          ...(showMinClearSpace && minimumClearSpace ? { minimumClearSpace: minimumClearSpace.trim() } : {}),
-          ...(showDominance && dominanceLimit ? { dominanceLimit: Number(dominanceLimit) } : {}),
-          ...(showPairings ? { permittedPairings: permittedPairings.filter((r) => r[0] || r[1]) } : {}),
-        },
-      };
-      if (!isEditing) body.projectId = projectId;
-
-      const url = isEditing ? `/api/composition-rules/${editRule!._id}` : "/api/composition-rules";
-      const method = isEditing ? "PUT" : "POST";
-      const res = await fetch(url, {
-        method,
+      const res = await fetch("/api/token-relationships", {
+        method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify(body),
+        body: JSON.stringify({
+          projectId,
+          sourceTokenId: sourceId,
+          targetTokenId: targetId,
+          relationshipType: relType,
+        }),
       });
-      if (!res.ok) throw new Error("Failed to save rule");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setError((data as { error?: string }).error ?? "Failed to save.");
+        return;
+      }
       onSaved();
       onClose();
-    } catch (err) {
-      console.error(err);
+    } catch {
+      setError("Something went wrong. Please try again.");
     } finally {
       setSubmitting(false);
     }
   }
 
+  const targetOptions = tokens.filter((t) => t._id !== sourceId);
+
   return (
     <div
-      style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px", zIndex: 50 }}
+      style={{
+        position: "fixed",
+        inset: 0,
+        background: "rgba(0,0,0,0.45)",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: "16px",
+        zIndex: 50,
+      }}
       onClick={onClose}
     >
       <div
-        style={{ background: "var(--ui-fill-1)", borderRadius: "var(--modal-radius)", border: "1px solid var(--ui-border)", padding: "var(--modal-padding)", width: "var(--modal-lg)", maxWidth: "100%", maxHeight: "var(--modal-max-height)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "20px" }}
+        style={{
+          background: "var(--ui-bg-1)",
+          borderRadius: "var(--modal-radius, 16px)",
+          border: "1px solid var(--ui-border)",
+          padding: "24px",
+          width: "100%",
+          maxWidth: "480px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "20px",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-            {isEditing ? "Edit composition rule" : "New composition rule"}
+          <h2
+            style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-section)",
+              fontWeight: 500,
+              color: "var(--ui-text-1)",
+              margin: 0,
+            }}
+          >
+            Add relationship
           </h2>
           <IconButton icon="close" onClick={onClose} />
         </div>
 
-        {/* Type selector */}
-        <div>
-          <span style={fieldLabel}>Type</span>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-            {(Object.keys(TYPE_LABELS) as CompRuleType[]).map((t) => (
-              <Chip key={t} variant="category" active={type === t} onClick={() => handleTypeChange(t)}>
-                {TYPE_LABELS[t]}
-              </Chip>
-            ))}
-          </div>
-        </div>
-
-        {/* Name */}
-        <div>
-          <label style={fieldLabel}>Rule name</label>
-          <input
-            autoFocus
-            type="text"
-            value={name}
-            onChange={(e) => { setName(e.target.value); setNameError(""); }}
-            placeholder="e.g. Hero headline dominance"
-            style={inputBase}
-          />
-          {nameError && <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)", margin: "4px 0 0 0" }}>{nameError}</p>}
-        </div>
-
-        {/* Description */}
-        <div>
-          <label style={fieldLabel}>Description <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>(optional)</span></label>
-          <textarea
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            rows={2}
-            placeholder="What this rule checks for…"
-            style={{ ...inputBase, resize: "vertical" }}
-          />
-        </div>
-
-        {/* Severity */}
-        <div>
-          <span style={fieldLabel}>Severity</span>
-          <div style={{ display: "flex", gap: "8px" }}>
-            {(["error", "warning"] as const).map((s) => (
-              <Chip key={s} variant="severity" severityType={s} active={severity === s} onClick={() => setSeverity(s)}>
-                {s}
-              </Chip>
-            ))}
-          </div>
-        </div>
-
-        {/* Check method */}
-        <div>
-          <label style={fieldLabel}>Check method</label>
-          <input
-            type="text"
-            value={checkMethod}
-            onChange={(e) => setCheckMethod(e.target.value)}
-            placeholder="e.g. relative_size_ratio"
-            style={inputBase}
-          />
-        </div>
-
-        {/* Conditional parameter fields */}
-        {showThreshold && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div>
-            <label style={fieldLabel}>Threshold <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>(0–1)</span></label>
-            <input
-              type="number"
-              min={0}
-              max={1}
-              step={0.05}
-              value={threshold}
-              onChange={(e) => setThreshold(e.target.value)}
-              placeholder="e.g. 0.6"
-              style={inputBase}
-            />
-          </div>
-        )}
-
-        {showElement && (
-          <div>
-            <label style={fieldLabel}>Target element</label>
-            <input
-              type="text"
-              value={element}
-              onChange={(e) => setElement(e.target.value)}
-              placeholder="e.g. logo, headline, CTA"
-              style={inputBase}
-            />
-          </div>
-        )}
-
-        {showCondition && (
-          <div>
-            <label style={fieldLabel}>Condition</label>
-            <input
-              type="text"
-              value={condition}
-              onChange={(e) => setCondition(e.target.value)}
-              placeholder="e.g. must appear in top-left quadrant"
-              style={inputBase}
-            />
-          </div>
-        )}
-
-        {showMinClearSpace && (
-          <div>
-            <label style={fieldLabel}>Minimum clear space</label>
-            <input
-              type="text"
-              value={minimumClearSpace}
-              onChange={(e) => setMinimumClearSpace(e.target.value)}
-              placeholder="e.g. 8px or 2x"
-              style={inputBase}
-            />
-          </div>
-        )}
-
-        {showDominance && (
-          <div>
-            <label style={fieldLabel}>Dominance limit <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>(0–1)</span></label>
-            <input
-              type="number"
-              min={0}
-              max={1}
-              step={0.05}
-              value={dominanceLimit}
-              onChange={(e) => setDominanceLimit(e.target.value)}
-              placeholder="e.g. 0.4"
-              style={inputBase}
-            />
-          </div>
-        )}
-
-        {showPairings && (
-          <div>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "8px" }}>
-              <span style={fieldLabel}>Permitted pairings</span>
-              <Button variant="text" onClick={addPairingRow}>+ Add pair</Button>
-            </div>
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-              {permittedPairings.map((pair, i) => (
-                <div key={i} style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                  <input
-                    type="text"
-                    value={pair[0]}
-                    onChange={(e) => updatePairingCell(i, 0, e.target.value)}
-                    placeholder="Font A"
-                    style={{ ...inputBase, flex: 1 }}
-                  />
-                  <span style={{ color: "var(--ui-text-2)", flexShrink: 0, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)" }}>+</span>
-                  <input
-                    type="text"
-                    value={pair[1]}
-                    onChange={(e) => updatePairingCell(i, 1, e.target.value)}
-                    placeholder="Font B"
-                    style={{ ...inputBase, flex: 1 }}
-                  />
-                  {permittedPairings.length > 1 && (
-                    <IconButton icon="close" size="sm" onClick={() => removePairingRow(i)} />
-                  )}
-                </div>
+            <label style={FIELD_LABEL}>Source token</label>
+            <select
+              value={sourceId}
+              onChange={(e) => setSourceId(e.target.value)}
+              style={SELECT_STYLE}
+            >
+              <option value="">Select a token…</option>
+              {tokens.map((t) => (
+                <option key={t._id} value={t._id}>
+                  {t.name} ({t.category})
+                </option>
               ))}
-            </div>
+            </select>
           </div>
-        )}
 
-        {/* Footer */}
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px", paddingTop: "4px" }}>
-          <Button variant="text" onClick={onClose}>Cancel</Button>
-          <Button variant="primary" loading={submitting} disabled={!name.trim() || submitting} onClick={handleSubmit}>
-            {isEditing ? "Save changes" : "Create rule"}
+          <div>
+            <label style={FIELD_LABEL}>Relationship</label>
+            <select
+              value={relType}
+              onChange={(e) => setRelType(e.target.value as RelType)}
+              style={SELECT_STYLE}
+            >
+              {(Object.entries(REL_STYLES) as [RelType, (typeof REL_STYLES)[RelType]][]).map(
+                ([type, style]) => (
+                  <option key={type} value={type}>
+                    {style.label}
+                  </option>
+                )
+              )}
+            </select>
+          </div>
+
+          <div>
+            <label style={FIELD_LABEL}>Target token</label>
+            <select
+              value={targetId}
+              onChange={(e) => setTargetId(e.target.value)}
+              style={SELECT_STYLE}
+              disabled={!sourceId}
+            >
+              <option value="">Select a token…</option>
+              {targetOptions.map((t) => (
+                <option key={t._id} value={t._id}>
+                  {t.name} ({t.category})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {error && (
+            <p
+              style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                color: "var(--color-destructive)",
+                margin: 0,
+              }}
+            >
+              {error}
+            </p>
+          )}
+        </div>
+
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button variant="primary" loading={submitting} onClick={handleSubmit}>
+            Add relationship
           </Button>
         </div>
       </div>
@@ -360,172 +1056,9 @@ function RuleModal({
   );
 }
 
-// ── Delete Confirm ────────────────────────────────────────────────────────────
+// ── Main component ─────────────────────────────────────────────────────────────
 
-function DeleteConfirm({
-  rule,
-  onCancel,
-  onConfirm,
-}: {
-  rule: CompRule;
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  return (
-    <div
-      style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px", zIndex: 50 }}
-      onClick={onCancel}
-    >
-      <div
-        style={{ background: "var(--ui-fill-1)", borderRadius: "var(--modal-radius)", border: "1px solid var(--ui-border)", padding: "var(--modal-padding)", width: "var(--modal-sm)", maxWidth: "100%", maxHeight: "var(--modal-max-height)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "16px" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-          Delete rule?
-        </h2>
-        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
-          "{rule.name}" will be permanently deleted and removed from audits.
-        </p>
-        <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-          <Button variant="ghost" onClick={onCancel}>Cancel</Button>
-          <Button variant="destructive" onClick={onConfirm}>Delete</Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Rule Card ─────────────────────────────────────────────────────────────────
-
-function CompRuleCard({
-  rule,
-  onEdit,
-  onDelete,
-  onToggleActive,
-}: {
-  rule: CompRule;
-  onEdit: () => void;
-  onDelete: () => void;
-  onToggleActive: (active: boolean) => void;
-}) {
-  const colors = TYPE_COLORS[rule.type];
-
-  return (
-    <div
-      className="group"
-      style={{
-        position: "relative",
-        borderRadius: "var(--card-radius-list)",
-        border: "1px solid var(--ui-border)",
-        background: "var(--ui-fill-2)",
-        padding: "16px",
-        display: "flex",
-        flexDirection: "column",
-        gap: "10px",
-        opacity: rule.active ? 1 : 0.55,
-      }}
-    >
-      {/* Header row */}
-      <div style={{ display: "flex", alignItems: "flex-start", gap: "8px" }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", marginBottom: "8px" }}>
-            {/* Type badge */}
-            <span style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-small)",
-              fontWeight: 500,
-              padding: "2px 8px",
-              borderRadius: "40px",
-              background: colors.bg,
-              color: colors.text,
-              border: `1px solid ${colors.text}40`,
-            }}>
-              {TYPE_LABELS[rule.type]}
-            </span>
-            {/* Severity badge */}
-            <span style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-small)",
-              padding: "2px 8px",
-              borderRadius: "40px",
-              background: rule.severity === "error"
-                ? "color-mix(in srgb, var(--color-destructive) 12%, transparent)"
-                : "color-mix(in srgb, #d97706 12%, transparent)",
-              color: rule.severity === "error" ? "var(--color-destructive)" : "#d97706",
-              border: `1px solid ${rule.severity === "error" ? "color-mix(in srgb, var(--color-destructive) 25%, transparent)" : "#d9770640"}`,
-              textTransform: "capitalize",
-            }}>
-              {rule.severity}
-            </span>
-          </div>
-          <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {rule.name}
-          </p>
-          {rule.description && (
-            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "4px 0 0 0", lineHeight: "var(--line-height-ui)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-              {rule.description}
-            </p>
-          )}
-        </div>
-
-        {/* Active toggle */}
-        <button
-          type="button"
-          onClick={(e) => { e.stopPropagation(); onToggleActive(!rule.active); }}
-          title={rule.active ? "Disable rule" : "Enable rule"}
-          style={{
-            width: "36px",
-            height: "20px",
-            borderRadius: "10px",
-            border: "none",
-            cursor: "pointer",
-            background: rule.active ? "var(--primary-500)" : "var(--ui-fill-3)",
-            position: "relative",
-            flexShrink: 0,
-            transition: "background 150ms ease",
-          }}
-        >
-          <span style={{
-            position: "absolute",
-            top: "2px",
-            left: rule.active ? "18px" : "2px",
-            width: "16px",
-            height: "16px",
-            borderRadius: "50%",
-            background: "#fff",
-            transition: "left 150ms ease",
-            boxShadow: "0 1px 3px rgba(0,0,0,0.2)",
-          }} />
-        </button>
-      </div>
-
-      {/* Check method */}
-      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-        <Icon name="code" size={12} />
-        <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-          {rule.checkMethod}
-        </span>
-      </div>
-
-      {/* Hover actions */}
-      <div
-        className="opacity-0 group-hover:opacity-100 transition-opacity"
-        style={{ position: "absolute", bottom: "12px", right: "12px", display: "flex", gap: "4px" }}
-      >
-        <span onClick={(e) => e.stopPropagation()}>
-          <IconButton icon="edit" size="sm" onClick={onEdit} title="Edit rule" />
-        </span>
-        <span onClick={(e) => e.stopPropagation()}>
-          <IconButton icon="delete" size="sm" onClick={onDelete} title="Delete rule" />
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// ── Main component ────────────────────────────────────────────────────────────
-
-export default function CompositionTab({
+export function CompositionTab({
   projectId,
   addTriggered,
   onAddHandled,
@@ -536,117 +1069,249 @@ export default function CompositionTab({
   onAddHandled: () => void;
   showToast: (msg: string) => void;
 }) {
-  const [rules, setRules] = useState<CompRule[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [modalRule, setModalRule] = useState<CompRule | null | "new">(null);
-  const [deleteTarget, setDeleteTarget] = useState<CompRule | null>(null);
+  const [view, setView] = useState<CompositionView>("list");
+  const [tokens, setTokens] = useState<TokenRule[]>([]);
+  const [relationships, setRelationships] = useState<TokenRelationship[]>([]);
+  const [loadingTokens, setLoadingTokens] = useState(true);
+  const [loadingRels, setLoadingRels] = useState(true);
+  const [showAddRel, setShowAddRel] = useState(false);
 
   useEffect(() => {
-    if (projectId) fetchRules();
+    if (!projectId) return;
+    setLoadingTokens(true);
+    fetch(`/api/rules?projectId=${projectId}`, { credentials: "include" })
+      .then((r) => r.json())
+      .then((data) => setTokens(Array.isArray(data) ? data : []))
+      .catch(() => setTokens([]))
+      .finally(() => setLoadingTokens(false));
   }, [projectId]);
 
   useEffect(() => {
+    if (!projectId) return;
+    fetchRelationships();
+  }, [projectId]);
+
+  function fetchRelationships() {
+    setLoadingRels(true);
+    fetch(`/api/token-relationships?projectId=${projectId}`, {
+      credentials: "include",
+    })
+      .then((r) => r.json())
+      .then((data) => setRelationships(Array.isArray(data) ? data : []))
+      .catch(() => setRelationships([]))
+      .finally(() => setLoadingRels(false));
+  }
+
+  useEffect(() => {
     if (addTriggered) {
-      setModalRule("new");
+      setShowAddRel(true);
       onAddHandled();
     }
   }, [addTriggered]);
 
-  async function fetchRules() {
-    setLoading(true);
+  async function handleDeleteRelationship(id: string) {
     try {
-      const res = await fetch(`/api/composition-rules?projectId=${projectId}`, { credentials: "include" });
-      const data = await res.json();
-      setRules(Array.isArray(data) ? data : []);
-    } catch (err) {
-      console.error("Failed to fetch composition rules:", err);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  async function handleToggleActive(rule: CompRule, active: boolean) {
-    try {
-      await fetch(`/api/composition-rules/${rule._id}`, {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
+      await fetch(`/api/token-relationships/${id}`, {
+        method: "DELETE",
         credentials: "include",
-        body: JSON.stringify({ active }),
       });
-      setRules((prev) => prev.map((r) => r._id === rule._id ? { ...r, active } : r));
-    } catch (err) {
-      console.error("Failed to toggle rule:", err);
+      setRelationships((prev) => prev.filter((r) => r._id !== id));
+      showToast("Relationship removed");
+    } catch {
+      showToast("Failed to remove relationship");
     }
   }
 
-  async function handleDelete(rule: CompRule) {
-    try {
-      await fetch(`/api/composition-rules/${rule._id}`, { method: "DELETE", credentials: "include" });
-      setRules((prev) => prev.filter((r) => r._id !== rule._id));
-      showToast("Composition rule deleted");
-    } catch (err) {
-      console.error("Failed to delete rule:", err);
-    } finally {
-      setDeleteTarget(null);
-    }
-  }
+  const typographyTokens = tokens.filter((t) => t.category === "Typography");
+  const colourTokens = tokens.filter((t) => t.category === "Colors");
+
+  const loading = loadingTokens || loadingRels;
 
   if (loading) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "64px 24px" }}>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          minHeight: "320px",
+        }}
+      >
         <div className="w-8 h-8 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
-      {rules.length === 0 ? (
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", gap: "16px" }}>
-          <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
-            <rect x="1" y="7" width="40" height="28" rx="4" stroke="var(--ui-border)" strokeWidth="1.5" />
-            <path d="M14 19h14M14 23h10" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
-          </svg>
-          <div style={{ textAlign: "center" }}>
-            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
-              No composition rules yet
-            </p>
-            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: "var(--line-height-prose)", margin: 0 }}>
-              Composition rules define layout and structural patterns Vira checks when auditing assets.
-            </p>
-          </div>
-          <Button variant="text" onClick={() => setModalRule("new")}>Add a composition rule →</Button>
+    <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
+      {/* View toggle + add button */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+        }}
+      >
+        <div style={{ display: "flex", gap: "6px" }}>
+          <Chip
+            variant="filter"
+            active={view === "list"}
+            onClick={() => setView("list")}
+          >
+            Overview
+          </Chip>
+          <Chip
+            variant="filter"
+            active={view === "relationships"}
+            onClick={() => setView("relationships")}
+          >
+            Relationships
+            {relationships.length > 0 && (
+              <span
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-micro)",
+                  background: "var(--primary-500)",
+                  color: "#fff",
+                  borderRadius: "999px",
+                  padding: "0 5px",
+                  marginLeft: "4px",
+                  lineHeight: "16px",
+                  display: "inline-block",
+                }}
+              >
+                {relationships.length}
+              </span>
+            )}
+          </Chip>
         </div>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "12px" }}>
-          {rules.map((rule) => (
-            <CompRuleCard
-              key={rule._id}
-              rule={rule}
-              onEdit={() => setModalRule(rule)}
-              onDelete={() => setDeleteTarget(rule)}
-              onToggleActive={(active) => handleToggleActive(rule, active)}
-            />
-          ))}
+
+        {view === "relationships" && (
+          <Button
+            variant="ghost"
+            icon="add"
+            iconPosition="left"
+            onClick={() => setShowAddRel(true)}
+          >
+            Add relationship
+          </Button>
+        )}
+      </div>
+
+      {/* ── List view ── */}
+      {view === "list" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: "40px" }}>
+          {/* Typography section */}
+          <div>
+            <SectionHeading title="Typography" count={typographyTokens.length} />
+            {typographyTokens.length === 0 ? (
+              <EmptyState
+                message="No typography tokens"
+                sub="Add Typography tokens in the Tokens tab to see specimens here."
+              />
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "32px" }}>
+                {groupBy(typographyTokens, inferTypographyRole).map(
+                  ([role, rules]) => (
+                    <div key={role}>
+                      <p
+                        style={{
+                          fontFamily: "var(--font-jakarta)",
+                          fontSize: "var(--text-small)",
+                          fontWeight: 500,
+                          color: "var(--ui-text-2)",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.08em",
+                          margin: "0 0 12px 0",
+                        }}
+                      >
+                        {role}
+                      </p>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+                          gap: "12px",
+                        }}
+                      >
+                        {rules.map((rule) => (
+                          <TypographyCard key={rule._id} rule={rule} />
+                        ))}
+                      </div>
+                    </div>
+                  )
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Colours section */}
+          <div>
+            <SectionHeading title="Colours" count={colourTokens.length} />
+            {colourTokens.length === 0 ? (
+              <EmptyState
+                message="No colour tokens"
+                sub="Add Colors tokens in the Tokens tab to see swatches here."
+              />
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "32px" }}>
+                {groupBy(colourTokens, inferColourRole).map(([role, rules]) => (
+                  <div key={role}>
+                    <p
+                      style={{
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-small)",
+                        fontWeight: 500,
+                        color: "var(--ui-text-2)",
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                        margin: "0 0 12px 0",
+                      }}
+                    >
+                      {role}
+                    </p>
+                    <div
+                      style={{
+                        display: "grid",
+                        gridTemplateColumns: "repeat(auto-fill, minmax(180px, 1fr))",
+                        gap: "12px",
+                      }}
+                    >
+                      {rules.map((rule) => (
+                        <ColourCard key={rule._id} rule={rule} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
-      {modalRule !== null && (
-        <RuleModal
-          projectId={projectId}
-          editRule={modalRule === "new" ? null : modalRule}
-          onClose={() => setModalRule(null)}
-          onSaved={() => { fetchRules(); showToast("Composition rule saved"); }}
+      {/* ── Relationship view ── */}
+      {view === "relationships" && (
+        <RelationshipCanvas
+          tokens={tokens}
+          relationships={relationships}
+          onDeleteRelationship={handleDeleteRelationship}
         />
       )}
 
-      {deleteTarget && (
-        <DeleteConfirm
-          rule={deleteTarget}
-          onCancel={() => setDeleteTarget(null)}
-          onConfirm={() => handleDelete(deleteTarget)}
+      {/* Add relationship modal */}
+      {showAddRel && (
+        <AddRelationshipModal
+          tokens={tokens}
+          projectId={projectId}
+          onClose={() => setShowAddRel(false)}
+          onSaved={() => {
+            fetchRelationships();
+            showToast("Relationship added");
+          }}
         />
       )}
     </div>
   );
 }
+
+export default CompositionTab;

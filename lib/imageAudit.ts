@@ -3,6 +3,7 @@ import { connectToDB } from "@/lib/mongoose";
 import RuleModel from "@/models/Rule";
 import CompositionRuleModel from "@/models/CompositionRule";
 import BrandPersonalityProfileModel from "@/models/BrandPersonalityProfile";
+import TokenRelationshipModel from "@/models/TokenRelationship";
 import { buildImageAuditPrompt } from "@/lib/imageAuditPrompt";
 import { moderateImage, type ModerationSource } from "@/lib/imageModeration";
 import type {
@@ -254,10 +255,14 @@ export async function auditImage({
   // ── Step 2: Load all three layers of brand data ───────────────────────────
   await connectToDB();
 
-  const [tokenRules, compositionRules, brandProfile] = await Promise.all([
+  const [tokenRules, compositionRules, brandProfile, tokenRelationships] = await Promise.all([
     RuleModel.find({ userId, projectId }).lean() as Promise<LeanTokenRule[]>,
     CompositionRuleModel.find({ projectId, active: true }).lean() as Promise<LeanCompositionRule[]>,
     BrandPersonalityProfileModel.findOne({ projectId }).lean() as Promise<LeanBrandProfile | null>,
+    TokenRelationshipModel.find({ userId, projectId })
+      .populate("sourceTokenId", "name")
+      .populate("targetTokenId", "name")
+      .lean() as Promise<Array<{ sourceTokenId: { name: string } | null; targetTokenId: { name: string } | null; relationshipType: string }>>,
   ]);
 
   if (tokenRules.length === 0 && compositionRules.length === 0 && !brandProfile) {
@@ -270,12 +275,36 @@ export async function auditImage({
   }
 
   // ── Step 3: Build prompt and call vision model ────────────────────────────
-  const prompt = buildImageAuditPrompt(
+  let basePrompt = buildImageAuditPrompt(
     tokenRules,
     compositionRules,
     brandProfile,
     channelContext
   );
+
+  if (tokenRelationships.length > 0) {
+    const relLines = tokenRelationships
+      .filter((r) => r.sourceTokenId && r.targetTokenId)
+      .map((r) => {
+        const src = (r.sourceTokenId as { name: string }).name;
+        const tgt = (r.targetTokenId as { name: string }).name;
+        const typeLabel =
+          r.relationshipType === "works_well_with"
+            ? "works well with"
+            : r.relationshipType === "doesnt_work_with"
+            ? "does NOT work well with"
+            : "is derived from";
+        return `  - "${src}" ${typeLabel} "${tgt}"`;
+      });
+    if (relLines.length > 0) {
+      basePrompt +=
+        `\n\n## Token relationships\nThe following relationships between brand tokens have been defined:\n` +
+        relLines.join("\n") +
+        `\nConsider these pairings when evaluating typography and colour combinations in the image.`;
+    }
+  }
+
+  const prompt = basePrompt;
 
   let raw: RawResponse;
   try {

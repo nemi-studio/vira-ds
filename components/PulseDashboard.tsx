@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Icon } from "@/components/Icon";
-import { Button } from "@/components/ui";
+import { Button, Chip, IconButton } from "@/components/ui";
+import { useProject } from "@/lib/context/ProjectContext";
+
+// ── Interfaces (unchanged) ───────────────────────────────────────────────────
 
 interface TrendPoint {
   timestamp: string;
@@ -33,6 +35,14 @@ interface PulseData {
   lastAuditAt: string | null;
 }
 
+interface Project {
+  _id: string;
+  name: string;
+  isDefault: boolean;
+}
+
+// ── Helpers (unchanged) ──────────────────────────────────────────────────────
+
 function timeAgo(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
   const mins = Math.floor(diff / 60_000);
@@ -41,6 +51,13 @@ function timeAgo(iso: string): string {
   const hrs = Math.floor(mins / 60);
   if (hrs < 24) return `${hrs}h ago`;
   return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function formatDelta(delta: number | null): string {
+  if (delta === null) return "—";
+  if (delta > 0) return `+${delta}`;
+  if (delta < 0) return `−${Math.abs(delta)}`;
+  return "\xb10";
 }
 
 function InfoTooltip({ text }: { text: string }) {
@@ -79,27 +96,96 @@ function InfoTooltip({ text }: { text: string }) {
   );
 }
 
-function formatDelta(delta: number | null): string {
-  if (delta === null) return "—";
-  if (delta > 0) return `+${delta}`;
-  if (delta < 0) return `−${Math.abs(delta)}`;
-  return "\xb10";
+// ── New helpers ──────────────────────────────────────────────────────────────
+
+function healthColor(status: string): string {
+  if (status === "Stable") return "var(--primary-500)";
+  if (status === "Drifting") return "var(--color-vira-accent-500)";
+  if (status === "Critical") return "var(--color-destructive)";
+  return "var(--ui-text-2)";
 }
 
-function Sparkline({ data }: { data: TrendPoint[] }) {
+function filterByPeriod(trend: TrendPoint[], period: string): TrendPoint[] {
+  if (period === "all") return trend;
+  const days = period === "7d" ? 7 : period === "30d" ? 30 : 90;
+  const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
+  return trend.filter((p) => new Date(p.timestamp).getTime() >= cutoff);
+}
+
+function computeInsights(
+  trend: TrendPoint[],
+  categoryBreakdown: CategoryItem[],
+  period: string,
+  lastAuditAt: string | null,
+): string[] {
+  const filtered = filterByPeriod(trend, period);
+  const label = period === "all" ? "this period" : `the last ${period}`;
+  const insights: string[] = [];
+
+  if (!lastAuditAt || filtered.length === 0) {
+    insights.push(
+      `No audits found in ${label}. Head to Watch to run a scan and refresh your Pulse data.`
+    );
+    return insights;
+  }
+
+  if (filtered.length >= 2) {
+    const first = filtered[0].score;
+    const last = filtered[filtered.length - 1].score;
+    const delta = last - first;
+    const topCat = categoryBreakdown[0];
+    if (delta <= -10) {
+      insights.push(
+        `Compliance has dropped ${Math.abs(delta)}% over ${label}.${topCat ? ` ${topCat.category} is the primary driver — ${topCat.count} violations detected.` : ""}`
+      );
+    } else if (delta >= 5) {
+      insights.push(`Brand health has improved ${delta}% since your last token sync. Keep it up.`);
+    }
+  }
+
+  const totalViolations = categoryBreakdown.reduce((s, c) => s + c.count, 0);
+  if (totalViolations > 0 && categoryBreakdown.length > 0) {
+    const top = categoryBreakdown[0];
+    const pct = Math.round((top.count / totalViolations) * 100);
+    if (pct >= 35) {
+      insights.push(
+        `${top.category} accounts for ${pct}% of all violations. Consider reviewing your ${top.category.toLowerCase()} token rules in Memory.`
+      );
+    }
+  }
+
+  if (insights.length === 0) {
+    const avg = Math.round(filtered.reduce((s, p) => s + p.score, 0) / filtered.length);
+    insights.push(
+      `Average compliance score is ${avg}% over ${label}. ${avg >= 80 ? "Your brand health looks solid." : "Consider running targeted audits to improve."}`
+    );
+  }
+
+  return insights.slice(0, 3);
+}
+
+// ── ViraMark ─────────────────────────────────────────────────────────────────
+
+function ViraMark() {
+  return (
+    <svg width="14" height="10" viewBox="0 0 16 12" fill="none" style={{ flexShrink: 0, marginTop: "3px" }}>
+      <path d="M2 2L8 10L14 2" stroke="var(--primary-500)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// ── ComplianceChart ──────────────────────────────────────────────────────────
+
+function ComplianceChart({ data }: { data: TrendPoint[] }) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [dims, setDims] = useState({ width: 600, height: 120 });
+  const [dims, setDims] = useState({ width: 700, height: 320 });
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
   useEffect(() => {
     if (!containerRef.current) return;
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
-      if (entry) {
-        setDims({
-          width: entry.contentRect.width,
-          height: entry.contentRect.height,
-        });
-      }
+      if (entry) setDims({ width: entry.contentRect.width, height: entry.contentRect.height });
     });
     observer.observe(containerRef.current);
     return () => observer.disconnect();
@@ -107,7 +193,7 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
 
   if (data.length < 2) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "32px 0" }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "48px 0" }}>
         <svg width="120" height="40" viewBox="0 0 120 40" fill="none">
           <polyline
             points="0,20 40,20 60,10 80,20 120,20"
@@ -130,15 +216,18 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
     );
   }
 
-  const PAD_X = 24;
-  const PAD_Y = 12;
-  const plotWidth = dims.width - PAD_X * 2;
-  const plotHeight = dims.height - PAD_Y - 24;
-  const plotBottom = PAD_Y + plotHeight;
-
+  const Y_LABELS = [100, 75, 50, 25, 0];
+  const PAD_LEFT = 36;
+  const PAD_RIGHT = 12;
+  const PAD_TOP = 16;
+  const PAD_BOTTOM = 28;
+  const plotWidth = dims.width - PAD_LEFT - PAD_RIGHT;
+  const plotHeight = dims.height - PAD_TOP - PAD_BOTTOM;
+  const plotBottom = PAD_TOP + plotHeight;
   const n = data.length;
-  const getX = (i: number) => PAD_X + (i / (n - 1)) * plotWidth;
-  const getY = (score: number) => PAD_Y + plotHeight - (score / 100) * plotHeight;
+
+  const getX = (i: number) => PAD_LEFT + (i / Math.max(n - 1, 1)) * plotWidth;
+  const getY = (score: number) => PAD_TOP + plotHeight - (score / 100) * plotHeight;
 
   const pts = data.map((d, i) => ({
     x: getX(i),
@@ -148,25 +237,17 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
   }));
 
   const linePoints = pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-
   const polygonPoints = [
     ...pts.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`),
     `${pts[pts.length - 1].x.toFixed(1)},${plotBottom}`,
     `${pts[0].x.toFixed(1)},${plotBottom}`,
   ].join(" ");
 
-  const scores = pts.map((p) => p.score);
-  const maxScore = Math.max(...scores);
-  const minScore = Math.min(...scores);
-  const allSame = maxScore === minScore;
-  const maxIdx = scores.indexOf(maxScore);
-  const minIdx = scores.indexOf(minScore);
-
   const dateLabels: Array<{ x: number; label: string; key: number }> = [];
   let lastLabelX = -Infinity;
   let lastLabelStr = "";
   pts.forEach((p, i) => {
-    if (p.x - lastLabelX >= 48) {
+    if (p.x - lastLabelX >= 60) {
       const label = new Date(p.timestamp).toLocaleDateString("en-GB", { month: "short", day: "numeric" });
       if (label !== lastLabelStr) {
         dateLabels.push({ x: p.x, label, key: i });
@@ -176,32 +257,107 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
     }
   });
 
+  function handleMouseMove(e: React.MouseEvent<SVGSVGElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    let closestIdx = 0;
+    let closestDist = Infinity;
+    pts.forEach((p, i) => {
+      const d = Math.abs(p.x - mouseX);
+      if (d < closestDist) { closestDist = d; closestIdx = i; }
+    });
+    setHoveredIdx(closestDist < 40 ? closestIdx : null);
+  }
+
+  const hPt = hoveredIdx !== null ? pts[hoveredIdx] : null;
+
   return (
-    <div ref={containerRef} style={{ width: "100%", height: "120px" }}>
+    <div ref={containerRef} style={{ width: "100%", height: "320px", position: "relative" }}>
       <svg
         width={dims.width}
         height={dims.height}
         viewBox={`0 0 ${dims.width} ${dims.height}`}
-        style={{ display: "block", overflow: "visible" }}
+        style={{ display: "block", overflow: "visible", cursor: "crosshair" }}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={() => setHoveredIdx(null)}
       >
         <defs>
-          <linearGradient id="pulseGradient" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2={dims.height}>
-            <stop offset="0%" stopColor="var(--primary-500)" stopOpacity={0.3} />
+          <linearGradient id="pulseGrad" gradientUnits="userSpaceOnUse" x1="0" y1={PAD_TOP} x2="0" y2={plotBottom}>
+            <stop offset="0%" stopColor="var(--primary-500)" stopOpacity={0.18} />
             <stop offset="100%" stopColor="var(--primary-500)" stopOpacity={0} />
           </linearGradient>
         </defs>
 
-        <polygon points={polygonPoints} fill="url(#pulseGradient)" stroke="none" />
+        {/* Grid lines */}
+        {Y_LABELS.map((val) => (
+          <line
+            key={val}
+            x1={PAD_LEFT}
+            y1={getY(val).toFixed(1)}
+            x2={dims.width - PAD_RIGHT}
+            y2={getY(val).toFixed(1)}
+            stroke="var(--ui-border)"
+            strokeOpacity={0.4}
+            strokeWidth={1}
+            strokeDasharray={val === 0 ? undefined : "3 3"}
+          />
+        ))}
 
+        {/* Y axis labels */}
+        {Y_LABELS.map((val) => (
+          <text
+            key={val}
+            x={(PAD_LEFT - 6).toFixed(1)}
+            y={getY(val).toFixed(1)}
+            fontFamily="var(--font-jakarta)"
+            fontSize="var(--text-micro)"
+            fill="var(--ui-text-2)"
+            textAnchor="end"
+            dominantBaseline="middle"
+          >
+            {val}
+          </text>
+        ))}
+
+        {/* Fill */}
+        <polygon points={polygonPoints} fill="url(#pulseGrad)" stroke="none" />
+
+        {/* Line */}
         <polyline
           points={linePoints}
           fill="none"
           stroke="var(--primary-500)"
-          strokeWidth="1.5"
+          strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
         />
 
+        {/* Hover crosshair */}
+        {hPt && (
+          <line
+            x1={hPt.x.toFixed(1)}
+            y1={PAD_TOP}
+            x2={hPt.x.toFixed(1)}
+            y2={plotBottom}
+            stroke="var(--ui-border)"
+            strokeWidth={1}
+            strokeDasharray="4 4"
+          />
+        )}
+
+        {/* Audit event markers */}
+        {pts.map((p, i) => (
+          <circle
+            key={i}
+            cx={p.x.toFixed(1)}
+            cy={p.y.toFixed(1)}
+            r={hoveredIdx === i ? 5 : 3}
+            fill="var(--primary-500)"
+            fillOpacity={hoveredIdx === i ? 1 : 0.45}
+          />
+        ))}
+
+        {/* Date labels */}
         {dateLabels.map(({ x, label, key }) => (
           <text
             key={key}
@@ -215,127 +371,108 @@ function Sparkline({ data }: { data: TrendPoint[] }) {
             {label}
           </text>
         ))}
-
-        {!allSame && (
-          <>
-            <circle
-              cx={pts[maxIdx].x.toFixed(1)}
-              cy={pts[maxIdx].y.toFixed(1)}
-              r={3}
-              fill="var(--primary-500)"
-            />
-            <text
-              x={pts[maxIdx].x.toFixed(1)}
-              y={(pts[maxIdx].y - 8).toFixed(1)}
-              fontFamily="var(--font-jakarta)"
-              fontSize="var(--text-micro)"
-              fontWeight={500}
-              fill="var(--primary-500)"
-              textAnchor="middle"
-            >
-              {maxScore}%
-            </text>
-            <circle
-              cx={pts[minIdx].x.toFixed(1)}
-              cy={pts[minIdx].y.toFixed(1)}
-              r={3}
-              fill="var(--ui-text-2)"
-              fillOpacity={0.6}
-            />
-            <text
-              x={pts[minIdx].x.toFixed(1)}
-              y={(pts[minIdx].y + 14).toFixed(1)}
-              fontFamily="var(--font-jakarta)"
-              fontSize="var(--text-micro)"
-              fill="var(--ui-text-2)"
-              textAnchor="middle"
-            >
-              {minScore}%
-            </text>
-          </>
-        )}
       </svg>
+
+      {/* Hover tooltip */}
+      {hPt && hoveredIdx !== null && (
+        <div style={{
+          position: "absolute",
+          top: Math.max(4, hPt.y - 44),
+          left: hPt.x,
+          transform: "translateX(-50%)",
+          background: "var(--ui-text-1)",
+          color: "var(--ui-fill-1)",
+          borderRadius: "6px",
+          padding: "5px 10px",
+          fontSize: "var(--text-small)",
+          fontFamily: "var(--font-jakarta)",
+          pointerEvents: "none",
+          whiteSpace: "nowrap",
+          zIndex: 10,
+          lineHeight: "var(--line-height-ui)",
+        }}>
+          <span style={{ fontWeight: 500 }}>{pts[hoveredIdx].score}%</span>
+          <span style={{ opacity: 0.6, marginLeft: "6px" }}>
+            {new Date(pts[hoveredIdx].timestamp).toLocaleDateString("en-GB", { month: "short", day: "numeric", year: "numeric" })}
+          </span>
+        </div>
+      )}
     </div>
   );
 }
 
+// ── Skeleton ──────────────────────────────────────────────────────────────────
+
 function Skeleton() {
   return (
-    <div className="animate-pulse" style={{ display: "flex", flexDirection: "column", gap: "var(--card-gap)" }}>
-      <div className="pulse-kpi-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--card-gap)" }}>
-        {[0, 1, 2].map((i) => (
-          <div key={i} style={{ height: "120px", borderRadius: "var(--card-radius-metric)", background: "var(--ui-fill-3)" }} />
-        ))}
-      </div>
-      {[144, 160, 128].map((h, i) => (
-        <div key={i} style={{ height: `${h}px`, borderRadius: "var(--card-radius-metric)", background: "var(--ui-fill-3)" }} />
+    <div className="animate-pulse" style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap, var(--card-gap))" }}>
+      <div style={{ height: "44px", background: "var(--ui-fill-3)", borderRadius: 0 }} />
+      <div style={{ height: "440px", background: "var(--ui-fill-3)", borderRadius: "var(--card-radius-metric)" }} />
+      {[56, 56].map((h, i) => (
+        <div key={i} style={{ height: `${h}px`, background: "var(--ui-fill-3)", borderRadius: "var(--card-radius-metric)" }} />
       ))}
     </div>
   );
 }
 
-const cardStyle: React.CSSProperties = {
-  background: "var(--ui-fill-2)",
-  border: "1px solid var(--ui-border)",
-  borderRadius: "var(--card-radius-metric)",
-  padding: "16px",
-  display: "flex",
-  flexDirection: "column",
-  gap: "var(--card-gap)",
-  overflow: "visible",
-};
+// ── Constants ─────────────────────────────────────────────────────────────────
 
-const cardLabelStyle: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "space-between",
-  fontFamily: "var(--font-jakarta)",
-  fontSize: "var(--text-secondary)",
-  fontWeight: 400,
-  color: "var(--ui-text-2)",
-  margin: 0,
-};
+const PERIOD_OPTIONS: Array<{ label: string; value: string }> = [
+  { label: "7 days", value: "7d" },
+  { label: "30 days", value: "30d" },
+  { label: "90 days", value: "90d" },
+  { label: "All time", value: "all" },
+];
 
-const cardValueStyle: React.CSSProperties = {
-  fontFamily: "var(--font-jakarta)",
-  fontSize: "var(--text-display)",
-  fontWeight: 500,
-  color: "var(--ui-text-1)",
-  lineHeight: "var(--line-height-tight)",
-  paddingBottom: "4px",
-  overflow: "visible",
-  margin: 0,
-};
+const DISPLAY_OPTIONS = [
+  "Overall score",
+  "Typography",
+  "Colors",
+  "Size",
+  "Spacing",
+  "Radius",
+  "Motion",
+  "Other",
+];
 
-const cardSubLabelStyle: React.CSSProperties = {
-  fontFamily: "var(--font-jakarta)",
-  fontSize: "var(--text-secondary)",
-  fontWeight: 400,
-  color: "var(--ui-text-2)",
-  margin: 0,
-};
-
-const sectionStyle: React.CSSProperties = {
-  background: "var(--ui-fill-2)",
-  border: "1px solid var(--ui-border)",
-  borderRadius: "var(--card-radius-metric)",
-  padding: "16px",
-};
-
-const sectionLabelStyle: React.CSSProperties = {
-  fontFamily: "var(--font-jakarta)",
-  fontSize: "var(--text-secondary)",
-  fontWeight: 500,
-  color: "var(--ui-text-2)",
-  marginBottom: "12px",
-  margin: "0 0 12px 0",
-};
+// ── PulseDashboard ────────────────────────────────────────────────────────────
 
 export function PulseDashboard() {
+  // Data state (unchanged)
   const [data, setData] = useState<PulseData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
 
+  // New state
+  const { projectId: contextProjectId, setProjectId } = useProject();
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [chartPeriod, setChartPeriod] = useState("30d");
+  const [displayCategories, setDisplayCategories] = useState<string[]>(["Overall score"]);
+  const [offenderPeriod, setOffenderPeriod] = useState("30d");
+  const [categoryPeriod, setCategoryPeriod] = useState("30d");
+  const [offendersOpen, setOffendersOpen] = useState(false);
+  const [categoryOpen, setCategoryOpen] = useState(false);
+  const [showProjectMenu, setShowProjectMenu] = useState(false);
+  const [showPeriodMenu, setShowPeriodMenu] = useState(false);
+  const [showDisplayMenu, setShowDisplayMenu] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const projectMenuRef = useRef<HTMLDivElement>(null);
+  const periodMenuRef = useRef<HTMLDivElement>(null);
+  const displayMenuRef = useRef<HTMLDivElement>(null);
+
+  // Click-outside closes all dropdowns
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (projectMenuRef.current && !projectMenuRef.current.contains(e.target as Node)) setShowProjectMenu(false);
+      if (periodMenuRef.current && !periodMenuRef.current.contains(e.target as Node)) setShowPeriodMenu(false);
+      if (displayMenuRef.current && !displayMenuRef.current.contains(e.target as Node)) setShowDisplayMenu(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  // Load pulse data (unchanged logic)
   function load() {
     setLoading(true);
     setError(false);
@@ -348,13 +485,26 @@ export function PulseDashboard() {
 
   useEffect(() => { load(); }, []);
 
+  // Fetch projects for project selector
+  useEffect(() => {
+    fetch("/api/projects")
+      .then((r) => r.json())
+      .then((ps: Project[]) => setProjects(ps))
+      .catch(() => {});
+  }, []);
+
+  function showToast(msg: string) {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3000);
+  }
+
   if (loading) return <Skeleton />;
 
   if (error || !data) {
     return (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "64px 24px", textAlign: "center" }}>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-          Couldn't load Pulse
+          Couldn&apos;t load Pulse
         </p>
         <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
           Something went wrong fetching your brand data.
@@ -365,212 +515,564 @@ export function PulseDashboard() {
   }
 
   const { trend, health, topOffenders, categoryBreakdown, lastAuditDelta, lastAuditAt } = data;
-
   const topCategory = categoryBreakdown[0] ?? null;
   const totalViolations = categoryBreakdown.reduce((sum, c) => sum + c.count, 0);
+  const filteredTrend = filterByPeriod(trend, chartPeriod);
+  const insights = computeInsights(trend, categoryBreakdown, chartPeriod, lastAuditAt);
+  const currentProject = projects.find((p) => p._id === contextProjectId);
+  const periodLabel = PERIOD_OPTIONS.find((p) => p.value === chartPeriod)?.label ?? "30 days";
+
+  const deltaStr = formatDelta(lastAuditDelta?.delta ?? null);
+  const deltaDisplay = deltaStr === "—" ? "—" : `${deltaStr}%`;
+
+  const menuItemStyle: React.CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    width: "100%",
+    textAlign: "left",
+    padding: "var(--0-5) var(--0-75)",
+    fontFamily: "var(--font-jakarta)",
+    fontSize: "var(--text-secondary)",
+    color: "var(--ui-text-1)",
+    borderRadius: "var(--radius-xs)",
+    border: "none",
+    background: "transparent",
+    cursor: "pointer",
+  };
+
+  const dropdownPanelStyle: React.CSSProperties = {
+    position: "absolute",
+    top: "calc(100% + 4px)",
+    right: 0,
+    background: "var(--ui-bg-1)",
+    border: "1px solid var(--color-border)",
+    borderRadius: "10px",
+    padding: "4px",
+    minWidth: "160px",
+    zIndex: 30,
+    boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
+  };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--card-gap)" }}>
+    <>
       <style>{`
-        .pulse-kpi-grid { grid-template-columns: repeat(3, 1fr); }
-        @media (max-width: 1024px) { .pulse-kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 640px)  { .pulse-kpi-grid { grid-template-columns: 1fr; } }
+        @media print {
+          .vira-print-hide { display: none !important; }
+          .vira-print-expand { display: block !important; overflow: visible !important; max-height: none !important; }
+          .vira-pulse-sidebar, nav, header { display: none !important; }
+        }
       `}</style>
 
-      {/* KPI Cards */}
-      <div className="pulse-kpi-grid" style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "var(--card-gap)" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap, var(--card-gap))" }}>
 
-        {/* Card 1: Brand Health */}
-        <div style={cardStyle}>
-          <p style={cardLabelStyle}>
-            Brand health
-            <span style={{ color: "var(--primary-500)" }}>
-              <Icon name="cognition_2" size={20} />
+        {/* ── Part 1: Compact summary strip ───────────────────────────────── */}
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          padding: "var(--0-75) var(--1-5)",
+          borderBottom: "1px solid var(--ui-border)",
+          gap: 0,
+        }}>
+          {/* Brand health */}
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--1-5)" }}>
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontWeight: 400 }}>
+              Brand health
             </span>
-          </p>
-          <p style={cardValueStyle}>{health.status}</p>
-          <p style={cardSubLabelStyle}>
-            {lastAuditDelta ? `${lastAuditDelta.current}% compliance` : "No audits yet"}
-          </p>
-        </div>
-
-        {/* Card 2: Since last audit */}
-        <div style={cardStyle}>
-          <p style={cardLabelStyle}>
-            Since last audit
-            <InfoTooltip text="Change in total violations compared to your previous audit. Negative is better." />
-            <span style={{ color: "var(--primary-500)" }}>
-              <Icon name="cognition_2" size={20} />
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: healthColor(health.status), fontWeight: 500 }}>
+              {health.status}
             </span>
-          </p>
-          <p style={cardValueStyle}>{formatDelta(lastAuditDelta?.delta ?? null)}</p>
-          <p style={cardSubLabelStyle}>{lastAuditAt ? timeAgo(lastAuditAt) : "—"}</p>
-        </div>
-
-        {/* Card 3: Biggest drift area */}
-        <div style={cardStyle}>
-          <p style={cardLabelStyle}>
-            Biggest drift area
-            <span style={{ color: "var(--primary-500)" }}>
-              <Icon name="stat_minus_1" size={20} />
-            </span>
-          </p>
-          <p style={{ ...cardValueStyle, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-            {topCategory ? topCategory.category : "—"}
-          </p>
-          <p style={cardSubLabelStyle}>
-            {topCategory ? `${topCategory.count} violations` : "No data yet"}
-          </p>
-        </div>
-
-      </div>
-
-      {/* Sparkline */}
-      <div style={sectionStyle}>
-        <p style={sectionLabelStyle}>Compliance over time</p>
-        <Sparkline data={trend} />
-      </div>
-
-      {/* Top Offenders */}
-      <div style={sectionStyle}>
-        <p style={sectionLabelStyle}>Top offenders</p>
-        {topOffenders.length === 0 ? (
-          <div style={{ padding: "16px 0", textAlign: "center" }}>
-            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-              No offenders detected
-            </p>
-            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
-              Your last audit found no repeated violations. Keep it up.
-            </p>
           </div>
-        ) : (
-          <div>
-            {topOffenders.map((o, i) => (
-              <div
-                key={o.rule}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "12px",
-                  padding: "12px 0",
-                  borderBottom: i < topOffenders.length - 1 ? "1px solid var(--ui-border)" : "none",
-                }}
-              >
-                <div style={{
-                  width: "6px",
-                  height: "6px",
-                  borderRadius: "50%",
-                  flexShrink: 0,
-                  backgroundColor:
-                    o.latestSeverity === "high"
-                      ? "var(--primary-500)"
-                      : o.latestSeverity === "medium"
-                      ? "var(--ui-text-2)"
-                      : "var(--ui-border)",
-                }} />
-                <p style={{
-                  flex: 1,
-                  minWidth: 0,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  color: "var(--ui-text-1)",
-                  margin: 0,
-                }}>
-                  {o.rule}
-                </p>
-                <span style={{
-                  flexShrink: 0,
-                  padding: "2px 8px",
-                  borderRadius: "4px",
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  backgroundColor: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
-                  color: "var(--primary-500)",
-                }}>
-                  {o.category}
-                </span>
-                <p style={{
-                  flexShrink: 0,
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  color: "var(--ui-text-2)",
-                  margin: 0,
-                }}>
-                  {o.count} violations
-                </p>
+
+          <div style={{ width: "1px", height: "24px", background: "var(--ui-border)", margin: "0 var(--1-5)" }} />
+
+          {/* Since last audit */}
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--1-5)" }}>
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontWeight: 400 }}>
+              Since last audit
+              <InfoTooltip text="Change in compliance score compared to your previous audit." />
+            </span>
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500 }}>
+              {deltaDisplay}
+            </span>
+          </div>
+
+          <div style={{ width: "1px", height: "24px", background: "var(--ui-border)", margin: "0 var(--1-5)" }} />
+
+          {/* Biggest drift */}
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--1-5)" }}>
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontWeight: 400 }}>
+              Biggest drift
+            </span>
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500 }}>
+              {topCategory ? topCategory.category : "—"}
+            </span>
+          </div>
+        </div>
+
+        {/* ── Part 2: Compliance history (hero chart) ──────────────────────── */}
+        <div style={{
+          background: "var(--ui-fill-2)",
+          border: "1px solid var(--ui-border)",
+          borderRadius: "var(--card-radius-metric)",
+          padding: "16px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "16px",
+        }}>
+          {/* Chart header row */}
+          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <p style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-section)",
+              fontWeight: 500,
+              color: "var(--ui-text-1)",
+              margin: 0,
+            }}>
+              Compliance history
+            </p>
+
+            <div className="vira-print-hide" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+
+              {/* Project selector */}
+              <div ref={projectMenuRef} style={{ position: "relative" }}>
+                <Button
+                  variant="ghost"
+                  icon="expand_more"
+                  iconPosition="right"
+                  onClick={() => setShowProjectMenu((v) => !v)}
+                >
+                  {currentProject?.name ?? "All projects"}
+                </Button>
+                {showProjectMenu && (
+                  <div style={{ ...dropdownPanelStyle, minWidth: "180px" }}>
+                    {projects.map((p) => (
+                      <button
+                        key={p._id}
+                        type="button"
+                        style={{
+                          ...menuItemStyle,
+                          fontWeight: p._id === contextProjectId ? 600 : 400,
+                          color: p._id === contextProjectId ? "var(--primary-500)" : "var(--ui-text-1)",
+                        }}
+                        onClick={() => {
+                          setProjectId(p._id);
+                          setShowProjectMenu(false);
+                          load();
+                        }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      >
+                        {p.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
-        )}
-      </div>
 
-      {/* Category Breakdown */}
-      <div style={sectionStyle}>
-        <p style={sectionLabelStyle}>
-          Drift by category{totalViolations > 0 && ` · ${totalViolations} total`}
-        </p>
-        {categoryBreakdown.length === 0 ? (
-          <div style={{ padding: "16px 0", textAlign: "center" }}>
-            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-              No drift data yet
-            </p>
-            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
-              Run an audit to see how your brand is holding up across categories.
-            </p>
+              {/* Timeline selector */}
+              <div ref={periodMenuRef} style={{ position: "relative" }}>
+                <Button
+                  variant="ghost"
+                  icon="expand_more"
+                  iconPosition="right"
+                  onClick={() => setShowPeriodMenu((v) => !v)}
+                >
+                  {periodLabel}
+                </Button>
+                {showPeriodMenu && (
+                  <div style={dropdownPanelStyle}>
+                    {PERIOD_OPTIONS.map((o) => (
+                      <button
+                        key={o.value}
+                        type="button"
+                        style={{
+                          ...menuItemStyle,
+                          fontWeight: chartPeriod === o.value ? 600 : 400,
+                          color: chartPeriod === o.value ? "var(--primary-500)" : "var(--ui-text-1)",
+                        }}
+                        onClick={() => { setChartPeriod(o.value); setShowPeriodMenu(false); }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Display selector (multi-select) */}
+              <div ref={displayMenuRef} style={{ position: "relative" }}>
+                <Button
+                  variant="ghost"
+                  icon="expand_more"
+                  iconPosition="right"
+                  onClick={() => setShowDisplayMenu((v) => !v)}
+                >
+                  {displayCategories.length === 1 ? displayCategories[0] : `${displayCategories.length} series`}
+                </Button>
+                {showDisplayMenu && (
+                  <div style={{ ...dropdownPanelStyle, minWidth: "180px" }}>
+                    {DISPLAY_OPTIONS.map((opt) => {
+                      const active = displayCategories.includes(opt);
+                      return (
+                        <button
+                          key={opt}
+                          type="button"
+                          style={{
+                            ...menuItemStyle,
+                            gap: "8px",
+                            fontWeight: active ? 600 : 400,
+                            color: active ? "var(--primary-500)" : "var(--ui-text-1)",
+                          }}
+                          onClick={() => {
+                            setDisplayCategories((prev) =>
+                              prev.includes(opt)
+                                ? prev.length > 1 ? prev.filter((c) => c !== opt) : prev
+                                : [...prev, opt]
+                            );
+                          }}
+                          onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                          onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                        >
+                          <span style={{
+                            width: "14px",
+                            height: "14px",
+                            borderRadius: "3px",
+                            border: `1.5px solid ${active ? "var(--primary-500)" : "var(--ui-border)"}`,
+                            background: active ? "var(--primary-500)" : "transparent",
+                            flexShrink: 0,
+                            display: "flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                          }}>
+                            {active && (
+                              <span className="material-symbols-rounded" style={{ fontSize: "11px", color: "white", lineHeight: 1 }}>check</span>
+                            )}
+                          </span>
+                          {opt}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            {categoryBreakdown.map((c) => (
-              <div key={c.category} style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                <p style={{
-                  width: "96px",
-                  flexShrink: 0,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  color: "var(--ui-text-1)",
-                  margin: 0,
-                }}>
-                  {c.category}
-                </p>
-                <div style={{
-                  flex: 1,
-                  height: "6px",
-                  borderRadius: "3px",
-                  overflow: "hidden",
-                  backgroundColor: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
-                }}>
-                  <div style={{
-                    height: "6px",
-                    width: `${(c.count / Math.max(totalViolations, 1)) * 100}%`,
-                    borderRadius: "3px",
-                    backgroundColor: "color-mix(in srgb, var(--primary-500) 80%, transparent)",
-                    transition: "width 0.4s ease",
-                  }} />
+
+          {/* Chart */}
+          <ComplianceChart data={filteredTrend} />
+
+          {/* AI insight cards */}
+          {insights.length > 0 && (
+            <div style={{ display: "flex", gap: "var(--card-gap)" }}>
+              {insights.map((insight, i) => (
+                <div
+                  key={i}
+                  style={{
+                    flex: 1,
+                    background: "var(--ui-fill-2)",
+                    border: "1px solid var(--ui-border)",
+                    borderRadius: "var(--card-radius-list)",
+                    padding: "var(--1, 16px)",
+                    display: "flex",
+                    gap: "10px",
+                    alignItems: "flex-start",
+                  }}
+                >
+                  <ViraMark />
+                  <p style={{
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-secondary)",
+                    color: "var(--ui-text-1)",
+                    margin: 0,
+                    lineHeight: "var(--line-height-ui)",
+                  }}>
+                    {insight}
+                  </p>
                 </div>
-                <p style={{
-                  flexShrink: 0,
-                  width: "2rem",
-                  textAlign: "right",
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* ── Part 3: Top offenders (collapsible) ─────────────────────────── */}
+        <div style={{
+          background: "var(--ui-fill-2)",
+          border: "1px solid var(--ui-border)",
+          borderRadius: "var(--card-radius-metric)",
+          overflow: "hidden",
+        }}>
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "12px 16px",
+          }}>
+            <span style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
+              fontWeight: 500,
+              color: "var(--ui-text-2)",
+            }}>
+              Top offenders
+            </span>
+            <div className="vira-print-hide" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              {(["7d", "30d", "90d"] as const).map((p) => (
+                <Chip
+                  key={p}
+                  variant="filter"
+                  size="sm"
+                  active={offenderPeriod === p}
+                  onClick={() => setOffenderPeriod(p)}
+                >
+                  {p}
+                </Chip>
+              ))}
+              <IconButton
+                icon={offendersOpen ? "expand_less" : "expand_more"}
+                onClick={() => setOffendersOpen((v) => !v)}
+              />
+            </div>
+          </div>
+
+          {offendersOpen && (
+            <div className="vira-print-expand" style={{ padding: "0 16px 16px" }}>
+              {topOffenders.length === 0 ? (
+                <div style={{ padding: "16px 0", textAlign: "center" }}>
+                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+                    No offenders detected
+                  </p>
+                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
+                    Your last audit found no repeated violations. Keep it up.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  {topOffenders.slice(0, 10).map((o, i) => (
+                    <div
+                      key={o.rule}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "12px",
+                        padding: "12px 0",
+                        borderBottom: i < Math.min(topOffenders.length, 10) - 1 ? "1px solid var(--ui-border)" : "none",
+                      }}
+                    >
+                      <div style={{
+                        width: "6px",
+                        height: "6px",
+                        borderRadius: "50%",
+                        flexShrink: 0,
+                        backgroundColor:
+                          o.latestSeverity === "high"
+                            ? "var(--primary-500)"
+                            : o.latestSeverity === "medium"
+                            ? "var(--ui-text-2)"
+                            : "var(--ui-border)",
+                      }} />
+                      <p style={{
+                        flex: 1,
+                        minWidth: 0,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
+                        fontWeight: 500,
+                        color: "var(--ui-text-1)",
+                        margin: 0,
+                      }}>
+                        {o.rule}
+                      </p>
+                      <span style={{
+                        flexShrink: 0,
+                        padding: "2px 8px",
+                        borderRadius: "4px",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-small)",
+                        backgroundColor: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
+                        color: "var(--primary-500)",
+                      }}>
+                        {o.category}
+                      </span>
+                      <p style={{
+                        flexShrink: 0,
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
+                        color: "var(--ui-text-2)",
+                        margin: 0,
+                      }}>
+                        {o.count} violations
+                      </p>
+                    </div>
+                  ))}
+                  {topOffenders.length > 10 && (
+                    <button
+                      type="button"
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        textAlign: "center",
+                        padding: "10px",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
+                        color: "var(--primary-500)",
+                        background: "transparent",
+                        border: "none",
+                        cursor: "pointer",
+                        marginTop: "4px",
+                      }}
+                    >
+                      Show {topOffenders.length - 10} more
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* ── Part 4: Drift by category (collapsible) ──────────────────────── */}
+        <div style={{
+          background: "var(--ui-fill-2)",
+          border: "1px solid var(--ui-border)",
+          borderRadius: "var(--card-radius-metric)",
+          overflow: "hidden",
+        }}>
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "12px 16px",
+          }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <span style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-secondary)",
+                fontWeight: 500,
+                color: "var(--ui-text-2)",
+              }}>
+                Drift by category
+              </span>
+              {totalViolations > 0 && (
+                <span style={{
                   fontFamily: "var(--font-jakarta)",
                   fontSize: "var(--text-small)",
                   color: "var(--ui-text-2)",
-                  margin: 0,
+                  background: "var(--ui-fill-3)",
+                  border: "1px solid var(--ui-border)",
+                  borderRadius: "4px",
+                  padding: "1px 6px",
                 }}>
-                  {c.count}
-                </p>
-              </div>
-            ))}
+                  {totalViolations}
+                </span>
+              )}
+            </div>
+            <div className="vira-print-hide" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              {(["7d", "30d", "90d"] as const).map((p) => (
+                <Chip
+                  key={p}
+                  variant="filter"
+                  size="sm"
+                  active={categoryPeriod === p}
+                  onClick={() => setCategoryPeriod(p)}
+                >
+                  {p}
+                </Chip>
+              ))}
+              <IconButton
+                icon={categoryOpen ? "expand_less" : "expand_more"}
+                onClick={() => setCategoryOpen((v) => !v)}
+              />
+            </div>
+          </div>
+
+          {categoryOpen && (
+            <div className="vira-print-expand" style={{ padding: "0 16px 16px" }}>
+              {categoryBreakdown.length === 0 ? (
+                <div style={{ padding: "16px 0", textAlign: "center" }}>
+                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+                    No drift data yet
+                  </p>
+                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
+                    Run an audit to see how your brand is holding up across categories.
+                  </p>
+                </div>
+              ) : (
+                <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+                  {categoryBreakdown.map((c) => (
+                    <div key={c.category} style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                      <p style={{
+                        width: "96px",
+                        flexShrink: 0,
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                        whiteSpace: "nowrap",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
+                        color: "var(--ui-text-1)",
+                        margin: 0,
+                      }}>
+                        {c.category}
+                      </p>
+                      <div style={{
+                        flex: 1,
+                        height: "6px",
+                        borderRadius: "3px",
+                        overflow: "hidden",
+                        backgroundColor: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
+                      }}>
+                        <div style={{
+                          height: "6px",
+                          width: `${(c.count / Math.max(totalViolations, 1)) * 100}%`,
+                          borderRadius: "3px",
+                          backgroundColor: "color-mix(in srgb, var(--primary-500) 80%, transparent)",
+                          transition: "width 0.4s ease",
+                        }} />
+                      </div>
+                      <p style={{
+                        flexShrink: 0,
+                        width: "2rem",
+                        textAlign: "right",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-small)",
+                        color: "var(--ui-text-2)",
+                        margin: 0,
+                      }}>
+                        {c.count}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Toast */}
+        {toastMsg && (
+          <div style={{
+            position: "fixed",
+            bottom: "24px",
+            left: "50%",
+            transform: "translateX(-50%)",
+            background: "var(--ui-text-1)",
+            color: "var(--ui-fill-1)",
+            borderRadius: "40px",
+            padding: "10px 20px",
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-secondary)",
+            fontWeight: 500,
+            zIndex: 100,
+            pointerEvents: "none",
+            whiteSpace: "nowrap",
+          }}>
+            {toastMsg}
           </div>
         )}
       </div>
-
-    </div>
+    </>
   );
 }
