@@ -1599,17 +1599,19 @@ export default function MemoryPage() {
                   gap: "6px",
                   padding: "8px 14px",
                   borderRadius: "40px",
-                  border: active ? "1px solid transparent" : "1px solid var(--ui-border)",
-                  background: active ? "var(--ui-text-1)" : "transparent",
+                  border: active ? "none" : "1px solid var(--ui-border)",
+                  background: active ? "var(--ui-fill-4)" : "var(--ui-fill-2)",
                   fontFamily: "var(--font-sans)",
                   fontSize: "13px",
-                  fontWeight: active ? 500 : 400,
-                  color: active ? "var(--ui-fill-1)" : "var(--ui-text-2)",
+                  fontWeight: active ? 700 : 500,
+                  color: "var(--ui-text-1)",
                   cursor: "pointer",
-                  transition: "background 120ms ease, color 120ms ease",
+                  transition: "background 120ms ease",
                 }}
               >
-                <Icon name={icons[tab]} size={16} />
+                <span style={{ color: active ? "var(--ui-text-1)" : "var(--ui-fill-6)", display: "flex" }}>
+                  <Icon name={icons[tab]} size={16} />
+                </span>
                 {labels[tab]}
               </button>
             );
@@ -1638,18 +1640,20 @@ export default function MemoryPage() {
                     gap: "4px",
                     padding: "6px 12px",
                     borderRadius: "40px",
-                    border: active ? "1px solid transparent" : "1px solid var(--ui-border)",
-                    background: active ? "var(--ui-text-1)" : "transparent",
+                    border: active ? "none" : "1px solid var(--ui-border)",
+                    background: active ? "var(--ui-fill-4)" : "var(--ui-fill-2)",
                     fontFamily: "var(--font-sans)",
                     fontSize: "13px",
-                    fontWeight: 400,
-                    color: active ? "var(--ui-fill-1)" : "var(--ui-text-2)",
+                    fontWeight: active ? 700 : 500,
+                    color: "var(--ui-text-1)",
                     cursor: "pointer",
                     flexShrink: 0,
-                    transition: "background 120ms ease, color 120ms ease",
+                    transition: "background 120ms ease",
                   }}
                 >
-                  <Icon name={CHIP_ICONS[cat]} size={16} />
+                  <span style={{ color: active ? "var(--ui-text-1)" : "var(--ui-fill-6)", display: "flex" }}>
+                    <Icon name={CHIP_ICONS[cat]} size={16} />
+                  </span>
                   {cat}
                 </button>
               );
