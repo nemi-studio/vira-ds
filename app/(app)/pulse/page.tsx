@@ -5,14 +5,20 @@ import { useUser } from "@clerk/nextjs";
 import { PulseDashboard } from "@/components/PulseDashboard";
 import { WatchDashboard } from "@/components/WatchDashboard";
 import RecordDashboard from "@/components/RecordDashboard";
-import { Chip, IconButton } from "@/components/ui";
+import { Chip, IconButton, NotificationBanner } from "@/components/ui";
+import { useProject } from "@/lib/context/ProjectContext";
 
 type Tab = "Overview" | "Watch" | "Record";
 
 export default function DashboardPage() {
   const { user, isLoaded } = useUser();
+  const { projectId } = useProject();
   const [activeTab, setActiveTab] = useState<Tab>("Overview");
   const [showWelcome, setShowWelcome] = useState(false);
+  const [suggestionBanner, setSuggestionBanner] = useState<{
+    count: number;
+    syncId: string;
+  } | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -25,9 +31,34 @@ export default function DashboardPage() {
     }
   }, []);
 
+  useEffect(() => {
+    if (!projectId) return;
+    fetch(`/api/relationship-suggestions?projectId=${projectId}`, {
+      credentials: "include",
+    })
+      .then((r) => r.json())
+      .then((data: { count?: number; syncId?: string }) => {
+        if (data.count && data.count > 0 && data.syncId) {
+          setSuggestionBanner({ count: data.count, syncId: data.syncId });
+        }
+      })
+      .catch(() => {});
+  }, [projectId]);
+
   function dismissWelcome() {
     localStorage.setItem("vira-welcome-dismissed", "1");
     setShowWelcome(false);
+  }
+
+  async function dismissSuggestionBanner() {
+    if (!suggestionBanner || !projectId) return;
+    setSuggestionBanner(null);
+    await fetch("/api/relationship-suggestions/dismiss-banner", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify({ projectId, syncId: suggestionBanner.syncId }),
+    }).catch(() => {});
   }
 
   if (!isLoaded) {
@@ -83,6 +114,19 @@ export default function DashboardPage() {
           <div style={{ position: "absolute", top: "8px", right: "12px" }}>
             <IconButton icon="close" onClick={dismissWelcome} />
           </div>
+        </div>
+      )}
+
+      {/* Composition suggestions nudge */}
+      {suggestionBanner && (
+        <div style={{ margin: "12px 24px 0" }}>
+          <NotificationBanner
+            icon="auto_awesome"
+            message={`Vira has analysed your tokens and found ${suggestionBanner.count} suggested relationship${suggestionBanner.count === 1 ? "" : "s"} to review`}
+            ctaLabel="Review →"
+            ctaHref="/memory?tab=composition"
+            onDismiss={dismissSuggestionBanner}
+          />
         </div>
       )}
 

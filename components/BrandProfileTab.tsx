@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { Button, Chip, IconButton } from "@/components/ui";
+import { Icon } from "@/components/Icon";
 
 interface Dimension {
   axis: string;
@@ -26,6 +27,29 @@ interface BrandProfile {
     antiDescriptors: string[];
   };
   channelTones: ChannelTone[];
+}
+
+// ── Font types ────────────────────────────────────────────────────────────────
+
+interface FontAssetRecord {
+  _id: string;
+  family: string;
+  weight: number;
+  style: "normal" | "italic";
+  format: "woff2" | "woff";
+  blobUrl: string;
+  fileName: string;
+}
+
+interface PendingFont {
+  id: string;
+  file: File;
+  family: string;
+  weight: number;
+  style: "normal" | "italic";
+  format: "woff2" | "woff";
+  uploading: boolean;
+  error?: string;
 }
 
 // ── Brand Latitude types ──────────────────────────────────────────────────────
@@ -449,6 +473,14 @@ export default function BrandProfileTab({
   const [deletingContextId, setDeletingContextId] = useState<string | null>(null);
   const debounceRefs = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
 
+  // Brand Fonts state
+  const [fonts, setFonts] = useState<FontAssetRecord[]>([]);
+  const [fontsLoading, setFontsLoading] = useState(false);
+  const [pendingFonts, setPendingFonts] = useState<PendingFont[]>([]);
+  const [dragActive, setDragActive] = useState(false);
+  const [deletingFontId, setDeletingFontId] = useState<string | null>(null);
+  const fontInputRef = useRef<HTMLInputElement>(null);
+
   const fetchContextsData = useCallback(async () => {
     setContextsLoading(true);
     try {
@@ -474,6 +506,8 @@ export default function BrandProfileTab({
       .finally(() => setToleranceLoading(false));
     // Contexts
     fetchContextsData();
+    // Fonts
+    fetchFonts();
   }, [projectId, fetchContextsData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchProfile() {
@@ -609,6 +643,99 @@ export default function BrandProfileTab({
       await fetchContextsData();
     } finally {
       setDeletingContextId(null);
+    }
+  }
+
+  // ── Brand Fonts functions ─────────────────────────────────────────────────
+
+  async function fetchFonts() {
+    setFontsLoading(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/fonts`, { credentials: "include" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setFonts(Array.isArray(data) ? data : []);
+    } catch {
+      // non-fatal
+    } finally {
+      setFontsLoading(false);
+    }
+  }
+
+  function inferFormatFromFile(file: File): "woff2" | "woff" | null {
+    if (file.name.endsWith(".woff2") || file.type === "font/woff2" || file.type === "application/font-woff2") return "woff2";
+    if (file.name.endsWith(".woff") || file.type === "font/woff" || file.type === "application/font-woff" || file.type === "application/x-font-woff") return "woff";
+    return null;
+  }
+
+  function inferFamilyName(fileName: string): string {
+    const base = fileName.replace(/\.(woff2?|ttf|otf)$/i, "");
+    const cleaned = base
+      .replace(/[-_]?(regular|bold|italic|light|thin|medium|semibold|extrabold|black|normal|\d00)[-_]?/gi, " ")
+      .replace(/[-_]+/g, " ")
+      .trim();
+    return cleaned
+      .split(" ")
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ") || base;
+  }
+
+  function addFilesToPending(files: FileList | File[]) {
+    const newPending: PendingFont[] = [];
+    for (const file of Array.from(files)) {
+      const format = inferFormatFromFile(file);
+      if (!format) { showToast(`${file.name}: only .woff2 and .woff files are accepted`); continue; }
+      if (file.size > 5 * 1024 * 1024) { showToast(`${file.name}: exceeds the 5 MB limit`); continue; }
+      newPending.push({
+        id: Math.random().toString(36).slice(2),
+        file,
+        family: inferFamilyName(file.name),
+        weight: 400,
+        style: "normal",
+        format,
+        uploading: false,
+      });
+    }
+    if (newPending.length > 0) setPendingFonts((prev) => [...prev, ...newPending]);
+  }
+
+  async function uploadPendingFont(pendingId: string) {
+    const pending = pendingFonts.find((p) => p.id === pendingId);
+    if (!pending) return;
+    setPendingFonts((prev) => prev.map((p) => p.id === pendingId ? { ...p, uploading: true, error: undefined } : p));
+    try {
+      const fd = new FormData();
+      fd.append("file", pending.file);
+      fd.append("family", pending.family.trim());
+      fd.append("weight", String(pending.weight));
+      fd.append("style", pending.style);
+      const res = await fetch(`/api/projects/${projectId}/fonts`, { method: "POST", body: fd, credentials: "include" });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error((data as { error?: string }).error ?? "Upload failed");
+      }
+      const { font } = await res.json() as { font: FontAssetRecord };
+      setFonts((prev) => [...prev, font]);
+      setPendingFonts((prev) => prev.filter((p) => p.id !== pendingId));
+      showToast(`${pending.family} uploaded`);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Upload failed";
+      setPendingFonts((prev) => prev.map((p) => p.id === pendingId ? { ...p, uploading: false, error: msg } : p));
+    }
+  }
+
+  async function deleteFontAsset(fontId: string, familyName: string) {
+    if (!confirm(`Remove "${familyName}" from this project?`)) return;
+    setDeletingFontId(fontId);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/fonts/${fontId}`, { method: "DELETE", credentials: "include" });
+      if (!res.ok) throw new Error("Delete failed");
+      setFonts((prev) => prev.filter((f) => f._id !== fontId));
+    } catch {
+      showToast("Failed to remove font");
+    } finally {
+      setDeletingFontId(null);
     }
   }
 
@@ -938,6 +1065,207 @@ export default function BrandProfileTab({
               </div>
             )}
           </div>
+        </section>
+
+        {/* ── Brand Fonts ── */}
+        <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+              Brand fonts
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+              Upload custom typefaces (woff2 or woff) used in your design system. Vira will use these to render live previews in the Composition tab.
+            </p>
+          </div>
+
+          {/* Drop zone */}
+          <div
+            onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
+            onDragLeave={() => setDragActive(false)}
+            onDrop={(e) => { e.preventDefault(); setDragActive(false); addFilesToPending(e.dataTransfer.files); }}
+            onClick={() => fontInputRef.current?.click()}
+            style={{
+              border: `2px dashed ${dragActive ? "var(--primary-500)" : "var(--ui-border)"}`,
+              borderRadius: "var(--card-radius-list)",
+              padding: "28px 24px",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "8px",
+              cursor: "pointer",
+              background: dragActive
+                ? "color-mix(in srgb, var(--primary-500) 6%, transparent)"
+                : "var(--ui-fill-2)",
+              transition: "border-color 150ms ease, background 150ms ease",
+            }}
+          >
+            <input
+              ref={fontInputRef}
+              type="file"
+              accept=".woff2,.woff"
+              multiple
+              style={{ display: "none" }}
+              onChange={(e) => { if (e.target.files) addFilesToPending(e.target.files); e.target.value = ""; }}
+            />
+            <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
+              <Icon name="upload_file" size={24} />
+            </span>
+            <p style={{ margin: 0, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", textAlign: "center" }}>
+              Drop .woff2 or .woff files here, or <span style={{ color: "var(--primary-500)", fontWeight: 500 }}>browse</span>
+            </p>
+            <p style={{ margin: 0, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+              Max 5 MB per file
+            </p>
+          </div>
+
+          {/* Pending confirmations */}
+          {pendingFonts.length > 0 && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+              {pendingFonts.map((pf) => (
+                <div
+                  key={pf.id}
+                  style={{
+                    borderRadius: "var(--card-radius-list)",
+                    border: "0.8px solid var(--ui-border)",
+                    background: "var(--ui-fill-2)",
+                    padding: "14px 16px",
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "12px",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                    <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
+                      <Icon name="font_download" size={16} />
+                    </span>
+                    <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {pf.file.name}
+                    </span>
+                    <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-micro)", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", borderRadius: "4px", padding: "2px 6px", flexShrink: 0 }}>
+                      {pf.format}
+                    </span>
+                    <button
+                      onClick={() => setPendingFonts((prev) => prev.filter((p) => p.id !== pf.id))}
+                      style={{ background: "none", border: "none", cursor: "pointer", padding: "2px", color: "var(--ui-text-2)", display: "flex", alignItems: "center" }}
+                      aria-label="Remove"
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "flex-end" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px", flex: "1 1 160px", minWidth: "120px" }}>
+                      <label style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Family name</label>
+                      <input
+                        value={pf.family}
+                        onChange={(e) => setPendingFonts((prev) => prev.map((p) => p.id === pf.id ? { ...p, family: e.target.value } : p))}
+                        style={{ ...inputBase, padding: "7px 10px" }}
+                        placeholder="e.g. Roboto"
+                      />
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px", flexShrink: 0 }}>
+                      <label style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Weight</label>
+                      <select
+                        value={pf.weight}
+                        onChange={(e) => setPendingFonts((prev) => prev.map((p) => p.id === pf.id ? { ...p, weight: Number(e.target.value) } : p))}
+                        style={{ ...inputBase, padding: "7px 10px", width: "90px", cursor: "pointer" }}
+                      >
+                        {[100, 200, 300, 400, 500, 600, 700, 800, 900].map((w) => (
+                          <option key={w} value={w}>{w}</option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div style={{ display: "flex", flexDirection: "column", gap: "4px", flexShrink: 0 }}>
+                      <label style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Style</label>
+                      <select
+                        value={pf.style}
+                        onChange={(e) => setPendingFonts((prev) => prev.map((p) => p.id === pf.id ? { ...p, style: e.target.value as "normal" | "italic" } : p))}
+                        style={{ ...inputBase, padding: "7px 10px", width: "100px", cursor: "pointer" }}
+                      >
+                        <option value="normal">Normal</option>
+                        <option value="italic">Italic</option>
+                      </select>
+                    </div>
+
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      loading={pf.uploading}
+                      disabled={pf.uploading || !pf.family.trim()}
+                      onClick={() => uploadPendingFont(pf.id)}
+                    >
+                      {pf.uploading ? "Uploading…" : "Upload"}
+                    </Button>
+                  </div>
+
+                  {pf.error && (
+                    <p style={{ margin: 0, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)" }}>
+                      {pf.error}
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* Uploaded fonts grouped by family */}
+          {fontsLoading ? (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
+              <div className="w-6 h-6 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+            </div>
+          ) : fonts.length > 0 ? (
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              {Object.entries(
+                fonts.reduce<Record<string, FontAssetRecord[]>>((acc, f) => {
+                  (acc[f.family] ??= []).push(f);
+                  return acc;
+                }, {})
+              ).map(([family, members]) => (
+                <div key={family} style={{ borderRadius: "var(--card-radius-list)", border: "0.8px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "14px 16px", display: "flex", flexDirection: "column", gap: "10px" }}>
+                  <p style={{ margin: 0, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
+                    {family}
+                  </p>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                    {members.map((f) => (
+                      <div
+                        key={f._id}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          background: "var(--ui-fill-3)",
+                          border: "0.8px solid var(--ui-border)",
+                          borderRadius: "40px",
+                          padding: "3px 10px 3px 12px",
+                        }}
+                      >
+                        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)" }}>
+                          {f.weight} · {f.style}
+                        </span>
+                        <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-micro)", color: "var(--ui-text-2)" }}>
+                          .{f.format}
+                        </span>
+                        <button
+                          onClick={() => deleteFontAsset(f._id, `${family} ${f.weight}`)}
+                          disabled={deletingFontId === f._id}
+                          aria-label={`Remove ${family} ${f.weight}`}
+                          style={{ display: "flex", alignItems: "center", background: "none", border: "none", cursor: "pointer", padding: "1px", color: "var(--ui-text-2)" }}
+                        >
+                          <Icon name="close" size={12} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p style={{ margin: 0, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+              No fonts uploaded yet.
+            </p>
+          )}
         </section>
 
       </div>

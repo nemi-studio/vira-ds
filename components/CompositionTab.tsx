@@ -2,6 +2,42 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Button, IconButton } from "@/components/ui";
+import { loadProjectFonts } from "@/lib/fontLoader";
+
+// ── Font detection constants ──────────────────────────────────────────────────
+
+const KNOWN_GOOGLE_FONTS = new Set([
+  "Roboto", "Inter", "Plus Jakarta Sans", "Lora", "Open Sans",
+  "Montserrat", "Raleway", "Poppins",
+]);
+
+const COMMON_SYSTEM_FONTS = new Set([
+  "Arial", "Helvetica", "Times New Roman", "Georgia", "Courier New",
+  "Verdana", "Trebuchet MS", "Impact", "Comic Sans MS",
+  "system-ui", "-apple-system", "BlinkMacSystemFont",
+  "sans-serif", "serif", "monospace",
+]);
+
+// Module-level: tracks which Google Font families have had a <link> injected.
+const injectedGoogleFonts = new Set<string>();
+
+function injectGoogleFont(family: string) {
+  if (injectedGoogleFonts.has(family)) return;
+  injectedGoogleFonts.add(family);
+  const link = document.createElement("link");
+  link.rel = "stylesheet";
+  const encoded = encodeURIComponent(family);
+  link.href = `https://fonts.googleapis.com/css2?family=${encoded}:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap`;
+  document.head.appendChild(link);
+}
+
+function getFontHint(family: string, projectFamilies: Set<string>): string | undefined {
+  if (!family) return undefined;
+  if (projectFamilies.has(family)) return undefined;
+  if (KNOWN_GOOGLE_FONTS.has(family)) return undefined;
+  if (COMMON_SYSTEM_FONTS.has(family)) return undefined;
+  return "Font not available — upload in Brand Profile";
+}
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -122,14 +158,17 @@ function MetaChip({ label, accent }: { label: string; accent?: boolean }) {
 function TypographyCard({
   rule,
   onSelect,
+  fontHint,
 }: {
   rule: TokenRule;
   onSelect?: () => void;
+  fontHint?: string;
 }) {
   const [hovered, setHovered] = useState(false);
   const fontFamily = getProp(rule, "font-family") || getProp(rule, "fontFamily") || "";
   const fontSize = getProp(rule, "font-size") || getProp(rule, "fontSize") || rule.value;
   const fontWeight = getProp(rule, "font-weight") || getProp(rule, "fontWeight") || "";
+  const fontStyle = getProp(rule, "font-style") || getProp(rule, "fontStyle") || "";
   const letterSpacing =
     getProp(rule, "letter-spacing") || getProp(rule, "letterSpacing") || "";
   const lineHeight = getProp(rule, "line-height") || getProp(rule, "lineHeight") || "";
@@ -161,6 +200,7 @@ function TypographyCard({
           fontFamily: fontFamily || "var(--font-jakarta)",
           fontSize: `${cappedPx}px`,
           fontWeight: fontWeight || undefined,
+          fontStyle: fontStyle || undefined,
           letterSpacing: letterSpacing || undefined,
           lineHeight: lineHeight || 1.2,
           color: "var(--ui-text-1)",
@@ -187,6 +227,7 @@ function TypographyCard({
           {fontFamily && <MetaChip label={fontFamily} />}
           {fontSize && <MetaChip label={fontSize} />}
           {fontWeight && <MetaChip label={`wt ${fontWeight}`} />}
+          {fontStyle && fontStyle !== "normal" && <MetaChip label={fontStyle} />}
           {letterSpacing && <MetaChip label={`ls ${letterSpacing}`} />}
           {rule.layer != null && (
             <MetaChip label={LAYER_LABELS[rule.layer] ?? `L${rule.layer}`} accent />
@@ -202,6 +243,18 @@ function TypographyCard({
             }}
           >
             {rule.description}
+          </p>
+        )}
+        {fontHint && (
+          <p style={{ margin: 0, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+            {fontHint}{" "}
+            <a
+              href="/memory?tab=brand-profile"
+              style={{ color: "var(--primary-500)", textDecoration: "none" }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              Upload →
+            </a>
           </p>
         )}
       </div>
@@ -1262,6 +1315,15 @@ export function CompositionTab({
   const [loadingTokens, setLoadingTokens] = useState(true);
   const [loadingRels, setLoadingRels] = useState(true);
   const [selectedToken, setSelectedToken] = useState<TokenRule | null>(null);
+  const [projectFontFamilies, setProjectFontFamilies] = useState<Set<string>>(new Set());
+
+  // Load project fonts and build the known-families set.
+  useEffect(() => {
+    if (!projectId) return;
+    loadProjectFonts(projectId)
+      .then((families) => setProjectFontFamilies(new Set(families)))
+      .catch(() => {});
+  }, [projectId]);
 
   useEffect(() => {
     if (!projectId) return;
@@ -1299,6 +1361,14 @@ export function CompositionTab({
 
   const typographyTokens = tokens.filter((t) => t.category === "Typography");
   const colourTokens = tokens.filter((t) => t.category === "Colors");
+
+  // Inject Google Fonts for any known families found in the token set.
+  useEffect(() => {
+    for (const token of typographyTokens) {
+      const family = getProp(token, "font-family") || getProp(token, "fontFamily") || "";
+      if (family && KNOWN_GOOGLE_FONTS.has(family)) injectGoogleFont(family);
+    }
+  }, [typographyTokens]);
 
   if (loadingTokens || loadingRels) {
     return (
@@ -1361,13 +1431,17 @@ export function CompositionTab({
                       gap: "var(--section-gap, 16px)",
                     }}
                   >
-                    {rules.map((rule) => (
-                      <TypographyCard
-                        key={rule._id}
-                        rule={rule}
-                        onSelect={() => setSelectedToken(rule)}
-                      />
-                    ))}
+                    {rules.map((rule) => {
+                      const family = getProp(rule, "font-family") || getProp(rule, "fontFamily") || "";
+                      return (
+                        <TypographyCard
+                          key={rule._id}
+                          rule={rule}
+                          onSelect={() => setSelectedToken(rule)}
+                          fontHint={getFontHint(family, projectFontFamilies)}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
               )
