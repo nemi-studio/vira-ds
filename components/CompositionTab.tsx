@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Button, IconButton } from "@/components/ui";
+import { Button, Chip, IconButton } from "@/components/ui";
 import { loadProjectFonts } from "@/lib/fontLoader";
 
 // ── Font detection constants ──────────────────────────────────────────────────
@@ -1239,6 +1239,7 @@ function TokenRelationshipView({
 }) {
   const [showAddRel, setShowAddRel] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [activeFilter, setActiveFilter] = useState("All");
 
   const containerRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
@@ -1250,17 +1251,38 @@ function TokenRelationshipView({
     (r) => r.sourceTokenId === token._id || r.targetTokenId === token._id
   );
 
-  const connectedEntries = tokenRels.map((rel) => {
+  // Type-pair filter helpers
+  function getRelTypePair(rel: TokenRelationship): string {
+    const src = allTokens.find((t) => t._id === rel.sourceTokenId);
+    const tgt = allTokens.find((t) => t._id === rel.targetTokenId);
+    const [a, b] = [src?.category ?? "Other", tgt?.category ?? "Other"].sort();
+    return `${a} · ${b}`;
+  }
+
+  const uniquePairs = [...new Set(tokenRels.map(getRelTypePair))].sort();
+  const showFilterRail = uniquePairs.length > 1;
+
+  const filteredRels = activeFilter === "All"
+    ? tokenRels
+    : tokenRels.filter((r) => getRelTypePair(r) === activeFilter);
+
+  const connectedEntries = filteredRels.map((rel) => {
     const connectedId =
       rel.sourceTokenId === token._id ? rel.targetTokenId : rel.sourceTokenId;
     const connectedToken = allTokens.find((t) => t._id === connectedId) ?? null;
     return { rel, connectedId, connectedToken };
   });
 
-  const relKey = tokenRels
-    .map((r) => r._id)
-    .sort()
-    .join(",");
+  // Group by relationship type in canonical order for vertical sections
+  const typeOrder: RelType[] = ["works_well_with", "doesnt_work_with", "derived_from"];
+  const groupedSections = typeOrder
+    .map((type) => ({
+      type,
+      entries: connectedEntries.filter((e) => e.rel.relationshipType === type),
+    }))
+    .filter(({ entries }) => entries.length > 0);
+
+  const relKey = filteredRels.map((r) => r._id).sort().join(",");
 
   function computeConnectors() {
     const container = containerRef.current;
@@ -1280,7 +1302,7 @@ function TokenRelationshipView({
       const cardR = cardEl.getBoundingClientRect();
       const cx = cardR.left - cr.left + cardR.width / 2;
       const cy = cardR.top - cr.top;
-      const d = `M ${heroX} ${heroY} C ${heroX} ${heroY + 60} ${cx} ${cy - 60} ${cx} ${cy}`;
+      const d = `M ${heroX} ${heroY} C ${heroX} ${heroY + 50} ${cx} ${cy - 50} ${cx} ${cy}`;
       paths.push({
         id: rel._id,
         d,
@@ -1324,156 +1346,137 @@ function TokenRelationshipView({
     }
   }
 
-  const hasConnections = connectedEntries.some((e) => e.connectedToken !== null);
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
 
-      {/* Canvas */}
-      <div
-        ref={containerRef}
-        style={{
-          position: "relative",
-          borderRadius: "var(--radius-md, 12px)",
-          border: "1px solid var(--ui-border)",
-          backgroundImage:
-            "radial-gradient(circle, var(--ui-border) 1.5px, transparent 1.5px)",
-          backgroundSize: "24px 24px",
-          display: "flex",
-          flexDirection: "column",
-          alignItems: "center",
-          padding: "64px 24px 32px",
-          gap: "0",
-          minHeight: "320px",
-          overflow: "hidden",
-        }}
-      >
-        {/* Back button — inside canvas, top-left */}
+      {/* Back nav + Add button */}
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <button
           type="button"
           onClick={onBack}
           style={{
-            position: "absolute",
-            top: "var(--1, 16px)",
-            left: "var(--1, 16px)",
-            zIndex: 10,
             display: "flex",
             alignItems: "center",
-            gap: "var(--0-375, 6px)",
+            gap: "6px",
             background: "var(--ui-fill-1)",
             border: "1px solid var(--ui-border)",
             borderRadius: "var(--radius-pill, 999px)",
-            padding: "var(--0-375, 6px) var(--0-75, 12px)",
+            padding: "6px 12px",
             fontFamily: "var(--font-jakarta)",
             fontSize: "var(--text-small)",
             color: "var(--ui-text-2)",
             cursor: "pointer",
           }}
         >
-          <span className="material-symbols-rounded" style={{ fontSize: 14 }}>
-            arrow_back
-          </span>
+          <span className="material-symbols-rounded" style={{ fontSize: 14 }}>arrow_back</span>
           Overview
         </button>
+        <Button variant="ghost" icon="add" iconPosition="left" onClick={() => setShowAddRel(true)}>
+          Add relationship
+        </Button>
+      </div>
+
+      {/* Filter rail — hidden when only one type-pair */}
+      {showFilterRail && (
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <Chip variant="filter" active={activeFilter === "All"} onClick={() => setActiveFilter("All")}>
+            All
+          </Chip>
+          {uniquePairs.map((pair) => (
+            <Chip
+              key={pair}
+              variant="filter"
+              active={activeFilter === pair}
+              onClick={() => setActiveFilter(pair)}
+            >
+              {pair}
+            </Chip>
+          ))}
+        </div>
+      )}
+
+      {/* Canvas — vertical layout, height grows with content */}
+      <div
+        ref={containerRef}
+        style={{
+          position: "relative",
+          borderRadius: "var(--radius-md, 12px)",
+          border: "1px solid var(--ui-border)",
+          backgroundImage: "radial-gradient(circle, var(--ui-border) 1.5px, transparent 1.5px)",
+          backgroundSize: "24px 24px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          padding: "32px 24px",
+          gap: "32px",
+        }}
+      >
         {/* SVG connector layer */}
         <svg
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            pointerEvents: "none",
-            zIndex: 1,
-            overflow: "visible",
-          }}
+          style={{ position: "absolute", top: 0, left: 0, pointerEvents: "none", zIndex: 1, overflow: "visible" }}
           width={svgDims.w}
           height={svgDims.h}
         >
           <defs>
             {(Object.keys(REL_STYLES) as RelType[]).map((type) => (
-              <marker
-                key={type}
-                id={`rv-${type}`}
-                markerWidth="7"
-                markerHeight="7"
-                refX="5"
-                refY="3.5"
-                orient="auto"
-              >
-                <polygon
-                  points="0 0, 7 3.5, 0 7"
-                  fill={REL_STYLES[type].color}
-                  opacity={0.7}
-                />
+              <marker key={type} id={`rv-${type}`} markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
+                <polygon points="0 0, 7 3.5, 0 7" fill={REL_STYLES[type].color} opacity={0.7} />
               </marker>
             ))}
           </defs>
           {connectorPaths.map((c) => {
-            const style = REL_STYLES[c.type];
+            const relStyle = REL_STYLES[c.type];
             return (
-              <g key={c.id}>
-                <path
-                  d={c.d}
-                  fill="none"
-                  stroke={style.color}
-                  strokeWidth={1.5}
-                  strokeDasharray={
-                    style.dasharray === "none" ? undefined : style.dasharray
-                  }
-                  strokeOpacity={0.8}
-                  markerEnd={`url(#rv-${c.type})`}
-                />
-                <text
-                  x={c.midX}
-                  y={c.midY - 7}
-                  textAnchor="middle"
-                  style={{
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-micro, 10px)",
-                    fill: style.color,
-                  }}
-                >
-                  {style.label.toLowerCase()}
-                </text>
-              </g>
+              <path
+                key={c.id}
+                d={c.d}
+                fill="none"
+                stroke={relStyle.color}
+                strokeWidth={1.5}
+                strokeDasharray={relStyle.dasharray === "none" ? undefined : relStyle.dasharray}
+                strokeOpacity={0.6}
+                markerEnd={`url(#rv-${c.type})`}
+              />
             );
           })}
         </svg>
 
         {/* Hero card */}
-        <div
-          ref={heroRef}
-          style={{
-            position: "relative",
-            zIndex: 2,
-            width: "100%",
-            maxWidth: "480px",
-          }}
-        >
+        <div ref={heroRef} style={{ position: "relative", zIndex: 2, width: "100%", maxWidth: "480px" }}>
           <TokenCard rule={token} />
         </div>
 
-        {/* Connected cards row — scrollable */}
-        {hasConnections && (
-          <div
-            style={{
-              position: "relative",
-              zIndex: 2,
-              marginTop: "80px",
-              width: "100%",
-              overflowX: "auto",
-              scrollbarWidth: "none",
-              paddingBottom: "var(--1, 16px)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                gap: "var(--section-gap, 24px)",
-                width: "max-content",
-                margin: "0 auto",
-              }}
-            >
-              {connectedEntries.map(({ rel, connectedId, connectedToken }) => {
+        {/* Empty state */}
+        {groupedSections.length === 0 && (
+          <div style={{ position: "relative", zIndex: 2, display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", maxWidth: "400px", textAlign: "center" }}>
+            <span className="material-symbols-rounded" style={{ fontSize: "var(--text-section)", color: "var(--ui-text-2)" }}>
+              account_tree
+            </span>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-2)", margin: 0 }}>
+              No relationships defined yet.
+            </p>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
+              Add pairings to help Vira understand how your tokens work together.
+            </p>
+          </div>
+        )}
+
+        {/* Relationship type sections */}
+        {groupedSections.map(({ type, entries }) => (
+          <div key={type} style={{ position: "relative", zIndex: 2, width: "100%", display: "flex", flexDirection: "column", gap: "10px" }}>
+            <p style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+              fontWeight: 500,
+              color: REL_STYLES[type].color,
+              textTransform: "uppercase",
+              letterSpacing: "0.08em",
+              margin: 0,
+            }}>
+              {REL_STYLES[type].label}
+            </p>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "12px" }}>
+              {entries.map(({ rel, connectedId, connectedToken }) => {
                 if (!connectedToken) return null;
                 return (
                   <div
@@ -1482,7 +1485,6 @@ function TokenRelationshipView({
                       if (el) connectedRefs.current.set(connectedId, el);
                       else connectedRefs.current.delete(connectedId);
                     }}
-                    style={{ minWidth: "200px", maxWidth: "200px", flexShrink: 0 }}
                   >
                     <TokenCard rule={connectedToken} />
                   </div>
@@ -1490,87 +1492,14 @@ function TokenRelationshipView({
               })}
             </div>
           </div>
-        )}
-
-        {/* No connections empty state */}
-        {!hasConnections && (
-          <div
-            style={{
-              position: "relative",
-              zIndex: 2,
-              marginTop: "48px",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "12px",
-              maxWidth: "400px",
-              textAlign: "center",
-            }}
-          >
-            <span
-              className="material-symbols-rounded"
-              style={{ fontSize: "var(--text-section)", color: "var(--ui-text-2)" }}
-            >
-              account_tree
-            </span>
-            <p
-              style={{
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-secondary)",
-                fontWeight: 500,
-                color: "var(--ui-text-2)",
-                margin: 0,
-              }}
-            >
-              No relationships defined yet.
-            </p>
-            <p
-              style={{
-                fontFamily: "var(--font-lora)",
-                fontSize: "var(--text-secondary)",
-                color: "var(--ui-text-2)",
-                margin: 0,
-              }}
-            >
-              Add pairings to help Vira understand how your tokens work together.
-            </p>
-            <Button
-              variant="ghost"
-              icon="add"
-              iconPosition="left"
-              onClick={() => setShowAddRel(true)}
-            >
-              Add relationship
-            </Button>
-          </div>
-        )}
-
-        {/* Add button below connected cards */}
-        {hasConnections && (
-          <div style={{ position: "relative", zIndex: 2, marginTop: "24px" }}>
-            <Button
-              variant="ghost"
-              icon="add"
-              iconPosition="left"
-              onClick={() => setShowAddRel(true)}
-            >
-              Add relationship
-            </Button>
-          </div>
-        )}
+        ))}
       </div>
 
       {/* Relationship list */}
-      {tokenRels.length > 0 && (
-        <div
-          style={{
-            border: "1px solid var(--ui-border)",
-            borderRadius: "var(--radius-md, 12px)",
-            overflow: "hidden",
-          }}
-        >
-          {tokenRels.map((rel, idx) => {
-            const style = REL_STYLES[rel.relationshipType];
+      {filteredRels.length > 0 && (
+        <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--radius-md, 12px)", overflow: "hidden" }}>
+          {filteredRels.map((rel, idx) => {
+            const relStyle = REL_STYLES[rel.relationshipType];
             const sourceToken = allTokens.find((t) => t._id === rel.sourceTokenId);
             const targetToken = allTokens.find((t) => t._id === rel.targetTokenId);
             return (
@@ -1581,66 +1510,18 @@ function TokenRelationshipView({
                   alignItems: "center",
                   gap: "10px",
                   padding: "10px 16px",
-                  borderBottom:
-                    idx < tokenRels.length - 1
-                      ? "1px solid var(--ui-border)"
-                      : "none",
+                  borderBottom: idx < filteredRels.length - 1 ? "1px solid var(--ui-border)" : "none",
                 }}
               >
-                <div
-                  style={{
-                    width: "7px",
-                    height: "7px",
-                    borderRadius: "50%",
-                    background: style.color,
-                    flexShrink: 0,
-                  }}
-                />
-                <div
-                  style={{
-                    display: "flex",
-                    flex: 1,
-                    alignItems: "center",
-                    gap: "6px",
-                    minWidth: 0,
-                    overflow: "hidden",
-                  }}
-                >
-                  <span
-                    style={{
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-small)",
-                      color: "var(--ui-text-1)",
-                      fontWeight: 500,
-                      overflow: "hidden",
-                      whiteSpace: "nowrap",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
+                <div style={{ width: "7px", height: "7px", borderRadius: "50%", background: relStyle.color, flexShrink: 0 }} />
+                <div style={{ display: "flex", flex: 1, alignItems: "center", gap: "6px", minWidth: 0, overflow: "hidden" }}>
+                  <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", fontWeight: 500, overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
                     {sourceToken?.name ?? rel.sourceTokenId}
                   </span>
-                  <span
-                    style={{
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-micro)",
-                      color: style.color,
-                      fontWeight: 500,
-                      whiteSpace: "nowrap",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {style.label.toLowerCase()}
+                  <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-micro)", color: relStyle.color, fontWeight: 500, whiteSpace: "nowrap", flexShrink: 0 }}>
+                    {relStyle.label.toLowerCase()}
                   </span>
-                  <span
-                    style={{
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-small)",
-                      color: "var(--ui-text-1)",
-                      overflow: "hidden",
-                      whiteSpace: "nowrap",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
+                  <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis" }}>
                     {targetToken?.name ?? rel.targetTokenId}
                   </span>
                 </div>
@@ -1649,31 +1530,15 @@ function TokenRelationshipView({
                   onClick={() => handleDelete(rel._id)}
                   disabled={deletingId === rel._id}
                   style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    width: "28px",
-                    height: "28px",
-                    borderRadius: "6px",
-                    border: "none",
-                    background: "transparent",
-                    cursor: deletingId === rel._id ? "not-allowed" : "pointer",
-                    color: "var(--ui-text-2)",
-                    opacity: deletingId === rel._id ? 0.4 : 1,
-                    flexShrink: 0,
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    width: "28px", height: "28px", borderRadius: "6px", border: "none",
+                    background: "transparent", cursor: deletingId === rel._id ? "not-allowed" : "pointer",
+                    color: "var(--ui-text-2)", opacity: deletingId === rel._id ? 0.4 : 1, flexShrink: 0,
                   }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = "var(--ui-fill-3)";
-                    e.currentTarget.style.color = "var(--color-destructive)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = "transparent";
-                    e.currentTarget.style.color = "var(--ui-text-2)";
-                  }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; e.currentTarget.style.color = "var(--color-destructive)"; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; e.currentTarget.style.color = "var(--ui-text-2)"; }}
                 >
-                  <span className="material-symbols-rounded" style={{ fontSize: "16px" }}>
-                    close
-                  </span>
+                  <span className="material-symbols-rounded" style={{ fontSize: "16px" }}>close</span>
                 </button>
               </div>
             );
@@ -1688,10 +1553,7 @@ function TokenRelationshipView({
           projectId={projectId}
           prefilledSourceId={token._id}
           onClose={() => setShowAddRel(false)}
-          onSaved={() => {
-            onRefresh();
-            showToast("Relationship added");
-          }}
+          onSaved={() => { onRefresh(); showToast("Relationship added"); }}
         />
       )}
     </div>

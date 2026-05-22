@@ -328,12 +328,19 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: Ca
 
 const MODES_COLLAPSE_THRESHOLD = 5;
 
+function getNamespacePrefix(name: string): string {
+  const firstHyphen = name.indexOf("-");
+  if (firstHyphen === -1) return name;
+  const secondHyphen = name.indexOf("-", firstHyphen + 1);
+  if (secondHyphen === -1) return name;
+  return name.slice(0, secondHyphen);
+}
+
 function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardProps) {
   const modes = (rule.properties ?? []).filter((p) => isHex(p.value));
   const isMultiMode = modes.length > 1;
   const shouldCollapse = modes.length >= MODES_COLLAPSE_THRESHOLD;
-  const singleHex = isHex(rule.value) ? rule.value : null;
-  const light = !isMultiMode && singleHex !== null && hexLuminance(singleHex) > 0.85;
+  const primaryHex = isHex(rule.value) ? rule.value : modes[0]?.value ?? null;
 
   const [popoverOpen, setPopoverOpen] = useState(false);
   const [popoverPos, setPopoverPos] = useState<{ top: number; left: number } | null>(null);
@@ -369,80 +376,73 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
     setPopoverOpen(true);
   }
 
-  const firstMode = modes[0];
-  const firstModeLum = firstMode && isHex(firstMode.value) ? hexLuminance(firstMode.value) : 0.5;
+  const swatchHex = primaryHex;
+  const swatchLum = swatchHex && isHex(swatchHex) ? hexLuminance(swatchHex) : 0.5;
+  const overlayColor = swatchLum > 0.45 ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.7)";
 
   return (
     <div
       onClick={onToggle}
       className="group memory-card"
-      style={{ ...baseCard, ...selectedBorder(selected) }}
+      style={{ ...baseCard, flexDirection: "column", ...selectedBorder(selected) }}
     >
-      {/* Swatch */}
-      <div style={{
-        width: "64px",
-        minWidth: "64px",
-        flexShrink: 0,
-        display: "flex",
-        flexDirection: "column",
-        overflow: "hidden",
-      }}>
-        {isMultiMode ? (
-          shouldCollapse ? (
-            <div style={{
-              flex: 1,
-              background: firstMode.value,
-              boxShadow: firstModeLum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
-              minHeight: "80px",
-            }} />
-          ) : (
-            modes.map((mode) => {
-              const lum = isHex(mode.value) ? hexLuminance(mode.value) : 0.5;
-              return (
-                <div key={mode.key} style={{
+      {/* Swatch — 80px, full card width */}
+      <div style={{ height: "80px", display: "flex", flexShrink: 0, overflow: "hidden" }}>
+        {isMultiMode && !shouldCollapse ? (
+          modes.map((mode) => {
+            const lum = isHex(mode.value) ? hexLuminance(mode.value) : 0.5;
+            return (
+              <div
+                key={mode.key}
+                style={{
                   flex: 1,
                   background: mode.value,
                   display: "flex",
                   alignItems: "flex-end",
                   justifyContent: "center",
-                  paddingBottom: "3px",
+                  paddingBottom: "4px",
                   boxShadow: lum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
-                  minHeight: "30px",
+                }}
+              >
+                <span style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-micro)",
+                  color: lum > 0.45 ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.7)",
+                  lineHeight: "var(--line-height-tight)",
                 }}>
-                  <span style={{
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-micro)",
-                    color: lum > 0.45 ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.7)",
-                    lineHeight: "var(--line-height-tight)",
-                  }}>
-                    {mode.key}
-                  </span>
-                </div>
-              );
-            })
-          )
+                  {mode.key}
+                </span>
+              </div>
+            );
+          })
         ) : (
           <div style={{
             flex: 1,
-            background: singleHex ?? "var(--ui-fill-3)",
-            boxShadow: light ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
-            minHeight: "80px",
-          }} />
+            background: swatchHex ?? "var(--ui-fill-3)",
+            boxShadow: swatchLum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
+            display: "flex",
+            alignItems: "flex-end",
+            justifyContent: "flex-end",
+            padding: "5px 8px",
+          }}>
+            {swatchHex && (
+              <span style={{
+                fontFamily: "var(--font-jetbrains)",
+                fontSize: "var(--text-micro)",
+                color: overlayColor,
+              }}>
+                {swatchHex.toUpperCase()}
+              </span>
+            )}
+          </div>
         )}
       </div>
 
       {/* Info */}
-      <div style={{
-        flex: 1,
-        display: "flex",
-        flexDirection: "column",
-        gap: "8px",
-        padding: "12px",
-        minWidth: 0,
-      }}>
+      <div style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
         <p style={{
           fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-secondary)",
+          fontSize: "var(--text-small)",
           fontWeight: 500,
           color: "var(--ui-text-1)",
           margin: 0,
@@ -454,45 +454,42 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
         </p>
 
         {isMultiMode ? (
-          <>
-            <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
-              {firstMode?.value}
-            </p>
-            {shouldCollapse ? (
-              <div
-                ref={badgeRef}
-                onClick={togglePopover}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
-                  cursor: "pointer",
-                  alignSelf: "flex-start",
-                  background: popoverOpen ? "var(--ui-fill-4)" : "var(--ui-fill-3)",
-                  border: "0.8px solid var(--ui-border)",
-                  borderRadius: "40px",
-                  padding: "2px 8px",
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  color: "var(--ui-text-2)",
-                }}
-              >
-                <Icon name="invert_colors" size={12} />
+          shouldCollapse ? (
+            <div
+              ref={badgeRef}
+              onClick={togglePopover}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "4px",
+                cursor: "pointer",
+                alignSelf: "flex-start",
+                background: popoverOpen ? "var(--ui-fill-4)" : "var(--ui-fill-3)",
+                border: "0.8px solid var(--ui-border)",
+                borderRadius: "40px",
+                padding: "2px 8px",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                color: "var(--ui-text-2)",
+              }}
+            >
+              <Icon name="invert_colors" size={12} />
+              {modes.length} modes
+            </div>
+          ) : (
+            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+              <Icon name="invert_colors" size={12} />
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
                 {modes.length} modes
-              </div>
-            ) : (
-              <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-                <Icon name="invert_colors" size={12} />
-                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-                  {modes.length} modes
-                </span>
-              </div>
-            )}
-          </>
+              </span>
+            </div>
+          )
         ) : (
-          <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
-            {singleHex ?? rule.value}
-          </p>
+          swatchHex && (
+            <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+              {swatchHex.toUpperCase()}
+            </span>
+          )
         )}
       </div>
 
@@ -535,21 +532,10 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
                   background: mode.value,
                   boxShadow: lum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
                 }} />
-                <span style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  color: "var(--ui-text-2)",
-                  flexShrink: 0,
-                }}>
+                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0 }}>
                   {mode.key}
                 </span>
-                <span style={{
-                  fontFamily: "var(--font-jetbrains)",
-                  fontSize: "var(--text-micro)",
-                  color: "var(--ui-text-2)",
-                  marginLeft: "auto",
-                  whiteSpace: "nowrap",
-                }}>
+                <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-micro)", color: "var(--ui-text-2)", marginLeft: "auto", whiteSpace: "nowrap" }}>
                   {mode.value}
                 </span>
               </div>
@@ -557,6 +543,126 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
           })}
         </div>
       )}
+    </div>
+  );
+}
+
+// ── Color grouped section (namespace grouping) ────────────────────────────────
+
+function ColorGroupedSection({
+  rules,
+  copiedId,
+  onCopy,
+  selectedRules,
+  onToggle,
+  onEdit,
+}: {
+  rules: Rule[];
+  copiedId: string | null;
+  onCopy: (rule: Rule) => void;
+  selectedRules: Set<string>;
+  onToggle: (id: string) => void;
+  onEdit: (rule: Rule) => void;
+}) {
+  const groupMap = new Map<string, Rule[]>();
+  for (const rule of rules) {
+    const prefix = getNamespacePrefix(rule.name);
+    if (!groupMap.has(prefix)) groupMap.set(prefix, []);
+    groupMap.get(prefix)!.push(rule);
+  }
+
+  const sorted = [...groupMap.entries()].sort(([a], [b]) => {
+    if (a === "Other") return 1;
+    if (b === "Other") return -1;
+    return a.localeCompare(b);
+  });
+
+  const [toggled, setToggled] = useState<Set<string>>(new Set());
+
+  function defaultCollapsed(size: number): boolean { return size > 20; }
+  function isCollapsed(name: string, size: number): boolean {
+    return toggled.has(name) ? !defaultCollapsed(size) : defaultCollapsed(size);
+  }
+  function toggle(name: string) {
+    setToggled((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name); else next.add(name);
+      return next;
+    });
+  }
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+      {sorted.map(([groupName, groupRules]) => {
+        const collapsed = isCollapsed(groupName, groupRules.length);
+        return (
+          <div key={groupName}>
+            <button
+              type="button"
+              onClick={() => toggle(groupName)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                width: "100%",
+                padding: "8px 4px",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                textAlign: "left",
+              }}
+            >
+              <span style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                fontWeight: 500,
+                color: "var(--ui-text-2)",
+                letterSpacing: "0.02em",
+              }}>
+                {groupName}
+              </span>
+              <span style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-micro)",
+                color: "var(--ui-text-2)",
+                background: "var(--ui-fill-3)",
+                borderRadius: "999px",
+                padding: "1px 7px",
+              }}>
+                {groupRules.length}
+              </span>
+              <span
+                className="material-symbols-rounded"
+                style={{
+                  fontSize: "16px",
+                  color: "var(--ui-text-2)",
+                  marginLeft: "auto",
+                  transform: collapsed ? "rotate(-90deg)" : "rotate(0deg)",
+                  transition: "transform 150ms ease",
+                }}
+              >
+                expand_more
+              </span>
+            </button>
+            {!collapsed && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", paddingBottom: "8px" }}>
+                {groupRules.map((rule) => (
+                  <RuleCard
+                    key={rule._id}
+                    rule={rule}
+                    sectionRules={groupRules}
+                    copied={copiedId === rule._id}
+                    onCopy={() => onCopy(rule)}
+                    selected={selectedRules.has(rule._id)}
+                    onToggle={() => onToggle(rule._id)}
+                    onEdit={() => onEdit(rule)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -1855,20 +1961,31 @@ export default function MemoryPage() {
                 }}>
                   {cat}
                 </h2>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignContent: "flex-start" }}>
-                  {sectionRules.map((rule) => (
-                    <RuleCard
-                      key={rule._id}
-                      rule={rule}
-                      sectionRules={sectionRules}
-                      copied={copiedId === rule._id}
-                      onCopy={() => handleCopyRule(rule)}
-                      selected={selectedRules.has(rule._id)}
-                      onToggle={() => toggleRule(rule._id)}
-                      onEdit={() => setEditingRule(rule)}
-                    />
-                  ))}
-                </div>
+                {cat === "Colors" ? (
+                  <ColorGroupedSection
+                    rules={sectionRules}
+                    copiedId={copiedId}
+                    onCopy={handleCopyRule}
+                    selectedRules={selectedRules}
+                    onToggle={toggleRule}
+                    onEdit={setEditingRule}
+                  />
+                ) : (
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignContent: "flex-start" }}>
+                    {sectionRules.map((rule) => (
+                      <RuleCard
+                        key={rule._id}
+                        rule={rule}
+                        sectionRules={sectionRules}
+                        copied={copiedId === rule._id}
+                        onCopy={() => handleCopyRule(rule)}
+                        selected={selectedRules.has(rule._id)}
+                        onToggle={() => toggleRule(rule._id)}
+                        onEdit={() => setEditingRule(rule)}
+                      />
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
             {lastSynced && (
