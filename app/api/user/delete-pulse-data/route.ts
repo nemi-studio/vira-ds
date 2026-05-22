@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import AuditHistory from "@/models/AuditHistory";
+import AuditLog from "@/models/AuditLog";
 import { logAuditEvent } from "@/lib/logAuditEvent";
 
 export async function DELETE() {
@@ -11,9 +12,13 @@ export async function DELETE() {
   await connectToDB();
 
   try {
-    const result = await AuditHistory.deleteMany({ userId });
-    logAuditEvent(userId, "pulse_data.deleted", { deletedCount: result.deletedCount });
-    return NextResponse.json({ deleted: true, deletedCount: result.deletedCount });
+    const [historyResult, logResult] = await Promise.all([
+      AuditHistory.deleteMany({ userId }),
+      AuditLog.deleteMany({ userId }),
+    ]);
+    const deletedCount = historyResult.deletedCount + logResult.deletedCount;
+    logAuditEvent(userId, "pulse_data.deleted", { deletedCount });
+    return NextResponse.json({ deleted: true, deletedCount });
   } catch (e: any) {
     console.error("[delete-pulse-data]", e);
     return NextResponse.json({ error: e?.message ?? "Failed to delete pulse data" }, { status: 500 });

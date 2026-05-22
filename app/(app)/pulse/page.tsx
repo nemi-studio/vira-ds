@@ -88,11 +88,14 @@ export default function DashboardPage() {
 
       {/* Level 2 — pill tabs */}
       <div style={{ display: "flex", gap: "8px", padding: "16px 24px" }}>
-        {(["Overview", "Watch", "Record"] as Tab[]).map((tab) => (
-          <Chip key={tab} variant="nav" active={activeTab === tab} onClick={() => setActiveTab(tab)}>
-            {tab}
-          </Chip>
-        ))}
+        {(["Overview", "Watch", "Record"] as Tab[]).map((tab) => {
+          const icons: Record<Tab, string> = { Overview: "analytics", Watch: "visibility", Record: "assignment" };
+          return (
+            <Chip key={tab} variant="nav" active={activeTab === tab} icon={icons[tab]} onClick={() => setActiveTab(tab)}>
+              {tab}
+            </Chip>
+          );
+        })}
       </div>
 
       {/* Content */}

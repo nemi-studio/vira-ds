@@ -1042,6 +1042,11 @@ export default function AccountPage() {
         throw new Error(data.error || "Failed to delete pulse data");
       }
       setDeletePulseSuccess(true);
+      setTimeout(() => {
+        setShowDeletePulseModal(false);
+        setDeletePulseSuccess(false);
+        router.refresh();
+      }, 1200);
     } catch (err: any) {
       setDeletePulseError(err.message);
     } finally {
