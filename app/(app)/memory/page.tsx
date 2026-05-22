@@ -1522,11 +1522,6 @@ export default function MemoryPage() {
           <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             Memory
           </h1>
-          {activeTab === "composition" && (
-            <Button variant="primary" onClick={() => setCompAddTriggered(true)}>
-              Add composition rule
-            </Button>
-          )}
         </div>
 
         {/* Level 2 — pill tabs */}
