@@ -80,9 +80,9 @@ function groupBy<T>(arr: T[], fn: (t: T) => string): [string, T[]][] {
 }
 
 function gridColsForRole(role: string): string {
-  if (role === "Heading") return "1fr";
-  if (role === "Code") return "repeat(3, 1fr)";
-  return "repeat(2, 1fr)";
+  if (role === "Heading") return "1fr";          // Display/Heading: full width
+  if (role === "Code") return "repeat(3, 1fr)";  // Mono/Code: 3 columns
+  return "repeat(2, 1fr)";                       // Body/Caption/Other: 2 columns
 }
 
 const LAYER_LABELS: Record<number, string> = { 1: "Core", 2: "System", 3: "Expression" };
@@ -869,31 +869,6 @@ function TokenRelationshipView({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-      {/* Back */}
-      <button
-        type="button"
-        onClick={onBack}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: "6px",
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          padding: "0",
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-small)",
-          color: "var(--ui-text-2)",
-          alignSelf: "flex-start",
-        }}
-        onMouseEnter={(e) => (e.currentTarget.style.color = "var(--ui-text-1)")}
-        onMouseLeave={(e) => (e.currentTarget.style.color = "var(--ui-text-2)")}
-      >
-        <span className="material-symbols-rounded" style={{ fontSize: "18px" }}>
-          arrow_back
-        </span>
-        Overview
-      </button>
 
       {/* Canvas */}
       <div
@@ -908,12 +883,39 @@ function TokenRelationshipView({
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
-          padding: "32px 24px",
+          padding: "64px 24px 32px",
           gap: "0",
           minHeight: "320px",
           overflow: "hidden",
         }}
       >
+        {/* Back button — inside canvas, top-left */}
+        <button
+          type="button"
+          onClick={onBack}
+          style={{
+            position: "absolute",
+            top: "var(--1, 16px)",
+            left: "var(--1, 16px)",
+            zIndex: 10,
+            display: "flex",
+            alignItems: "center",
+            gap: "var(--0-375, 6px)",
+            background: "var(--ui-fill-1)",
+            border: "1px solid var(--ui-border)",
+            borderRadius: "var(--radius-pill, 999px)",
+            padding: "var(--0-375, 6px) var(--0-75, 12px)",
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-small)",
+            color: "var(--ui-text-2)",
+            cursor: "pointer",
+          }}
+        >
+          <span className="material-symbols-rounded" style={{ fontSize: 14 }}>
+            arrow_back
+          </span>
+          Overview
+        </button>
         {/* SVG connector layer */}
         <svg
           style={{
@@ -991,34 +993,43 @@ function TokenRelationshipView({
           <TokenCard rule={token} />
         </div>
 
-        {/* Connected cards row */}
+        {/* Connected cards row — scrollable */}
         {hasConnections && (
           <div
             style={{
               position: "relative",
               zIndex: 2,
               marginTop: "80px",
-              display: "flex",
-              flexWrap: "wrap",
-              justifyContent: "center",
-              gap: "var(--section-gap, 24px)",
+              width: "100%",
+              overflowX: "auto",
+              scrollbarWidth: "none",
+              paddingBottom: "var(--1, 16px)",
             }}
           >
-            {connectedEntries.map(({ rel, connectedId, connectedToken }) => {
-              if (!connectedToken) return null;
-              return (
-                <div
-                  key={`${rel._id}-${connectedId}`}
-                  ref={(el) => {
-                    if (el) connectedRefs.current.set(connectedId, el);
-                    else connectedRefs.current.delete(connectedId);
-                  }}
-                  style={{ width: "200px", flexShrink: 0 }}
-                >
-                  <TokenCard rule={connectedToken} compact />
-                </div>
-              );
-            })}
+            <div
+              style={{
+                display: "flex",
+                gap: "var(--section-gap, 24px)",
+                width: "max-content",
+                margin: "0 auto",
+              }}
+            >
+              {connectedEntries.map(({ rel, connectedId, connectedToken }) => {
+                if (!connectedToken) return null;
+                return (
+                  <div
+                    key={`${rel._id}-${connectedId}`}
+                    ref={(el) => {
+                      if (el) connectedRefs.current.set(connectedId, el);
+                      else connectedRefs.current.delete(connectedId);
+                    }}
+                    style={{ minWidth: "200px", maxWidth: "200px", flexShrink: 0 }}
+                  >
+                    <TokenCard rule={connectedToken} />
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
@@ -1301,7 +1312,7 @@ export function CompositionTab({
 
   // ── Overview ──
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "40px" }}>
+    <div style={{ padding: "var(--1-5, 24px)", display: "flex", flexDirection: "column", gap: "40px" }}>
 
       {/* Typography section */}
       <div style={{ padding: "0 0" }}>

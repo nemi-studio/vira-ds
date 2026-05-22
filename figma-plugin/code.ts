@@ -59,7 +59,7 @@ async function collectTokens(): Promise<Token[]> {
 
   // ── Local Variables (Design Token API) ─────────────────────────────────
   try {
-    const variables = figma.variables.getLocalVariables();
+    const variables = await figma.variables.getLocalVariablesAsync();
     for (const variable of variables) {
       const modeIds = Object.keys(variable.valuesByMode);
       if (modeIds.length === 0) continue;
@@ -75,7 +75,7 @@ async function collectTokens(): Promise<Token[]> {
       const name = variable.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
       const category = inferCategory(name, resolvedType);
 
-      const collection = figma.variables.getVariableCollectionById(variable.variableCollectionId);
+      const collection = await figma.variables.getVariableCollectionByIdAsync(variable.variableCollectionId);
       const collectionModes = collection?.modes ?? [];
 
       let properties: Property[];
@@ -103,7 +103,7 @@ async function collectTokens(): Promise<Token[]> {
   }
 
   // ── Local Paint Styles (Colour Styles) ──────────────────────────────────
-  for (const style of figma.getLocalPaintStyles()) {
+  for (const style of await figma.getLocalPaintStylesAsync()) {
     const solid = style.paints.find((p) => p.type === "SOLID") as SolidPaint | undefined;
     if (!solid) continue;
     const { r, g, b } = solid.color;
@@ -113,7 +113,7 @@ async function collectTokens(): Promise<Token[]> {
   }
 
   // ── Local Text Styles (Typography) ──────────────────────────────────────
-  for (const style of figma.getLocalTextStyles()) {
+  for (const style of await figma.getLocalTextStylesAsync()) {
     const name = style.name.replace(/\//g, "-").replace(/\s+/g, "-").toLowerCase();
     const family = style.fontName ? (style.fontName as FigmaFontName).family : "";
     if (!family && !style.fontSize) continue;
