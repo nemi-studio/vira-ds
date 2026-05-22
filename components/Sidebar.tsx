@@ -27,6 +27,7 @@ const SETTINGS_GROUPS = [
       { id: "projects",     label: "Projects" },
       { id: "integrations", label: "Integrations" },
       { id: "api-keys",     label: "API Keys" },
+      { id: "pulse",        label: "Pulse" },
     ],
   },
   {
@@ -388,8 +389,6 @@ export default function Sidebar() {
             <NavLink href="/pulse"     icon="electric_bolt" label="Pulse"   tooltip="Your brand health overview and audit history" />
             <NavLink href="/memory"    icon="cognition"     label="Memory"  tooltip="Your design tokens and brand rules" />
             <NavLink href="/counsel"   icon="send"          label="Counsel" tooltip="Ask Vira anything about your brand" />
-            <NavLink href="/record"    icon="book_4"        label="Record"  tooltip="Suggested fixes from your audits" />
-            <NavLink href="/watch"     icon="visibility"    label="Watch"   tooltip="Scheduled monitoring of your live URLs" />
           </div>
         </div>
 

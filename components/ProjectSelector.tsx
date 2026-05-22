@@ -121,11 +121,12 @@ export default function ProjectSelector() {
     <div className="relative">
       <button
         onClick={() => setShowDropdown(!showDropdown)}
-        className="flex items-center justify-between w-full px-3 py-2 rounded-lg
-          bg-vira-neutral-100 dark:bg-zinc-800 
+        className="flex items-center justify-between w-full px-3 py-2
+          bg-vira-neutral-100 dark:bg-zinc-800
           hover:bg-vira-neutral-200 dark:hover:bg-zinc-700
           border border-vira-neutral-200 dark:border-white/10
           transition-colors"
+        style={{ borderRadius: "var(--radius-sm)" }}
       >
         <span style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", fontWeight: 500 }} className="truncate">
           {currentProject.name}
@@ -139,7 +140,8 @@ export default function ProjectSelector() {
         <>
           <div className="fixed inset-0 z-10" onClick={() => setShowDropdown(false)} />
           <div className="absolute top-full left-0 mt-2 w-full bg-white dark:bg-zinc-900
-            border border-vira-neutral-200 dark:border-white/10 rounded-xl z-20 overflow-hidden">
+            border border-vira-neutral-200 dark:border-white/10 z-20 overflow-hidden"
+            style={{ borderRadius: "var(--radius-sm)" }}>
             <div className="p-2 space-y-1 max-h-64 overflow-y-auto">
               {projects.map((project) => (
                 <button

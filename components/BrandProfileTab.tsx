@@ -28,6 +28,37 @@ interface BrandProfile {
   channelTones: ChannelTone[];
 }
 
+// ── Brand Latitude types ──────────────────────────────────────────────────────
+
+const TOLERANCE_CATEGORIES = ["Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"] as const;
+type ToleranceCategory = typeof TOLERANCE_CATEGORIES[number];
+
+const DEFAULT_TOLERANCES: Record<ToleranceCategory, number> = {
+  Colors: 0, Typography: 0, Size: 5, Spacing: 10, Radius: 10, Motion: 20, Other: 0,
+};
+
+const CATEGORY_LAYERS: Record<ToleranceCategory, { layer: number; label: string }> = {
+  Colors:     { layer: 1, label: "Core" },
+  Typography: { layer: 1, label: "Core" },
+  Size:       { layer: 2, label: "System" },
+  Spacing:    { layer: 2, label: "System" },
+  Radius:     { layer: 2, label: "System" },
+  Motion:     { layer: 3, label: "Expression" },
+  Other:      { layer: 2, label: "System" },
+};
+
+interface BrandContextRecord {
+  _id: string;
+  name: string;
+  description?: string;
+  startDate: string;
+  endDate: string;
+  active: boolean;
+  tolerances: Partial<Record<ToleranceCategory, number | null>>;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+
 const inputBase: React.CSSProperties = {
   width: "100%",
   border: "1px solid var(--ui-border)",
@@ -393,6 +424,7 @@ export default function BrandProfileTab({
   projectId: string;
   showToast: (msg: string) => void;
 }) {
+  // Brand profile state
   const [profile, setProfile] = useState<BrandProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [showSaved, setShowSaved] = useState(false);
@@ -400,9 +432,49 @@ export default function BrandProfileTab({
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const profileIdRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    if (projectId) fetchProfile();
+  // Brand Latitude state
+  const [tolerances, setTolerances] = useState<Record<ToleranceCategory, number>>({ ...DEFAULT_TOLERANCES });
+  const [toleranceLoading, setToleranceLoading] = useState(false);
+  const [toleranceSavedFor, setToleranceSavedFor] = useState<ToleranceCategory | null>(null);
+  const [contexts, setContexts] = useState<BrandContextRecord[]>([]);
+  const [contextsLoading, setContextsLoading] = useState(false);
+  const [showContextForm, setShowContextForm] = useState(false);
+  const [ctxName, setCtxName] = useState("");
+  const [ctxDescription, setCtxDescription] = useState("");
+  const [ctxStartDate, setCtxStartDate] = useState("");
+  const [ctxEndDate, setCtxEndDate] = useState("");
+  const [ctxTolerances, setCtxTolerances] = useState<Partial<Record<ToleranceCategory, number>>>({});
+  const [ctxSaving, setCtxSaving] = useState(false);
+  const [ctxError, setCtxError] = useState<string | null>(null);
+  const [deletingContextId, setDeletingContextId] = useState<string | null>(null);
+  const debounceRefs = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  const fetchContextsData = useCallback(async () => {
+    setContextsLoading(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/contexts`, { credentials: "include" });
+      if (!res.ok) return;
+      const { contexts: data } = await res.json();
+      setContexts(data);
+    } catch {
+      // non-fatal
+    } finally {
+      setContextsLoading(false);
+    }
   }, [projectId]);
+
+  useEffect(() => {
+    if (!projectId) return;
+    fetchProfile();
+    // Tolerance
+    setToleranceLoading(true);
+    fetch(`/api/projects/${projectId}/tolerance`, { credentials: "include" })
+      .then((r) => r.ok ? r.json() : null)
+      .then((d) => { if (d) setTolerances((prev) => ({ ...prev, ...d.categories })); })
+      .finally(() => setToleranceLoading(false));
+    // Contexts
+    fetchContextsData();
+  }, [projectId, fetchContextsData]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function fetchProfile() {
     setLoading(true);
@@ -477,6 +549,69 @@ export default function BrandProfileTab({
     updateProfile({ ...profile, channelTones: [...profile.channelTones, newTone] });
   }
 
+  // Brand Latitude functions
+
+  function handleSliderChange(cat: ToleranceCategory, value: number) {
+    setTolerances((prev) => ({ ...prev, [cat]: value }));
+    clearTimeout(debounceRefs.current[cat]);
+    debounceRefs.current[cat] = setTimeout(async () => {
+      try {
+        await fetch(`/api/projects/${projectId}/tolerance`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ categories: { [cat]: value } }),
+        });
+        setToleranceSavedFor(cat);
+        setTimeout(() => setToleranceSavedFor(null), 1800);
+      } catch {
+        // non-fatal
+      }
+    }, 500);
+  }
+
+  async function saveContext() {
+    if (!ctxName.trim() || !ctxStartDate || !ctxEndDate) return;
+    setCtxSaving(true);
+    setCtxError(null);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/contexts`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({
+          name: ctxName.trim(),
+          description: ctxDescription.trim() || undefined,
+          startDate: ctxStartDate,
+          endDate: ctxEndDate,
+          tolerances: ctxTolerances,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        throw new Error(data.error ?? "Failed to save context");
+      }
+      setShowContextForm(false);
+      setCtxName(""); setCtxDescription(""); setCtxStartDate(""); setCtxEndDate(""); setCtxTolerances({});
+      await fetchContextsData();
+    } catch (err: any) {
+      setCtxError(err.message);
+    } finally {
+      setCtxSaving(false);
+    }
+  }
+
+  async function deleteContext(contextId: string) {
+    if (!confirm("Delete this campaign context?")) return;
+    setDeletingContextId(contextId);
+    try {
+      await fetch(`/api/projects/${projectId}/contexts/${contextId}`, { method: "DELETE", credentials: "include" });
+      await fetchContextsData();
+    } finally {
+      setDeletingContextId(null);
+    }
+  }
+
   if (loading) {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "64px 24px" }}>
@@ -516,6 +651,23 @@ export default function BrandProfileTab({
           cursor: pointer;
           border: 2px solid #fff;
           box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+        }
+        .brand-latitude-sliders input[type="range"] {
+          -webkit-appearance: none;
+          appearance: none;
+          background: transparent;
+          cursor: pointer;
+          width: 100%;
+        }
+        .brand-latitude-sliders input[type="range"]::-webkit-slider-runnable-track {
+          background: var(--ui-border);
+          height: 4px;
+          border-radius: 2px;
+        }
+        .brand-latitude-sliders input[type="range"]::-moz-range-track {
+          background: var(--ui-border);
+          height: 4px;
+          border-radius: 2px;
         }
       `}</style>
 
@@ -609,6 +761,185 @@ export default function BrandProfileTab({
             ))}
           </div>
         </section>
+
+        {/* ── Brand Latitude ── */}
+        <section className="brand-latitude-sliders" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+              Brand Latitude
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+              Configure how strictly Vira enforces each token category. Layer 1 tokens are always enforced. Layer 2 and 3 tokens respect these tolerances.
+            </p>
+          </div>
+
+          <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
+            {toleranceLoading ? (
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>Loading…</p>
+            ) : (
+              TOLERANCE_CATEGORIES.map((cat) => {
+                const { layer, label } = CATEGORY_LAYERS[cat];
+                const val = tolerances[cat] ?? DEFAULT_TOLERANCES[cat];
+                const isExpression = layer === 3;
+                const savedHere = toleranceSavedFor === cat;
+                return (
+                  <div key={cat} style={{ display: "flex", alignItems: "center", gap: "16px" }}>
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px", width: "144px", flexShrink: 0 }}>
+                      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>{cat}</span>
+                      <span style={{
+                        padding: "1px 6px",
+                        borderRadius: "4px",
+                        border: `1px solid ${isExpression ? "color-mix(in srgb, var(--primary-500) 30%, transparent)" : "var(--color-border)"}`,
+                        fontSize: "var(--text-micro)",
+                        fontFamily: "var(--font-jakarta)",
+                        background: isExpression ? "color-mix(in srgb, var(--primary-500) 10%, transparent)" : "var(--ui-bg-2)",
+                        color: isExpression ? "color-mix(in srgb, var(--primary-500) 70%, transparent)" : "var(--ui-text-2)",
+                      }}>
+                        {label}
+                      </span>
+                    </div>
+                    <div style={{ flex: 1 }}>
+                      <input
+                        type="range"
+                        min={0} max={100} step={5}
+                        value={val}
+                        onChange={(e) => handleSliderChange(cat, Number(e.target.value))}
+                      />
+                    </div>
+                    <div style={{ width: "56px", textAlign: "right", flexShrink: 0 }}>
+                      {savedHere ? (
+                        <span style={{ fontSize: "var(--text-small)", color: "var(--primary-500)", fontFamily: "var(--font-jakarta)" }}>Saved</span>
+                      ) : (
+                        <span style={{ fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)", fontVariantNumeric: "tabular-nums" }}>±{val}%</span>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          {/* Campaign contexts */}
+          <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
+            <div>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+                Campaign contexts
+              </p>
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontStyle: "italic", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+                Override tolerances for a specific campaign or time period. Active contexts take precedence over your base settings.
+              </p>
+            </div>
+
+            {contextsLoading ? (
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>Loading…</p>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                {contexts.map((ctx) => {
+                  const now = new Date();
+                  const start = new Date(ctx.startDate);
+                  const end = new Date(ctx.endDate);
+                  const isCurrentlyActive = ctx.active && start <= now && end >= now;
+                  const overrides = Object.entries(ctx.tolerances).filter(([, v]) => v !== null && v !== undefined) as [string, number][];
+                  return (
+                    <div key={ctx._id} style={{ borderRadius: "10px", padding: "12px", background: "var(--ui-fill-1)", border: "1px solid var(--ui-border)" }}>
+                      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "8px" }}>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>{ctx.name}</span>
+                            {isCurrentlyActive && (
+                              <span style={{ padding: "1px 6px", borderRadius: "4px", fontSize: "var(--text-micro)", background: "color-mix(in srgb, var(--primary-500) 12%, transparent)", color: "var(--primary-500)", fontFamily: "var(--font-jakarta)", fontWeight: 500 }}>
+                                Active
+                              </span>
+                            )}
+                          </div>
+                          <p style={{ margin: "2px 0 0", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>
+                            {start.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                            {" — "}
+                            {end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                          </p>
+                          {overrides.length > 0 && (
+                            <p style={{ margin: "4px 0 0", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>
+                              {overrides.map(([c, v]) => `${c}: ±${v}%`).join(" · ")}
+                            </p>
+                          )}
+                        </div>
+                        <Button variant="text-danger" size="sm" disabled={deletingContextId === ctx._id} onClick={() => deleteContext(ctx._id)}>
+                          {deletingContextId === ctx._id ? "…" : "Delete"}
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+                {contexts.length === 0 && !showContextForm && (
+                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>No campaign contexts yet.</p>
+                )}
+              </div>
+            )}
+
+            {showContextForm ? (
+              <div style={{ borderRadius: "10px", padding: "16px", display: "flex", flexDirection: "column", gap: "12px", background: "var(--ui-fill-1)", border: "1px solid var(--ui-border)" }}>
+                <input
+                  type="text" value={ctxName} onChange={(e) => setCtxName(e.target.value)}
+                  placeholder="Campaign name"
+                  style={inputBase}
+                />
+                <input
+                  type="text" value={ctxDescription} onChange={(e) => setCtxDescription(e.target.value)}
+                  placeholder="Description (optional)"
+                  style={inputBase}
+                />
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                  <div>
+                    <label style={{ display: "block", marginBottom: "4px", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>Start date</label>
+                    <input type="date" value={ctxStartDate} onChange={(e) => setCtxStartDate(e.target.value)} style={inputBase} />
+                  </div>
+                  <div>
+                    <label style={{ display: "block", marginBottom: "4px", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>End date</label>
+                    <input type="date" value={ctxEndDate} onChange={(e) => setCtxEndDate(e.target.value)} style={inputBase} />
+                  </div>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
+                    Tolerance overrides (leave blank to inherit base settings)
+                  </p>
+                  {TOLERANCE_CATEGORIES.map((cat) => (
+                    <div key={cat} style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                      <span style={{ width: "96px", flexShrink: 0, fontSize: "var(--text-small)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}>{cat}</span>
+                      <input
+                        type="number" min={0} max={100}
+                        value={ctxTolerances[cat] ?? ""}
+                        onChange={(e) => {
+                          const v = e.target.value === "" ? undefined : Number(e.target.value);
+                          setCtxTolerances((prev) => {
+                            const next = { ...prev };
+                            if (v === undefined) delete next[cat];
+                            else next[cat] = v;
+                            return next;
+                          });
+                        }}
+                        placeholder="—"
+                        style={{ width: "80px", textAlign: "center", ...inputBase }}
+                      />
+                      <span style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>%</span>
+                    </div>
+                  ))}
+                </div>
+                {ctxError && <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)", margin: 0 }}>{ctxError}</p>}
+                <div style={{ display: "flex", gap: "8px", paddingTop: "4px" }}>
+                  <Button variant="primary" loading={ctxSaving} disabled={ctxSaving || !ctxName.trim() || !ctxStartDate || !ctxEndDate} onClick={saveContext}>
+                    {ctxSaving ? "Saving…" : "Save context"}
+                  </Button>
+                  <Button variant="text" onClick={() => { setShowContextForm(false); setCtxError(null); }}>Cancel</Button>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <Button variant="text" onClick={() => setShowContextForm(true)}>+ Add context</Button>
+              </div>
+            )}
+          </div>
+        </section>
+
       </div>
 
       {showAddChannel && (

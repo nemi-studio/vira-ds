@@ -1,49 +1,27 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { ReactNode, RefObject, ChangeEvent, Dispatch, SetStateAction } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip, IconButton } from "@/components/ui";
+import { getDetailedAuditHistory } from "@/app/actions/audit";
 
 // ── Constants & Types ─────────────────────────────────────────────────────────
 
 const CATEGORIES = ["Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"] as const;
 type Category = typeof CATEGORIES[number];
 
-const CATEGORY_LAYERS: Record<Category, { layer: number; label: string }> = {
-  Colors:     { layer: 1, label: "Core" },
-  Typography: { layer: 1, label: "Core" },
-  Size:       { layer: 2, label: "System" },
-  Spacing:    { layer: 2, label: "System" },
-  Radius:     { layer: 2, label: "System" },
-  Motion:     { layer: 3, label: "Expression" },
-  Other:      { layer: 2, label: "System" },
-};
-
-const DEFAULT_TOLERANCES: Record<Category, number> = {
-  Colors: 0, Typography: 0, Size: 5, Spacing: 10, Radius: 10, Motion: 20, Other: 0,
-};
-
-interface BrandContext {
-  _id: string;
-  name: string;
-  description?: string;
-  startDate: string;
-  endDate: string;
-  active: boolean;
-  tolerances: Partial<Record<Category, number | null>>;
-}
 
 type ActiveSection =
   | "profile" | "billing" | "projects" | "integrations"
-  | "api-keys" | "security" | "activity";
+  | "api-keys" | "security" | "activity" | "pulse";
 
 const VALID_SECTIONS: ActiveSection[] = [
   "profile", "billing", "projects", "integrations",
-  "api-keys", "security", "activity",
+  "api-keys", "security", "activity", "pulse",
 ];
 
 type SetState<T> = Dispatch<SetStateAction<T>>;
@@ -233,29 +211,6 @@ function ProjectsSection({
   setDefaultProject,
   setShowNewProjectModal,
   router,
-  tolerances,
-  toleranceLoading,
-  toleranceSavedFor,
-  handleSliderChange,
-  contexts,
-  contextsLoading,
-  showContextForm,
-  setShowContextForm,
-  ctxName,
-  setCtxName,
-  ctxDescription,
-  setCtxDescription,
-  ctxStartDate,
-  setCtxStartDate,
-  ctxEndDate,
-  setCtxEndDate,
-  ctxTolerances,
-  setCtxTolerances,
-  ctxSaving,
-  ctxError,
-  saveContext,
-  deleteContext,
-  deletingContextId,
 }: {
   showSuccess: boolean;
   projects: any[];
@@ -274,67 +229,8 @@ function ProjectsSection({
   setDefaultProject: (id: string) => void;
   setShowNewProjectModal: SetState<boolean>;
   router: RouterLike;
-  tolerances: Record<Category, number>;
-  toleranceLoading: boolean;
-  toleranceSavedFor: Category | null;
-  handleSliderChange: (cat: Category, value: number) => void;
-  contexts: BrandContext[];
-  contextsLoading: boolean;
-  showContextForm: boolean;
-  setShowContextForm: SetState<boolean>;
-  ctxName: string;
-  setCtxName: SetState<string>;
-  ctxDescription: string;
-  setCtxDescription: SetState<string>;
-  ctxStartDate: string;
-  setCtxStartDate: SetState<string>;
-  ctxEndDate: string;
-  setCtxEndDate: SetState<string>;
-  ctxTolerances: Partial<Record<Category, number>>;
-  setCtxTolerances: SetState<Partial<Record<Category, number>>>;
-  ctxSaving: boolean;
-  ctxError: string | null;
-  saveContext: () => void;
-  deleteContext: (id: string) => void;
-  deletingContextId: string | null;
 }) {
   return (
-    <>
-      <style>{`
-        .brand-latitude-sliders input[type="range"] {
-          -webkit-appearance: none;
-          appearance: none;
-          background: transparent;
-          cursor: pointer;
-          width: 100%;
-        }
-        .brand-latitude-sliders input[type="range"]::-webkit-slider-runnable-track {
-          background: var(--ui-border);
-          height: 4px;
-          border-radius: 2px;
-        }
-        .brand-latitude-sliders input[type="range"]::-webkit-slider-thumb {
-          -webkit-appearance: none;
-          appearance: none;
-          background: var(--primary-500);
-          width: 16px;
-          height: 16px;
-          border-radius: 50%;
-          margin-top: -6px;
-        }
-        .brand-latitude-sliders input[type="range"]::-moz-range-thumb {
-          background: var(--primary-500);
-          width: 16px;
-          height: 16px;
-          border-radius: 50%;
-          border: none;
-        }
-        .brand-latitude-sliders input[type="range"]::-moz-range-track {
-          background: var(--ui-border);
-          height: 4px;
-          border-radius: 2px;
-        }
-      `}</style>
     <SectionShell title="Projects">
       {showSuccess && (
         <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 rounded-xl p-4 mb-6">
@@ -449,195 +345,7 @@ function ProjectsSection({
         )}
       </div>
 
-      {/* Brand Latitude */}
-      <div className="rounded-xl border p-6 brand-latitude-sliders" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <h2 className="mb-1" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>Brand Latitude</h2>
-        <p className="mb-5" style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
-          Configure how strictly Vira enforces each token category. Layer 1 tokens are always enforced. Layer 2 and 3 tokens respect these tolerances.
-        </p>
-
-        {!projectId ? (
-          <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Select a project to configure tolerances.</p>
-        ) : toleranceLoading ? (
-          <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading…</p>
-        ) : (
-          <div className="space-y-4">
-            {CATEGORIES.map((cat) => {
-              const { layer, label } = CATEGORY_LAYERS[cat];
-              const val = tolerances[cat] ?? DEFAULT_TOLERANCES[cat];
-              const isExpression = layer === 3;
-              const savedHere = toleranceSavedFor === cat;
-              return (
-                <div key={cat} className="flex items-center gap-4">
-                  <div className="flex items-center gap-2 w-36 shrink-0">
-                    <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>{cat}</span>
-                    <span
-                      className="px-1.5 py-0.5 rounded border"
-                      style={{
-                        fontSize: "var(--text-micro)",
-                        fontFamily: "var(--font-jakarta)",
-                        background: isExpression
-                          ? "color-mix(in srgb, var(--primary-500) 10%, transparent)"
-                          : "var(--ui-bg-2)",
-                        color: isExpression
-                          ? "color-mix(in srgb, var(--primary-500) 70%, transparent)"
-                          : "var(--ui-text-2)",
-                        borderColor: isExpression
-                          ? "color-mix(in srgb, var(--primary-500) 30%, transparent)"
-                          : "var(--color-border)",
-                      }}
-                    >
-                      {label}
-                    </span>
-                  </div>
-                  <div className="flex-1">
-                    <input
-                      type="range"
-                      min={0} max={100} step={5}
-                      value={val}
-                      onChange={(e) => handleSliderChange(cat, Number(e.target.value))}
-                      className="w-full appearance-none cursor-pointer"
-                    />
-                  </div>
-                  <div className="w-14 text-right shrink-0">
-                    {savedHere ? (
-                      <span style={{ fontSize: "var(--text-small)", color: "var(--primary-500)", fontFamily: "var(--font-jakarta)" }}>Saved</span>
-                    ) : (
-                      <span className="tabular-nums" style={{ fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}>±{val}%</span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {projectId && (
-          <div className="mt-8">
-            <div className="mb-1">
-              <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}>Campaign contexts</span>
-            </div>
-            <p className="mb-4" style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontStyle: "italic" }}>
-              Override tolerances for a specific campaign or time period. Active contexts take precedence over your base settings.
-            </p>
-
-            {contextsLoading ? (
-              <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Loading…</p>
-            ) : (
-              <div className="space-y-2">
-                {contexts.map((ctx) => {
-                  const now = new Date();
-                  const start = new Date(ctx.startDate);
-                  const end = new Date(ctx.endDate);
-                  const isCurrentlyActive = ctx.active && start <= now && end >= now;
-                  const overrides = Object.entries(ctx.tolerances).filter(([, v]) => v !== null && v !== undefined) as [string, number][];
-                  return (
-                    <div key={ctx._id} className="rounded-lg p-3" style={{ background: "var(--ui-bg-2)", border: "1px solid var(--color-border)" }}>
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span style={{ fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}>{ctx.name}</span>
-                            {isCurrentlyActive && (
-                              <span className="px-1.5 py-0.5 rounded" style={{ fontSize: "var(--text-micro)", background: "color-mix(in srgb, var(--primary-500) 12%, transparent)", color: "var(--primary-500)", fontFamily: "var(--font-jakarta)", fontWeight: 500 }}>
-                                Active
-                              </span>
-                            )}
-                          </div>
-                          <p className="mt-0.5" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>
-                            {start.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-                            {" — "}
-                            {end.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
-                          </p>
-                          {overrides.length > 0 && (
-                            <p className="mt-1" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>
-                              {overrides.map(([cat, v]) => `${cat}: ±${v}%`).join(" · ")}
-                            </p>
-                          )}
-                        </div>
-                        <Button variant="text-danger" size="sm" disabled={deletingContextId === ctx._id} onClick={() => deleteContext(ctx._id)}>
-                          {deletingContextId === ctx._id ? "…" : "Delete"}
-                        </Button>
-                      </div>
-                    </div>
-                  );
-                })}
-                {contexts.length === 0 && !showContextForm && (
-                  <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>No campaign contexts yet.</p>
-                )}
-              </div>
-            )}
-
-            {showContextForm ? (
-              <div className="mt-3 rounded-lg p-4 space-y-3" style={{ background: "var(--ui-bg-2)", border: "1px solid var(--color-border)" }}>
-                <input
-                  type="text" value={ctxName} onChange={(e) => setCtxName(e.target.value)}
-                  placeholder="Campaign name" className="w-full rounded-lg px-3 py-2 outline-none"
-                  style={{ fontSize: "var(--text-secondary)", background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}
-                />
-                <input
-                  type="text" value={ctxDescription} onChange={(e) => setCtxDescription(e.target.value)}
-                  placeholder="Description (optional)" className="w-full rounded-lg px-3 py-2 outline-none"
-                  style={{ fontSize: "var(--text-secondary)", background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}
-                />
-                <div className="grid grid-cols-2 gap-2">
-                  <div>
-                    <label className="mb-1 block" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>Start date</label>
-                    <input type="date" value={ctxStartDate} onChange={(e) => setCtxStartDate(e.target.value)}
-                      className="w-full rounded-lg px-3 py-2 outline-none"
-                      style={{ fontSize: "var(--text-secondary)", background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>End date</label>
-                    <input type="date" value={ctxEndDate} onChange={(e) => setCtxEndDate(e.target.value)}
-                      className="w-full rounded-lg px-3 py-2 outline-none"
-                      style={{ fontSize: "var(--text-secondary)", background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}
-                    />
-                  </div>
-                </div>
-                <div className="space-y-2">
-                  <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>
-                    Tolerance overrides (leave blank to inherit base settings)
-                  </p>
-                  {CATEGORIES.map((cat) => (
-                    <div key={cat} className="flex items-center gap-3">
-                      <span className="w-24 shrink-0" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}>{cat}</span>
-                      <input
-                        type="number" min={0} max={100}
-                        value={ctxTolerances[cat] ?? ""}
-                        onChange={(e) => {
-                          const v = e.target.value === "" ? undefined : Number(e.target.value);
-                          setCtxTolerances((prev) => {
-                            const next = { ...prev };
-                            if (v === undefined) delete next[cat];
-                            else next[cat] = v;
-                            return next;
-                          });
-                        }}
-                        placeholder="—"
-                        className="w-20 rounded px-2 py-1 outline-none text-center"
-                        style={{ fontSize: "var(--text-secondary)", background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)" }}
-                      />
-                      <span style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>%</span>
-                    </div>
-                  ))}
-                </div>
-                {ctxError && <p style={{ fontSize: "var(--text-small)", color: "var(--color-destructive)", fontFamily: "var(--font-jakarta)" }}>{ctxError}</p>}
-                <div className="flex gap-2 pt-1">
-                  <Button variant="primary" loading={ctxSaving} disabled={ctxSaving || !ctxName.trim() || !ctxStartDate || !ctxEndDate} onClick={saveContext}>
-                    {ctxSaving ? "Saving…" : "Save context"}
-                  </Button>
-                  <Button variant="text" onClick={() => setShowContextForm(false)}>Cancel</Button>
-                </div>
-              </div>
-            ) : (
-              <div className="mt-3"><Button variant="text" onClick={() => setShowContextForm(true)}>+ Add context</Button></div>
-            )}
-          </div>
-        )}
-      </div>
     </SectionShell>
-    </>
   );
 }
 
@@ -923,6 +631,43 @@ function ActivitySection() {
   );
 }
 
+// ── PulseSection ──────────────────────────────────────────────────────────────
+
+function PulseSection({
+  onExportPDF,
+  onExportCSV,
+  onCopyLink,
+  onDeleteClick,
+}: {
+  onExportPDF: () => void;
+  onExportCSV: () => void;
+  onCopyLink: () => void;
+  onDeleteClick: () => void;
+}) {
+  return (
+    <SectionShell title="Pulse">
+      <div className="border p-6 mb-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px" }}>Export</h2>
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 16px" }}>
+          Export your audit history and compliance scores.
+        </p>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <Button variant="ghost" onClick={onExportPDF}>Export as PDF</Button>
+          <Button variant="ghost" onClick={onExportCSV}>Export as CSV</Button>
+          <Button variant="ghost" onClick={onCopyLink}>Copy shareable link</Button>
+        </div>
+      </div>
+      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px" }}>Data</h2>
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", margin: "0 0 16px" }}>
+          Permanently delete all audit history, scores and violations for your account. This action cannot be undone.
+        </p>
+        <Button variant="ghost" onClick={onDeleteClick}>Delete all Pulse data</Button>
+      </div>
+    </SectionShell>
+  );
+}
+
 // ── AccountPage ───────────────────────────────────────────────────────────────
 
 export default function AccountPage() {
@@ -1040,22 +785,13 @@ export default function AccountPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteSuccess, setDeleteSuccess] = useState(false);
 
-  // Brand Latitude
-  const [tolerances, setTolerances] = useState<Record<Category, number>>({ ...DEFAULT_TOLERANCES });
-  const [toleranceLoading, setToleranceLoading] = useState(false);
-  const [toleranceSavedFor, setToleranceSavedFor] = useState<Category | null>(null);
-  const [contexts, setContexts] = useState<BrandContext[]>([]);
-  const [contextsLoading, setContextsLoading] = useState(false);
-  const [showContextForm, setShowContextForm] = useState(false);
-  const [ctxName, setCtxName] = useState("");
-  const [ctxDescription, setCtxDescription] = useState("");
-  const [ctxStartDate, setCtxStartDate] = useState("");
-  const [ctxEndDate, setCtxEndDate] = useState("");
-  const [ctxTolerances, setCtxTolerances] = useState<Partial<Record<Category, number>>>({});
-  const [ctxSaving, setCtxSaving] = useState(false);
-  const [ctxError, setCtxError] = useState<string | null>(null);
-  const [deletingContextId, setDeletingContextId] = useState<string | null>(null);
-  const debounceRefs = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+  // Pulse section
+  const [showDeletePulseModal, setShowDeletePulseModal] = useState(false);
+  const [deletePulseLoading, setDeletePulseLoading] = useState(false);
+  const [deletePulseError, setDeletePulseError] = useState<string | null>(null);
+  const [deletePulseSuccess, setDeletePulseSuccess] = useState(false);
+  const [pulseExportToast, setPulseExportToast] = useState<string | null>(null);
+
 
   useEffect(() => {
     checkGithubStatus();
@@ -1069,102 +805,6 @@ export default function AccountPage() {
       setTimeout(() => setShowSuccess(false), 5000);
     }
   }, [searchParams]);
-
-  const fetchTolerance = useCallback(async (pid: string) => {
-    setToleranceLoading(true);
-    try {
-      const res = await fetch(`/api/projects/${pid}/tolerance`, { credentials: "include" });
-      if (!res.ok) return;
-      const { categories } = await res.json();
-      setTolerances((prev) => ({ ...prev, ...categories }));
-    } catch {
-      // non-fatal
-    } finally {
-      setToleranceLoading(false);
-    }
-  }, []);
-
-  const fetchContexts = useCallback(async (pid: string) => {
-    setContextsLoading(true);
-    try {
-      const res = await fetch(`/api/projects/${pid}/contexts`, { credentials: "include" });
-      if (!res.ok) return;
-      const { contexts: data } = await res.json();
-      setContexts(data);
-    } catch {
-      // non-fatal
-    } finally {
-      setContextsLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!projectId) return;
-    fetchTolerance(projectId);
-    fetchContexts(projectId);
-  }, [projectId, fetchTolerance, fetchContexts]);
-
-  function handleSliderChange(cat: Category, value: number) {
-    setTolerances((prev) => ({ ...prev, [cat]: value }));
-    clearTimeout(debounceRefs.current[cat]);
-    debounceRefs.current[cat] = setTimeout(async () => {
-      if (!projectId) return;
-      try {
-        await fetch(`/api/projects/${projectId}/tolerance`, {
-          method: "PATCH",
-          headers: { "Content-Type": "application/json" },
-          credentials: "include",
-          body: JSON.stringify({ categories: { [cat]: value } }),
-        });
-        setToleranceSavedFor(cat);
-        setTimeout(() => setToleranceSavedFor(null), 1800);
-      } catch {
-        // non-fatal
-      }
-    }, 500);
-  }
-
-  async function saveContext() {
-    if (!projectId || !ctxName.trim() || !ctxStartDate || !ctxEndDate) return;
-    setCtxSaving(true);
-    setCtxError(null);
-    try {
-      const res = await fetch(`/api/projects/${projectId}/contexts`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({
-          name: ctxName.trim(),
-          description: ctxDescription.trim() || undefined,
-          startDate: ctxStartDate,
-          endDate: ctxEndDate,
-          tolerances: ctxTolerances,
-        }),
-      });
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        throw new Error(data.error ?? "Failed to save context");
-      }
-      setShowContextForm(false);
-      setCtxName(""); setCtxDescription(""); setCtxStartDate(""); setCtxEndDate(""); setCtxTolerances({});
-      await fetchContexts(projectId);
-    } catch (err: any) {
-      setCtxError(err.message);
-    } finally {
-      setCtxSaving(false);
-    }
-  }
-
-  async function deleteContext(contextId: string) {
-    if (!projectId || !confirm("Delete this campaign context?")) return;
-    setDeletingContextId(contextId);
-    try {
-      await fetch(`/api/projects/${projectId}/contexts/${contextId}`, { method: "DELETE", credentials: "include" });
-      await fetchContexts(projectId);
-    } finally {
-      setDeletingContextId(null);
-    }
-  }
 
   async function checkGithubStatus() {
     try {
@@ -1392,6 +1032,65 @@ export default function AccountPage() {
     }
   }
 
+  async function deletePulseData() {
+    setDeletePulseLoading(true);
+    setDeletePulseError(null);
+    try {
+      const res = await fetch("/api/user/delete-pulse-data", { method: "DELETE" });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || "Failed to delete pulse data");
+      }
+      setDeletePulseSuccess(true);
+    } catch (err: any) {
+      setDeletePulseError(err.message);
+    } finally {
+      setDeletePulseLoading(false);
+    }
+  }
+
+  function showPulseExportToast(msg: string) {
+    setPulseExportToast(msg);
+    setTimeout(() => setPulseExportToast(null), 3000);
+  }
+
+  async function exportPulseCSV() {
+    if (!user) return;
+    const history = await getDetailedAuditHistory(user.id, projectId || undefined, 100);
+    const headers = ["Date", "Target", "Type", "Overall Score", ...CATEGORIES, "Total Violations"];
+    const rows = (history as any[]).map((audit) => {
+      const cats = audit.violationsByCategory || {};
+      return [
+        new Date(audit.createdAt).toLocaleDateString(),
+        `"${audit.targetIdentifier || ""}"`,
+        audit.targetType || "",
+        `${audit.complianceScore}%`,
+        ...CATEGORIES.map((c) => cats[c] ?? 0),
+        audit.totalViolations,
+      ];
+    });
+    const csv = [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `vira-pulse-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function exportPulsePDF() {
+    window.print();
+  }
+
+  function copyPulseLink() {
+    const url = new URL(window.location.origin + "/pulse");
+    url.searchParams.set("period", "30d");
+    url.searchParams.set("display", "overall");
+    if (projectId) url.searchParams.set("project", projectId);
+    navigator.clipboard.writeText(url.toString()).then(() => showPulseExportToast("Link copied"));
+  }
+
   const atProjectLimit = subscription && projects.length >= subscription.projectLimit;
 
   return (
@@ -1435,29 +1134,6 @@ export default function AccountPage() {
             setDefaultProject={setDefaultProject}
             setShowNewProjectModal={setShowNewProjectModal}
             router={router}
-            tolerances={tolerances}
-            toleranceLoading={toleranceLoading}
-            toleranceSavedFor={toleranceSavedFor}
-            handleSliderChange={handleSliderChange}
-            contexts={contexts}
-            contextsLoading={contextsLoading}
-            showContextForm={showContextForm}
-            setShowContextForm={setShowContextForm}
-            ctxName={ctxName}
-            setCtxName={setCtxName}
-            ctxDescription={ctxDescription}
-            setCtxDescription={setCtxDescription}
-            ctxStartDate={ctxStartDate}
-            setCtxStartDate={setCtxStartDate}
-            ctxEndDate={ctxEndDate}
-            setCtxEndDate={setCtxEndDate}
-            ctxTolerances={ctxTolerances}
-            setCtxTolerances={setCtxTolerances}
-            ctxSaving={ctxSaving}
-            ctxError={ctxError}
-            saveContext={saveContext}
-            deleteContext={deleteContext}
-            deletingContextId={deletingContextId}
           />
         )}
 
@@ -1509,6 +1185,15 @@ export default function AccountPage() {
         )}
 
         {activeSection === "activity" && <ActivitySection />}
+
+        {activeSection === "pulse" && (
+          <PulseSection
+            onExportPDF={exportPulsePDF}
+            onExportCSV={exportPulseCSV}
+            onCopyLink={copyPulseLink}
+            onDeleteClick={() => { setShowDeletePulseModal(true); setDeletePulseError(null); setDeletePulseSuccess(false); }}
+          />
+        )}
 
       {/* ── Modals ──────────────────────────────────────────────── */}
 
@@ -1629,6 +1314,55 @@ export default function AccountPage() {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {showDeletePulseModal && (
+        <div
+          className="fixed inset-0 flex items-center justify-center p-4 z-50"
+          style={{ backgroundColor: "var(--color-overlay, rgba(0,0,0,0.5))" }}
+          onClick={() => !deletePulseLoading && setShowDeletePulseModal(false)}
+        >
+          <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+              Delete all Pulse data?
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
+              This will permanently delete all audit history, scores and violations. This cannot be undone.
+            </p>
+            {deletePulseError && (
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--color-destructive)", marginBottom: "16px" }}>{deletePulseError}</p>
+            )}
+            {deletePulseSuccess ? (
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)" }}>All Pulse data has been deleted.</p>
+            ) : (
+              <div className="flex justify-end gap-2">
+                <Button variant="text" disabled={deletePulseLoading} onClick={() => setShowDeletePulseModal(false)}>Cancel</Button>
+                <Button variant="destructive" loading={deletePulseLoading} disabled={deletePulseLoading} onClick={deletePulseData}>{deletePulseLoading ? "Deleting…" : "Yes, delete all"}</Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {pulseExportToast && (
+        <div style={{
+          position: "fixed",
+          bottom: "24px",
+          left: "50%",
+          transform: "translateX(-50%)",
+          background: "var(--ui-text-1)",
+          color: "var(--ui-fill-1)",
+          borderRadius: "40px",
+          padding: "10px 20px",
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-secondary)",
+          fontWeight: 500,
+          zIndex: 100,
+          pointerEvents: "none",
+          whiteSpace: "nowrap",
+        }}>
+          {pulseExportToast}
         </div>
       )}
 
