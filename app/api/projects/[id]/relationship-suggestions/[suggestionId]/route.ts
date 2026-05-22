@@ -1,0 +1,72 @@
+import { NextRequest, NextResponse } from "next/server";
+import mongoose from "mongoose";
+import { auth } from "@clerk/nextjs/server";
+import { connectToDB } from "@/lib/mongoose";
+import { validateProjectAccess } from "@/lib/validateProject";
+import RelationshipSuggestion from "@/models/RelationshipSuggestion";
+import TokenRelationship from "@/models/TokenRelationship";
+
+// PATCH /api/projects/[id]/relationship-suggestions/[suggestionId]
+// Body: { action: "accept" | "dismiss" }
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string; suggestionId: string }> }
+) {
+  const { userId } = await auth();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id: projectId, suggestionId } = await params;
+  const deny = await validateProjectAccess(userId, projectId);
+  if (deny) return deny;
+
+  const body = await req.json().catch(() => ({})) as { action?: string };
+  const action = body.action;
+
+  if (action !== "accept" && action !== "dismiss") {
+    return NextResponse.json(
+      { error: "action must be 'accept' or 'dismiss'" },
+      { status: 400 }
+    );
+  }
+
+  await connectToDB();
+
+  const suggestion = await RelationshipSuggestion.findOne({
+    _id: new mongoose.Types.ObjectId(suggestionId),
+    userId,
+    projectId,
+    status: "pending",
+  });
+
+  if (!suggestion) {
+    return NextResponse.json({ error: "Suggestion not found" }, { status: 404 });
+  }
+
+  if (action === "accept") {
+    await TokenRelationship.findOneAndUpdate(
+      {
+        userId,
+        projectId: new mongoose.Types.ObjectId(projectId),
+        sourceTokenId: suggestion.sourceTokenId,
+        targetTokenId: suggestion.targetTokenId,
+      },
+      {
+        $setOnInsert: {
+          userId,
+          projectId: new mongoose.Types.ObjectId(projectId),
+          sourceTokenId: suggestion.sourceTokenId,
+          targetTokenId: suggestion.targetTokenId,
+          relationshipType: suggestion.relationshipType,
+        },
+      },
+      { upsert: true }
+    );
+    suggestion.status = "accepted";
+  } else {
+    suggestion.status = "dismissed";
+  }
+
+  await suggestion.save();
+
+  return NextResponse.json({ ok: true, status: suggestion.status });
+}

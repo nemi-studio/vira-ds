@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/audit",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/relationships",
+      "schedule": "*/10 * * * *"
     }
   ]
 }

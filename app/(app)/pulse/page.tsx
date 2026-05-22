@@ -33,13 +33,13 @@ export default function DashboardPage() {
 
   useEffect(() => {
     if (!projectId) return;
-    fetch(`/api/relationship-suggestions?projectId=${projectId}`, {
+    fetch(`/api/projects/${projectId}/relationship-suggestions`, {
       credentials: "include",
     })
       .then((r) => r.json())
-      .then((data: { count?: number; syncId?: string }) => {
-        if (data.count && data.count > 0 && data.syncId) {
-          setSuggestionBanner({ count: data.count, syncId: data.syncId });
+      .then((data: { total?: number; syncId?: string; bannerDismissed?: boolean }) => {
+        if (data.total && data.total > 0 && data.syncId && !data.bannerDismissed) {
+          setSuggestionBanner({ count: data.total, syncId: data.syncId });
         }
       })
       .catch(() => {});
@@ -53,11 +53,11 @@ export default function DashboardPage() {
   async function dismissSuggestionBanner() {
     if (!suggestionBanner || !projectId) return;
     setSuggestionBanner(null);
-    await fetch("/api/relationship-suggestions/dismiss-banner", {
+    await fetch(`/api/projects/${projectId}/relationship-suggestions`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       credentials: "include",
-      body: JSON.stringify({ projectId, syncId: suggestionBanner.syncId }),
+      body: JSON.stringify({ action: "dismissBanner", syncId: suggestionBanner.syncId }),
     }).catch(() => {});
   }
 

@@ -26,19 +26,25 @@ const RelationshipSuggestionSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "accepted", "rejected"],
+      enum: ["pending", "accepted", "dismissed"],
       default: "pending",
       index: true,
     },
     syncId: { type: String, required: true, index: true },
-    bannerDismissed: { type: Boolean, default: false },
-    confidence: { type: Number, min: 0, max: 1 },
+    confidence: {
+      type: String,
+      enum: ["high", "medium", "low"],
+      required: true,
+    },
+    rationale: { type: String, required: true },
+    accessibilityNote: { type: String },
+    styleNote: { type: String },
   },
   { timestamps: true }
 );
 
 RelationshipSuggestionSchema.index({ userId: 1, projectId: 1, status: 1 });
-RelationshipSuggestionSchema.index({ userId: 1, projectId: 1, syncId: 1 });
+RelationshipSuggestionSchema.index({ projectId: 1, syncId: 1 });
 
 export default mongoose.models.RelationshipSuggestion ||
   mongoose.model("RelationshipSuggestion", RelationshipSuggestionSchema);

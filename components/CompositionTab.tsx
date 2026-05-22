@@ -61,6 +61,18 @@ interface TokenRelationship {
 
 type RelType = TokenRelationship["relationshipType"];
 
+interface RelationshipSuggestionRecord {
+  _id: string;
+  relationshipType: RelType;
+  confidence: "high" | "medium" | "low";
+  rationale: string;
+  accessibilityNote?: string;
+  styleNote?: string;
+  syncId: string;
+  sourceToken: TokenRule | null;
+  targetToken: TokenRule | null;
+}
+
 interface ConnectorPath {
   id: string;
   d: string;
@@ -598,6 +610,395 @@ function TokenCard({
   if (rule.category === "Typography") return <TypographyCard rule={rule} onSelect={onSelect} />;
   if (rule.category === "Colors") return <ColourCard rule={rule} onSelect={onSelect} />;
   return <GenericTokenCard rule={rule} onSelect={onSelect} compact={compact} />;
+}
+
+// ── ConfidenceDot ─────────────────────────────────────────────────────────────
+
+const CONFIDENCE_COLORS: Record<string, string> = {
+  high: "#10b981",
+  medium: "#f59e0b",
+  low: "#94a3b8",
+};
+
+// ── SuggestionReviewFlow ──────────────────────────────────────────────────────
+
+function SuggestionReviewFlow({
+  suggestions,
+  projectId,
+  onExit,
+  showToast,
+}: {
+  suggestions: RelationshipSuggestionRecord[];
+  projectId: string;
+  onExit: () => void;
+  showToast: (msg: string) => void;
+}) {
+  const [index, setIndex] = useState(0);
+  const [acting, setActing] = useState(false);
+
+  const done = index >= suggestions.length;
+  const current = done ? null : suggestions[index];
+  const prevType = index > 0 ? suggestions[index - 1].relationshipType : null;
+  const isNewSection = current && current.relationshipType !== prevType;
+
+  async function act(suggestionId: string, action: "accept" | "dismiss") {
+    if (acting) return;
+    setActing(true);
+    try {
+      await fetch(
+        `/api/projects/${projectId}/relationship-suggestions/${suggestionId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          credentials: "include",
+          body: JSON.stringify({ action }),
+        }
+      );
+      if (action === "accept") showToast("Relationship added");
+    } catch {
+      showToast("Something went wrong");
+    }
+    setIndex((i) => i + 1);
+    setActing(false);
+  }
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if (acting) return;
+      if (e.key === "Escape") { onExit(); return; }
+      if (!current) return;
+      if (e.key === "ArrowRight" || e.key === "Enter") {
+        e.preventDefault();
+        act(current._id, "accept");
+      }
+      if (e.key === "ArrowLeft" || e.key === "Backspace") {
+        e.preventDefault();
+        act(current._id, "dismiss");
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, acting, done]);
+
+  // Completion card
+  if (done) {
+    return (
+      <div
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "16px",
+          padding: "64px 24px",
+          textAlign: "center",
+          border: "1px dashed var(--ui-border)",
+          borderRadius: "var(--radius-md, 12px)",
+        }}
+      >
+        <span
+          className="material-symbols-rounded"
+          style={{ fontSize: "32px", color: "var(--primary-500)" }}
+        >
+          check_circle
+        </span>
+        <p
+          style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-section)",
+            fontWeight: 500,
+            color: "var(--ui-text-1)",
+            margin: 0,
+          }}
+        >
+          All caught up
+        </p>
+        <p
+          style={{
+            fontFamily: "var(--font-lora)",
+            fontStyle: "italic",
+            fontSize: "var(--text-secondary)",
+            color: "var(--ui-text-2)",
+            margin: 0,
+            maxWidth: "360px",
+          }}
+        >
+          Accepted relationships are now visible in the composition graph.
+        </p>
+        <Button variant="ghost" icon="arrow_back" iconPosition="left" onClick={onExit}>
+          Back to overview
+        </Button>
+      </div>
+    );
+  }
+
+  const relStyle = REL_STYLES[current!.relationshipType];
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+      {/* Header */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "12px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <button
+            type="button"
+            onClick={onExit}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              background: "var(--ui-fill-1)",
+              border: "1px solid var(--ui-border)",
+              borderRadius: "var(--radius-pill, 999px)",
+              padding: "6px 12px",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+              color: "var(--ui-text-2)",
+              cursor: "pointer",
+            }}
+          >
+            <span className="material-symbols-rounded" style={{ fontSize: 14 }}>
+              arrow_back
+            </span>
+            Overview
+          </button>
+          {isNewSection && index > 0 && (
+            <span
+              style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                fontWeight: 500,
+                color: relStyle.color,
+                padding: "4px 10px",
+                borderRadius: "999px",
+                background: `color-mix(in srgb, ${relStyle.color} 10%, transparent)`,
+                border: `1px solid color-mix(in srgb, ${relStyle.color} 25%, transparent)`,
+              }}
+            >
+              {relStyle.label}
+            </span>
+          )}
+        </div>
+        <span
+          style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-small)",
+            color: "var(--ui-text-2)",
+          }}
+        >
+          {index + 1} / {suggestions.length}
+        </span>
+      </div>
+
+      {/* Token pair */}
+      <div
+        style={{
+          display: "grid",
+          gridTemplateColumns: "1fr 80px 1fr",
+          gap: "12px",
+          alignItems: "center",
+        }}
+      >
+        <div>
+          {current!.sourceToken ? (
+            <TokenCard rule={current!.sourceToken} />
+          ) : (
+            <div
+              style={{
+                padding: "20px",
+                border: "1px dashed var(--ui-border)",
+                borderRadius: "var(--radius-md, 12px)",
+                textAlign: "center",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                color: "var(--ui-text-2)",
+              }}
+            >
+              Token removed
+            </div>
+          )}
+        </div>
+
+        {/* Connector */}
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          <div
+            style={{
+              width: "8px",
+              height: "8px",
+              borderRadius: "50%",
+              background: relStyle.color,
+              flexShrink: 0,
+            }}
+          />
+          <div
+            style={{
+              width: "2px",
+              flex: 1,
+              minHeight: "24px",
+              background: `color-mix(in srgb, ${relStyle.color} 40%, transparent)`,
+              borderRadius: "1px",
+            }}
+          />
+          <span
+            style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "10px",
+              fontWeight: 500,
+              color: relStyle.color,
+              textAlign: "center",
+              lineHeight: 1.2,
+              maxWidth: "72px",
+              wordBreak: "break-word",
+            }}
+          >
+            {relStyle.label.toLowerCase()}
+          </span>
+          <div
+            style={{
+              width: "2px",
+              flex: 1,
+              minHeight: "24px",
+              background: `color-mix(in srgb, ${relStyle.color} 40%, transparent)`,
+              borderRadius: "1px",
+            }}
+          />
+          <div
+            style={{
+              width: "8px",
+              height: "8px",
+              borderRadius: "50%",
+              background: relStyle.color,
+              flexShrink: 0,
+            }}
+          />
+        </div>
+
+        <div>
+          {current!.targetToken ? (
+            <TokenCard rule={current!.targetToken} />
+          ) : (
+            <div
+              style={{
+                padding: "20px",
+                border: "1px dashed var(--ui-border)",
+                borderRadius: "var(--radius-md, 12px)",
+                textAlign: "center",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                color: "var(--ui-text-2)",
+              }}
+            >
+              Token removed
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Rationale + notes */}
+      <div
+        style={{
+          padding: "16px 20px",
+          borderRadius: "var(--radius-md, 12px)",
+          border: "1px solid var(--ui-border)",
+          background: "var(--ui-fill-1)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "10px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <div
+            style={{
+              width: "8px",
+              height: "8px",
+              borderRadius: "50%",
+              background: CONFIDENCE_COLORS[current!.confidence] ?? "var(--ui-text-2)",
+              flexShrink: 0,
+            }}
+          />
+          <span
+            style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-micro)",
+              color: "var(--ui-text-2)",
+              textTransform: "capitalize",
+            }}
+          >
+            {current!.confidence} confidence
+          </span>
+        </div>
+        <p
+          style={{
+            fontFamily: "var(--font-lora)",
+            fontStyle: "italic",
+            fontSize: "var(--text-secondary)",
+            color: "var(--ui-text-1)",
+            margin: 0,
+            lineHeight: 1.6,
+          }}
+        >
+          {current!.rationale}
+        </p>
+        {(current!.accessibilityNote || current!.styleNote) && (
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", paddingTop: "4px" }}>
+            {current!.accessibilityNote && (
+              <MetaChip label={`♿ ${current!.accessibilityNote}`} />
+            )}
+            {current!.styleNote && <MetaChip label={current!.styleNote} />}
+          </div>
+        )}
+      </div>
+
+      {/* Actions */}
+      <div
+        style={{
+          display: "flex",
+          justifyContent: "flex-end",
+          gap: "8px",
+          alignItems: "center",
+        }}
+      >
+        <span
+          style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-micro)",
+            color: "var(--ui-text-2)",
+            marginRight: "auto",
+          }}
+        >
+          ← dismiss · accept →
+        </span>
+        <Button
+          variant="ghost"
+          loading={acting}
+          onClick={() => act(current!._id, "dismiss")}
+        >
+          Dismiss
+        </Button>
+        <Button
+          variant="primary"
+          loading={acting}
+          onClick={() => act(current!._id, "accept")}
+        >
+          Accept
+        </Button>
+      </div>
+    </div>
+  );
 }
 
 // ── AddRelationshipModal ──────────────────────────────────────────────────────
@@ -1316,6 +1717,8 @@ export function CompositionTab({
   const [loadingRels, setLoadingRels] = useState(true);
   const [selectedToken, setSelectedToken] = useState<TokenRule | null>(null);
   const [projectFontFamilies, setProjectFontFamilies] = useState<Set<string>>(new Set());
+  const [suggestions, setSuggestions] = useState<RelationshipSuggestionRecord[]>([]);
+  const [reviewMode, setReviewMode] = useState(false);
 
   // Load project fonts and build the known-families set.
   useEffect(() => {
@@ -1349,6 +1752,16 @@ export function CompositionTab({
       .catch(() => setRelationships([]))
       .finally(() => setLoadingRels(false));
   }
+
+  useEffect(() => {
+    if (!projectId) return;
+    fetch(`/api/projects/${projectId}/relationship-suggestions`, { credentials: "include" })
+      .then((r) => r.json())
+      .then((data: { suggestions?: RelationshipSuggestionRecord[] }) => {
+        setSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
+      })
+      .catch(() => setSuggestions([]));
+  }, [projectId]);
 
   // addTriggered is kept in the interface for compatibility; the header button
   // is removed from the composition tab in memory/page.tsx (Part 5), so this
@@ -1385,6 +1798,20 @@ export function CompositionTab({
     );
   }
 
+  // ── Suggestion review mode ──
+  if (reviewMode) {
+    return (
+      <div style={{ padding: "var(--1-5, 24px)" }}>
+        <SuggestionReviewFlow
+          suggestions={suggestions}
+          projectId={projectId}
+          onExit={() => setReviewMode(false)}
+          showToast={showToast}
+        />
+      </div>
+    );
+  }
+
   // ── Relationship view (single token) ──
   if (selectedToken) {
     return (
@@ -1403,6 +1830,59 @@ export function CompositionTab({
   // ── Overview ──
   return (
     <div style={{ padding: "var(--1-5, 24px)", display: "flex", flexDirection: "column", gap: "40px" }}>
+
+      {/* Suggestion banner */}
+      {suggestions.length > 0 && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "12px",
+            padding: "12px 16px 12px 20px",
+            borderRadius: "var(--radius-md, 12px)",
+            background: "color-mix(in srgb, var(--primary-500) 8%, transparent)",
+            border: "0.8px solid color-mix(in srgb, var(--primary-500) 25%, transparent)",
+            borderLeft: "3px solid var(--primary-500)",
+          }}
+        >
+          <span
+            className="material-symbols-rounded"
+            style={{ fontSize: "18px", color: "var(--primary-500)", flexShrink: 0 }}
+          >
+            auto_awesome
+          </span>
+          <p
+            style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
+              color: "var(--ui-text-1)",
+              margin: 0,
+              flex: 1,
+            }}
+          >
+            Claude found{" "}
+            <strong style={{ fontWeight: 600 }}>{suggestions.length}</strong> suggested{" "}
+            {suggestions.length === 1 ? "pairing" : "pairings"} to review
+          </p>
+          <button
+            type="button"
+            onClick={() => setReviewMode(true)}
+            style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
+              fontWeight: 500,
+              color: "var(--primary-500)",
+              background: "none",
+              border: "none",
+              cursor: "pointer",
+              padding: "0",
+              whiteSpace: "nowrap",
+            }}
+          >
+            Start review →
+          </button>
+        </div>
+      )}
 
       {/* Typography section */}
       <div style={{ padding: "0 0" }}>

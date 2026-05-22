@@ -3,7 +3,7 @@ import mongoose from "mongoose";
 import { connectToDB } from "@/lib/mongoose";
 import ViraApiKey from "@/models/ViraApiKey";
 import Rule from "@/models/Rule";
-import RelationshipSuggestion from "@/models/RelationshipSuggestion";
+import SyncMeta from "@/models/SyncMeta";
 
 type IncomingToken = {
   name: string;
@@ -87,13 +87,20 @@ export async function POST(req: NextRequest) {
 
     const result = await Rule.bulkWrite(ops, { ordered: false });
 
-    // Fire-and-forget: analyse synced tokens and create relationship suggestions.
+    // Record sync for async AI inference by the cron job.
     const syncId = `sync_${Date.now()}`;
-    void generateRelationshipSuggestions(
-      userId,
-      projectId,
-      tokens as IncomingToken[],
-      syncId
+    await SyncMeta.findOneAndUpdate(
+      { syncId },
+      {
+        $setOnInsert: {
+          userId,
+          projectId: new mongoose.Types.ObjectId(projectId),
+          syncId,
+          tokenCount: ops.length,
+          inferenceStatus: "pending",
+        },
+      },
+      { upsert: true }
     );
 
     return withCORS(
@@ -112,69 +119,3 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// ── Relationship suggestion generation ───────────────────────────────────────
-// Groups synced tokens by their leading name segment, then creates
-// "works_well_with" suggestions for the first pair in each group.
-// Capped at 20 suggestions per sync; old pending suggestions are pruned first.
-
-async function generateRelationshipSuggestions(
-  userId: string,
-  projectId: string,
-  tokens: IncomingToken[],
-  syncId: string
-) {
-  try {
-    const names = tokens.map((t) => t.name).filter(Boolean);
-    if (names.length < 2) return;
-
-    const rules = await Rule.find(
-      { userId, projectId, name: { $in: names } },
-      { _id: 1, name: 1 }
-    ).lean() as Array<{ _id: mongoose.Types.ObjectId; name: string }>;
-
-    if (rules.length < 2) return;
-
-    // Group rules by the first hyphen-/slash-delimited segment of their name.
-    const groups = new Map<string, typeof rules>();
-    for (const rule of rules) {
-      const prefix = rule.name.split(/[-./]/)[0];
-      const group = groups.get(prefix) ?? [];
-      group.push(rule);
-      groups.set(prefix, group);
-    }
-
-    const suggestions: Array<{
-      userId: string;
-      projectId: mongoose.Types.ObjectId;
-      sourceTokenId: mongoose.Types.ObjectId;
-      targetTokenId: mongoose.Types.ObjectId;
-      relationshipType: string;
-      syncId: string;
-      confidence: number;
-    }> = [];
-
-    const pid = new mongoose.Types.ObjectId(projectId);
-
-    for (const group of groups.values()) {
-      if (group.length < 2) continue;
-      suggestions.push({
-        userId,
-        projectId: pid,
-        sourceTokenId: group[0]._id,
-        targetTokenId: group[1]._id,
-        relationshipType: "works_well_with",
-        syncId,
-        confidence: 0.7,
-      });
-      if (suggestions.length >= 20) break;
-    }
-
-    if (suggestions.length === 0) return;
-
-    // Remove stale pending suggestions before inserting fresh ones.
-    await RelationshipSuggestion.deleteMany({ userId, projectId, status: "pending" });
-    await RelationshipSuggestion.insertMany(suggestions);
-  } catch (err) {
-    console.error("[suggestion-generation]", err);
-  }
-}
