@@ -182,7 +182,7 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
             <path d="M20 12v9l5 3" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
           </svg>
           <p style={{ fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>No watch history yet</p>
-          <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-lora)", fontStyle: "italic" }}>
+          <p style={{ fontSize: "var(--text-body-2)", color: "var(--ui-text-2)", fontFamily: "var(--font-jakarta)" }}>
             Head to Watch to configure a URL and enable scheduling — or trigger a manual scan.
           </p>
         </div>
