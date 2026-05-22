@@ -195,10 +195,9 @@ function TypographyCard({
         {rule.description && (
           <p
             style={{
-              fontFamily: "var(--font-lora)",
-              fontSize: "var(--text-small)",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
               color: "var(--ui-text-2)",
-              fontStyle: "italic",
               margin: 0,
             }}
           >
@@ -352,10 +351,9 @@ function ColourCard({
         {rule.description && (
           <p
             style={{
-              fontFamily: "var(--font-lora)",
-              fontSize: "var(--text-micro)",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
               color: "var(--ui-text-2)",
-              fontStyle: "italic",
               margin: 0,
             }}
           >
@@ -510,10 +508,9 @@ function EmptyState({ message, sub }: { message: string; sub?: string }) {
       {sub && (
         <p
           style={{
-            fontFamily: "var(--font-lora)",
-            fontSize: "var(--text-small)",
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-secondary)",
             color: "var(--ui-text-2)",
-            fontStyle: "italic",
             margin: 0,
             textAlign: "center",
             maxWidth: "400px",
@@ -1050,10 +1047,9 @@ function TokenRelationshipView({
           >
             <p
               style={{
-                fontFamily: "var(--font-lora)",
+                fontFamily: "var(--font-jakarta)",
                 fontSize: "var(--text-secondary)",
                 color: "var(--ui-text-2)",
-                fontStyle: "italic",
                 margin: 0,
               }}
             >

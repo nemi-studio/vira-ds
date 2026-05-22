@@ -825,7 +825,7 @@ export default function BrandProfileTab({
               <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
                 Campaign contexts
               </p>
-              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontStyle: "italic", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
                 Override tolerances for a specific campaign or time period. Active contexts take precedence over your base settings.
               </p>
             </div>

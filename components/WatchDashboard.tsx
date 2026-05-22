@@ -127,13 +127,13 @@ export function WatchDashboard({ userId }: { userId: string }) {
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)", padding: "var(--section-gap)" }}>
       {/* MonitoringConfig card */}
       <div className="rounded-2xl border p-6 space-y-5" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 style={{ fontSize: "var(--text-body)", fontWeight: 600, color: "var(--ui-text-1)", margin: 0 }}>Monitoring</h2>
-            <p className="mt-0.5" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontFamily: "var(--font-lora)", fontStyle: "italic" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", margin: 0 }}>Monitoring</h2>
+            <p className="mt-0.5" style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
               Vira checks your live URL on schedule and flags when compliance slips.
             </p>
           </div>
@@ -157,7 +157,7 @@ export function WatchDashboard({ userId }: { userId: string }) {
                 {project.scheduleEnabled ? "Watching" : "Paused"}
               </button>
               {!project.monitoredUrl && (
-                <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontStyle: "italic", margin: 0 }}>
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
                   Add a URL above to enable scheduling.
                 </p>
               )}
@@ -198,8 +198,7 @@ export function WatchDashboard({ userId }: { userId: string }) {
                   backgroundColor: "var(--ui-bg-2)",
                   borderColor: "var(--color-border)",
                   color: project?.monitoredUrl ? "var(--ui-text-1)" : "var(--ui-text-2)",
-                  fontFamily: project?.monitoredUrl ? "var(--font-jetbrains)" : "var(--font-lora)",
-                  fontStyle: project?.monitoredUrl ? "normal" : "italic",
+                  fontFamily: project?.monitoredUrl ? "var(--font-jetbrains)" : "var(--font-jakarta)",
                 }}
                 onClick={() => setEditingUrl(true)}
               >
