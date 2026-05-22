@@ -326,11 +326,51 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: Ca
 
 // ── Colour Card ───────────────────────────────────────────────────────────────
 
+const MODES_COLLAPSE_THRESHOLD = 5;
+
 function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardProps) {
   const modes = (rule.properties ?? []).filter((p) => isHex(p.value));
   const isMultiMode = modes.length > 1;
+  const shouldCollapse = modes.length >= MODES_COLLAPSE_THRESHOLD;
   const singleHex = isHex(rule.value) ? rule.value : null;
   const light = !isMultiMode && singleHex !== null && hexLuminance(singleHex) > 0.85;
+
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [popoverPos, setPopoverPos] = useState<{ top: number; left: number } | null>(null);
+  const badgeRef = useRef<HTMLDivElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!popoverOpen) return;
+    function onMouseDown(e: MouseEvent) {
+      if (
+        popoverRef.current?.contains(e.target as Node) ||
+        badgeRef.current?.contains(e.target as Node)
+      ) return;
+      setPopoverOpen(false);
+    }
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") setPopoverOpen(false);
+    }
+    document.addEventListener("mousedown", onMouseDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onMouseDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [popoverOpen]);
+
+  function togglePopover(e: React.MouseEvent) {
+    e.stopPropagation();
+    if (popoverOpen) { setPopoverOpen(false); return; }
+    if (!badgeRef.current) return;
+    const rect = badgeRef.current.getBoundingClientRect();
+    setPopoverPos({ top: rect.bottom + 6, left: rect.left });
+    setPopoverOpen(true);
+  }
+
+  const firstMode = modes[0];
+  const firstModeLum = firstMode && isHex(firstMode.value) ? hexLuminance(firstMode.value) : 0.5;
 
   return (
     <div
@@ -348,30 +388,39 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
         overflow: "hidden",
       }}>
         {isMultiMode ? (
-          modes.map((mode) => {
-            const lum = isHex(mode.value) ? hexLuminance(mode.value) : 0.5;
-            return (
-              <div key={mode.key} style={{
-                flex: 1,
-                background: mode.value,
-                display: "flex",
-                alignItems: "flex-end",
-                justifyContent: "center",
-                paddingBottom: "3px",
-                boxShadow: lum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
-                minHeight: "30px",
-              }}>
-                <span style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-micro)",
-                  color: lum > 0.45 ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.7)",
-                  lineHeight: "var(--line-height-tight)",
+          shouldCollapse ? (
+            <div style={{
+              flex: 1,
+              background: firstMode.value,
+              boxShadow: firstModeLum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
+              minHeight: "80px",
+            }} />
+          ) : (
+            modes.map((mode) => {
+              const lum = isHex(mode.value) ? hexLuminance(mode.value) : 0.5;
+              return (
+                <div key={mode.key} style={{
+                  flex: 1,
+                  background: mode.value,
+                  display: "flex",
+                  alignItems: "flex-end",
+                  justifyContent: "center",
+                  paddingBottom: "3px",
+                  boxShadow: lum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
+                  minHeight: "30px",
                 }}>
-                  {mode.key}
-                </span>
-              </div>
-            );
-          })
+                  <span style={{
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-micro)",
+                    color: lum > 0.45 ? "rgba(0,0,0,0.5)" : "rgba(255,255,255,0.7)",
+                    lineHeight: "var(--line-height-tight)",
+                  }}>
+                    {mode.key}
+                  </span>
+                </div>
+              );
+            })
+          )
         ) : (
           <div style={{
             flex: 1,
@@ -407,14 +456,38 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
         {isMultiMode ? (
           <>
             <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
-              {modes[0]?.value}
+              {firstMode?.value}
             </p>
-            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <Icon name="invert_colors" size={12} />
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+            {shouldCollapse ? (
+              <div
+                ref={badgeRef}
+                onClick={togglePopover}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  cursor: "pointer",
+                  alignSelf: "flex-start",
+                  background: popoverOpen ? "var(--ui-fill-4)" : "var(--ui-fill-3)",
+                  border: "0.8px solid var(--ui-border)",
+                  borderRadius: "40px",
+                  padding: "2px 8px",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  color: "var(--ui-text-2)",
+                }}
+              >
+                <Icon name="invert_colors" size={12} />
                 {modes.length} modes
-              </span>
-            </div>
+              </div>
+            ) : (
+              <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
+                <Icon name="invert_colors" size={12} />
+                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+                  {modes.length} modes
+                </span>
+              </div>
+            )}
           </>
         ) : (
           <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
@@ -426,6 +499,64 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
       <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
       {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
       {selected && <SelectedDot />}
+
+      {/* Modes popover — position:fixed escapes the card's overflow:hidden */}
+      {popoverOpen && popoverPos && (
+        <div
+          ref={popoverRef}
+          className="vira-dropdown-enter"
+          style={{
+            position: "fixed",
+            top: popoverPos.top,
+            left: popoverPos.left,
+            zIndex: 200,
+            background: "var(--ui-fill-2)",
+            border: "0.8px solid var(--ui-border)",
+            borderRadius: "var(--card-radius-list)",
+            boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
+            padding: "8px",
+            minWidth: "200px",
+            maxHeight: "240px",
+            overflowY: "auto",
+            display: "flex",
+            flexDirection: "column",
+            gap: "2px",
+          }}
+        >
+          {modes.map((mode) => {
+            const lum = hexLuminance(mode.value);
+            return (
+              <div key={mode.key} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "4px 4px" }}>
+                <div style={{
+                  width: "20px",
+                  height: "20px",
+                  borderRadius: "4px",
+                  flexShrink: 0,
+                  background: mode.value,
+                  boxShadow: lum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
+                }} />
+                <span style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  color: "var(--ui-text-2)",
+                  flexShrink: 0,
+                }}>
+                  {mode.key}
+                </span>
+                <span style={{
+                  fontFamily: "var(--font-jetbrains)",
+                  fontSize: "var(--text-micro)",
+                  color: "var(--ui-text-2)",
+                  marginLeft: "auto",
+                  whiteSpace: "nowrap",
+                }}>
+                  {mode.value}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
