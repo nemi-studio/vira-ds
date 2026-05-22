@@ -50,6 +50,11 @@ function SectionShell({ title, children }: { title: string; children: ReactNode 
 
 // ── ProfileSection ────────────────────────────────────────────────────────────
 
+const TIMEZONES: string[] =
+  typeof Intl !== "undefined" && typeof (Intl as any).supportedValuesOf === "function"
+    ? (Intl as any).supportedValuesOf("timeZone")
+    : [];
+
 function ProfileSection({
   user,
   theme,
@@ -57,6 +62,7 @@ function ProfileSection({
   photoStatus,
   photoInputRef,
   handlePhotoChange,
+  clerk,
 }: {
   user: ReturnType<typeof useUser>["user"];
   theme: string | undefined;
@@ -64,96 +70,165 @@ function ProfileSection({
   photoStatus: null | "uploading" | "done" | "error";
   photoInputRef: RefObject<HTMLInputElement>;
   handlePhotoChange: (e: ChangeEvent<HTMLInputElement>) => void;
+  clerk: ReturnType<typeof useClerk>;
 }) {
+  const [displayNameInput, setDisplayNameInput] = useState("");
+  const [displayNameSaved, setDisplayNameSaved] = useState(false);
+  const [timezoneValue, setTimezoneValue] = useState("");
+  const [timezoneSaving, setTimezoneSaving] = useState(false);
+
+  useEffect(() => {
+    if (!user) return;
+    setDisplayNameInput([user.firstName, user.lastName].filter(Boolean).join(" ") || "");
+    const tz = (user.unsafeMetadata as any)?.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone || "";
+    setTimezoneValue(tz);
+  }, [user]);
+
+  async function saveDisplayName() {
+    if (!user) return;
+    const trimmed = displayNameInput.trim();
+    const parts = trimmed.split(/\s+/);
+    try {
+      await user.update({ firstName: parts[0] ?? "", lastName: parts.slice(1).join(" ") || "" });
+      setDisplayNameSaved(true);
+      setTimeout(() => setDisplayNameSaved(false), 2000);
+    } catch { /* non-fatal */ }
+  }
+
+  async function handleTimezoneChange(tz: string) {
+    if (!user) return;
+    setTimezoneValue(tz);
+    setTimezoneSaving(true);
+    try {
+      await user.update({ unsafeMetadata: { ...(user.unsafeMetadata as Record<string, unknown>), timezone: tz } });
+    } catch { /* non-fatal */ } finally {
+      setTimezoneSaving(false);
+    }
+  }
+
+  if (!user) return <SectionShell title="Profile"><></></SectionShell>;
+
+  const email = user.emailAddresses?.[0]?.emailAddress ?? "";
+  const initials =
+    [user.firstName?.[0], user.lastName?.[0]].filter(Boolean).join("").toUpperCase() ||
+    user.primaryEmailAddress?.emailAddress?.[0]?.toUpperCase() || "?";
+  const hasPhoto = !!user.imageUrl && !user.imageUrl.includes("gravatar");
+  const photoLabel =
+    photoStatus === "uploading" ? "Uploading…" :
+    photoStatus === "done"      ? "Photo updated" :
+    photoStatus === "error"     ? "Upload failed" :
+    "Change photo";
+
+  const fieldInputClass = "w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none";
+  const fieldLabelStyle: React.CSSProperties = { fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", display: "block", margin: "0 0 6px" };
+
   return (
     <SectionShell title="Profile">
-      {user && (() => {
-        const email = user.emailAddresses?.[0]?.emailAddress ?? "";
-        const displayName = [user.firstName, user.lastName].filter(Boolean).join(" ") || email;
-        const initials =
-          [user.firstName?.[0], user.lastName?.[0]].filter(Boolean).join("").toUpperCase() ||
-          user.primaryEmailAddress?.emailAddress?.[0]?.toUpperCase() ||
-          "?";
-        const hasPhoto = !!user.imageUrl && !user.imageUrl.includes("gravatar");
-        const photoLabel =
-          photoStatus === "uploading" ? "Uploading…" :
-          photoStatus === "done"      ? "Photo updated" :
-          photoStatus === "error"     ? "Upload failed" :
-          "Change photo";
-        return (
-          <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "28px" }}>
-            {hasPhoto ? (
-              <div style={{ width: 40, height: 40, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}>
-                <img src={user.imageUrl} alt="Profile" style={{ width: 40, height: 40, objectFit: "cover" }} />
-              </div>
-            ) : (
-              <div style={{
-                width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
-                display: "flex", alignItems: "center", justifyContent: "center",
-                background: "color-mix(in srgb, var(--primary-500) 20%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
-                fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
-                color: "var(--primary-500)",
-              }}>
-                {initials}
-              </div>
-            )}
-            <div>
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-                {displayName}
-              </p>
-              <button
-                onClick={() => photoInputRef.current?.click()}
-                style={{
-                  fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)",
-                  color: "var(--primary-500)",
-                  background: "none", border: "none", cursor: "pointer",
-                  padding: 0, marginTop: 4,
-                }}
-              >
-                {photoLabel}
-              </button>
-              <input
-                ref={photoInputRef}
-                type="file"
-                accept="image/*"
-                style={{ display: "none" }}
-                onChange={handlePhotoChange}
-              />
-            </div>
-          </div>
-        );
-      })()}
 
+      {/* Avatar row */}
+      <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "24px" }}>
+        {hasPhoto ? (
+          <div style={{ width: 40, height: 40, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}>
+            <img src={user.imageUrl} alt="Profile" style={{ width: 40, height: 40, objectFit: "cover" }} />
+          </div>
+        ) : (
+          <div style={{
+            width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+            display: "flex", alignItems: "center", justifyContent: "center",
+            background: "color-mix(in srgb, var(--primary-500) 20%, transparent)",
+            border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
+            fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
+            color: "var(--primary-500)",
+          }}>
+            {initials}
+          </div>
+        )}
+        <div>
+          <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+            {email}
+          </p>
+          <button
+            onClick={() => photoInputRef.current?.click()}
+            style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, marginTop: 4 }}
+          >
+            {photoLabel}
+          </button>
+          <input ref={photoInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handlePhotoChange} />
+        </div>
+      </div>
+
+      {/* Display name */}
+      <div style={{ marginBottom: "20px" }}>
+        <label style={fieldLabelStyle}>Display name</label>
+        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+          <input
+            type="text"
+            value={displayNameInput}
+            onChange={(e) => { setDisplayNameInput(e.target.value); setDisplayNameSaved(false); }}
+            onBlur={saveDisplayName}
+            onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+            placeholder="Your name"
+            className={fieldInputClass}
+            style={{ fontSize: "var(--text-secondary)" }}
+          />
+          {displayNameSaved && (
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--primary-500)", whiteSpace: "nowrap", flexShrink: 0 }}>
+              Saved
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Timezone */}
+      <div style={{ marginBottom: "28px" }}>
+        <label style={fieldLabelStyle}>Timezone</label>
+        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 8px" }}>
+          Used for Watch scheduling and audit timestamps.
+        </p>
+        <div style={{ position: "relative" }}>
+          <select
+            value={timezoneValue}
+            onChange={(e) => handleTimezoneChange(e.target.value)}
+            className={fieldInputClass}
+            style={{ fontSize: "var(--text-secondary)", appearance: "auto" }}
+          >
+            {TIMEZONES.map((tz) => (
+              <option key={tz} value={tz}>{tz.replace(/_/g, " ")}</option>
+            ))}
+          </select>
+          {timezoneSaving && (
+            <span style={{ position: "absolute", right: "var(--0-75)", top: "50%", transform: "translateY(-50%)", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", pointerEvents: "none" }}>
+              Saving…
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* Divider */}
       <div style={{ borderTop: "1px solid var(--ui-border)", marginBottom: "28px" }} />
 
-      <div>
+      {/* Appearance */}
+      <div style={{ marginBottom: "28px" }}>
         <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px" }}>
           Appearance
         </h2>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 16px" }}>
           Choose how Vira looks on this device
         </p>
-        <div style={{ display: "flex", gap: "12px" }}>
+        <div style={{ display: "flex", gap: "var(--card-gap)" }}>
           {(["light", "dark", "system"] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTheme(t)}
-              style={{
-                flex: 1, padding: "8px 0", borderRadius: "8px",
-                fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
-                cursor: "pointer", textTransform: "capitalize",
-                border: `1px solid ${theme === t ? "var(--ui-text-1)" : "var(--ui-border)"}`,
-                background: theme === t ? "var(--ui-text-1)" : "transparent",
-                color: theme === t ? "var(--ui-fill-1)" : "var(--ui-text-2)",
-                transition: "background 150ms ease, color 150ms ease, border-color 150ms ease",
-              }}
-            >
+            <Chip key={t} variant="category" active={theme === t} onClick={() => setTheme(t)}>
               {t}
-            </button>
+            </Chip>
           ))}
         </div>
       </div>
+
+      {/* Sign out */}
+      <div style={{ borderTop: "1px solid var(--ui-border)", paddingTop: "20px" }}>
+        <Button variant="ghost" onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}>Sign out</Button>
+      </div>
+
     </SectionShell>
   );
 }
@@ -583,30 +658,16 @@ function ApiKeysSection({
 // ── SecuritySection ───────────────────────────────────────────────────────────
 
 function SecuritySection({
-  user,
-  clerk,
   setShowDeleteModal,
   setDeleteError,
   setDeleteSuccess,
 }: {
-  user: ReturnType<typeof useUser>["user"];
-  clerk: ReturnType<typeof useClerk>;
   setShowDeleteModal: SetState<boolean>;
   setDeleteError: SetState<string | null>;
   setDeleteSuccess: SetState<boolean>;
 }) {
   return (
     <SectionShell title="Security &amp; Privacy">
-      <div className="rounded-xl border p-6 mb-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>Session</h2>
-        {user?.primaryEmailAddress?.emailAddress && (
-          <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", marginBottom: "16px" }}>
-            Signed in as {user.primaryEmailAddress.emailAddress}
-          </p>
-        )}
-        <Button variant="ghost" onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}>Sign out</Button>
-      </div>
-
       <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>Data &amp; Privacy</h2>
         <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "16px" }}>
@@ -1109,6 +1170,7 @@ export default function AccountPage() {
             photoStatus={photoStatus}
             photoInputRef={photoInputRef as RefObject<HTMLInputElement>}
             handlePhotoChange={handlePhotoChange}
+            clerk={clerk}
           />
         )}
 
@@ -1181,8 +1243,6 @@ export default function AccountPage() {
 
         {activeSection === "security" && (
           <SecuritySection
-            user={user}
-            clerk={clerk}
             setShowDeleteModal={setShowDeleteModal}
             setDeleteError={setDeleteError}
             setDeleteSuccess={setDeleteSuccess}

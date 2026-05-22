@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Fragment } from "react";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip } from "@/components/ui";
@@ -474,7 +474,7 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
 
       {/* ── Header ──────────────────────────────────────────────────────── */}
       <div style={{
-        padding: "16px 24px 12px 24px",
+        padding: "var(--section-gap) var(--section-gap) 0",
         borderBottom: "1px solid var(--ui-border)",
         background: "var(--ui-fill-1)",
         position: "sticky",
@@ -482,42 +482,32 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
         zIndex: 10,
         flexShrink: 0,
       }}>
-        <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: "4px" }}>
-          <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-            Record
-          </h1>
+        {/* Compact stat strip */}
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "var(--block-gap)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            {statCards.map(({ label, value }, i) => (
+              <Fragment key={label}>
+                {i > 0 && <span aria-hidden style={{ color: "var(--ui-border)", lineHeight: 1 }}>·</span>}
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                  <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-body-2)", fontWeight: 500, color: "var(--ui-text-1)" }}>
+                    {value}
+                  </span>
+                  <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-body-2)", color: "var(--ui-text-2)" }}>
+                    {label}
+                  </span>
+                </span>
+              </Fragment>
+            ))}
+          </div>
           {dismissed > 0 && (
             <span style={{ opacity: 0.7 }}>
               <Button variant="text-danger" size="sm" onClick={() => setShowClearConfirm(true)}>Clear dismissed</Button>
             </span>
           )}
         </div>
-        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px 0" }}>
-          Suggested fixes from Vira, ready to review.
-        </p>
 
-        {/* Stat cards */}
-        <div style={{ display: "flex", gap: "var(--card-gap)", marginBottom: "20px" }}>
-          {statCards.map(({ label, value }) => (
-            <div key={label} style={{
-              background: "var(--ui-fill-2)",
-              border: "1px solid var(--ui-border)",
-              borderRadius: "var(--card-radius-metric)",
-              padding: "16px",
-              minWidth: "100px",
-            }}>
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 4px 0" }}>
-                {label}
-              </p>
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-metric)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, lineHeight: "var(--line-height-tight)" }}>
-                {value}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        {/* Filter tabs */}
-        <div style={{ display: "flex", gap: "8px", paddingBottom: "16px" }}>
+        {/* Filter chips */}
+        <div style={{ display: "flex", gap: "8px", paddingBottom: "var(--section-gap)" }}>
           {FILTER_TABS.map(({ key, label }) => (
             <Chip key={key} variant="filter" active={filter === key} onClick={() => setFilter(key)}>
               {label}

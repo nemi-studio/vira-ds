@@ -9,7 +9,7 @@ import { useTheme } from "next-themes";
 import { useSearch } from "@/lib/context/SearchContext";
 import ProjectSelector from "@/components/ProjectSelector";
 import { Icon } from "@/components/Icon";
-import { IconButton, Chip } from "@/components/ui";
+import { IconButton } from "@/components/ui";
 
 type SidebarState = "main" | "settings";
 
@@ -172,6 +172,7 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
   const clerk = useClerk();
   const { theme, setTheme } = useTheme();
   const ref = useRef<HTMLDivElement>(null);
+  const [themeTooltip, setThemeTooltip] = useState<{ label: string; top: number; left: number } | null>(null);
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
@@ -237,12 +238,61 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
           Theme
         </div>
         <div style={{ display: "flex", gap: "4px", padding: "0 4px" }}>
-          {(["light", "dark", "system"] as const).map((t) => (
-            <Chip key={t} variant="category" size="sm" active={theme === t} onClick={() => setTheme(t)}>
-              {t}
-            </Chip>
-          ))}
+          {([
+            { t: "light", icon: "light_mode", label: "Light" },
+            { t: "dark", icon: "dark_mode", label: "Dark" },
+            { t: "system", icon: "contrast", label: "System" },
+          ] as const).map(({ t, icon, label }) => {
+            const active = theme === t;
+            return (
+              <button
+                key={t}
+                onClick={() => setTheme(t)}
+                onMouseEnter={(e) => {
+                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                  setThemeTooltip({ label, top: rect.top - 8, left: rect.left + rect.width / 2 });
+                }}
+                onMouseLeave={() => setThemeTooltip(null)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "6px",
+                  borderRadius: "var(--chip-radius)",
+                  border: active ? "none" : "var(--chip-border-width, 1px) solid var(--ui-border)",
+                  background: active ? "var(--ui-text-1)" : "var(--ui-fill-3)",
+                  color: active ? "var(--ui-fill-1)" : "var(--ui-text-2)",
+                  cursor: "pointer",
+                  lineHeight: 1,
+                }}
+              >
+                <span className="material-symbols-rounded" style={{ fontSize: "16px" }}>{icon}</span>
+              </button>
+            );
+          })}
         </div>
+        {themeTooltip && (
+          <div
+            role="tooltip"
+            style={{
+              position: "fixed",
+              top: themeTooltip.top,
+              left: themeTooltip.left,
+              transform: "translate(-50%, -100%)",
+              background: "var(--ui-text-1)",
+              color: "var(--ui-fill-1)",
+              borderRadius: "6px",
+              padding: "4px 8px",
+              fontSize: "var(--text-small)",
+              fontFamily: "var(--font-jakarta)",
+              whiteSpace: "nowrap",
+              zIndex: 9999,
+              pointerEvents: "none",
+            }}
+          >
+            {themeTooltip.label}
+          </div>
+        )}
       </div>
 
       <div style={{ borderTop: "1px solid var(--ui-border)", margin: "6px 0" }} />

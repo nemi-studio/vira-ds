@@ -479,7 +479,7 @@ const groupLabelStyle: React.CSSProperties = {
 
 // ── EmptyState ────────────────────────────────────────────────────────────────
 
-function EmptyState({ message, sub }: { message: string; sub?: string }) {
+function EmptyState({ message, sub, icon }: { message: string; sub?: string; icon?: string }) {
   return (
     <div
       style={{
@@ -488,11 +488,19 @@ function EmptyState({ message, sub }: { message: string; sub?: string }) {
         alignItems: "center",
         justifyContent: "center",
         padding: "40px 24px",
-        gap: "8px",
+        gap: "12px",
         border: "1px dashed var(--ui-border)",
         borderRadius: "var(--radius-md, 12px)",
       }}
     >
+      {icon && (
+        <span
+          className="material-symbols-rounded"
+          style={{ fontSize: "var(--text-section)", color: "var(--ui-text-2)" }}
+        >
+          {icon}
+        </span>
+      )}
       <p
         style={{
           fontFamily: "var(--font-jakarta)",
@@ -508,7 +516,7 @@ function EmptyState({ message, sub }: { message: string; sub?: string }) {
       {sub && (
         <p
           style={{
-            fontFamily: "var(--font-jakarta)",
+            fontFamily: "var(--font-lora)",
             fontSize: "var(--text-secondary)",
             color: "var(--ui-text-2)",
             margin: 0,
@@ -1040,21 +1048,37 @@ function TokenRelationshipView({
               display: "flex",
               flexDirection: "column",
               alignItems: "center",
-              gap: "16px",
+              gap: "12px",
               maxWidth: "400px",
               textAlign: "center",
             }}
           >
+            <span
+              className="material-symbols-rounded"
+              style={{ fontSize: "var(--text-section)", color: "var(--ui-text-2)" }}
+            >
+              account_tree
+            </span>
             <p
               style={{
                 fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-secondary)",
+                fontWeight: 500,
+                color: "var(--ui-text-2)",
+                margin: 0,
+              }}
+            >
+              No relationships defined yet.
+            </p>
+            <p
+              style={{
+                fontFamily: "var(--font-lora)",
                 fontSize: "var(--text-secondary)",
                 color: "var(--ui-text-2)",
                 margin: 0,
               }}
             >
-              No relationships defined yet. Add pairings to help Vira understand how
-              your tokens work together.
+              Add pairings to help Vira understand how your tokens work together.
             </p>
             <Button
               variant="ghost"
@@ -1315,6 +1339,7 @@ export function CompositionTab({
         <SectionHeading title="Typography" count={typographyTokens.length} />
         {typographyTokens.length === 0 ? (
           <EmptyState
+            icon="text_fields"
             message="No typography tokens"
             sub="Add Typography tokens in the Tokens tab to see specimens here."
           />
@@ -1356,6 +1381,7 @@ export function CompositionTab({
         <SectionHeading title="Colours" count={colourTokens.length} />
         {colourTokens.length === 0 ? (
           <EmptyState
+            icon="palette"
             message="No colour tokens"
             sub="Add Colors tokens in the Tokens tab to see swatches here."
           />
