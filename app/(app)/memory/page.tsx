@@ -634,7 +634,7 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
             Install plugin →
           </a>
           <Link
-            href="/account"
+            href="/account#api-keys"
             style={{
               background: "var(--ui-fill-3)",
               color: "var(--ui-text-1)",
