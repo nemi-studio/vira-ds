@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
@@ -1546,9 +1547,16 @@ function Toast({ message }: { message: string }) {
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
+const MEMORY_TABS: ActiveTab[] = ["tokens", "composition", "brand-profile"];
+
 export default function MemoryPage() {
   const { projectId } = useProject();
-  const [activeTab, setActiveTab] = useState<ActiveTab>("tokens");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const paramTab = searchParams.get("tab") as ActiveTab | null;
+  const [activeTab, setActiveTab] = useState<ActiveTab>(
+    paramTab && MEMORY_TABS.includes(paramTab) ? paramTab : "tokens"
+  );
   const [compAddTriggered, setCompAddTriggered] = useState(false);
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1762,7 +1770,7 @@ export default function MemoryPage() {
                 variant="nav"
                 active={activeTab === tab}
                 icon={icons[tab]}
-                onClick={() => setActiveTab(tab)}
+                onClick={() => { setActiveTab(tab); router.push(`?tab=${tab}`); }}
               >
                 {labels[tab]}
               </Chip>

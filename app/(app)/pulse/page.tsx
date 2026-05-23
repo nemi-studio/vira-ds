@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { PulseDashboard } from "@/components/PulseDashboard";
 import { WatchDashboard } from "@/components/WatchDashboard";
@@ -10,10 +11,16 @@ import { useProject } from "@/lib/context/ProjectContext";
 
 type Tab = "Overview" | "Watch" | "Record";
 
+const PULSE_TAB_MAP: Record<string, Tab> = { overview: "Overview", watch: "Watch", record: "Record" };
+
 export default function DashboardPage() {
   const { user, isLoaded } = useUser();
   const { projectId } = useProject();
-  const [activeTab, setActiveTab] = useState<Tab>("Overview");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const [activeTab, setActiveTab] = useState<Tab>(
+    PULSE_TAB_MAP[searchParams.get("tab") ?? ""] ?? "Overview"
+  );
   const [showWelcome, setShowWelcome] = useState(false);
   const [suggestionBanner, setSuggestionBanner] = useState<{
     count: number;
@@ -135,7 +142,7 @@ export default function DashboardPage() {
         {(["Overview", "Watch", "Record"] as Tab[]).map((tab) => {
           const icons: Record<Tab, string> = { Overview: "analytics", Watch: "visibility", Record: "assignment" };
           return (
-            <Chip key={tab} variant="nav" active={activeTab === tab} icon={icons[tab]} onClick={() => setActiveTab(tab)}>
+            <Chip key={tab} variant="nav" active={activeTab === tab} icon={icons[tab]} onClick={() => { setActiveTab(tab); router.push(`?tab=${tab.toLowerCase()}`); }}>
               {tab}
             </Chip>
           );
