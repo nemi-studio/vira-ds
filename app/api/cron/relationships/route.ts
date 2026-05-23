@@ -102,7 +102,7 @@ export async function GET(req: NextRequest) {
 
       console.log("[cron/relationships] Calling Claude with", tokenInputs.length, "tokens");
       const message = await anthropic.messages.create({
-        model: "claude-sonnet-4-20250514",
+        model: "claude-sonnet-4-6",
         max_tokens: 4096,
         messages: [{ role: "user", content: prompt }],
       });
