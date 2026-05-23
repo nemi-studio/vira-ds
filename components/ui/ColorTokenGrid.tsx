@@ -183,7 +183,7 @@ export function ColorCard({
                 }}
               >
                 <span className="material-symbols-rounded" style={{ fontSize: 12, lineHeight: 1 }}>invert_colors</span>
-                {modes.length} modes
+                {modes.length}
               </div>
             )}
           </>
@@ -237,7 +237,7 @@ export function ColorCard({
         className="opacity-0 group-hover:opacity-100 transition-opacity"
         style={{
           position: "absolute",
-          top: "var(--0-25)",
+          bottom: "var(--0-25)",
           right: "var(--0-25)",
           display: "flex",
           gap: "var(--0-375)",
