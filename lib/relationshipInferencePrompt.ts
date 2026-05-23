@@ -38,7 +38,7 @@ Your task: identify meaningful pairings between tokens that would be useful to a
 Tokens:
 ${tokenList}
 
-Output a JSON array (no markdown, no prose — raw JSON only) of up to 100 suggestion objects. Each object must have exactly these fields:
+Output a JSON array (no markdown, no prose — raw JSON only) of up to 30 suggestion objects. Each object must have exactly these fields:
 {
   "sourceToken": "<token name string>",
   "targetToken": "<token name string>",
