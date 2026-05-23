@@ -24,7 +24,14 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  console.log("[cron/relationships] Cron fired, checking for pending SyncMeta");
+
   await connectToDB();
+
+  await SyncMeta.updateMany(
+    { inferenceStatus: "processing" },
+    { $set: { inferenceStatus: "pending" } }
+  );
 
   const pending = await SyncMeta.find({ inferenceStatus: "pending" })
     .sort({ createdAt: 1 })
@@ -37,6 +44,8 @@ export async function GET(req: NextRequest) {
       tokenCount: number;
     }>;
 
+  console.log(`[cron/relationships] Found ${pending.length} pending SyncMeta records`);
+
   if (pending.length === 0) {
     return NextResponse.json({ processed: 0 });
   }
@@ -47,6 +56,8 @@ export async function GET(req: NextRequest) {
 
   for (const meta of pending) {
     const { _id, userId, projectId, syncId } = meta;
+
+    console.log(`[cron/relationships] Processing syncId=${syncId} projectId=${projectId} tokenCount=${meta.tokenCount}`);
 
     // Mark as processing to prevent double-pickup.
     await SyncMeta.updateOne({ _id }, { $set: { inferenceStatus: "processing" } });
@@ -87,6 +98,7 @@ export async function GET(req: NextRequest) {
 
       const prompt = buildRelationshipInferencePrompt(tokenInputs);
 
+      console.log("[cron/relationships] Calling Claude with", tokenInputs.length, "tokens");
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-6",
         max_tokens: 4096,
@@ -97,21 +109,23 @@ export async function GET(req: NextRequest) {
         message.content[0]?.type === "text" ? message.content[0].text.trim() : "";
 
       let suggestions: SuggestedRelationship[] = [];
+      let parsedOk = false;
       try {
         const parsed = JSON.parse(rawText);
-        if (Array.isArray(parsed)) suggestions = parsed;
+        if (Array.isArray(parsed)) { suggestions = parsed; parsedOk = true; }
       } catch {
         // Claude occasionally wraps JSON in a code fence; strip it.
         const match = rawText.match(/```(?:json)?\s*([\s\S]*?)```/);
         if (match) {
           try {
             const parsed = JSON.parse(match[1].trim());
-            if (Array.isArray(parsed)) suggestions = parsed;
+            if (Array.isArray(parsed)) { suggestions = parsed; parsedOk = true; }
           } catch {
             // Give up — mark failed below.
           }
         }
       }
+      console.log(`[cron/relationships] syncId=${syncId} Claude parse ${parsedOk ? "succeeded" : "failed"}, raw suggestions=${suggestions.length}`);
 
       // Build a set of valid rule ids for validation.
       const validIds = new Set(rules.map((r) => r._id.toString()));
@@ -156,13 +170,16 @@ export async function GET(req: NextRequest) {
         await RelationshipSuggestion.insertMany(validSuggestions);
       }
 
+      console.log(`[cron/relationships] syncId=${syncId} wrote ${validSuggestions.length} suggestions (${suggestions.length - validSuggestions.length} filtered out)`);
+
       await SyncMeta.updateOne(
         { _id },
         { $set: { inferenceStatus: "complete", completedAt: new Date() } }
       );
       processed++;
     } catch (err) {
-      console.error("[cron/relationships] inference error for syncId", syncId, err);
+      console.log(`[cron/relationships] syncId=${syncId} error: ${err instanceof Error ? err.message : String(err)}`);
+      console.error("[cron/relationships] FATAL ERROR:", JSON.stringify(err, Object.getOwnPropertyNames(err)));
       await SyncMeta.updateOne({ _id }, { $set: { inferenceStatus: "failed" } });
       failed++;
     }
