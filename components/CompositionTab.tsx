@@ -663,7 +663,7 @@ function SuggestionReviewFlow({
   const relStyle = REL_STYLES[current!.relationshipType];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "20px", padding: "var(--space-6)" }}>
       {/* Header */}
       <div
         style={{
@@ -728,9 +728,10 @@ function SuggestionReviewFlow({
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "1fr 80px 1fr",
+          gridTemplateColumns: "1fr 120px 1fr",
           gap: "12px",
           alignItems: "center",
+          marginBottom: "var(--space-5)",
         }}
       >
         <div>
@@ -754,64 +755,23 @@ function SuggestionReviewFlow({
         </div>
 
         {/* Connector */}
-        <div
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "6px",
-          }}
-        >
-          <div
-            style={{
-              width: "8px",
-              height: "8px",
-              borderRadius: "50%",
-              background: relStyle.color,
-              flexShrink: 0,
-            }}
-          />
-          <div
-            style={{
-              width: "2px",
-              flex: 1,
-              minHeight: "24px",
-              background: `color-mix(in srgb, ${relStyle.color} 40%, transparent)`,
-              borderRadius: "1px",
-            }}
-          />
+        <div style={{ display: "flex", alignItems: "center", width: "100%" }}>
+          <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
           <span
             style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "10px",
-              fontWeight: 500,
-              color: relStyle.color,
-              textAlign: "center",
-              lineHeight: 1.2,
-              maxWidth: "72px",
-              wordBreak: "break-word",
+              fontFamily: "monospace",
+              fontSize: "var(--text-xs)",
+              color: "var(--ui-text-2)",
+              background: "var(--ui-fill-3)",
+              padding: "var(--space-1) var(--space-2)",
+              borderRadius: "var(--radius-full)",
+              whiteSpace: "nowrap",
+              flexShrink: 0,
             }}
           >
             {relStyle.label.toLowerCase()}
           </span>
-          <div
-            style={{
-              width: "2px",
-              flex: 1,
-              minHeight: "24px",
-              background: `color-mix(in srgb, ${relStyle.color} 40%, transparent)`,
-              borderRadius: "1px",
-            }}
-          />
-          <div
-            style={{
-              width: "8px",
-              height: "8px",
-              borderRadius: "50%",
-              background: relStyle.color,
-              flexShrink: 0,
-            }}
-          />
+          <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
         </div>
 
         <div>
