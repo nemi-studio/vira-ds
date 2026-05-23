@@ -190,7 +190,7 @@ function TypographyCard({
       style={{
         border: `1px solid ${hovered && onSelect ? "var(--primary-500)" : "var(--ui-border)"}`,
         borderRadius: "var(--radius-md, 12px)",
-        padding: "var(--space-4)",
+        padding: "16px",
         background: "var(--ui-fill-2)",
         display: "flex",
         flexDirection: "column",
@@ -559,8 +559,8 @@ function SaveLaterButton({ acting, onClick }: { acting: boolean; onClick: () => 
         border: "none",
         cursor: acting ? "default" : "pointer",
         fontFamily: "var(--font-jakarta)",
-        fontSize: "var(--text-sm)",
-        color: hovered && !acting ? "var(--ui-text-2)" : "var(--ui-text-muted)",
+        fontSize: "var(--text-secondary)",
+        color: hovered && !acting ? "var(--ui-text-2)" : "var(--ui-text-2)",
         padding: 0,
         opacity: acting ? 0.5 : 1,
       }}
@@ -685,7 +685,7 @@ function SuggestionReviewFlow({
   const relStyle = REL_STYLES[current!.relationshipType];
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "20px", padding: "var(--space-6)" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "20px", padding: "var(--section-gap)" }}>
       {/* Header */}
       <div
         style={{
@@ -737,7 +737,7 @@ function SuggestionReviewFlow({
           gridTemplateColumns: "1fr 120px 1fr",
           gap: "12px",
           alignItems: "center",
-          marginBottom: "var(--space-5)",
+          marginBottom: "var(--1-25)",
         }}
       >
         <div>
@@ -766,11 +766,11 @@ function SuggestionReviewFlow({
           <span
             style={{
               fontFamily: "monospace",
-              fontSize: "var(--text-xs)",
+              fontSize: "var(--text-small)",
               color: "var(--ui-text-2)",
               background: "var(--ui-fill-3)",
-              padding: "var(--space-1) var(--space-2)",
-              borderRadius: "var(--radius-full)",
+              padding: "var(--0-25) var(--0-5)",
+              borderRadius: "var(--radius-pill)",
               whiteSpace: "nowrap",
               flexShrink: 0,
             }}
@@ -820,9 +820,9 @@ function SuggestionReviewFlow({
               alignItems: "center",
               gap: "6px",
               background: "var(--ui-fill-3)",
-              border: "1px solid var(--ui-border-1)",
-              borderRadius: "var(--radius-full)",
-              padding: "var(--space-1) var(--space-2)",
+              border: "1px solid var(--ui-border)",
+              borderRadius: "var(--radius-pill)",
+              padding: "var(--0-25) var(--0-5)",
             }}
           >
             <div
@@ -837,7 +837,7 @@ function SuggestionReviewFlow({
             <span
               style={{
                 fontFamily: "monospace",
-                fontSize: "var(--text-sm)",
+                fontSize: "var(--text-secondary)",
                 color: "var(--ui-text-2)",
                 textTransform: "capitalize",
               }}
@@ -849,7 +849,7 @@ function SuggestionReviewFlow({
         <p
           style={{
             fontFamily: "var(--font-lora)",
-            fontSize: "var(--text-base)",
+            fontSize: "var(--text-body)",
             color: "var(--ui-text-1)",
             margin: 0,
             lineHeight: 1.6,
@@ -866,9 +866,9 @@ function SuggestionReviewFlow({
                   alignItems: "center",
                   gap: "4px",
                   fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-sm)",
+                  fontSize: "var(--text-secondary)",
                   fontWeight: 500,
-                  padding: "var(--space-1) var(--space-2)",
+                  padding: "var(--0-25) var(--0-5)",
                   borderRadius: "999px",
                   background: "var(--ui-fill-3)",
                   color: "var(--ui-text-2)",
@@ -883,7 +883,7 @@ function SuggestionReviewFlow({
               <span
                 style={{
                   fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-sm)",
+                  fontSize: "var(--text-secondary)",
                   fontWeight: 500,
                   padding: "2px 8px",
                   borderRadius: "999px",
@@ -1285,7 +1285,7 @@ function TokenRelationshipView({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "var(--space-6)", overflow: "visible" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "var(--section-gap)", overflow: "visible" }}>
 
       {/* Back nav + Add button */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -1686,7 +1686,7 @@ export function CompositionTab({
       )}
 
       {/* Typography section */}
-      <div style={{ padding: "0 0" }}>
+      <div style={{ padding: "0" }}>
         <SectionHeading title="Typography" count={typographyTokens.length} />
         {typographyTokens.length === 0 ? (
           <EmptyState
@@ -1712,7 +1712,7 @@ export function CompositionTab({
                     style={{
                       display: "grid",
                       gridTemplateColumns: "1fr 1fr",
-                      gap: "var(--space-3)",
+                      gap: "var(--card-gap)",
                     }}
                   >
                     {rules.map((rule) => {
