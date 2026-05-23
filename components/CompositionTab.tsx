@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Button, Chip, IconButton } from "@/components/ui";
+import { ColorCard, ColorGroupedSection } from "@/components/ui/ColorTokenGrid";
 import { loadProjectFonts } from "@/lib/fontLoader";
 
 // ── Font detection constants ──────────────────────────────────────────────────
@@ -109,14 +110,6 @@ function inferTypographyRole(rule: TokenRule): string {
   return "Other";
 }
 
-function inferColourRole(rule: TokenRule): string {
-  const n = rule.name.toLowerCase();
-  if (/primary|brand|main/.test(n)) return "Primary";
-  if (/secondary|accent/.test(n)) return "Accent";
-  if (/neutral|base|surface|background/.test(n)) return "Neutral";
-  if (/error|danger|destructive|warning|success|semantic/.test(n)) return "Semantic";
-  return "Other";
-}
 
 function groupBy<T>(arr: T[], fn: (t: T) => string): [string, T[]][] {
   const map: Record<string, T[]> = {};
@@ -266,246 +259,6 @@ function TypographyCard({
           </p>
         )}
       </div>
-    </div>
-  );
-}
-
-// ── ColourCard ────────────────────────────────────────────────────────────────
-
-const COLOUR_MODES_COLLAPSE = 5;
-
-function ColourCard({
-  rule,
-  onSelect,
-}: {
-  rule: TokenRule;
-  onSelect?: () => void;
-}) {
-  const modes = (rule.properties ?? []).filter((p) => isHex(p.value));
-  const isMultiMode = modes.length > 1;
-  const shouldCollapse = modes.length >= COLOUR_MODES_COLLAPSE;
-  const primaryHex = isHex(rule.value) ? rule.value : modes[0]?.value ?? null;
-  const swatchLum = primaryHex ? hexLuminance(primaryHex) : 0.5;
-
-  const [hovered, setHovered] = useState(false);
-  const [copied, setCopied] = useState(false);
-  const [popoverOpen, setPopoverOpen] = useState(false);
-  const [popoverPos, setPopoverPos] = useState<{ top: number; left: number } | null>(null);
-  const badgeRef = useRef<HTMLDivElement>(null);
-  const popoverRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!popoverOpen) return;
-    function onMouseDown(e: MouseEvent) {
-      if (
-        popoverRef.current?.contains(e.target as Node) ||
-        badgeRef.current?.contains(e.target as Node)
-      ) return;
-      setPopoverOpen(false);
-    }
-    function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") setPopoverOpen(false);
-    }
-    document.addEventListener("mousedown", onMouseDown);
-    document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("mousedown", onMouseDown);
-      document.removeEventListener("keydown", onKeyDown);
-    };
-  }, [popoverOpen]);
-
-  function togglePopover(e: React.MouseEvent) {
-    e.stopPropagation();
-    if (popoverOpen) { setPopoverOpen(false); return; }
-    if (!badgeRef.current) return;
-    const rect = badgeRef.current.getBoundingClientRect();
-    setPopoverPos({ top: rect.bottom + 6, left: rect.left });
-    setPopoverOpen(true);
-  }
-
-  function handleCopy(e: React.MouseEvent) {
-    e.stopPropagation();
-    const val = primaryHex ?? rule.value;
-    if (!val) return;
-    navigator.clipboard.writeText(val).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    }).catch(() => {});
-  }
-
-  return (
-    <div
-      onClick={onSelect}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      className="group"
-      style={{
-        position: "relative",
-        border: `1px solid ${hovered && onSelect ? "var(--primary-500)" : "var(--ui-border)"}`,
-        borderRadius: "var(--card-radius-list)",
-        overflow: "hidden",
-        display: "flex",
-        flexDirection: "column",
-        cursor: onSelect ? "pointer" : "default",
-        transition: "border-color 0.15s, box-shadow 0.15s",
-        boxShadow:
-          hovered && onSelect
-            ? "0 0 0 3px color-mix(in srgb, var(--primary-500) 10%, transparent)"
-            : "none",
-      }}
-    >
-      {/* Swatch — 48px fixed height */}
-      <div style={{ height: "48px", display: "flex", flexShrink: 0, overflow: "hidden" }}>
-        {isMultiMode && !shouldCollapse ? (
-          modes.map((mode) => {
-            const lum = isHex(mode.value) ? hexLuminance(mode.value) : 0.5;
-            return (
-              <div
-                key={mode.key}
-                style={{
-                  flex: 1,
-                  background: mode.value,
-                  boxShadow: lum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
-                }}
-              />
-            );
-          })
-        ) : (
-          <div style={{
-            flex: 1,
-            background: primaryHex ?? "var(--ui-fill-3)",
-            boxShadow: swatchLum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
-          }} />
-        )}
-      </div>
-
-      {/* Info */}
-      <div style={{ padding: "var(--card-padding)", display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
-        <p style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-secondary)",
-          fontWeight: 500,
-          color: "var(--ui-text-1)",
-          margin: 0,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}>
-          {rule.name}
-        </p>
-        {shouldCollapse ? (
-          <div
-            ref={badgeRef}
-            onClick={togglePopover}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
-              cursor: "pointer",
-              alignSelf: "flex-start",
-              background: popoverOpen ? "var(--ui-fill-4)" : "var(--ui-fill-3)",
-              border: "0.8px solid var(--ui-border)",
-              borderRadius: "40px",
-              padding: "2px 8px",
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-small)",
-              color: "var(--ui-text-2)",
-            }}
-          >
-            <span className="material-symbols-rounded" style={{ fontSize: 12 }}>invert_colors</span>
-            {modes.length} modes
-          </div>
-        ) : isMultiMode ? (
-          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-            {modes.length} modes
-          </span>
-        ) : (
-          primaryHex && (
-            <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-              {primaryHex.toUpperCase()}
-            </span>
-          )
-        )}
-      </div>
-
-      {/* Hover actions */}
-      <div
-        className="opacity-0 group-hover:opacity-100 transition-opacity"
-        style={{
-          position: "absolute",
-          top: "8px",
-          right: "8px",
-          display: "flex",
-          gap: "var(--0-375)",
-          zIndex: 5,
-        }}
-      >
-        <button
-          onClick={handleCopy}
-          title={copied ? "Copied!" : "Copy"}
-          style={{
-            background: "var(--ui-fill-3)",
-            border: "none",
-            borderRadius: "var(--radius-pill)",
-            padding: "var(--0-375)",
-            color: "var(--ui-text-2)",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-          }}
-        >
-          <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
-            {copied ? "check" : "content_copy"}
-          </span>
-        </button>
-      </div>
-
-      {/* Modes popover — position:fixed escapes overflow:hidden */}
-      {popoverOpen && popoverPos && (
-        <div
-          ref={popoverRef}
-          className="vira-dropdown-enter"
-          style={{
-            position: "fixed",
-            top: popoverPos.top,
-            left: popoverPos.left,
-            zIndex: 200,
-            background: "var(--ui-fill-2)",
-            border: "0.8px solid var(--ui-border)",
-            borderRadius: "var(--card-radius-list)",
-            boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
-            padding: "8px",
-            minWidth: "200px",
-            maxHeight: "240px",
-            overflowY: "auto",
-            display: "flex",
-            flexDirection: "column",
-            gap: "2px",
-          }}
-        >
-          {modes.map((mode) => {
-            const lum = hexLuminance(mode.value);
-            return (
-              <div key={mode.key} style={{ display: "flex", alignItems: "center", gap: "8px", padding: "4px 4px" }}>
-                <div style={{
-                  width: "20px",
-                  height: "20px",
-                  borderRadius: "4px",
-                  flexShrink: 0,
-                  background: mode.value,
-                  boxShadow: lum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
-                }} />
-                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0 }}>
-                  {mode.key}
-                </span>
-                <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-micro)", color: "var(--ui-text-2)", marginLeft: "auto", whiteSpace: "nowrap" }}>
-                  {mode.value}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 }
@@ -688,7 +441,7 @@ function TokenCard({
   compact?: boolean;
 }) {
   if (rule.category === "Typography") return <TypographyCard rule={rule} onSelect={onSelect} />;
-  if (rule.category === "Colors") return <ColourCard rule={rule} onSelect={onSelect} />;
+  if (rule.category === "Colors") return <ColorCard rule={rule} onSelect={onSelect} />;
   return <GenericTokenCard rule={rule} onSelect={onSelect} compact={compact} />;
 }
 
@@ -1901,33 +1654,10 @@ export function CompositionTab({
             sub="Add Colors tokens in the Tokens tab to see swatches here."
           />
         ) : (
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            {groupBy(colourTokens, inferColourRole).map(([role, rules], groupIdx) => (
-              <div
-                key={role}
-                style={{ marginTop: groupIdx === 0 ? 0 : "var(--1-5, 24px)" }}
-              >
-                <p style={{ ...groupLabelStyle, marginBottom: "var(--0-75, 12px)" }}>
-                  {role}
-                </p>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))",
-                    gap: "var(--card-gap, 12px)",
-                  }}
-                >
-                  {rules.map((rule) => (
-                    <ColourCard
-                      key={rule._id}
-                      rule={rule}
-                      onSelect={() => setSelectedToken(rule)}
-                    />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
+          <ColorGroupedSection
+            rules={colourTokens}
+            onSelect={(rule) => setSelectedToken(rule as TokenRule)}
+          />
         )}
       </div>
     </div>
