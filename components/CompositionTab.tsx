@@ -1289,7 +1289,7 @@ function TokenRelationshipView({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "var(--space-6)" }}>
 
       {/* Back nav + Add button */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
