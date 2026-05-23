@@ -6,7 +6,7 @@
     },
     {
       "path": "/api/cron/relationships",
-      "schedule": "*/10 * * * *"
+      "schedule": "*/5 * * * *"
     }
   ]
 }

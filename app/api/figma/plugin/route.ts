@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import mongoose from "mongoose";
+import { waitUntil } from "@vercel/functions";
 import { connectToDB } from "@/lib/mongoose";
 import ViraApiKey from "@/models/ViraApiKey";
 import Rule from "@/models/Rule";
 import SyncMeta from "@/models/SyncMeta";
 import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
 import { LIMITS } from "@/lib/getTier";
+import { GET as runRelationshipInference } from "@/app/api/cron/relationships/route";
 
 type IncomingToken = {
   name: string;
@@ -109,6 +111,22 @@ export async function POST(req: NextRequest) {
         { upsert: true }
       );
       console.log("[figma/plugin] SyncMeta written for syncId:", syncId, "projectId:", projectId);
+
+      const secret = process.env.CRON_SECRET ?? "";
+      waitUntil(
+        (async () => {
+          try {
+            const cronReq = new NextRequest(
+              new URL("/api/cron/relationships", "http://localhost"),
+              { headers: { authorization: `Bearer ${secret}` } }
+            );
+            await runRelationshipInference(cronReq);
+            console.log("[figma/plugin] waitUntil inference: succeeded");
+          } catch (inferErr) {
+            console.error("[figma/plugin] waitUntil inference: failed", inferErr);
+          }
+        })()
+      );
     } catch (syncErr) {
       console.error("[figma/plugin] SyncMeta write failed:", JSON.stringify(syncErr, Object.getOwnPropertyNames(syncErr)));
     }

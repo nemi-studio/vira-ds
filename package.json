@@ -18,6 +18,7 @@
     "@clerk/nextjs": "^7.2.5",
     "@stripe/stripe-js": "^9.3.1",
     "@vercel/blob": "^2.3.3",
+    "@vercel/functions": "^3.6.0",
     "ai": "^6.0.168",
     "dotenv": "^16.4.5",
     "mongodb": "^6.21.0",
