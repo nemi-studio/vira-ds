@@ -118,7 +118,7 @@ export function ColorCard({
         position: "relative",
         display: "flex",
         flexDirection: "row",
-        height: "48px",
+        height: "56px",
         border: `0.8px solid ${selected ? "var(--primary-500)" : "var(--ui-border)"}`,
         borderRadius: "var(--card-radius-list)",
         overflow: "hidden",
@@ -167,20 +167,23 @@ export function ColorCard({
                 onClick={togglePopover}
                 style={{
                   position: "absolute",
-                  bottom: "3px",
-                  right: "3px",
+                  bottom: "var(--0-25)",
+                  left: "var(--0-25)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "var(--0-25)",
+                  background: "color-mix(in srgb, var(--ui-fill-1) 90%, transparent)",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--0-125) var(--0-375)",
                   fontFamily: "var(--font-jakarta)",
                   fontSize: "var(--text-small)",
-                  color: "white",
-                  background: "rgba(0,0,0,0.45)",
-                  borderRadius: "4px",
-                  padding: "0 4px",
-                  lineHeight: "16px",
+                  color: "var(--ui-text-1)",
                   cursor: "pointer",
                   userSelect: "none",
                 }}
               >
-                {modes.length}
+                <span className="material-symbols-rounded" style={{ fontSize: 12, lineHeight: 1 }}>invert_colors</span>
+                {modes.length} modes
               </div>
             )}
           </>
@@ -210,7 +213,7 @@ export function ColorCard({
         }}>
           {rule.name}
         </p>
-        {isMultiMode ? (
+        {isMultiMode && !shouldCollapse ? (
           <span style={{
             fontFamily: "var(--font-jakarta)",
             fontSize: "var(--text-small)",
