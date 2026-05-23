@@ -127,10 +127,6 @@ function groupBy<T>(arr: T[], fn: (t: T) => string): [string, T[]][] {
   return Object.entries(map);
 }
 
-function gridColsForRole(role: string): string {
-  if (role === "Code") return "repeat(3, 1fr)";  // Mono/Code: 3 columns
-  return "repeat(2, 1fr)";                       // Heading/Body/Caption/Other: 2 columns
-}
 
 const LAYER_LABELS: Record<number, string> = { 1: "Core", 2: "System", 3: "Expression" };
 
@@ -1289,7 +1285,7 @@ function TokenRelationshipView({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "var(--space-6)" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "16px", padding: "var(--space-6)", overflow: "visible" }}>
 
       {/* Back nav + Add button */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -1346,6 +1342,7 @@ function TokenRelationshipView({
           border: "1px solid var(--ui-border)",
           backgroundImage: "radial-gradient(circle, color-mix(in srgb, var(--ui-border) 30%, transparent) 1.5px, transparent 1.5px)",
           backgroundSize: "16px 16px",
+          boxSizing: "border-box",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -1714,8 +1711,8 @@ export function CompositionTab({
                   <div
                     style={{
                       display: "grid",
-                      gridTemplateColumns: gridColsForRole(role),
-                      gap: "var(--section-gap, 16px)",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: "var(--space-3)",
                     }}
                   >
                     {rules.map((rule) => {
