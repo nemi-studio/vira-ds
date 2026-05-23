@@ -555,6 +555,16 @@ function ColorGroupedSection({
 
   const [toggled, setToggled] = useState<Set<string>>(new Set());
 
+  useEffect(() => {
+    const grid = document.querySelector('[data-color-grid]');
+    if (grid) {
+      const computed = window.getComputedStyle(grid);
+      console.log('grid gap:', computed.gap);
+      console.log('grid columns:', computed.gridTemplateColumns);
+      console.log('grid width:', computed.width);
+    }
+  }, []);
+
   function defaultCollapsed(size: number): boolean { return size > 20; }
   function isCollapsed(name: string, size: number): boolean {
     return toggled.has(name) ? !defaultCollapsed(size) : defaultCollapsed(size);
@@ -623,7 +633,7 @@ function ColorGroupedSection({
               </span>
             </button>
             {!collapsed && (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: "12px", paddingTop: "var(--0-5)", paddingBottom: "var(--0-75)" }}>
+              <div data-color-grid="" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: "var(--card-gap)", alignItems: "start", paddingTop: "var(--0-5)", paddingBottom: "var(--0-75)" }}>
                 {groupRules.map((rule) => (
                   <RuleCard
                     key={rule._id}
