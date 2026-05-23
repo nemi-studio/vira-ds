@@ -102,7 +102,7 @@ export async function GET(req: NextRequest) {
 
       console.log("[cron/relationships] Calling Claude with", tokenInputs.length, "tokens");
       const message = await anthropic.messages.create({
-        model: "claude-sonnet-4-6",
+        model: "claude-sonnet-4-20250514",
         max_tokens: 4096,
         messages: [{ role: "user", content: prompt }],
       });
@@ -176,7 +176,11 @@ export async function GET(req: NextRequest) {
 
       await SyncMeta.updateOne(
         { _id },
-        { $set: { inferenceStatus: "complete", completedAt: new Date() } }
+        {
+          $set: !parsedOk || validSuggestions.length === 0
+            ? { inferenceStatus: "failed" }
+            : { inferenceStatus: "complete", completedAt: new Date() },
+        }
       );
       processed++;
     } catch (err) {
