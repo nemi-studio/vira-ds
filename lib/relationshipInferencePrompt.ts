@@ -1,5 +1,4 @@
 interface TokenInput {
-  id: string;
   name: string;
   value: string;
   category: string;
@@ -22,13 +21,13 @@ export function buildRelationshipInferencePrompt(tokens: TokenInput[]): string {
       const props = t.properties?.length
         ? " | " + t.properties.map((p) => `${p.key}: ${p.value}`).join(", ")
         : "";
-      return `- id:${t.id} name:"${t.name}" category:${t.category} value:${t.value}${props}`;
+      return `- name:"${t.name}" category:${t.category} value:${t.value}${props}`;
     })
     .join("\n");
 
   return `You are a design system expert analysing design tokens for a product UI.
 
-Below is a list of design tokens. Each token has an id, name, category, value, and optional CSS properties.
+Below is a list of design tokens. Each token has a name, category, value, and optional CSS properties.
 
 Your task: identify meaningful pairings between tokens that would be useful to a designer or developer. Focus on:
 - Colour contrast pairings (foreground/background combinations that meet WCAG AA — 4.5:1 for normal text, 3:1 for large text)
@@ -41,8 +40,8 @@ ${tokenList}
 
 Output a JSON array (no markdown, no prose — raw JSON only) of up to 100 suggestion objects. Each object must have exactly these fields:
 {
-  "sourceToken": "<id>",
-  "targetToken": "<id>",
+  "sourceToken": "<token name string>",
+  "targetToken": "<token name string>",
   "relationshipType": "works_well_with" | "doesnt_work_with" | "derived_from",
   "confidence": "high" | "medium" | "low",
   "rationale": "<one sentence explaining why>",
@@ -51,7 +50,7 @@ Output a JSON array (no markdown, no prose — raw JSON only) of up to 100 sugge
 }
 
 Rules:
-- sourceToken and targetToken must be valid ids from the token list above
+- sourceToken and targetToken must be exact name strings from the token list above (e.g. "m3-ref-primary-primary40")
 - Do not repeat the same pair in both directions
 - Only include pairings you have genuine evidence for from the token data
 - Prefer "high" confidence only when the relationship is unambiguous (e.g. clear alias chain, clear WCAG pass/fail)

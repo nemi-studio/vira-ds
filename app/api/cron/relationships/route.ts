@@ -86,7 +86,6 @@ export async function GET(req: NextRequest) {
       }
 
       const tokenInputs = rules.map((r) => ({
-        id: r._id.toString(),
         name: sanitiseText(r.name),
         value: sanitiseText(r.value),
         category: sanitiseText(r.category),
@@ -95,6 +94,9 @@ export async function GET(req: NextRequest) {
           value: sanitiseText(p.value),
         })),
       }));
+
+      // Map sanitised name → ObjectId so we can resolve Claude's name strings back to DB ids.
+      const nameToId = new Map(rules.map((r) => [sanitiseText(r.name), r._id]));
 
       const prompt = buildRelationshipInferencePrompt(tokenInputs);
 
@@ -128,15 +130,14 @@ export async function GET(req: NextRequest) {
       console.log("[cron/relationships] Raw Claude response:", rawText?.slice(0, 500));
       console.log(`[cron/relationships] syncId=${syncId} Claude parse ${parsedOk ? "succeeded" : "failed"}, raw suggestions=${suggestions.length}`);
 
-      // Build a set of valid rule ids for validation.
-      const validIds = new Set(rules.map((r) => r._id.toString()));
+      const validNames = new Set(nameToId.keys());
       const pid = new mongoose.Types.ObjectId(projectId.toString());
 
       const validSuggestions = suggestions
         .filter(
           (s) =>
-            validIds.has(s.sourceToken) &&
-            validIds.has(s.targetToken) &&
+            validNames.has(s.sourceToken) &&
+            validNames.has(s.targetToken) &&
             s.sourceToken !== s.targetToken &&
             ["works_well_with", "doesnt_work_with", "derived_from"].includes(
               s.relationshipType
@@ -149,8 +150,8 @@ export async function GET(req: NextRequest) {
         .map((s) => ({
           userId,
           projectId: pid,
-          sourceTokenId: new mongoose.Types.ObjectId(s.sourceToken),
-          targetTokenId: new mongoose.Types.ObjectId(s.targetToken),
+          sourceTokenId: nameToId.get(s.sourceToken)!,
+          targetTokenId: nameToId.get(s.targetToken)!,
           relationshipType: s.relationshipType,
           confidence: s.confidence,
           rationale: s.rationale.slice(0, 500),
