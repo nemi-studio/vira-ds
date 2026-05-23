@@ -125,6 +125,7 @@ export async function GET(req: NextRequest) {
           }
         }
       }
+      console.log("[cron/relationships] Raw Claude response:", rawText?.slice(0, 500));
       console.log(`[cron/relationships] syncId=${syncId} Claude parse ${parsedOk ? "succeeded" : "failed"}, raw suggestions=${suggestions.length}`);
 
       // Build a set of valid rule ids for validation.
