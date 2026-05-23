@@ -148,55 +148,54 @@ function SelectedDot() {
   );
 }
 
-function CopyBtn({ copied, onCopy, label = "Copy" }: { copied: boolean; onCopy: (e: React.MouseEvent) => void; label?: string }) {
+function CardActions({ copied, onCopy, onEdit }: { copied: boolean; onCopy: () => void; onEdit?: () => void }) {
   return (
-    <button
-      onClick={onCopy}
+    <div
       className="opacity-0 group-hover:opacity-100 transition-opacity"
       style={{
         position: "absolute",
         top: "8px",
         right: "8px",
-        background: "var(--ui-fill-1)",
-        border: "0.8px solid var(--ui-border)",
-        borderRadius: "6px",
-        padding: "4px 8px",
-        fontSize: "var(--text-small)",
-        fontFamily: "var(--font-jakarta)",
-        color: "var(--ui-text-2)",
-        cursor: "pointer",
-        zIndex: 5,
-      }}
-    >
-      {copied ? "Copied!" : label}
-    </button>
-  );
-}
-
-function EditBtn({ onEdit }: { onEdit: (e: React.MouseEvent) => void }) {
-  return (
-    <button
-      onClick={onEdit}
-      title="Edit token"
-      className="opacity-0 group-hover:opacity-100 transition-opacity"
-      style={{
-        position: "absolute",
-        top: "34px",
-        right: "8px",
-        background: "var(--ui-fill-1)",
-        border: "0.8px solid var(--ui-border)",
-        borderRadius: "6px",
-        padding: "4px 6px",
-        color: "var(--ui-text-2)",
-        cursor: "pointer",
-        zIndex: 5,
         display: "flex",
-        alignItems: "center",
-        lineHeight: "var(--line-height-tight)",
+        gap: "var(--0-375)",
+        zIndex: 5,
       }}
     >
-      <Icon name="edit" size={12} />
-    </button>
+      <button
+        onClick={(e) => { e.stopPropagation(); onCopy(); }}
+        title={copied ? "Copied!" : "Copy"}
+        style={{
+          background: "var(--ui-fill-3)",
+          border: "none",
+          borderRadius: "var(--radius-pill)",
+          padding: "var(--0-375)",
+          color: "var(--ui-text-2)",
+          cursor: "pointer",
+          display: "flex",
+          alignItems: "center",
+        }}
+      >
+        <Icon name={copied ? "check" : "content_copy"} size={16} />
+      </button>
+      {onEdit && (
+        <button
+          onClick={(e) => { e.stopPropagation(); onEdit(); }}
+          title="Edit token"
+          style={{
+            background: "var(--ui-fill-3)",
+            border: "none",
+            borderRadius: "var(--radius-pill)",
+            padding: "var(--0-375)",
+            color: "var(--ui-text-2)",
+            cursor: "pointer",
+            display: "flex",
+            alignItems: "center",
+          }}
+        >
+          <Icon name="edit" size={16} />
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -314,12 +313,7 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: Ca
         </div>
       </div>
 
-      <CopyBtn
-        copied={copied}
-        onCopy={(e) => { e.stopPropagation(); onCopy(); }}
-        label={compound ? "Copy all" : "Copy"}
-      />
-      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
+      <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
       {selected && <SelectedDot />}
     </div>
   );
@@ -386,9 +380,10 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
       className="group memory-card"
       style={{ ...baseCard, flexDirection: "column", ...selectedBorder(selected) }}
     >
-      {/* Swatch — 80px, full card width */}
-      <div style={{ height: "80px", display: "flex", flexShrink: 0, overflow: "hidden" }}>
+      {/* Swatch — 48px fixed height */}
+      <div style={{ height: "48px", display: "flex", flexShrink: 0, overflow: "hidden" }}>
         {isMultiMode && !shouldCollapse ? (
+          /* 2-4 modes: equal columns, no labels */
           modes.map((mode) => {
             const lum = isHex(mode.value) ? hexLuminance(mode.value) : 0.5;
             return (
@@ -397,25 +392,13 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
                 style={{
                   flex: 1,
                   background: mode.value,
-                  display: "flex",
-                  alignItems: "flex-end",
-                  justifyContent: "center",
-                  paddingBottom: "4px",
                   boxShadow: lum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
                 }}
-              >
-                <span style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-micro)",
-                  color: lum > 0.45 ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.7)",
-                  lineHeight: "var(--line-height-tight)",
-                }}>
-                  {mode.key}
-                </span>
-              </div>
+              />
             );
           })
         ) : (
+          /* Single mode or 5+ modes: full-width single swatch */
           <div style={{
             flex: 1,
             background: swatchHex ?? "var(--ui-fill-3)",
@@ -425,10 +408,10 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
       </div>
 
       {/* Info */}
-      <div style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
+      <div style={{ padding: "var(--card-padding)", display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
         <p style={{
           fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-small)",
+          fontSize: "var(--text-secondary)",
           fontWeight: 500,
           color: "var(--ui-text-1)",
           margin: 0,
@@ -439,38 +422,36 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
           {rule.name}
         </p>
 
-        {isMultiMode ? (
-          shouldCollapse ? (
-            <div
-              ref={badgeRef}
-              onClick={togglePopover}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "4px",
-                cursor: "pointer",
-                alignSelf: "flex-start",
-                background: popoverOpen ? "var(--ui-fill-4)" : "var(--ui-fill-3)",
-                border: "0.8px solid var(--ui-border)",
-                borderRadius: "40px",
-                padding: "2px 8px",
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-small)",
-                color: "var(--ui-text-2)",
-              }}
-            >
-              <Icon name="invert_colors" size={12} />
-              {modes.length} modes
-            </div>
-          ) : (
-            <div style={{ display: "flex", alignItems: "center", gap: "4px" }}>
-              <Icon name="invert_colors" size={12} />
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-                {modes.length} modes
-              </span>
-            </div>
-          )
+        {shouldCollapse ? (
+          /* 5+ modes: badge with popover */
+          <div
+            ref={badgeRef}
+            onClick={togglePopover}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "4px",
+              cursor: "pointer",
+              alignSelf: "flex-start",
+              background: popoverOpen ? "var(--ui-fill-4)" : "var(--ui-fill-3)",
+              border: "0.8px solid var(--ui-border)",
+              borderRadius: "40px",
+              padding: "2px 8px",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+              color: "var(--ui-text-2)",
+            }}
+          >
+            <Icon name="invert_colors" size={12} />
+            {modes.length} modes
+          </div>
+        ) : isMultiMode ? (
+          /* 2-4 modes: plain count, no popover */
+          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+            {modes.length} modes
+          </span>
         ) : (
+          /* Single mode: hex value */
           swatchHex && (
             <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
               {swatchHex.toUpperCase()}
@@ -479,8 +460,7 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
         )}
       </div>
 
-      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
-      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
+      <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
       {selected && <SelectedDot />}
 
       {/* Modes popover — position:fixed escapes the card's overflow:hidden */}
@@ -556,6 +536,16 @@ function ColorGroupedSection({
     if (!groupMap.has(prefix)) groupMap.set(prefix, []);
     groupMap.get(prefix)!.push(rule);
   }
+
+  // Merge groups with fewer than 3 tokens into "Other".
+  const other: Rule[] = groupMap.get("Other") ?? [];
+  for (const [key, members] of groupMap) {
+    if (key !== "Other" && members.length < 3) {
+      other.push(...members);
+      groupMap.delete(key);
+    }
+  }
+  if (other.length > 0) groupMap.set("Other", other);
 
   const sorted = [...groupMap.entries()].sort(([a], [b]) => {
     if (a === "Other") return 1;
@@ -671,8 +661,7 @@ function SizeCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdit }
         </div>
         <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
       </div>
-      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
-      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
+      <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
       {selected && <SelectedDot />}
     </div>
   );
@@ -698,8 +687,7 @@ function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdi
         </div>
         <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
       </div>
-      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
-      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
+      <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
       {selected && <SelectedDot />}
     </div>
   );
@@ -724,8 +712,7 @@ function RadiusCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
           <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: "0 0 2px 0" }}>{rule.value}</p>
         </div>
       </div>
-      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
-      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
+      <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
       {selected && <SelectedDot />}
     </div>
   );
@@ -753,8 +740,7 @@ function MotionCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
         </div>
         <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>{dur}{ease ? ` · ${ease}` : ""}</p>
       </div>
-      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
-      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
+      <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
       {selected && <SelectedDot />}
     </div>
   );
@@ -769,8 +755,7 @@ function OtherCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
         </p>
         <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rule.value || "—"}</p>
       </div>
-      <CopyBtn copied={copied} onCopy={(e) => { e.stopPropagation(); onCopy(); }} />
-      {onEdit && <EditBtn onEdit={(e) => { e.stopPropagation(); onEdit(); }} />}
+      <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
       {selected && <SelectedDot />}
     </div>
   );
