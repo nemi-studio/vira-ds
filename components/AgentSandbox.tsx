@@ -327,7 +327,7 @@ function AuditReportCard({
 
       {/* Within-latitude inline note */}
       {data.latitudeInfo && !data.latitudeInfo.activeContext && data.latitudeInfo.withinLatitude > 0 && (
-        <p style={{ margin: "8px 16px 0", fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontStyle: "italic" }}>
+        <p style={{ margin: "8px 16px 0", fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
           {data.latitudeInfo.withinLatitude} deviation{data.latitudeInfo.withinLatitude !== 1 ? "s" : ""} within your configured tolerance — not flagged as violations.
         </p>
       )}

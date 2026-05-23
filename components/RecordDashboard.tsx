@@ -5,6 +5,16 @@ import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip } from "@/components/ui";
 
+// ── Types (inferences) ────────────────────────────────────────────────────────
+
+interface SavedInference {
+  _id: string;
+  relationshipType: string;
+  rationale: string;
+  sourceToken: { name: string } | null;
+  targetToken: { name: string } | null;
+}
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 interface FixEntry {
@@ -376,6 +386,7 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
   const [undoToast, setUndoToast]           = useState<{ fixId: string; timerId: ReturnType<typeof setTimeout> } | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [clearing, setClearing]             = useState(false);
+  const [savedInferences, setSavedInferences] = useState<SavedInference[]>([]);
 
   useEffect(() => {
     fetch("/api/github/status", { credentials: "include" })
@@ -387,6 +398,10 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
   useEffect(() => {
     if (projectId) {
       fetchFixes();
+      fetch(`/api/projects/${projectId}/relationship-suggestions?status=saved`, { credentials: "include" })
+        .then((r) => r.json())
+        .then((d) => setSavedInferences(d.suggestions ?? []))
+        .catch(() => {});
     } else {
       setFixes([]);
       setLoading(false);
@@ -559,6 +574,67 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
           ))
         )}
       </div>
+
+      {/* Inferences section */}
+      {savedInferences.length > 0 && (
+        <div style={{ padding: "0 24px 24px" }}>
+          <p style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-secondary)",
+            fontWeight: 500,
+            color: "var(--ui-text-2)",
+            margin: "0 0 8px 0",
+          }}>
+            Inferences
+          </p>
+          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+            {savedInferences.map((inf) => (
+              <div
+                key={inf._id}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  background: "var(--ui-fill-2)",
+                  borderRadius: "var(--card-radius-list)",
+                  padding: "var(--space-3)",
+                }}
+              >
+                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500, flexShrink: 0 }}>
+                  {inf.sourceToken?.name ?? "—"}
+                </span>
+                <span style={{
+                  fontFamily: "monospace",
+                  fontSize: "var(--text-xs)",
+                  color: "var(--ui-text-2)",
+                  background: "var(--ui-fill-3)",
+                  padding: "var(--space-1) var(--space-2)",
+                  borderRadius: "var(--radius-full)",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                }}>
+                  {inf.relationshipType.replace(/_/g, " ")}
+                </span>
+                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500, flexShrink: 0 }}>
+                  {inf.targetToken?.name ?? "—"}
+                </span>
+                <span style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  color: "var(--ui-text-2)",
+                  overflow: "hidden",
+                  whiteSpace: "nowrap",
+                  textOverflow: "ellipsis",
+                  flex: 1,
+                  minWidth: 0,
+                }}>
+                  {inf.rationale}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Undo dismiss toast */}
       {undoToast && (

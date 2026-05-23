@@ -7,7 +7,7 @@ import RelationshipSuggestion from "@/models/RelationshipSuggestion";
 import TokenRelationship from "@/models/TokenRelationship";
 
 // PATCH /api/projects/[id]/relationship-suggestions/[suggestionId]
-// Body: { action: "accept" | "dismiss" }
+// Body: { action: "accept" | "dismiss" | "save_later" }
 export async function PATCH(
   req: NextRequest,
   { params }: { params: Promise<{ id: string; suggestionId: string }> }
@@ -22,9 +22,9 @@ export async function PATCH(
   const body = await req.json().catch(() => ({})) as { action?: string };
   const action = body.action;
 
-  if (action !== "accept" && action !== "dismiss") {
+  if (action !== "accept" && action !== "dismiss" && action !== "save_later") {
     return NextResponse.json(
-      { error: "action must be 'accept' or 'dismiss'" },
+      { error: "action must be 'accept', 'dismiss', or 'save_later'" },
       { status: 400 }
     );
   }
@@ -62,6 +62,8 @@ export async function PATCH(
       { upsert: true }
     );
     suggestion.status = "accepted";
+  } else if (action === "save_later") {
+    suggestion.status = "saved";
   } else {
     suggestion.status = "dismissed";
   }

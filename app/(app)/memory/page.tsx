@@ -2099,7 +2099,7 @@ export default function MemoryPage() {
                     </div>
                   ))}
                   {bulkPreview.length > 20 && (
-                    <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", textAlign: "center", margin: "4px 0 0 0", fontStyle: "italic" }}>
+                    <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", textAlign: "center", margin: "4px 0 0 0" }}>
                       +{bulkPreview.length - 20} more
                     </p>
                   )}

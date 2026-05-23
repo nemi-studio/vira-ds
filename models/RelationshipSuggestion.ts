@@ -26,7 +26,7 @@ const RelationshipSuggestionSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "accepted", "dismissed"],
+      enum: ["pending", "accepted", "dismissed", "saved"],
       default: "pending",
       index: true,
     },

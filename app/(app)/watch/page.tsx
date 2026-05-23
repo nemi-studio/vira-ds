@@ -12,7 +12,7 @@ export default async function WatchPage() {
         <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
           Watch
         </h1>
-        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "4px 0 0", fontStyle: "italic", lineHeight: "var(--line-height-prose)" }}>
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "4px 0 0", lineHeight: "var(--line-height-prose)" }}>
           Continuous compliance monitoring for your live product.
         </p>
       </div>

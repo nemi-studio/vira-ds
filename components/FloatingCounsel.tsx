@@ -295,7 +295,6 @@ export function FloatingCounsel() {
                   style={{
                     fontFamily: "var(--font-lora)",
                     fontSize: "var(--text-secondary)",
-                    fontStyle: "italic",
                     color: "var(--ui-text-1)",
                     lineHeight: "var(--line-height-prose)",
                     marginBottom: "6px",
@@ -342,7 +341,6 @@ export function FloatingCounsel() {
                   style={{
                     fontFamily: "var(--font-lora)",
                     fontSize: "var(--text-secondary)",
-                    fontStyle: "italic",
                     color: "var(--ui-text-2)",
                     margin: "auto 0",
                     paddingTop: "24px",

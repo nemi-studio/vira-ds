@@ -22,9 +22,10 @@ interface SuggestionDoc {
 }
 
 // GET /api/projects/[id]/relationship-suggestions
-// Returns pending suggestions with token names resolved.
+// Returns suggestions with token names resolved.
+// Optional ?status= query param filters by status (defaults to "pending").
 export async function GET(
-  _req: NextRequest,
+  req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { userId } = await auth();
@@ -34,10 +35,12 @@ export async function GET(
   const deny = await validateProjectAccess(userId, projectId);
   if (deny) return deny;
 
+  const statusParam = req.nextUrl.searchParams.get("status") ?? "pending";
+
   await connectToDB();
 
   const suggestions = await RelationshipSuggestion.find(
-    { userId, projectId, status: "pending" },
+    { userId, projectId, status: statusParam },
     {
       sourceTokenId: 1,
       targetTokenId: 1,
@@ -100,15 +103,19 @@ export async function GET(
 
   const currentSyncId = suggestions[0].syncId;
 
-  const syncMeta = await SyncMeta.findOne(
-    { syncId: currentSyncId, userId },
-    { bannerDismissedAt: 1 }
-  ).lean() as { bannerDismissedAt?: Date } | null;
+  let bannerDismissed = false;
+  if (statusParam === "pending") {
+    const syncMeta = await SyncMeta.findOne(
+      { syncId: currentSyncId, userId },
+      { bannerDismissedAt: 1 }
+    ).lean() as { bannerDismissedAt?: Date } | null;
+    bannerDismissed = !!syncMeta?.bannerDismissedAt;
+  }
 
   return NextResponse.json({
     total: enriched.length,
     syncId: currentSyncId,
-    bannerDismissed: !!syncMeta?.bannerDismissedAt,
+    bannerDismissed,
     byType,
     suggestions: enriched,
   });

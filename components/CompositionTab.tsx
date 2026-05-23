@@ -128,9 +128,8 @@ function groupBy<T>(arr: T[], fn: (t: T) => string): [string, T[]][] {
 }
 
 function gridColsForRole(role: string): string {
-  if (role === "Heading") return "1fr";          // Display/Heading: full width
   if (role === "Code") return "repeat(3, 1fr)";  // Mono/Code: 3 columns
-  return "repeat(2, 1fr)";                       // Body/Caption/Other: 2 columns
+  return "repeat(2, 1fr)";                       // Heading/Body/Caption/Other: 2 columns
 }
 
 const LAYER_LABELS: Record<number, string> = { 1: "Core", 2: "System", 3: "Expression" };
@@ -195,7 +194,8 @@ function TypographyCard({
       style={{
         border: `1px solid ${hovered && onSelect ? "var(--primary-500)" : "var(--ui-border)"}`,
         borderRadius: "var(--radius-md, 12px)",
-        padding: "20px",
+        padding: "var(--space-4)",
+        background: "var(--ui-fill-2)",
         display: "flex",
         flexDirection: "column",
         gap: "14px",
@@ -547,6 +547,33 @@ const CONFIDENCE_COLORS: Record<string, string> = {
   low: "#94a3b8",
 };
 
+// ── SaveLaterButton ───────────────────────────────────────────────────────────
+
+function SaveLaterButton({ acting, onClick }: { acting: boolean; onClick: () => void }) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <button
+      type="button"
+      disabled={acting}
+      onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        background: "none",
+        border: "none",
+        cursor: acting ? "default" : "pointer",
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-sm)",
+        color: hovered && !acting ? "var(--ui-text-2)" : "var(--ui-text-muted)",
+        padding: 0,
+        opacity: acting ? 0.5 : 1,
+      }}
+    >
+      Save for later
+    </button>
+  );
+}
+
 // ── SuggestionReviewFlow ──────────────────────────────────────────────────────
 
 function SuggestionReviewFlow({
@@ -565,10 +592,9 @@ function SuggestionReviewFlow({
 
   const done = index >= suggestions.length;
   const current = done ? null : suggestions[index];
-  const prevType = index > 0 ? suggestions[index - 1].relationshipType : null;
-  const isNewSection = current && current.relationshipType !== prevType;
 
-  async function act(suggestionId: string, action: "accept" | "dismiss") {
+
+  async function act(suggestionId: string, action: "accept" | "dismiss" | "save_later") {
     if (acting) return;
     setActing(true);
     try {
@@ -582,6 +608,7 @@ function SuggestionReviewFlow({
         }
       );
       if (action === "accept") showToast("Relationship added");
+      if (action === "save_later") showToast("Saved for later");
     } catch {
       showToast("Something went wrong");
     }
@@ -644,7 +671,6 @@ function SuggestionReviewFlow({
         <p
           style={{
             fontFamily: "var(--font-lora)",
-            fontStyle: "italic",
             fontSize: "var(--text-secondary)",
             color: "var(--ui-text-2)",
             margin: 0,
@@ -696,22 +722,6 @@ function SuggestionReviewFlow({
             </span>
             Overview
           </button>
-          {isNewSection && index > 0 && (
-            <span
-              style={{
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-small)",
-                fontWeight: 500,
-                color: relStyle.color,
-                padding: "4px 10px",
-                borderRadius: "999px",
-                background: `color-mix(in srgb, ${relStyle.color} 10%, transparent)`,
-                border: `1px solid color-mix(in srgb, ${relStyle.color} 25%, transparent)`,
-              }}
-            >
-              {relStyle.label}
-            </span>
-          )}
         </div>
         <span
           style={{
@@ -810,29 +820,40 @@ function SuggestionReviewFlow({
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <div
             style={{
-              width: "8px",
-              height: "8px",
-              borderRadius: "50%",
-              background: CONFIDENCE_COLORS[current!.confidence] ?? "var(--ui-text-2)",
-              flexShrink: 0,
-            }}
-          />
-          <span
-            style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-micro)",
-              color: "var(--ui-text-2)",
-              textTransform: "capitalize",
+              display: "flex",
+              alignItems: "center",
+              gap: "6px",
+              background: "var(--ui-fill-3)",
+              border: "1px solid var(--ui-border-1)",
+              borderRadius: "var(--radius-full)",
+              padding: "var(--space-1) var(--space-2)",
             }}
           >
-            {current!.confidence} confidence
-          </span>
+            <div
+              style={{
+                width: "8px",
+                height: "8px",
+                borderRadius: "50%",
+                background: CONFIDENCE_COLORS[current!.confidence] ?? "var(--ui-text-2)",
+                flexShrink: 0,
+              }}
+            />
+            <span
+              style={{
+                fontFamily: "monospace",
+                fontSize: "var(--text-sm)",
+                color: "var(--ui-text-2)",
+                textTransform: "capitalize",
+              }}
+            >
+              {current!.confidence} confidence
+            </span>
+          </div>
         </div>
         <p
           style={{
             fontFamily: "var(--font-lora)",
-            fontStyle: "italic",
-            fontSize: "var(--text-secondary)",
+            fontSize: "var(--text-base)",
             color: "var(--ui-text-1)",
             margin: 0,
             lineHeight: 1.6,
@@ -843,9 +864,42 @@ function SuggestionReviewFlow({
         {(current!.accessibilityNote || current!.styleNote) && (
           <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", paddingTop: "4px" }}>
             {current!.accessibilityNote && (
-              <MetaChip label={`♿ ${current!.accessibilityNote}`} />
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-sm)",
+                  fontWeight: 500,
+                  padding: "var(--space-1) var(--space-2)",
+                  borderRadius: "999px",
+                  background: "var(--ui-fill-3)",
+                  color: "var(--ui-text-2)",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                }}
+              >
+                ♿ {current!.accessibilityNote}
+              </span>
             )}
-            {current!.styleNote && <MetaChip label={current!.styleNote} />}
+            {current!.styleNote && (
+              <span
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-sm)",
+                  fontWeight: 500,
+                  padding: "2px 8px",
+                  borderRadius: "999px",
+                  background: "var(--ui-fill-3)",
+                  color: "var(--ui-text-2)",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
+                }}
+              >
+                {current!.styleNote}
+              </span>
+            )}
           </div>
         )}
       </div>
@@ -869,6 +923,7 @@ function SuggestionReviewFlow({
         >
           ← dismiss · accept →
         </span>
+        <SaveLaterButton acting={acting} onClick={() => act(current!._id, "save_later")} />
         <Button
           variant="ghost"
           loading={acting}
@@ -1289,8 +1344,8 @@ function TokenRelationshipView({
           position: "relative",
           borderRadius: "var(--radius-md, 12px)",
           border: "1px solid var(--ui-border)",
-          backgroundImage: "radial-gradient(circle, var(--ui-border) 1.5px, transparent 1.5px)",
-          backgroundSize: "24px 24px",
+          backgroundImage: "radial-gradient(circle, color-mix(in srgb, var(--ui-border) 30%, transparent) 1.5px, transparent 1.5px)",
+          backgroundSize: "16px 16px",
           display: "flex",
           flexDirection: "column",
           alignItems: "center",
@@ -1644,7 +1699,10 @@ export function CompositionTab({
           />
         ) : (
           <div style={{ display: "flex", flexDirection: "column" }}>
-            {groupBy(typographyTokens, inferTypographyRole).map(
+            {groupBy(typographyTokens, inferTypographyRole).sort(([a], [b]) => {
+                const order = ["Heading", "Body"];
+                return (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b));
+              }).map(
               ([role, rules], groupIdx) => (
                 <div
                   key={role}
