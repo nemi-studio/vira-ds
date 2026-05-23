@@ -115,6 +115,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "No file provided" }, { status: 400 });
     }
 
+    if (file.type === "image/svg+xml") {
+      return NextResponse.json(
+        { error: "SVG uploads are not currently supported." },
+        { status: 400 }
+      );
+    }
+
     const allowedTypes = [
       "image/png",
       "image/jpeg",

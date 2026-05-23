@@ -79,7 +79,7 @@ export default function AssetsClient() {
       formData.append("usageGuidelines", uploadForm.usageGuidelines);
       formData.append("projectId", projectId);
 
-      const res = await fetch("/api/assets", {
+      const res = await fetch("/api/assets/upload", {
         method: "POST",
         body: formData,
       });

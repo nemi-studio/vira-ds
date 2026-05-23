@@ -3,6 +3,8 @@ import { auth } from "@clerk/nextjs/server";
 import { validateProjectAccess } from "@/lib/validateProject";
 import { uploadFont, getFontsByProject } from "@/lib/fontStorage";
 import { sanitiseText } from "@/lib/sanitise";
+import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
+import { LIMITS } from "@/lib/getTier";
 
 // MIME types browsers send for woff/woff2 vary; accept all known variants.
 const WOFF2_TYPES = new Set(["font/woff2", "application/font-woff2"]);
@@ -58,6 +60,9 @@ export async function POST(
 ) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const rl = checkRateLimit(`fonts:${userId}`, LIMITS.assets.free);
+  if (!rl.allowed) return rateLimitExceeded(rl.resetAt);
 
   const { id: projectId } = await params;
   const deny = await validateProjectAccess(userId, projectId);

@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import Asset from "@/models/Asset";
-import { put, del } from "@vercel/blob";
-import sharp from "sharp";
-import crypto from "crypto";
+import { del } from "@vercel/blob";
 
 // GET - List assets for current project
 export async function GET(req: NextRequest) {
@@ -28,80 +26,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json(assets);
   } catch (error: any) {
     console.error("Failed to fetch assets:", error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
-  }
-}
-
-// POST - Upload new asset
-export async function POST(req: NextRequest) {
-  try {
-    const { userId } = await auth();
-    if (!userId) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const formData = await req.formData();
-    const file = formData.get("file") as File;
-    const projectId = formData.get("projectId") as string;
-    const category = formData.get("category") as string;
-    const name = formData.get("name") as string;
-    const usageGuidelines = formData.get("usageGuidelines") as string;
-    const tags = formData.get("tags") as string;
-
-    if (!projectId) {
-      return NextResponse.json({ error: "Project ID required" }, { status: 400 });
-    }
-
-    if (!file) {
-      return NextResponse.json({ error: "File required" }, { status: 400 });
-    }
-
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const fileHash = crypto.createHash("sha256").update(buffer).digest("hex");
-
-    // Upload to Vercel Blob
-    const blob = await put(`${userId}/${Date.now()}-${file.name}`, buffer, {
-      access: "public",
-    });
-
-    // Extract dominant colors if image
-    let dominantColors: string[] | undefined;
-    let width: number | undefined;
-    let height: number | undefined;
-
-    if (file.type.startsWith("image/")) {
-      const image = sharp(buffer);
-      const metadata = await image.metadata();
-      width = metadata.width;
-      height = metadata.height;
-
-      const { dominant } = await image.stats();
-      const rgbToHex = (r: number, g: number, b: number) =>
-        `#${[r, g, b].map((x) => x.toString(16).padStart(2, "0")).join("")}`;
-      dominantColors = [rgbToHex(dominant.r, dominant.g, dominant.b)];
-    }
-
-    await connectToDB();
-
-    const asset = await Asset.create({
-      userId,
-      projectId,
-      name: name || file.name,
-      category: category || "Other",
-      fileUrl: blob.url,
-      fileHash,
-      fileSize: buffer.length,
-      mimeType: file.type,
-      width,
-      height,
-      dominantColors,
-      usageGuidelines,
-      tags: tags ? tags.split(",").map((t) => t.trim()) : [],
-    });
-
-    return NextResponse.json(asset);
-  } catch (error: any) {
-    console.error("Failed to upload asset:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

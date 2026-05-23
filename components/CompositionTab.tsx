@@ -289,7 +289,6 @@ function ColourCard({
     : getProp(rule, "color") || getProp(rule, "hex") || "";
   const hasHex = !!hex;
   const lum = hasHex ? hexLuminance(hex) : 0.5;
-  const textOnColour = lum > 0.35 ? "rgba(0,0,0,0.7)" : "rgba(255,255,255,0.85)";
 
   return (
     <div
@@ -311,93 +310,12 @@ function ColourCard({
       }}
     >
       {/* 64px swatch */}
-      <div style={{ height: "64px", display: "flex" }}>
-        {hasHex ? (
-          <>
-            <div
-              style={{
-                width: "32px",
-                flexShrink: 0,
-                background: "#ffffff",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                borderRight: "1px solid var(--ui-border)",
-              }}
-            >
-              <div
-                style={{
-                  width: "16px",
-                  height: "16px",
-                  borderRadius: "50%",
-                  background: hex,
-                  border: "1px solid rgba(0,0,0,0.1)",
-                }}
-              />
-            </div>
-            <div
-              style={{
-                flex: 1,
-                background: hex,
-                display: "flex",
-                alignItems: "flex-end",
-                padding: "5px 8px",
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: "var(--font-jetbrains)",
-                  fontSize: "var(--text-micro)",
-                  color: textOnColour,
-                }}
-              >
-                {hex.toUpperCase()}
-              </span>
-            </div>
-            <div
-              style={{
-                width: "32px",
-                flexShrink: 0,
-                background: "#18181b",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                borderLeft: "1px solid rgba(255,255,255,0.08)",
-              }}
-            >
-              <div
-                style={{
-                  width: "16px",
-                  height: "16px",
-                  borderRadius: "50%",
-                  background: hex,
-                  border: "1px solid rgba(255,255,255,0.15)",
-                }}
-              />
-            </div>
-          </>
-        ) : (
-          <div
-            style={{
-              flex: 1,
-              background: "var(--ui-fill-3)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <span
-              style={{
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-micro)",
-                color: "var(--ui-text-2)",
-              }}
-            >
-              {rule.value || "No value"}
-            </span>
-          </div>
-        )}
-      </div>
+      <div style={{
+        height: "64px",
+        background: hasHex ? hex : "var(--ui-fill-3)",
+        boxShadow: hasHex && lum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
+        flexShrink: 0,
+      }} />
       <div style={{ padding: "10px 12px", display: "flex", flexDirection: "column", gap: "3px" }}>
         <p
           style={{
@@ -413,6 +331,15 @@ function ColourCard({
         >
           {rule.name}
         </p>
+        {hasHex && (
+          <span style={{
+            fontFamily: "var(--font-jetbrains)",
+            fontSize: "var(--text-small)",
+            color: "var(--ui-text-2)",
+          }}>
+            {hex.toUpperCase()}
+          </span>
+        )}
         {rule.description && (
           <p
             style={{

@@ -4,6 +4,8 @@ import { connectToDB } from "@/lib/mongoose";
 import ViraApiKey from "@/models/ViraApiKey";
 import Rule from "@/models/Rule";
 import SyncMeta from "@/models/SyncMeta";
+import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
+import { LIMITS } from "@/lib/getTier";
 
 type IncomingToken = {
   name: string;
@@ -59,6 +61,9 @@ export async function POST(req: NextRequest) {
     }
 
     const { userId } = keyRecord;
+
+    const rl = checkRateLimit(`figma:${userId}`, LIMITS.assets.free);
+    if (!rl.allowed) return rateLimitExceeded(rl.resetAt);
 
     const ops = (tokens as IncomingToken[])
       .filter((t) => t.name && t.value !== undefined && t.value !== null && t.value !== "")

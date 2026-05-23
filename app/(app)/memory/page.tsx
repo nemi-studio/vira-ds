@@ -378,7 +378,6 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
 
   const swatchHex = primaryHex;
   const swatchLum = swatchHex && isHex(swatchHex) ? hexLuminance(swatchHex) : 0.5;
-  const overlayColor = swatchLum > 0.45 ? "rgba(0,0,0,0.45)" : "rgba(255,255,255,0.7)";
 
   return (
     <div
@@ -420,21 +419,7 @@ function ColorCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
             flex: 1,
             background: swatchHex ?? "var(--ui-fill-3)",
             boxShadow: swatchLum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
-            display: "flex",
-            alignItems: "flex-end",
-            justifyContent: "flex-end",
-            padding: "5px 8px",
-          }}>
-            {swatchHex && (
-              <span style={{
-                fontFamily: "var(--font-jetbrains)",
-                fontSize: "var(--text-micro)",
-                color: overlayColor,
-              }}>
-                {swatchHex.toUpperCase()}
-              </span>
-            )}
-          </div>
+          }} />
         )}
       </div>
 
@@ -600,14 +585,16 @@ function ColorGroupedSection({
             <button
               type="button"
               onClick={() => toggle(groupName)}
+              className="color-group-row"
               style={{
                 display: "flex",
                 alignItems: "center",
                 gap: "8px",
                 width: "100%",
-                padding: "8px 4px",
+                padding: "var(--0-5) var(--0-75)",
                 background: "none",
                 border: "none",
+                borderRadius: "8px",
                 cursor: "pointer",
                 textAlign: "left",
               }}
@@ -645,7 +632,7 @@ function ColorGroupedSection({
               </span>
             </button>
             {!collapsed && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", paddingBottom: "8px" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(160px, 1fr))", gap: "12px", paddingTop: "var(--0-5)", paddingBottom: "var(--0-75)" }}>
                 {groupRules.map((rule) => (
                   <RuleCard
                     key={rule._id}
@@ -1735,6 +1722,9 @@ export default function MemoryPage() {
         }
         @media (max-width: 480px) {
           .memory-card { flex: 0 0 100%; }
+        }
+        .color-group-row:hover {
+          background: var(--ui-fill-2) !important;
         }
       `}</style>
 
