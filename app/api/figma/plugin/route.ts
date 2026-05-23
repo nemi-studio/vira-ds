@@ -94,19 +94,24 @@ export async function POST(req: NextRequest) {
 
     // Record sync for async AI inference by the cron job.
     const syncId = `sync_${Date.now()}`;
-    await SyncMeta.findOneAndUpdate(
-      { syncId },
-      {
-        $setOnInsert: {
-          userId,
-          projectId: new mongoose.Types.ObjectId(projectId),
-          syncId,
-          tokenCount: ops.length,
-          inferenceStatus: "pending",
+    try {
+      await SyncMeta.findOneAndUpdate(
+        { syncId },
+        {
+          $setOnInsert: {
+            userId,
+            projectId: new mongoose.Types.ObjectId(projectId),
+            syncId,
+            tokenCount: ops.length,
+            inferenceStatus: "pending",
+          },
         },
-      },
-      { upsert: true }
-    );
+        { upsert: true }
+      );
+      console.log("[figma/plugin] SyncMeta written for syncId:", syncId, "projectId:", projectId);
+    } catch (syncErr) {
+      console.error("[figma/plugin] SyncMeta write failed:", JSON.stringify(syncErr, Object.getOwnPropertyNames(syncErr)));
+    }
 
     return withCORS(
       NextResponse.json({
