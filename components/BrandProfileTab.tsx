@@ -209,6 +209,7 @@ const POLE_INPUT_BASE: React.CSSProperties = {
   minWidth: 0,
   flex: 1,
   transition: "border-color 0.15s",
+  textAlign: "center",
 };
 
 function DimensionSlider({
@@ -302,7 +303,7 @@ function DimensionSlider({
           type="text"
           value={dim.rightPole}
           onChange={(e) => onChange({ ...dim, rightPole: e.target.value })}
-          style={{ ...POLE_INPUT_BASE, textAlign: "right" }}
+          style={POLE_INPUT_BASE}
           onFocus={(e) => { e.currentTarget.style.borderBottomColor = "var(--ui-border)"; }}
           onBlur={(e) => {
             e.currentTarget.style.borderBottomColor = "transparent";
@@ -404,6 +405,7 @@ function DimensionSlider({
             color: "var(--ui-text-2)",
             display: "block",
             marginBottom: "4px",
+            textAlign: "center",
           }}>
             Tolerance ±{Math.round(tol * 100)}%
           </span>
@@ -966,15 +968,13 @@ export default function BrandProfileTab({
 
         {/* ── Personality dimensions ── */}
         <section style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "16px" }}>
-            <div>
-              <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-                Brand personality
-              </h2>
-              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
-                Position your brand on each axis. The tolerance band defines acceptable variation Vira will allow before flagging an asset.
-              </p>
-            </div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--0-75)", textAlign: "center" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+              Brand personality
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+              Position your brand on each axis. The tolerance band defines acceptable variation Vira will allow before flagging an asset.
+            </p>
             <button
               type="button"
               onClick={suggestAllAxes}
@@ -983,7 +983,6 @@ export default function BrandProfileTab({
                 display: "flex",
                 alignItems: "center",
                 gap: "6px",
-                flexShrink: 0,
                 fontFamily: "var(--font-jakarta)",
                 fontSize: "var(--text-secondary)",
                 fontWeight: 500,

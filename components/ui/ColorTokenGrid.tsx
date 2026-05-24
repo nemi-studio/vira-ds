@@ -182,6 +182,8 @@ export function ColorCard({
                   height: "6px",
                   borderRadius: "var(--radius-pill)",
                   background: "var(--ui-text-2)",
+                  outline: "1px solid var(--ui-border)",
+                  outlineOffset: "1px",
                 }} />
               </div>
             )}
@@ -280,6 +282,16 @@ export function ColorCard({
             gap: "2px",
           }}
         >
+          <div style={{
+            padding: "4px",
+            marginBottom: "2px",
+            borderBottom: "1px solid var(--ui-border)",
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-small)",
+            color: "var(--ui-text-2)",
+          }}>
+            {modes.length} modes
+          </div>
           {modes.map((mode) => {
             const lum = hexLuminance(mode.value);
             return (

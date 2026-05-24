@@ -1434,8 +1434,8 @@ export function AgentSandbox() {
                     <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", right: 0 }}>
                       {[
                         {
-                          label: "Brand latitude",
-                          onClick: () => { window.location.href = "/account#latitude"; setShowPlusMenu(false); },
+                          label: "Brand Profile",
+                          onClick: () => { window.location.href = "/memory?tab=brand-profile"; setShowPlusMenu(false); },
                         },
                         {
                           label: "Add files or photos",
