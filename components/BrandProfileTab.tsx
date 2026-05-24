@@ -957,7 +957,7 @@ export default function BrandProfileTab({
         }
       `}</style>
 
-      <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "var(--block-gap)", maxWidth: "800px" }}>
+      <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "var(--block-gap)", maxWidth: "680px", margin: "0 auto", width: "100%" }}>
 
         {/* Auto-save indicator */}
         {showSaved && (
@@ -968,7 +968,6 @@ export default function BrandProfileTab({
 
         {/* ── Personality dimensions ── */}
         <section style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
-          <div style={{ maxWidth: "640px", margin: "0 auto", width: "100%", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--0-75)", textAlign: "center" }}>
             <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
               Brand personality
@@ -1013,7 +1012,6 @@ export default function BrandProfileTab({
                 <DimensionSlider dim={dim} onChange={(d) => updateDimension(i, d)} projectId={projectId} />
               </div>
             ))}
-          </div>
           </div>
         </section>
 
