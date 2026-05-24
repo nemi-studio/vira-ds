@@ -1575,7 +1575,7 @@ export function CompositionTab({
               flex: 1,
             }}
           >
-            Claude found{" "}
+            Vira found{" "}
             <strong style={{ fontWeight: 600 }}>{suggestions.length}</strong> suggested{" "}
             {suggestions.length === 1 ? "pairing" : "pairings"} to review
           </p>
