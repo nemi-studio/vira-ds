@@ -7,14 +7,16 @@ import { Icon } from "@/components/Icon";
 export interface NotificationBannerProps {
   icon: string;
   message: string;
-  ctaLabel: string;
-  ctaHref: string;
-  onDismiss: () => void;
+  loading?: boolean;
+  ctaLabel?: string;
+  ctaHref?: string;
+  onDismiss?: () => void;
 }
 
 export function NotificationBanner({
   icon,
   message,
+  loading,
   ctaLabel,
   ctaHref,
   onDismiss,
@@ -57,43 +59,68 @@ export function NotificationBanner({
         {message}
       </p>
 
-      <Link
-        href={ctaHref}
-        style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-secondary)",
-          fontWeight: 500,
-          color: "var(--primary-500)",
-          textDecoration: "none",
-          whiteSpace: "nowrap",
-          flexShrink: 0,
-        }}
-      >
-        {ctaLabel}
-      </Link>
+      {loading ? (
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--0-25)", flexShrink: 0 }}>
+          {[0, 1, 2].map((i) => (
+            <span
+              key={i}
+              style={{
+                width: "5px",
+                height: "5px",
+                borderRadius: "50%",
+                backgroundColor: "var(--primary-500)",
+                animation: "viraThinkPulse 1.4s ease-in-out infinite",
+                animationDelay: `${i * 0.2}s`,
+                display: "block",
+              }}
+            />
+          ))}
+        </div>
+      ) : (
+        <>
+          {ctaLabel && ctaHref && (
+            <Link
+              href={ctaHref}
+              style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-secondary)",
+                fontWeight: 500,
+                color: "var(--primary-500)",
+                textDecoration: "none",
+                whiteSpace: "nowrap",
+                flexShrink: 0,
+              }}
+            >
+              {ctaLabel}
+            </Link>
+          )}
 
-      <button
-        onClick={(e) => {
-          e.preventDefault();
-          onDismiss();
-        }}
-        aria-label="Dismiss notification"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: "none",
-          border: "none",
-          cursor: "pointer",
-          padding: "2px",
-          marginLeft: "2px",
-          color: "var(--ui-text-2)",
-          flexShrink: 0,
-          lineHeight: 1,
-        }}
-      >
-        <Icon name="close" size={14} />
-      </button>
+          {onDismiss && (
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                onDismiss();
+              }}
+              aria-label="Dismiss notification"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "none",
+                border: "none",
+                cursor: "pointer",
+                padding: "2px",
+                marginLeft: "2px",
+                color: "var(--ui-text-2)",
+                flexShrink: 0,
+                lineHeight: 1,
+              }}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          )}
+        </>
+      )}
     </div>
   );
 }

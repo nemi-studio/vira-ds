@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { PulseDashboard } from "@/components/PulseDashboard";
@@ -26,6 +26,62 @@ export default function DashboardPage() {
     count: number;
     syncId: string;
   } | null>(null);
+  const [inferenceStatus, setInferenceStatus] = useState<string | null>(null);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const fetchSuggestions = useCallback(async (pid: string) => {
+    try {
+      const r = await fetch(`/api/projects/${pid}/relationship-suggestions`, { credentials: "include" });
+      const data: { total?: number; syncId?: string; bannerDismissed?: boolean } = await r.json();
+      if (data.total && data.total > 0 && data.syncId && !data.bannerDismissed) {
+        setSuggestionBanner({ count: data.total, syncId: data.syncId });
+      }
+    } catch {}
+  }, []);
+
+  const fetchSyncStatus = useCallback(async (pid: string): Promise<string | null> => {
+    try {
+      const r = await fetch(`/api/projects/${pid}/sync-status`, { credentials: "include" });
+      const data: { inferenceStatus: string | null } = await r.json();
+      return data.inferenceStatus;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const stopPolling = useCallback(() => {
+    if (pollRef.current) {
+      clearInterval(pollRef.current);
+      pollRef.current = null;
+    }
+  }, []);
+
+  // Initial load: fetch suggestions + sync status in parallel
+  useEffect(() => {
+    if (!projectId) return;
+    fetchSuggestions(projectId);
+    fetchSyncStatus(projectId).then((status) => {
+      setInferenceStatus(status);
+    });
+  }, [projectId, fetchSuggestions, fetchSyncStatus]);
+
+  // Poll when inference is in progress
+  useEffect(() => {
+    if (!projectId || (inferenceStatus !== "pending" && inferenceStatus !== "processing")) {
+      stopPolling();
+      return;
+    }
+    stopPolling();
+    pollRef.current = setInterval(async () => {
+      const status = await fetchSyncStatus(projectId);
+      setInferenceStatus(status);
+      if (status !== "pending" && status !== "processing") {
+        stopPolling();
+        if (status === "complete") fetchSuggestions(projectId);
+      }
+    }, 5000);
+    return stopPolling;
+  }, [projectId, inferenceStatus, fetchSyncStatus, fetchSuggestions, stopPolling]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -37,20 +93,6 @@ export default function DashboardPage() {
       setShowWelcome(true);
     }
   }, []);
-
-  useEffect(() => {
-    if (!projectId) return;
-    fetch(`/api/projects/${projectId}/relationship-suggestions`, {
-      credentials: "include",
-    })
-      .then((r) => r.json())
-      .then((data: { total?: number; syncId?: string; bannerDismissed?: boolean }) => {
-        if (data.total && data.total > 0 && data.syncId && !data.bannerDismissed) {
-          setSuggestionBanner({ count: data.total, syncId: data.syncId });
-        }
-      })
-      .catch(() => {});
-  }, [projectId]);
 
   function dismissWelcome() {
     localStorage.setItem("vira-welcome-dismissed", "1");
@@ -67,6 +109,8 @@ export default function DashboardPage() {
       body: JSON.stringify({ action: "dismissBanner", syncId: suggestionBanner.syncId }),
     }).catch(() => {});
   }
+
+  const inferenceInProgress = inferenceStatus === "pending" || inferenceStatus === "processing";
 
   if (!isLoaded) {
     return (
@@ -124,16 +168,24 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* Composition suggestions nudge */}
-      {suggestionBanner && (
+      {/* Inference / suggestions banner */}
+      {(suggestionBanner || inferenceInProgress) && (
         <div style={{ margin: "12px 24px 0" }}>
-          <NotificationBanner
-            icon="auto_awesome"
-            message={`Vira has analysed your tokens and found ${suggestionBanner.count} suggested relationship${suggestionBanner.count === 1 ? "" : "s"} to review`}
-            ctaLabel="Review →"
-            ctaHref="/memory?tab=composition"
-            onDismiss={dismissSuggestionBanner}
-          />
+          {suggestionBanner ? (
+            <NotificationBanner
+              icon="auto_awesome"
+              message={`Vira has analysed your tokens and found ${suggestionBanner.count} suggested relationship${suggestionBanner.count === 1 ? "" : "s"} to review`}
+              ctaLabel="Review →"
+              ctaHref="/memory?tab=composition"
+              onDismiss={dismissSuggestionBanner}
+            />
+          ) : (
+            <NotificationBanner
+              icon="auto_awesome"
+              message="Vira is analysing your tokens…"
+              loading
+            />
+          )}
         </div>
       )}
 

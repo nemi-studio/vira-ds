@@ -258,6 +258,27 @@
 }
 
 /* ============================================
+   SEMANTIC STATUS TOKENS
+   ============================================ */
+:root {
+  /* Relationship types */
+  --relationship-positive:        var(--primary-500);   /* works well with — Vira green */
+  --relationship-positive-subtle: var(--primary-100);
+  --relationship-negative:        #C0392B;              /* doesn't work with — warm red */
+  --relationship-negative-subtle: rgba(192, 57, 43, 0.08);
+  --relationship-neutral:         var(--neutral-400);   /* derived from — neutral grey */
+  --relationship-neutral-subtle:  var(--neutral-100);
+
+  /* Confidence levels */
+  --confidence-high:              var(--primary-500);   /* reuses Vira green */
+  --confidence-high-subtle:       var(--primary-100);
+  --confidence-medium:            #E67E22;              /* amber */
+  --confidence-medium-subtle:     rgba(230, 126, 34, 0.08);
+  --confidence-low:               var(--neutral-400);   /* grey */
+  --confidence-low-subtle:        var(--neutral-100);
+}
+
+/* ============================================
    LAYOUT TOKENS
    ============================================ */
 :root {

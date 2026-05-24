@@ -149,7 +149,7 @@ export function ColorCard({
                 style={{
                   flex: 1,
                   background: mode.value,
-                  boxShadow: lum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
+                  boxShadow: lum > 0.85 ? "inset -0.8px 0 0 0 var(--ui-border)" : undefined,
                 }}
               />
             );
@@ -159,7 +159,7 @@ export function ColorCard({
             <div style={{
               flex: 1,
               background: primaryHex ?? "var(--ui-fill-3)",
-              boxShadow: primaryLum > 0.85 ? "inset 0 0 0 0.8px var(--ui-border)" : undefined,
+              boxShadow: primaryLum > 0.85 ? "inset -0.8px 0 0 0 var(--ui-border)" : undefined,
             }} />
             {shouldCollapse && (
               <div

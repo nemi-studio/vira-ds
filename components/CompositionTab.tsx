@@ -447,10 +447,16 @@ function TokenCard({
 
 // ── ConfidenceDot ─────────────────────────────────────────────────────────────
 
-const CONFIDENCE_COLORS: Record<string, string> = {
-  high: "#10b981",
-  medium: "#f59e0b",
-  low: "#94a3b8",
+const REL_TOKEN: Record<string, { color: string; bg: string; border: string }> = {
+  works_well_with:  { color: "var(--relationship-positive)", bg: "var(--relationship-positive-subtle)", border: "1px solid var(--relationship-positive)" },
+  doesnt_work_with: { color: "var(--relationship-negative)", bg: "var(--relationship-negative-subtle)", border: "1px solid var(--relationship-negative)" },
+  derived_from:     { color: "var(--relationship-neutral)",  bg: "var(--relationship-neutral-subtle)",  border: "1px solid var(--relationship-neutral)" },
+};
+
+const CONFIDENCE_TOKEN: Record<string, { color: string; bg: string; border: string }> = {
+  high:   { color: "var(--confidence-high)",   bg: "var(--confidence-high-subtle)",   border: "1px solid var(--confidence-high)" },
+  medium: { color: "var(--confidence-medium)", bg: "var(--confidence-medium-subtle)", border: "1px solid var(--confidence-medium)" },
+  low:    { color: "var(--confidence-low)",    bg: "var(--confidence-low-subtle)",    border: "1px solid var(--confidence-low)" },
 };
 
 // ── SaveLaterButton ───────────────────────────────────────────────────────────
@@ -640,210 +646,208 @@ function SuggestionReviewFlow({
         </span>
       </div>
 
-      {/* Token pair */}
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "1fr 120px 1fr",
-          gap: "12px",
-          alignItems: "center",
-          marginBottom: "var(--1-25)",
-        }}
-      >
-        <div>
-          {current!.sourceToken ? (
-            <TokenCard rule={current!.sourceToken} />
-          ) : (
-            <div
-              style={{
-                padding: "20px",
-                border: "1px dashed var(--ui-border)",
-                borderRadius: "var(--radius-md, 12px)",
-                textAlign: "center",
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-small)",
-                color: "var(--ui-text-2)",
-              }}
-            >
-              Token removed
-            </div>
-          )}
-        </div>
+      {/* Centred content column */}
+      <div style={{ maxWidth: "720px", margin: "0 auto", width: "100%", display: "flex", flexDirection: "column", gap: "20px" }}>
 
-        {/* Connector */}
-        <div style={{ display: "flex", alignItems: "center", width: "100%" }}>
-          <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
-          <span
-            style={{
-              fontFamily: "monospace",
-              fontSize: "var(--text-small)",
-              color: "var(--ui-text-2)",
-              background: "var(--ui-fill-3)",
-              padding: "var(--0-25) var(--0-5)",
-              borderRadius: "var(--radius-pill)",
-              whiteSpace: "nowrap",
-              flexShrink: 0,
-            }}
-          >
-            {relStyle.label.toLowerCase()}
-          </span>
-          <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
-        </div>
-
-        <div>
-          {current!.targetToken ? (
-            <TokenCard rule={current!.targetToken} />
-          ) : (
-            <div
-              style={{
-                padding: "20px",
-                border: "1px dashed var(--ui-border)",
-                borderRadius: "var(--radius-md, 12px)",
-                textAlign: "center",
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-small)",
-                color: "var(--ui-text-2)",
-              }}
-            >
-              Token removed
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Rationale + notes */}
-      <div
-        style={{
-          padding: "16px 20px",
-          borderRadius: "var(--radius-md, 12px)",
-          border: "1px solid var(--ui-border)",
-          background: "var(--ui-fill-1)",
-          display: "flex",
-          flexDirection: "column",
-          gap: "10px",
-        }}
-      >
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              background: "var(--ui-fill-3)",
-              border: "1px solid var(--ui-border)",
-              borderRadius: "var(--radius-pill)",
-              padding: "var(--0-25) var(--0-5)",
-            }}
-          >
-            <div
-              style={{
-                width: "8px",
-                height: "8px",
-                borderRadius: "50%",
-                background: CONFIDENCE_COLORS[current!.confidence] ?? "var(--ui-text-2)",
-                flexShrink: 0,
-              }}
-            />
-            <span
-              style={{
-                fontFamily: "monospace",
-                fontSize: "var(--text-secondary)",
-                color: "var(--ui-text-2)",
-                textTransform: "capitalize",
-              }}
-            >
-              {current!.confidence} confidence
-            </span>
-          </div>
-        </div>
-        <p
+        {/* Token pair */}
+        <div
           style={{
-            fontFamily: "var(--font-lora)",
-            fontSize: "var(--text-body)",
-            color: "var(--ui-text-1)",
-            margin: 0,
-            lineHeight: 1.6,
+            display: "grid",
+            gridTemplateColumns: "1fr 160px 1fr",
+            gap: "12px",
+            alignItems: "center",
+            marginBottom: "var(--1-25)",
           }}
         >
-          {current!.rationale}
-        </p>
-        {(current!.accessibilityNote || current!.styleNote) && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", paddingTop: "4px" }}>
-            {current!.accessibilityNote && (
-              <span
+          <div>
+            {current!.sourceToken ? (
+              <TokenCard rule={current!.sourceToken} />
+            ) : (
+              <div
                 style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "4px",
+                  padding: "20px",
+                  border: "1px dashed var(--ui-border)",
+                  borderRadius: "var(--radius-md, 12px)",
+                  textAlign: "center",
                   fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  padding: "var(--0-25) var(--0-5)",
-                  borderRadius: "999px",
-                  background: "var(--ui-fill-3)",
+                  fontSize: "var(--text-small)",
                   color: "var(--ui-text-2)",
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
                 }}
               >
-                ♿ {current!.accessibilityNote}
-              </span>
-            )}
-            {current!.styleNote && (
-              <span
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  padding: "2px 8px",
-                  borderRadius: "999px",
-                  background: "var(--ui-fill-3)",
-                  color: "var(--ui-text-2)",
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
-                }}
-              >
-                {current!.styleNote}
-              </span>
+                Token removed
+              </div>
             )}
           </div>
-        )}
-      </div>
 
-      {/* Actions */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "flex-end",
-          gap: "8px",
-          alignItems: "center",
-        }}
-      >
-        <span
+          {/* Connector */}
+          {(() => {
+            const rt = REL_TOKEN[current!.relationshipType] ?? REL_TOKEN.derived_from;
+            return (
+              <div style={{ display: "flex", alignItems: "center", width: "100%" }}>
+                <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
+                <span
+                  style={{
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-small)",
+                    color: rt.color,
+                    background: rt.bg,
+                    border: rt.border,
+                    padding: "var(--0-25) var(--0-5)",
+                    borderRadius: "var(--radius-pill)",
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
+                  }}
+                >
+                  {relStyle.label.toLowerCase()}
+                </span>
+                <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
+              </div>
+            );
+          })()}
+
+          <div>
+            {current!.targetToken ? (
+              <TokenCard rule={current!.targetToken} />
+            ) : (
+              <div
+                style={{
+                  padding: "20px",
+                  border: "1px dashed var(--ui-border)",
+                  borderRadius: "var(--radius-md, 12px)",
+                  textAlign: "center",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  color: "var(--ui-text-2)",
+                }}
+              >
+                Token removed
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Rationale + notes */}
+        {(() => {
+          const ct = CONFIDENCE_TOKEN[current!.confidence] ?? CONFIDENCE_TOKEN.low;
+          return (
+            <div
+              style={{
+                padding: "16px 20px",
+                borderRadius: "var(--radius-md, 12px)",
+                border: "1px solid var(--ui-border)",
+                background: "var(--ui-fill-1)",
+                display: "flex",
+                flexDirection: "column",
+                gap: "10px",
+              }}
+            >
+              <p
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-body)",
+                  fontWeight: 400,
+                  color: "var(--ui-text-1)",
+                  margin: 0,
+                  lineHeight: 1.6,
+                }}
+              >
+                {current!.rationale}
+              </p>
+              {(current!.accessibilityNote || current!.styleNote) && (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                  {current!.accessibilityNote && (
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
+                        fontWeight: 500,
+                        padding: "var(--0-25) var(--0-5)",
+                        borderRadius: "999px",
+                        background: "var(--ui-fill-3)",
+                        color: "var(--ui-text-2)",
+                        whiteSpace: "nowrap",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1 }}>accessibility</span>
+                      {current!.accessibilityNote}
+                    </span>
+                  )}
+                  {current!.styleNote && (
+                    <span
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
+                        fontWeight: 500,
+                        padding: "var(--0-25) var(--0-5)",
+                        borderRadius: "999px",
+                        background: "var(--ui-fill-3)",
+                        color: "var(--ui-text-2)",
+                        whiteSpace: "nowrap",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1 }}>palette</span>
+                      {current!.styleNote}
+                    </span>
+                  )}
+                </div>
+              )}
+              <div>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    background: ct.bg,
+                    border: ct.border,
+                    borderRadius: "var(--radius-pill)",
+                    padding: "var(--0-25) var(--0-5)",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-small)",
+                    color: ct.color,
+                    textTransform: "capitalize",
+                  }}
+                >
+                  {current!.confidence} confidence
+                </span>
+              </div>
+            </div>
+          );
+        })()}
+
+        {/* Actions */}
+        <div
           style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-micro)",
-            color: "var(--ui-text-2)",
-            marginRight: "auto",
+            display: "flex",
+            justifyContent: "flex-end",
+            gap: "8px",
+            alignItems: "center",
           }}
         >
-          ← dismiss · accept →
-        </span>
-        <SaveLaterButton acting={acting} onClick={() => act(current!._id, "save_later")} />
-        <Button
-          variant="ghost"
-          loading={acting}
-          onClick={() => act(current!._id, "dismiss")}
-        >
-          Dismiss
-        </Button>
-        <Button
-          variant="primary"
-          loading={acting}
-          onClick={() => act(current!._id, "accept")}
-        >
-          Accept
-        </Button>
+          <SaveLaterButton acting={acting} onClick={() => act(current!._id, "save_later")} />
+          <Button
+            variant="ghost"
+            loading={acting}
+            onClick={() => act(current!._id, "dismiss")}
+          >
+            Dismiss
+          </Button>
+          <Button
+            variant="primary"
+            loading={acting}
+            onClick={() => act(current!._id, "accept")}
+          >
+            Accept
+          </Button>
+        </div>
+
       </div>
     </div>
   );
