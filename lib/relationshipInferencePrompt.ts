@@ -44,9 +44,9 @@ Output a JSON array (no markdown, no prose — raw JSON only) of up to 30 sugges
   "targetToken": "<token name string>",
   "relationshipType": "works_well_with" | "doesnt_work_with" | "derived_from",
   "confidence": "high" | "medium" | "low",
-  "rationale": "<one sentence explaining why>",
-  "accessibilityNote": "<optional: WCAG contrast ratio or relevant accessibility detail>",
-  "styleNote": "<optional: visual style observation>"
+  "rationale": "<one or two plain-English sentences explaining WHY this relationship matters for the design system. Write like a human design lead, not a spec document. No token names repeated back, no contrast ratios, no jargon — just the insight.>",
+  "accessibilityNote": "<optional: one short, specific, scannable fact about accessibility. Must complete the sentence 'Accessibility: …'. Give the contrast ratio and WCAG pass/fail grade, or a concrete usage constraint. E.g. 'Contrast 4.6:1 — passes WCAG AA for normal text.' or 'Fails AA at small sizes — use for decorative elements only.'>",
+  "styleNote": "<optional: one short, specific, scannable fact about how or where this pairing is used in practice. Must complete the sentence 'Usage: …'. E.g. 'Standard pairing for body text on surface backgrounds.' or 'Reserved for destructive actions — not for general UI.'>"
 }
 
 Rules:
@@ -54,6 +54,7 @@ Rules:
 - Do not repeat the same pair in both directions
 - Only include pairings you have genuine evidence for from the token data
 - Prefer "high" confidence only when the relationship is unambiguous (e.g. clear alias chain, clear WCAG pass/fail)
+- rationale, accessibilityNote, and styleNote must be distinct in tone: rationale is a human insight, the other two are concise reference facts
 - If fewer than 3 meaningful pairings exist, output an empty array []
 - Output ONLY the JSON array, nothing else`;
 }

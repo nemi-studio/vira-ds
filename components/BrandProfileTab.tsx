@@ -192,14 +192,33 @@ function TagInput({
 
 // ── Dimension Slider ──────────────────────────────────────────────────────────
 
+const POLE_INPUT_BASE: React.CSSProperties = {
+  fontFamily: "var(--font-jakarta)",
+  fontSize: "var(--text-body)",
+  fontWeight: 500,
+  color: "var(--ui-text-1)",
+  background: "transparent",
+  border: "none",
+  borderBottom: "1px solid transparent",
+  outline: "none",
+  padding: "2px 0",
+  minWidth: 0,
+  flex: 1,
+  transition: "border-color 0.15s",
+};
+
 function DimensionSlider({
   dim,
   onChange,
+  projectId,
 }: {
   dim: Dimension;
   onChange: (d: Dimension) => void;
+  projectId: string;
 }) {
   const trackRef = useRef<HTMLDivElement>(null);
+  const [suggestingAxis, setSuggestingAxis] = useState(false);
+  const THUMB = 38;
 
   const pos = Math.max(0, Math.min(1, dim.brandPosition));
   const tol = Math.max(0, Math.min(0.5, dim.tolerance));
@@ -213,28 +232,78 @@ function DimensionSlider({
     onChange({ ...dim, brandPosition: Math.round(newPos * 100) / 100 });
   }
 
+  async function suggestAxis() {
+    setSuggestingAxis(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/suggest-axis`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ dim }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        onChange({
+          ...dim,
+          leftPole: data.leftPole ?? dim.leftPole,
+          rightPole: data.rightPole ?? dim.rightPole,
+        });
+      }
+    } catch {} finally {
+      setSuggestingAxis(false);
+    }
+  }
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-      {/* Axis label */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
-          {dim.axis}
-        </span>
-        <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-          {Math.round(pos * 100)}%
-        </span>
+      {/* Editable pole labels + per-axis suggest button */}
+      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+        <input
+          type="text"
+          value={dim.leftPole}
+          onChange={(e) => onChange({ ...dim, leftPole: e.target.value })}
+          style={POLE_INPUT_BASE}
+          onFocus={(e) => { e.currentTarget.style.borderBottomColor = "var(--ui-border)"; }}
+          onBlur={(e) => { e.currentTarget.style.borderBottomColor = "transparent"; }}
+        />
+        <button
+          type="button"
+          onClick={suggestAxis}
+          disabled={suggestingAxis}
+          title="Suggest axis labels"
+          style={{
+            background: "none",
+            border: "none",
+            cursor: suggestingAxis ? "default" : "pointer",
+            color: "var(--primary-500)",
+            padding: "2px",
+            display: "flex",
+            alignItems: "center",
+            flexShrink: 0,
+            opacity: suggestingAxis ? 0.4 : 0.7,
+          }}
+        >
+          <span
+            className={`material-symbols-rounded${suggestingAxis ? " animate-spin" : ""}`}
+            style={{ fontSize: 16 }}
+          >
+            {suggestingAxis ? "refresh" : "auto_awesome"}
+          </span>
+        </button>
+        <input
+          type="text"
+          value={dim.rightPole}
+          onChange={(e) => onChange({ ...dim, rightPole: e.target.value })}
+          style={{ ...POLE_INPUT_BASE, textAlign: "right" }}
+          onFocus={(e) => { e.currentTarget.style.borderBottomColor = "var(--ui-border)"; }}
+          onBlur={(e) => { e.currentTarget.style.borderBottomColor = "transparent"; }}
+        />
       </div>
 
       {/* Track */}
-      <div style={{ position: "relative", paddingBottom: "4px" }}>
-        {/* Pole labels */}
-        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "6px" }}>
-          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>{dim.leftPole}</span>
-          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>{dim.rightPole}</span>
-        </div>
-
-        {/* Slider wrapper */}
-        <div style={{ position: "relative", height: "20px", display: "flex", alignItems: "center" }}>
+      <div style={{ position: "relative" }}>
+        {/* Main slider wrapper */}
+        <div style={{ position: "relative", height: `${THUMB}px`, display: "flex", alignItems: "center" }}>
           {/* Background track */}
           <div
             ref={trackRef}
@@ -260,7 +329,7 @@ function DimensionSlider({
             border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
             pointerEvents: "none",
           }} />
-          {/* Native range input for thumb drag */}
+          {/* Native range input — handles drag */}
           <input
             type="range"
             min={0}
@@ -268,6 +337,7 @@ function DimensionSlider({
             step={1}
             value={Math.round(pos * 100)}
             onChange={(e) => onChange({ ...dim, brandPosition: Number(e.target.value) / 100 })}
+            className="dim-slider"
             style={{
               position: "absolute",
               left: 0,
@@ -279,15 +349,48 @@ function DimensionSlider({
               cursor: "pointer",
               margin: 0,
               padding: 0,
-              height: "20px",
+              height: `${THUMB}px`,
+              zIndex: 1,
             }}
           />
+          {/* % overlay — centred on thumb, pointer-events none */}
+          <div
+            style={{
+              position: "absolute",
+              left: `calc(${pos * 100}% - ${pos * THUMB}px)`,
+              width: `${THUMB}px`,
+              height: `${THUMB}px`,
+              borderRadius: "50%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              pointerEvents: "none",
+              zIndex: 2,
+            }}
+          >
+            <span style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+              fontWeight: 600,
+              color: "#fff",
+              lineHeight: 1,
+              userSelect: "none",
+            }}>
+              {Math.round(pos * 100)}
+            </span>
+          </div>
         </div>
 
-        {/* Tolerance input */}
-        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "10px" }}>
-          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0 }}>
-            Tolerance ±
+        {/* Tolerance slider — full-width, aligned with main slider above */}
+        <div style={{ marginTop: "8px" }}>
+          <span style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-small)",
+            color: "var(--ui-text-2)",
+            display: "block",
+            marginBottom: "4px",
+          }}>
+            Tolerance ±{Math.round(tol * 100)}%
           </span>
           <input
             type="range"
@@ -297,20 +400,18 @@ function DimensionSlider({
             value={Math.round(tol * 100)}
             onChange={(e) => onChange({ ...dim, tolerance: Number(e.target.value) / 100 })}
             style={{
-              flex: 1,
+              display: "block",
+              width: "100%",
               appearance: "none",
               WebkitAppearance: "none",
               background: "var(--ui-fill-3)",
-              height: "3px",
-              borderRadius: "2px",
+              height: "6px",
+              borderRadius: "3px",
               cursor: "pointer",
               padding: 0,
               margin: 0,
             }}
           />
-          <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0, width: "28px", textAlign: "right" }}>
-            {Math.round(tol * 100)}%
-          </span>
         </div>
       </div>
     </div>
@@ -480,6 +581,7 @@ export default function BrandProfileTab({
   const [dragActive, setDragActive] = useState(false);
   const [deletingFontId, setDeletingFontId] = useState<string | null>(null);
   const fontInputRef = useRef<HTMLInputElement>(null);
+  const [suggestingAxes, setSuggestingAxes] = useState(false);
 
   const fetchContextsData = useCallback(async () => {
     setContextsLoading(true);
@@ -553,6 +655,25 @@ export default function BrandProfileTab({
   function updateProfile(next: BrandProfile) {
     setProfile(next);
     scheduleSave(next);
+  }
+
+  async function suggestAllAxes() {
+    if (!profile) return;
+    setSuggestingAxes(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/suggest-axes`, {
+        method: "POST",
+        credentials: "include",
+      });
+      if (res.ok) {
+        const { axes } = await res.json();
+        if (Array.isArray(axes) && axes.length > 0) {
+          updateProfile({ ...profile, dimensions: axes });
+        }
+      }
+    } catch {} finally {
+      setSuggestingAxes(false);
+    }
   }
 
   function updateDimension(i: number, dim: Dimension) {
@@ -779,6 +900,25 @@ export default function BrandProfileTab({
           border: 2px solid #fff;
           box-shadow: 0 1px 4px rgba(0,0,0,0.2);
         }
+        .dim-slider::-webkit-slider-thumb {
+          -webkit-appearance: none;
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          background: var(--color-vira-primary-500, #6366f1);
+          cursor: pointer;
+          border: 2px solid #fff;
+          box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+        }
+        .dim-slider::-moz-range-thumb {
+          width: 38px;
+          height: 38px;
+          border-radius: 50%;
+          background: var(--color-vira-primary-500, #6366f1);
+          cursor: pointer;
+          border: 2px solid #fff;
+          box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+        }
         .brand-latitude-sliders input[type="range"] {
           -webkit-appearance: none;
           appearance: none;
@@ -809,19 +949,51 @@ export default function BrandProfileTab({
 
         {/* ── Personality dimensions ── */}
         <section style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
-          <div>
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-              Brand personality
-            </h2>
-            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
-              Position your brand on each axis. The tolerance band defines acceptable variation Vira will allow before flagging an asset.
-            </p>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "16px" }}>
+            <div>
+              <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+                Brand personality
+              </h2>
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+                Position your brand on each axis. The tolerance band defines acceptable variation Vira will allow before flagging an asset.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={suggestAllAxes}
+              disabled={suggestingAxes}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "6px",
+                flexShrink: 0,
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-secondary)",
+                fontWeight: 500,
+                color: "var(--primary-500)",
+                background: "transparent",
+                border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
+                borderRadius: "var(--radius-pill)",
+                padding: "6px 14px",
+                cursor: suggestingAxes ? "default" : "pointer",
+                opacity: suggestingAxes ? 0.5 : 1,
+                whiteSpace: "nowrap",
+              }}
+            >
+              <span
+                className={`material-symbols-rounded${suggestingAxes ? " animate-spin" : ""}`}
+                style={{ fontSize: 16 }}
+              >
+                {suggestingAxes ? "refresh" : "auto_awesome"}
+              </span>
+              {suggestingAxes ? "Suggesting…" : "Suggest axes for my brand"}
+            </button>
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
             {profile.dimensions.map((dim, i) => (
               <div key={dim.axis} style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px" }}>
-                <DimensionSlider dim={dim} onChange={(d) => updateDimension(i, d)} />
+                <DimensionSlider dim={dim} onChange={(d) => updateDimension(i, d)} projectId={projectId} />
               </div>
             ))}
           </div>

@@ -652,14 +652,14 @@ function SuggestionReviewFlow({
         {/* Token pair */}
         <div
           style={{
-            display: "grid",
-            gridTemplateColumns: "1fr 160px 1fr",
-            gap: "12px",
+            display: "flex",
             alignItems: "center",
+            gap: "12px",
             marginBottom: "var(--1-25)",
+            overflow: "hidden",
           }}
         >
-          <div>
+          <div style={{ flex: "1 1 0", minWidth: 0, maxWidth: "420px" }}>
             {current!.sourceToken ? (
               <TokenCard rule={current!.sourceToken} />
             ) : (
@@ -683,7 +683,7 @@ function SuggestionReviewFlow({
           {(() => {
             const rt = REL_TOKEN[current!.relationshipType] ?? REL_TOKEN.derived_from;
             return (
-              <div style={{ display: "flex", alignItems: "center", width: "100%" }}>
+              <div style={{ flexShrink: 0, width: "160px", display: "flex", alignItems: "center" }}>
                 <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
                 <span
                   style={{
@@ -705,7 +705,7 @@ function SuggestionReviewFlow({
             );
           })()}
 
-          <div>
+          <div style={{ flex: "1 1 0", minWidth: 0, maxWidth: "420px" }}>
             {current!.targetToken ? (
               <TokenCard rule={current!.targetToken} />
             ) : (
@@ -769,7 +769,6 @@ function SuggestionReviewFlow({
                         background: "var(--ui-fill-3)",
                         color: "var(--ui-text-2)",
                         whiteSpace: "nowrap",
-                        flexShrink: 0,
                       }}
                     >
                       <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1 }}>accessibility</span>
@@ -790,7 +789,6 @@ function SuggestionReviewFlow({
                         background: "var(--ui-fill-3)",
                         color: "var(--ui-text-2)",
                         whiteSpace: "nowrap",
-                        flexShrink: 0,
                       }}
                     >
                       <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1 }}>palette</span>

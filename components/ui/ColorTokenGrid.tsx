@@ -161,30 +161,16 @@ export function ColorCard({
               background: primaryHex ?? "var(--ui-fill-3)",
               borderRight: primaryLum > 0.85 ? "0.8px solid var(--ui-border)" : "none",
             }} />
-            {shouldCollapse && (
-              <div
-                ref={badgeRef}
-                onClick={togglePopover}
-                style={{
-                  position: "absolute",
-                  bottom: "var(--0-25)",
-                  left: "var(--0-25)",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "var(--0-25)",
-                  background: "color-mix(in srgb, var(--ui-fill-1) 90%, transparent)",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--0-125) var(--0-375)",
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  color: "var(--ui-text-1)",
-                  cursor: "pointer",
-                  userSelect: "none",
-                }}
-              >
-                <span className="material-symbols-rounded" style={{ fontSize: 12, lineHeight: 1 }}>invert_colors</span>
-                {modes.length}
-              </div>
+            {modes.length > 1 && (
+              <div style={{
+                position: "absolute",
+                bottom: "4px",
+                right: "4px",
+                width: "6px",
+                height: "6px",
+                borderRadius: "var(--radius-pill)",
+                background: "var(--ui-text-2)",
+              }} />
             )}
           </>
         )}

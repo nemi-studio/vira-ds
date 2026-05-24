@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
   const { messages: rawMessages, projectId } = await req.json();
 
   // Detect image block in last user message and run brand audit before the LLM call
-  let processedMessages = [...(rawMessages ?? [])];
+  let processedMessages = (rawMessages ?? []).filter((m: any) => m.role !== "system");
   if (projectId) {
     const lastUserIdx = processedMessages.findLastIndex((m: any) => m.role === "user");
     if (lastUserIdx >= 0) {
