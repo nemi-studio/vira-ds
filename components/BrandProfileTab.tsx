@@ -192,6 +192,10 @@ function TagInput({
 
 // ── Dimension Slider ──────────────────────────────────────────────────────────
 
+function toSentenceCase(s: string) {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
 const POLE_INPUT_BASE: React.CSSProperties = {
   fontFamily: "var(--font-jakarta)",
   fontSize: "var(--text-body)",
@@ -255,16 +259,20 @@ function DimensionSlider({
   }
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-      {/* Editable pole labels + per-axis suggest button */}
-      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-75)", width: "100%" }}>
+      {/* Row 1: [left pole input] [suggest button] [right pole input] */}
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", width: "100%" }}>
         <input
           type="text"
           value={dim.leftPole}
           onChange={(e) => onChange({ ...dim, leftPole: e.target.value })}
           style={POLE_INPUT_BASE}
           onFocus={(e) => { e.currentTarget.style.borderBottomColor = "var(--ui-border)"; }}
-          onBlur={(e) => { e.currentTarget.style.borderBottomColor = "transparent"; }}
+          onBlur={(e) => {
+            e.currentTarget.style.borderBottomColor = "transparent";
+            const normalised = toSentenceCase(e.currentTarget.value.trim());
+            if (normalised !== dim.leftPole) onChange({ ...dim, leftPole: normalised });
+          }}
         />
         <button
           type="button"
@@ -276,11 +284,11 @@ function DimensionSlider({
             border: "none",
             cursor: suggestingAxis ? "default" : "pointer",
             color: "var(--primary-500)",
-            padding: "2px",
+            padding: "var(--0-25)",
             display: "flex",
             alignItems: "center",
             flexShrink: 0,
-            opacity: suggestingAxis ? 0.4 : 0.7,
+            opacity: suggestingAxis ? 0.4 : 1,
           }}
         >
           <span
@@ -296,12 +304,16 @@ function DimensionSlider({
           onChange={(e) => onChange({ ...dim, rightPole: e.target.value })}
           style={{ ...POLE_INPUT_BASE, textAlign: "right" }}
           onFocus={(e) => { e.currentTarget.style.borderBottomColor = "var(--ui-border)"; }}
-          onBlur={(e) => { e.currentTarget.style.borderBottomColor = "transparent"; }}
+          onBlur={(e) => {
+            e.currentTarget.style.borderBottomColor = "transparent";
+            const normalised = toSentenceCase(e.currentTarget.value.trim());
+            if (normalised !== dim.rightPole) onChange({ ...dim, rightPole: normalised });
+          }}
         />
       </div>
 
-      {/* Track */}
-      <div style={{ position: "relative" }}>
+      {/* Row 2: main slider + Row 3: tolerance — full width */}
+      <div style={{ width: "100%" }}>
         {/* Main slider wrapper */}
         <div style={{ position: "relative", height: `${THUMB}px`, display: "flex", alignItems: "center" }}>
           {/* Background track */}
@@ -353,7 +365,7 @@ function DimensionSlider({
               zIndex: 1,
             }}
           />
-          {/* % overlay — centred on thumb, pointer-events none */}
+          {/* Visual thumb + % label — native thumb is transparent, this div is the visual */}
           <div
             style={{
               position: "absolute",
@@ -361,6 +373,9 @@ function DimensionSlider({
               width: `${THUMB}px`,
               height: `${THUMB}px`,
               borderRadius: "50%",
+              background: "var(--primary-500)",
+              border: "2px solid var(--ui-fill-1)",
+              boxShadow: "0 1px 6px rgba(0,0,0,0.25)",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -372,7 +387,7 @@ function DimensionSlider({
               fontFamily: "var(--font-jakarta)",
               fontSize: "var(--text-small)",
               fontWeight: 600,
-              color: "#fff",
+              color: "var(--ui-fill-1)",
               lineHeight: 1,
               userSelect: "none",
             }}>
@@ -905,19 +920,21 @@ export default function BrandProfileTab({
           width: 38px;
           height: 38px;
           border-radius: 50%;
-          background: var(--color-vira-primary-500, #6366f1);
+          background: transparent;
           cursor: pointer;
-          border: 2px solid #fff;
-          box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+          border: none;
+          box-shadow: none;
+          opacity: 0;
         }
         .dim-slider::-moz-range-thumb {
           width: 38px;
           height: 38px;
           border-radius: 50%;
-          background: var(--color-vira-primary-500, #6366f1);
+          background: transparent;
           cursor: pointer;
-          border: 2px solid #fff;
-          box-shadow: 0 1px 6px rgba(0,0,0,0.25);
+          border: none;
+          box-shadow: none;
+          opacity: 0;
         }
         .brand-latitude-sliders input[type="range"] {
           -webkit-appearance: none;

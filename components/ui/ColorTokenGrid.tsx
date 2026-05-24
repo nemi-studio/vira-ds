@@ -162,15 +162,28 @@ export function ColorCard({
               borderRight: primaryLum > 0.85 ? "0.8px solid var(--ui-border)" : "none",
             }} />
             {modes.length > 1 && (
-              <div style={{
-                position: "absolute",
-                bottom: "4px",
-                right: "4px",
-                width: "6px",
-                height: "6px",
-                borderRadius: "var(--radius-pill)",
-                background: "var(--ui-text-2)",
-              }} />
+              <div
+                ref={badgeRef}
+                onClick={togglePopover}
+                style={{
+                  position: "absolute",
+                  bottom: 0,
+                  right: 0,
+                  width: "20px",
+                  height: "20px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                }}
+              >
+                <div style={{
+                  width: "6px",
+                  height: "6px",
+                  borderRadius: "var(--radius-pill)",
+                  background: "var(--ui-text-2)",
+                }} />
+              </div>
             )}
           </>
         )}
