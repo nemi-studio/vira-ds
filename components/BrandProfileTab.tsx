@@ -968,11 +968,11 @@ export default function BrandProfileTab({
 
         {/* ── Personality dimensions ── */}
         <section style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "var(--0-75)", textAlign: "center" }}>
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--0-75)" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, textAlign: "left" }}>
               Brand personality
             </h2>
-            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)", textAlign: "left" }}>
               Position your brand on each axis. The tolerance band defines acceptable variation Vira will allow before flagging an asset.
             </p>
             <button
@@ -982,6 +982,7 @@ export default function BrandProfileTab({
               style={{
                 display: "flex",
                 alignItems: "center",
+                alignSelf: "flex-start",
                 gap: "6px",
                 fontFamily: "var(--font-jakarta)",
                 fontSize: "var(--text-secondary)",
