@@ -90,7 +90,7 @@ function NavLink({
           boxSizing: "border-box",
         }}
       >
-        <Icon name={icon} size={20} />
+        <Icon name={icon} size={20} style={{ fontVariationSettings: active ? "'FILL' 1" : "'FILL' 0" }} />
         {label}
       </Link>
       {tooltipPos && tooltip && (
