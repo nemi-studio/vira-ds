@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback } from "react";
 import { useProject } from "@/lib/context/ProjectContext";
-import { AuditHistory } from "@/components/AuditHistory";
 import { Button, Chip } from "@/components/ui";
 
 interface Project {
@@ -35,7 +34,6 @@ export function WatchDashboard({ userId }: { userId: string }) {
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
-  const [refreshTrigger, setRefreshTrigger] = useState(0);
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
   const [removing, setRemoving] = useState(false);
 
@@ -98,7 +96,6 @@ export function WatchDashboard({ userId }: { userId: string }) {
       });
       const data = await res.json();
       if (!res.ok) { setScanError(data.error || "Scan failed"); return; }
-      setRefreshTrigger((n) => n + 1);
       await fetchProject();
     } finally {
       setScanning(false);
@@ -111,7 +108,6 @@ export function WatchDashboard({ userId }: { userId: string }) {
     try {
       await patch({ monitoredUrl: "", scheduleEnabled: false });
       await fetch(`/api/audit/history?projectId=${projectId}`, { method: "DELETE", credentials: "include" });
-      setRefreshTrigger((n) => n + 1);
       setShowRemoveConfirm(false);
     } finally {
       setRemoving(false);
@@ -257,11 +253,6 @@ export function WatchDashboard({ userId }: { userId: string }) {
             )}
           </div>
         )}
-      </div>
-
-      {/* History */}
-      <div className="rounded-2xl border p-6" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <AuditHistory userId={userId} refreshTrigger={refreshTrigger} />
       </div>
 
       {/* Remove URL confirmation modal */}

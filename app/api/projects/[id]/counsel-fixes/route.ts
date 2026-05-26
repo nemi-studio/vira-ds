@@ -1,0 +1,57 @@
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
+import { connectToDB } from "@/lib/mongoose";
+import { validateProjectAccess } from "@/lib/validateProject";
+import CounselFix from "@/models/CounselFix";
+
+type Params = { params: Promise<{ id: string }> };
+
+export async function GET(req: NextRequest, { params }: Params) {
+  const { userId } = await auth();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id: projectId } = await params;
+  const deny = await validateProjectAccess(userId, projectId);
+  if (deny) return deny;
+
+  await connectToDB();
+
+  const status = req.nextUrl.searchParams.get("status");
+  const query: Record<string, string> = { projectId };
+  if (status) query.status = status;
+
+  const fixes = await CounselFix.find(query).sort({ createdAt: -1 }).lean();
+  return NextResponse.json({ fixes });
+}
+
+export async function POST(req: NextRequest, { params }: Params) {
+  const { userId } = await auth();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id: projectId } = await params;
+  const deny = await validateProjectAccess(userId, projectId);
+  if (deny) return deny;
+
+  const { fixes, batchId } = await req.json();
+  if (!batchId || !Array.isArray(fixes) || fixes.length === 0) {
+    return NextResponse.json({ error: "Missing fixes or batchId" }, { status: 400 });
+  }
+
+  await connectToDB();
+
+  const existing = await CounselFix.findOne({ projectId, batchId });
+  if (existing) return NextResponse.json({ error: "Already saved" }, { status: 409 });
+
+  const docs = fixes.map((f: any) => ({
+    projectId,
+    batchId,
+    tokenFound:           f.tokenFound ?? "",
+    suggestedReplacement: f.suggestedReplacement ?? "",
+    reason:               f.reason ?? "",
+    category:             f.category ?? "Other",
+    status:               "pending",
+  }));
+
+  await CounselFix.insertMany(docs);
+  return NextResponse.json({ saved: docs.length });
+}

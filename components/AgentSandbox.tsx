@@ -242,26 +242,46 @@ function ProjectSwitchDivider({ content }: { content: string }) {
 function AuditReportCard({
   data,
   onApplyFixes,
+  projectId,
 }: {
   data: AuditReportData;
   onApplyFixes?: (violations: any[], sourceCode: string) => Promise<void>;
+  projectId?: string;
 }) {
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [isApplying, setIsApplying] = useState(false);
-  const [appliedFixes, setAppliedFixes] = useState<Set<string>>(new Set());
-
   const classifiedMap = new Map<string, any>(data.classifiedMap ?? []);
-  const autoFixable = Array.from(classifiedMap.values()).filter(
-    (cls) => cls.fixType === "auto" && cls.confidence >= 0.85
-  );
-  const canAutoFix = autoFixable.length > 0 && !!data.sourceCode && !!onApplyFixes;
+  const batchId = useRef(`${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "duplicate">("idle");
 
-  async function applyFixes(violations?: any[]) {
-    if (!data.sourceCode || !onApplyFixes || isApplying) return;
-    const toFix = violations ?? autoFixable;
-    if (toFix.length === 0) return;
-    setIsApplying(true);
-    try { await onApplyFixes(toFix, data.sourceCode); } finally { setIsApplying(false); }
+  const failedFixes = Object.entries(data.categories).flatMap(([category, results]) =>
+    results
+      .filter((r) => r.status === "fail")
+      .map((r) => {
+        const cls = classifiedMap.get(r.rule);
+        return {
+          tokenFound: r.rule,
+          suggestedReplacement: r.suggestion ?? "",
+          reason: cls?.reasoning ? softenReasoning(cls.reasoning) : (r.detail ?? ""),
+          category,
+        };
+      })
+  );
+
+  async function saveToRecord() {
+    if (!projectId || saveState !== "idle" || failedFixes.length === 0) return;
+    setSaveState("saving");
+    try {
+      const res = await fetch(`/api/projects/${projectId}/counsel-fixes`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ fixes: failedFixes, batchId: batchId.current }),
+      });
+      if (res.status === 409) { setSaveState("duplicate"); return; }
+      if (!res.ok) throw new Error("save failed");
+      setSaveState("saved");
+    } catch {
+      setSaveState("idle");
+    }
   }
 
   const codeBadge: React.CSSProperties = {
@@ -336,193 +356,87 @@ function AuditReportCard({
       {Object.entries(data.categories).map(([category, results]) => {
         const catFailed = results.filter((r) => r.status === "fail").length;
         const catTotal = results.length;
-        const isOpen = expanded === category;
         const hasFailed = catFailed > 0;
 
-        const catAutoFixable = results
-          .filter((r) => r.status === "fail")
-          .map((r) => classifiedMap.get(r.rule))
-          .filter((cls): cls is any => !!cls && cls.fixType === "auto" && cls.confidence >= 0.85);
-
         return (
-          <div key={category}>
-            {hasFailed ? (
-              <button
-                onClick={() => setExpanded(isOpen ? null : category)}
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "12px 16px",
-                  cursor: "pointer",
-                  border: "none",
-                  borderTop: "1px solid var(--ui-border)",
-                  background: "transparent",
-                  transition: "background 120ms ease",
-                }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
-                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-              >
-                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
-                  {category}
-                </span>
-                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <span style={{
-                    background: "var(--ui-fill-4)",
-                    borderRadius: 6,
-                    padding: "2px 8px",
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    color: "var(--ui-text-1)",
-                  }}>
-                    {catFailed}/{catTotal}
-                  </span>
-                  <span style={{ color: "var(--ui-text-2)", display: "flex" }}>
-                    <Icon name={isOpen ? "keyboard_arrow_up" : "keyboard_arrow_down"} size={20} />
-                  </span>
-                </div>
-              </button>
-            ) : (
-              <div style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "12px 16px",
-                borderTop: "1px solid var(--ui-border)",
-              }}>
-                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
-                  {category}
-                </span>
-                <span style={{
-                  background: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
-                  color: "var(--primary-500)",
-                  borderRadius: 6,
-                  padding: "2px 8px",
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                }}>
-                  {catTotal}/{catTotal}
-                </span>
-              </div>
-            )}
-
-            {isOpen && hasFailed && (
-              <div style={{ padding: "0 16px 16px 16px", display: "flex", flexDirection: "column", gap: 8 }}>
-                {catAutoFixable.length > 0 && data.sourceCode && onApplyFixes && (
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}>
-                    <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
-                      {catAutoFixable.length} auto-fixable in this category
-                    </span>
-                    <button
-                      onClick={() => applyFixes(catAutoFixable)}
-                      disabled={isApplying}
-                      style={{
-                        background: "transparent",
-                        color: "var(--primary-500)",
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-secondary)",
-                        fontWeight: 500,
-                        border: "none",
-                        cursor: isApplying ? "default" : "pointer",
-                        padding: 0,
-                        opacity: isApplying ? 0.4 : 1,
-                      }}
-                    >
-                      Fix all →
-                    </button>
-                  </div>
-                )}
-
-                {results.filter((r) => r.status === "fail").map((r, i) => {
-                  const cls = classifiedMap.get(r.rule);
-                  const isAutoFixable = cls?.fixType === "auto" && cls.confidence >= 0.85;
-                  const isApplied = appliedFixes.has(r.rule);
-
-                  return (
-                    <div key={i} style={{
-                      background: "var(--ui-fill-3)",
-                      borderRadius: 8,
-                      padding: "10px 12px",
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 6,
-                    }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0 }}>Found</span>
-                        <span style={codeBadge}>{r.rule}</span>
-                      </div>
-
-                      {r.suggestion && (
-                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0 }}>Replace with</span>
-                          <span style={codeBadge}>{r.suggestion}</span>
-                        </div>
-                      )}
-
-                      {(cls?.reasoning || r.detail) && (
-                        <p style={{
-                          fontFamily: "var(--font-lora)",
-                          fontSize: "var(--text-small)",
-                          color: "var(--ui-text-2)",
-                          lineHeight: "var(--line-height-ui)",
-                          margin: 0,
-                          ...clampStyle,
-                        } as React.CSSProperties}>
-                          {cls?.reasoning ? softenReasoning(cls.reasoning) : r.detail}
-                        </p>
-                      )}
-
-                      {isAutoFixable && data.sourceCode && onApplyFixes && (
-                        <button
-                          onClick={async () => {
-                            if (isApplied || isApplying) return;
-                            setIsApplying(true);
-                            try {
-                              await onApplyFixes([cls], data.sourceCode!);
-                              setAppliedFixes((prev) => new Set(prev).add(r.rule));
-                            } finally {
-                              setIsApplying(false);
-                            }
-                          }}
-                          style={{
-                            background: "#DCF1E7",
-                            border: "none",
-                            borderRadius: 6,
-                            padding: "6px 12px",
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            width: "100%",
-                            cursor: isApplied ? "default" : "pointer",
-                            pointerEvents: isApplied ? "none" : "auto",
-                          }}
-                        >
-                          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-1)" }}>
-                            {isApplied ? "Applied ✓" : "Apply fix"}
-                          </span>
-                          {!isApplied && (
-                            <span style={{ color: "var(--primary-500)", display: "flex" }}>
-                              <Icon name="check" size={14} />
-                            </span>
-                          )}
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
+          <div key={category} style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "12px 16px",
+            borderTop: "1px solid var(--ui-border)",
+          }}>
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
+              {category}
+            </span>
+            <span style={{
+              background: hasFailed
+                ? "var(--ui-fill-4)"
+                : "color-mix(in srgb, var(--primary-500) 15%, transparent)",
+              color: hasFailed ? "var(--ui-text-1)" : "var(--primary-500)",
+              borderRadius: 6,
+              padding: "2px 8px",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+            }}>
+              {hasFailed ? `${catFailed}/${catTotal}` : `${catTotal}/${catTotal}`}
+            </span>
           </div>
         );
       })}
 
-      {/* Global apply all button */}
-      {canAutoFix && (
-        <div style={{ padding: "0 16px 16px 16px", marginTop: 8 }}>
-          <Button variant="primary" loading={isApplying} onClick={() => applyFixes()} className="w-full">
-            {isApplying ? "Applying..." : `Apply all auto-fixes (${autoFixable.length})`}
-          </Button>
+      {/* Action row */}
+      {failedFixes.length > 0 && projectId && (
+        <div style={{
+          padding: "12px 16px",
+          borderTop: "1px solid var(--ui-border)",
+          display: "flex",
+          gap: 8,
+          alignItems: "center",
+        }}>
+          {saveState === "saved" ? (
+            <a
+              href="/pulse?tab=record"
+              style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-secondary)",
+                color: "var(--primary-500)",
+                fontWeight: 500,
+                textDecoration: "none",
+              }}
+            >
+              Saved — View in Record →
+            </a>
+          ) : saveState === "duplicate" ? (
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
+              Already saved
+            </span>
+          ) : (
+            <button
+              onClick={saveToRecord}
+              disabled={saveState === "saving"}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-secondary)",
+                fontWeight: 500,
+                color: "var(--primary-500)",
+                background: "transparent",
+                border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
+                borderRadius: "var(--radius-pill)",
+                padding: "6px 14px",
+                cursor: saveState === "saving" ? "default" : "pointer",
+                opacity: saveState === "saving" ? 0.5 : 1,
+              }}
+            >
+              <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
+                {saveState === "saving" ? "hourglass_empty" : "save"}
+              </span>
+              {saveState === "saving" ? "Saving…" : "Save fixes to Record"}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -1212,7 +1126,7 @@ export function AgentSandbox() {
                       <div style={{ width: "100%" }}>
                         {m.type === "audit-report" && m.data ? (
                           <div>
-                            <AuditReportCard data={m.data} onApplyFixes={handleApplyFixes} />
+                            <AuditReportCard data={m.data} onApplyFixes={handleApplyFixes} projectId={projectId ?? undefined} />
                             {isClassifying && i === messages.length - 1 && (
                               <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 8, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
                                 <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--primary-500)", animation: "viraThinkPulse 1.4s ease-in-out infinite", flexShrink: 0 }} />

@@ -4,6 +4,36 @@ import { useState, useEffect, Fragment } from "react";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip } from "@/components/ui";
+import { getDetailedAuditHistory } from "@/app/actions/audit";
+
+// ── Types (scan history) ──────────────────────────────────────────────────────
+
+interface AuditRecord {
+  _id: string;
+  targetType: string;
+  targetIdentifier: string;
+  complianceScore: number;
+  totalViolations: number;
+  createdAt: string;
+}
+
+interface ScanFilter {
+  id: string;
+  identifier: string;
+  date: string;
+}
+
+// ── Types (counsel fixes) ─────────────────────────────────────────────────────
+
+interface CounselFix {
+  _id: string;
+  tokenFound: string;
+  suggestedReplacement: string;
+  reason: string;
+  category: string;
+  status: "pending" | "applied" | "dismissed";
+  createdAt: string;
+}
 
 // ── Types (inferences) ────────────────────────────────────────────────────────
 
@@ -54,6 +84,63 @@ function relativeTime(date: string | Date): string {
   const h = Math.floor(m / 60);
   if (h < 24) return `${h}h ago`;
   return `${Math.floor(h / 24)}d ago`;
+}
+
+function scoreColor(score: number): string {
+  return score >= 80
+    ? "var(--primary-500)"
+    : score >= 60
+    ? "var(--color-vira-accent-500)"
+    : "var(--color-destructive)";
+}
+
+// ── Scan history row ──────────────────────────────────────────────────────────
+
+function ScanHistoryRow({
+  scan,
+  isLast,
+  isActive,
+  onViewFixes,
+}: {
+  scan: AuditRecord;
+  isLast: boolean;
+  isActive: boolean;
+  onViewFixes: () => void;
+}) {
+  return (
+    <div style={{
+      display: "grid",
+      gridTemplateColumns: "1fr 70px 55px 80px 90px 90px",
+      gap: "12px",
+      padding: "10px 16px",
+      alignItems: "center",
+      borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
+      background: isActive ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
+      transition: "background 100ms ease",
+    }}>
+      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+        {scan.targetIdentifier}
+      </span>
+      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", background: "var(--ui-fill-4)", borderRadius: "var(--radius-pill)", padding: "2px 8px", display: "inline-block", textAlign: "center" }}>
+        {scan.targetType}
+      </span>
+      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 600, color: scoreColor(scan.complianceScore) }}>
+        {scan.complianceScore}%
+      </span>
+      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+        {scan.totalViolations} issues
+      </span>
+      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+        {relativeTime(scan.createdAt)}
+      </span>
+      <button
+        onClick={onViewFixes}
+        style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: isActive ? "var(--ui-text-2)" : "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "right" }}
+      >
+        {isActive ? "Clear ×" : "View fixes →"}
+      </button>
+    </div>
+  );
 }
 
 // ── Diff renderer ─────────────────────────────────────────────────────────────
@@ -375,9 +462,168 @@ function FixCard({
   );
 }
 
+// ── CounselFix row ────────────────────────────────────────────────────────────
+
+const STATUS_STYLE: Record<string, React.CSSProperties> = {
+  pending:   { color: "var(--ui-text-2)",           background: "var(--ui-fill-3)",                               border: "1px solid var(--ui-border)" },
+  applied:   { color: "var(--relationship-positive)", background: "var(--relationship-positive-subtle)",           border: "1px solid var(--relationship-positive)" },
+  dismissed: { color: "var(--ui-text-2)",           background: "var(--ui-fill-3)",                               border: "1px solid var(--ui-border)", opacity: 0.5 },
+};
+
+const CODE_CELL: React.CSSProperties = {
+  fontFamily: "var(--font-jetbrains)",
+  fontSize: "var(--text-small)",
+  color: "var(--ui-text-1)",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+};
+
+function CounselFixRow({
+  fix,
+  isLast,
+  onUpdate,
+}: {
+  fix: CounselFix;
+  isLast: boolean;
+  onUpdate: (id: string, patch: Partial<CounselFix>) => void;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  function handleCopy(e: React.MouseEvent) {
+    e.stopPropagation();
+    navigator.clipboard.writeText(fix.suggestedReplacement).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    }).catch(() => {});
+  }
+
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        display: "grid",
+        gridTemplateColumns: "120px 1fr 1fr 2fr 90px 80px",
+        gap: "12px",
+        padding: "10px 16px",
+        alignItems: "center",
+        borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
+        background: hovered ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
+        position: "relative",
+        transition: "background 100ms ease",
+      }}
+    >
+      {/* Category chip */}
+      <span style={{
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-small)",
+        color: "var(--ui-text-2)",
+        background: "var(--ui-fill-4)",
+        borderRadius: "var(--radius-pill)",
+        padding: "2px 8px",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+        display: "inline-block",
+        maxWidth: "100%",
+      }}>
+        {fix.category}
+      </span>
+
+      {/* Token found */}
+      <span style={CODE_CELL}>{fix.tokenFound || "—"}</span>
+
+      {/* Replace with */}
+      <span style={CODE_CELL}>{fix.suggestedReplacement || "—"}</span>
+
+      {/* Reason */}
+      <span style={{
+        fontFamily: "var(--font-lora)",
+        fontSize: "var(--text-small)",
+        color: "var(--ui-text-2)",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+        lineHeight: "var(--line-height-ui)",
+      }}>
+        {fix.reason || "—"}
+      </span>
+
+      {/* Status chip */}
+      <span style={{
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-small)",
+        fontWeight: 500,
+        borderRadius: "var(--radius-pill)",
+        padding: "2px 8px",
+        display: "inline-block",
+        maxWidth: "100%",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+        ...STATUS_STYLE[fix.status],
+      }}>
+        {fix.status}
+      </span>
+
+      {/* Date */}
+      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+        {relativeTime(fix.createdAt)}
+      </span>
+
+      {/* Hover actions — positioned over the date cell */}
+      {hovered && (
+        <div style={{
+          position: "absolute",
+          right: "12px",
+          top: "50%",
+          transform: "translateY(-50%)",
+          display: "flex",
+          gap: "4px",
+          alignItems: "center",
+          background: "var(--ui-fill-2)",
+          border: "1px solid var(--ui-border)",
+          borderRadius: "var(--radius-pill)",
+          padding: "3px 8px",
+        }}>
+          {fix.status !== "applied" && (
+            <button
+              onClick={() => onUpdate(fix._id, { status: "applied" })}
+              title="Mark applied"
+              style={{ background: "none", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--relationship-positive)", padding: "0 4px", fontWeight: 500 }}
+            >
+              Apply
+            </button>
+          )}
+          {fix.status !== "dismissed" && (
+            <button
+              onClick={() => onUpdate(fix._id, { status: "dismissed" })}
+              title="Dismiss"
+              style={{ background: "none", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", padding: "0 4px" }}
+            >
+              Dismiss
+            </button>
+          )}
+          <button
+            onClick={handleCopy}
+            title="Copy replacement"
+            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ui-text-2)", padding: "0 4px", display: "flex", alignItems: "center" }}
+          >
+            <span className="material-symbols-rounded" style={{ fontSize: 14 }}>
+              {copied ? "check" : "content_copy"}
+            </span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Main dashboard ────────────────────────────────────────────────────────────
 
-export default function RecordDashboard({ userId: _userId }: { userId: string }) {
+export default function RecordDashboard({ userId }: { userId: string }) {
   const { projectId } = useProject();
   const [fixes, setFixes]                   = useState<FixItem[]>([]);
   const [loading, setLoading]               = useState(true);
@@ -387,6 +633,9 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [clearing, setClearing]             = useState(false);
   const [savedInferences, setSavedInferences] = useState<SavedInference[]>([]);
+  const [counselFixes, setCounselFixes] = useState<CounselFix[]>([]);
+  const [scanHistory, setScanHistory] = useState<AuditRecord[]>([]);
+  const [activeScanFilter, setActiveScanFilter] = useState<ScanFilter | null>(null);
 
   useEffect(() => {
     fetch("/api/github/status", { credentials: "include" })
@@ -401,6 +650,13 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
       fetch(`/api/projects/${projectId}/relationship-suggestions?status=saved`, { credentials: "include" })
         .then((r) => r.json())
         .then((d) => setSavedInferences(d.suggestions ?? []))
+        .catch(() => {});
+      fetch(`/api/projects/${projectId}/counsel-fixes`, { credentials: "include" })
+        .then((r) => r.json())
+        .then((d) => setCounselFixes(d.fixes ?? []))
+        .catch(() => {});
+      getDetailedAuditHistory(userId, projectId, 50)
+        .then((data) => setScanHistory(data as AuditRecord[]))
         .catch(() => {});
     } else {
       setFixes([]);
@@ -465,11 +721,25 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
     }
   }
 
-  const pending   = fixes.filter((f) => f.status === "pending").length;
-  const applied   = fixes.filter((f) => f.status === "applied").length;
-  const dismissed = fixes.filter((f) => f.status === "dismissed").length;
+  const pending   = fixes.filter((f) => f.status === "pending").length   + counselFixes.filter((f) => f.status === "pending").length;
+  const applied   = fixes.filter((f) => f.status === "applied").length   + counselFixes.filter((f) => f.status === "applied").length;
+  const dismissed = fixes.filter((f) => f.status === "dismissed").length + counselFixes.filter((f) => f.status === "dismissed").length;
 
   const filteredFixes = filter === "all" ? fixes : fixes.filter((f) => f.status === filter);
+  const baseCounselFixes = activeScanFilter
+    ? counselFixes.filter((f) => f.createdAt.split("T")[0] === activeScanFilter.date.split("T")[0])
+    : counselFixes;
+  const filteredCounselFixes = filter === "all" ? baseCounselFixes : baseCounselFixes.filter((f) => f.status === filter);
+
+  function handleCounselFixUpdate(id: string, patch: Partial<CounselFix>) {
+    setCounselFixes((prev) => prev.map((f) => (f._id === id ? { ...f, ...patch } : f)));
+    fetch(`/api/counsel-fixes/${id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: JSON.stringify(patch),
+    }).catch(() => {});
+  }
 
   const FILTER_TABS: { key: FilterTab; label: string }[] = [
     { key: "all",       label: "All" },
@@ -532,15 +802,13 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
       </div>
 
       {/* ── Content ──────────────────────────────────────────────────────── */}
-      <div style={{ flex: "1 0 0", overflowY: "auto", padding: "24px" }}>
-        {loading ? (
-          <>
-            <SkeletonCard />
-            <SkeletonCard />
-            <SkeletonCard />
-          </>
-        ) : fixes.length === 0 ? (
-          /* Empty state */
+      <div style={{ flex: "1 0 0", overflowY: "auto", padding: "24px", display: "flex", flexDirection: "column", gap: "32px" }}>
+
+        {/* Loading */}
+        {loading && <><SkeletonCard /><SkeletonCard /><SkeletonCard /></>}
+
+        {/* Empty state */}
+        {!loading && fixes.length === 0 && counselFixes.length === 0 && scanHistory.length === 0 && savedInferences.length === 0 && (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", gap: "16px" }}>
             <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
               <rect x="4" y="2" width="26" height="34" rx="3" stroke="var(--ui-border)" strokeWidth="1.5" />
@@ -557,84 +825,123 @@ export default function RecordDashboard({ userId: _userId }: { userId: string })
               </p>
             </div>
           </div>
-        ) : filteredFixes.length === 0 ? (
-          <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "32px 0", textAlign: "center" }}>
-            No {filter} fixes.
-          </p>
-        ) : (
-          filteredFixes.map((fix) => (
-            <FixCard
-              key={fix._id}
-              fix={fix}
-              githubConnected={githubConnected}
-              projectId={projectId ?? ""}
-              onUpdate={handleUpdate}
-              onDismiss={handleDismiss}
-            />
-          ))
         )}
-      </div>
 
-      {/* Inferences section */}
-      {savedInferences.length > 0 && (
-        <div style={{ padding: "0 24px 24px" }}>
-          <p style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-secondary)",
-            fontWeight: 500,
-            color: "var(--ui-text-2)",
-            margin: "0 0 8px 0",
-          }}>
-            Inferences
-          </p>
-          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-            {savedInferences.map((inf) => (
-              <div
-                key={inf._id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  background: "var(--ui-fill-2)",
-                  borderRadius: "var(--card-radius-list)",
-                  padding: "var(--space-3)",
-                }}
-              >
-                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500, flexShrink: 0 }}>
-                  {inf.sourceToken?.name ?? "—"}
-                </span>
-                <span style={{
-                  fontFamily: "monospace",
-                  fontSize: "var(--text-xs)",
-                  color: "var(--ui-text-2)",
-                  background: "var(--ui-fill-3)",
-                  padding: "var(--space-1) var(--space-2)",
-                  borderRadius: "var(--radius-full)",
-                  whiteSpace: "nowrap",
-                  flexShrink: 0,
-                }}>
-                  {inf.relationshipType.replace(/_/g, " ")}
-                </span>
-                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500, flexShrink: 0 }}>
-                  {inf.targetToken?.name ?? "—"}
-                </span>
-                <span style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  color: "var(--ui-text-2)",
-                  overflow: "hidden",
-                  whiteSpace: "nowrap",
-                  textOverflow: "ellipsis",
-                  flex: 1,
-                  minWidth: 0,
-                }}>
-                  {inf.rationale}
-                </span>
+        {/* Scan History */}
+        {!loading && scanHistory.length > 0 && (
+          <div>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-2)", margin: "0 0 8px 0" }}>
+              Scan History
+            </p>
+            <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 55px 80px 90px 90px", gap: "12px", padding: "8px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
+                {["Source", "Type", "Score", "Issues", "Date", ""].map((h) => (
+                  <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
+                ))}
               </div>
+              {scanHistory.map((scan, i) => (
+                <ScanHistoryRow
+                  key={scan._id}
+                  scan={scan}
+                  isLast={i === scanHistory.length - 1}
+                  isActive={activeScanFilter?.id === scan._id}
+                  onViewFixes={() => setActiveScanFilter(activeScanFilter?.id === scan._id ? null : { id: scan._id, identifier: scan.targetIdentifier, date: scan.createdAt })}
+                />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Fixes (CounselFix table) */}
+        {!loading && (filteredCounselFixes.length > 0 || activeScanFilter) && (
+          <div>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-2)", margin: "0 0 8px 0" }}>
+              Fixes
+            </p>
+            {activeScanFilter && (
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "5px 10px", background: "var(--ui-fill-3)", border: "1px solid var(--ui-border)", borderRadius: "var(--radius-pill)", marginBottom: "8px" }}>
+                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Viewing fixes from:</span>
+                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", fontWeight: 500, maxWidth: "220px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  {activeScanFilter.identifier}
+                </span>
+                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+                  {new Date(activeScanFilter.date).toLocaleDateString()}
+                </span>
+                <button onClick={() => setActiveScanFilter(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ui-text-2)", padding: "0 0 0 2px", fontSize: "var(--text-small)", lineHeight: 1 }}>×</button>
+              </div>
+            )}
+            {filteredCounselFixes.length > 0 ? (
+              <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden" }}>
+                <div style={{ display: "grid", gridTemplateColumns: "120px 1fr 1fr 2fr 90px 80px", gap: "12px", padding: "8px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
+                  {["Category", "Token found", "Replace with", "Reason", "Status", "Date"].map((h) => (
+                    <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
+                  ))}
+                </div>
+                {filteredCounselFixes.map((fix, i) => (
+                  <CounselFixRow key={fix._id} fix={fix} isLast={i === filteredCounselFixes.length - 1} onUpdate={handleCounselFixUpdate} />
+                ))}
+              </div>
+            ) : (
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "16px 0", margin: 0 }}>
+                No fixes from this scan.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* SuggestedFix cards */}
+        {!loading && filteredFixes.length > 0 && (
+          <div>
+            {filteredFixes.map((fix) => (
+              <FixCard
+                key={fix._id}
+                fix={fix}
+                githubConnected={githubConnected}
+                projectId={projectId ?? ""}
+                onUpdate={handleUpdate}
+                onDismiss={handleDismiss}
+              />
             ))}
           </div>
-        </div>
-      )}
+        )}
+
+        {/* Filter empty state */}
+        {!loading && filter !== "all" && filteredFixes.length === 0 && filteredCounselFixes.length === 0 && (fixes.length > 0 || counselFixes.length > 0) && (
+          <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "32px 0", textAlign: "center", margin: 0 }}>
+            No {filter} fixes.
+          </p>
+        )}
+
+        {/* Inferences section */}
+        {savedInferences.length > 0 && (
+          <div>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-2)", margin: "0 0 8px 0" }}>
+              Inferences
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+              {savedInferences.map((inf) => (
+                <div
+                  key={inf._id}
+                  style={{ display: "flex", alignItems: "center", gap: "8px", background: "var(--ui-fill-2)", borderRadius: "var(--card-radius-list)", padding: "var(--space-3)" }}
+                >
+                  <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500, flexShrink: 0 }}>
+                    {inf.sourceToken?.name ?? "—"}
+                  </span>
+                  <span style={{ fontFamily: "monospace", fontSize: "var(--text-xs)", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", padding: "var(--space-1) var(--space-2)", borderRadius: "var(--radius-full)", whiteSpace: "nowrap", flexShrink: 0 }}>
+                    {inf.relationshipType.replace(/_/g, " ")}
+                  </span>
+                  <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500, flexShrink: 0 }}>
+                    {inf.targetToken?.name ?? "—"}
+                  </span>
+                  <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", flex: 1, minWidth: 0 }}>
+                    {inf.rationale}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Undo dismiss toast */}
       {undoToast && (
