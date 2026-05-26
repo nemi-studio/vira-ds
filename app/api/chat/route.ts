@@ -12,6 +12,39 @@ const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
+// Strips every message down to { role, content } only — no extra fields.
+// Content arrays are validated block-by-block; non-string non-array content is
+// serialised to a string so the Anthropic SDK never sees an unexpected shape.
+function sanitiseMessages(
+  msgs: any[]
+): Array<{ role: "user" | "assistant"; content: string | any[] }> {
+  return msgs
+    .filter((m: any) => m.role === "user" || m.role === "assistant")
+    .map((m: any) => {
+      const role: "user" | "assistant" = m.role === "assistant" ? "assistant" : "user";
+      const raw = m.content;
+
+      if (Array.isArray(raw)) {
+        const blocks = raw
+          .filter((b: any) => typeof b === "object" && b !== null && typeof b.type === "string")
+          .map((b: any) => {
+            if (b.type === "text")        return { type: "text", text: typeof b.text === "string" ? b.text : String(b.text ?? "") };
+            if (b.type === "image")       return { type: "image", source: b.source };
+            if (b.type === "tool_use")    return { type: "tool_use", id: b.id, name: b.name, input: b.input ?? {} };
+            if (b.type === "tool_result") return { type: "tool_result", tool_use_id: b.tool_use_id, content: b.content };
+            // Unknown block type — collapse to a text block so it doesn't break the API
+            return { type: "text", text: JSON.stringify(b) };
+          });
+        return { role, content: blocks.length > 0 ? blocks : "" };
+      }
+
+      if (typeof raw === "string") return { role, content: raw };
+
+      // Structured objects (e.g. AuditReportCard data leaked into history) — serialise
+      return { role, content: raw != null ? JSON.stringify(raw) : "" };
+    });
+}
+
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -23,8 +56,9 @@ export async function POST(req: NextRequest) {
 
   const { messages: rawMessages, projectId } = await req.json();
 
-  // Detect image block in last user message and run brand audit before the LLM call
-  let processedMessages = (rawMessages ?? []).filter((m: any) => m.role !== "system");
+  // Sanitise to { role, content } only — strips extra fields, serialises non-string content,
+  // and enforces valid roles. The system-role filter from the earlier fix is now subsumed here.
+  let processedMessages = sanitiseMessages(rawMessages ?? []);
   if (projectId) {
     const lastUserIdx = processedMessages.findLastIndex((m: any) => m.role === "user");
     if (lastUserIdx >= 0) {
@@ -237,8 +271,8 @@ export async function POST(req: NextRequest) {
 
   const stream = new ReadableStream({
     async start(controller) {
+      let currentMessages = [...messages];
       try {
-        let currentMessages = [...messages];
         let continueLoop = true;
 
         while (continueLoop) {
@@ -411,8 +445,15 @@ The goal is not compliance for its own sake. The goal is coherence — a brand t
 
         controller.close();
       } catch (error: any) {
-        console.error("Stream error:", error);
-        controller.enqueue(new TextEncoder().encode(`Error: ${error.message}`));
+        console.error("[chat] Stream error:", error?.message ?? error, {
+          messageShapes: currentMessages.map((m: any) => ({
+            role: m.role,
+            content: Array.isArray(m.content)
+              ? `array[${(m.content as any[]).map((b: any) => b.type ?? "?").join(",")}]`
+              : typeof m.content,
+          })),
+        });
+        controller.enqueue(new TextEncoder().encode("Something went wrong — please try again."));
         controller.close();
       }
     },

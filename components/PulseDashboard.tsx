@@ -524,6 +524,7 @@ export function PulseDashboard() {
 
   const deltaStr = formatDelta(lastAuditDelta?.delta ?? null);
   const deltaDisplay = deltaStr === "—" ? "—" : `${deltaStr}%`;
+  const currentScore = lastAuditDelta?.current ?? (trend.length > 0 ? trend[trend.length - 1].score : null);
 
   const menuItemStyle: React.CSSProperties = {
     display: "flex",
@@ -579,7 +580,7 @@ export function PulseDashboard() {
               Brand health
             </span>
             <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: healthColor(health.status), fontWeight: 500 }}>
-              {health.status}
+              {currentScore != null ? `${currentScore}%` : "—"}
             </span>
           </div>
 

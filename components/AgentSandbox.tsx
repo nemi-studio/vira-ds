@@ -44,6 +44,18 @@ type Message = {
 
 const STORAGE_KEY = "vira-console-history";
 
+// Enforces { role, content: string } for every message before sending to the API.
+// Strips type, data, fixData, imageUrl and any other display-only fields.
+// Excludes system/project-switch messages (role !== user|assistant, or type present).
+function sanitiseMessages(msgs: Message[]): Array<{ role: "user" | "assistant"; content: string }> {
+  return msgs
+    .filter((m) => (m.role === "user" || m.role === "assistant") && !m.type)
+    .map((m) => ({
+      role: m.role as "user" | "assistant",
+      content: typeof m.content === "string" ? m.content : JSON.stringify(m.content ?? ""),
+    }));
+}
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function generateAuditSummary(result: {
@@ -620,9 +632,12 @@ export function AgentSandbox() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: [...messages, userMsg] }),
+        body: JSON.stringify({ messages: sanitiseMessages([...messages, userMsg]) }),
       });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) {
+        console.error("[counsel] sendMessage: non-OK response", res.status, await res.text());
+        throw new Error("request-failed");
+      }
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
       let fullContent = "";
@@ -638,9 +653,10 @@ export function AgentSandbox() {
         });
       }
     } catch (err: any) {
+      console.error("[counsel] sendMessage error:", err);
       setMessages((prev) => {
         const updated = [...prev];
-        updated[updated.length - 1] = { ...updated[updated.length - 1], content: `⚠ System error: ${err.message}` };
+        updated[updated.length - 1] = { ...updated[updated.length - 1], content: "Something went wrong — please try again." };
         return updated;
       });
     } finally {
@@ -679,15 +695,16 @@ export function AgentSandbox() {
           { type: "text" as const, text },
         ],
       };
-      const prevApiMessages = messages
-        .filter((m) => (m.role === "user" || m.role === "assistant") && !m.type)
-        .map((m) => ({ role: m.role as "user" | "assistant", content: m.content }));
+      const prevApiMessages = sanitiseMessages(messages);
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: [...prevApiMessages, apiUserMsg], projectId }),
       });
-      if (!res.ok) throw new Error(await res.text());
+      if (!res.ok) {
+        console.error("[counsel] sendImageMessage: non-OK response", res.status, await res.text());
+        throw new Error("request-failed");
+      }
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
       let fullContent = "";
@@ -703,9 +720,10 @@ export function AgentSandbox() {
         });
       }
     } catch (err: any) {
+      console.error("[counsel] sendImageMessage error:", err);
       setMessages((prev) => {
         const updated = [...prev];
-        updated[updated.length - 1] = { ...updated[updated.length - 1], content: `⚠ System error: ${err.message}` };
+        updated[updated.length - 1] = { ...updated[updated.length - 1], content: "Something went wrong — please try again." };
         return updated;
       });
     } finally {
