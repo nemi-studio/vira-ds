@@ -6,6 +6,7 @@ import ViraApiKey from "@/models/ViraApiKey";
 import { logAuditEvent } from "@/lib/logAuditEvent";
 import { logAccess, extractIp } from "@/lib/accessLog";
 import { hashApiKey, migrateApiKeys } from "@/lib/hashApiKey";
+import { validateProjectAccess } from "@/lib/validateProject";
 
 // Run the plaintext → hash migration once per process cold-start.
 void migrateApiKeys();
@@ -45,6 +46,9 @@ export async function POST(req: NextRequest) {
     if (!projectId) return NextResponse.json({ error: "projectId is required" }, { status: 400 });
 
     await connectToDB();
+
+    const deny = await validateProjectAccess(userId, projectId);
+    if (deny) return deny;
 
     // Generate a cryptographically secure key — 32 random bytes gives 256 bits of entropy.
     const plaintextKey = `vira_${randomBytes(32).toString("hex")}`;

@@ -146,6 +146,7 @@ async function buildSystemPrompt(userId: string, projectId: string): Promise<str
   try {
     const recentFixes = await CounselFix.find({
       projectId,
+      userId,
       status: { $in: ["applied", "dismissed"] },
     })
       .sort({ createdAt: -1 })
@@ -173,7 +174,7 @@ async function buildSystemPrompt(userId: string, projectId: string): Promise<str
 
   // 4. Repeat offenders — tokens flagged 3+ times across all fix records
   try {
-    const allFixes = await CounselFix.find({ projectId }).select("tokenFound").lean() as any[];
+    const allFixes = await CounselFix.find({ projectId, userId }).select("tokenFound").lean() as any[];
     const counts = new Map<string, number>();
     for (const f of allFixes) {
       if (f.tokenFound) counts.set(f.tokenFound, (counts.get(f.tokenFound) ?? 0) + 1);
@@ -252,8 +253,8 @@ export async function POST(req: NextRequest) {
     ? await buildSystemPrompt(userId, contextProjectId)
     : SYSTEM_BASE;
 
-  // Keep the original projectId binding for the image audit path below
-  const projectId = clientProjectId;
+  // Use the validated project ID for the image audit path — never the raw client value.
+  const projectId = contextProjectId;
 
   // Sanitise to { role, content } only — strips extra fields, serialises non-string content,
   // and enforces valid roles. The system-role filter from the earlier fix is now subsumed here.

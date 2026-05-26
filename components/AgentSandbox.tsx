@@ -21,12 +21,22 @@ type LatitudeInfo = {
   tolerances: Record<string, number>;
 };
 
+type AuditCheckResult = {
+  status: "pass" | "fail" | "within-latitude";
+  rule: string;
+  detail: string;
+  suggestion?: string;
+  deviation?: number;
+  foundValue?: string;
+  tokenVar?: string;
+};
+
 type AuditReportData = {
   score: number;
   passed: number;
   total: number;
   failed: number;
-  categories: Record<string, Array<{ status: "pass" | "fail" | "within-latitude"; rule: string; detail: string; suggestion?: string; deviation?: number; }>>;
+  categories: Record<string, AuditCheckResult[]>;
   classifiedMap: [string, any][];
   source?: string;
   sourceCode?: string;
@@ -263,6 +273,15 @@ function AuditReportCard({
   const classifiedMap = new Map<string, any>(data.classifiedMap ?? []);
   const batchId = useRef(`${Date.now()}-${Math.random().toString(36).slice(2)}`);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "duplicate">("idle");
+  const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
+
+  function toggleCategory(cat: string) {
+    setExpandedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat); else next.add(cat);
+      return next;
+    });
+  }
 
   const failedFixes = Object.entries(data.categories).flatMap(([category, results]) =>
     results
@@ -369,30 +388,113 @@ function AuditReportCard({
         const catFailed = results.filter((r) => r.status === "fail").length;
         const catTotal = results.length;
         const hasFailed = catFailed > 0;
+        const isExpanded = expandedCategories.has(category);
 
         return (
-          <div key={category} style={{
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "12px 16px",
-            borderTop: "1px solid var(--ui-border)",
-          }}>
-            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
-              {category}
-            </span>
-            <span style={{
-              background: hasFailed
-                ? "var(--ui-fill-4)"
-                : "color-mix(in srgb, var(--primary-500) 15%, transparent)",
-              color: hasFailed ? "var(--ui-text-1)" : "var(--primary-500)",
-              borderRadius: 6,
-              padding: "2px 8px",
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-small)",
-            }}>
-              {hasFailed ? `${catFailed}/${catTotal}` : `${catTotal}/${catTotal}`}
-            </span>
+          <div key={category} style={{ borderTop: "1px solid var(--ui-border)" }}>
+            {/* Header row */}
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => toggleCategory(category)}
+              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleCategory(category); } }}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "12px 16px",
+                cursor: "pointer",
+                userSelect: "none",
+              }}
+            >
+              <span style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
+                {category}
+                <span
+                  className="material-symbols-rounded"
+                  style={{
+                    fontSize: 16,
+                    color: "var(--ui-text-2)",
+                    transition: "transform 200ms ease",
+                    transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)",
+                    display: "block",
+                  }}
+                >
+                  expand_more
+                </span>
+              </span>
+              <span style={{
+                background: hasFailed
+                  ? "var(--ui-fill-4)"
+                  : "color-mix(in srgb, var(--relationship-positive) 15%, transparent)",
+                color: hasFailed ? "var(--ui-text-1)" : "var(--relationship-positive)",
+                borderRadius: 6,
+                padding: "2px 8px",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+              }}>
+                {hasFailed ? `${catFailed}/${catTotal} failed` : `${catTotal}/${catTotal}`}
+              </span>
+            </div>
+
+            {/* Expanded check list */}
+            {isExpanded && (
+              <div style={{ borderTop: "1px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
+                {results.map((r, i) => (
+                  <div
+                    key={i}
+                    style={{
+                      display: "flex",
+                      alignItems: "flex-start",
+                      justifyContent: "space-between",
+                      gap: 12,
+                      padding: "8px 16px 8px 20px",
+                      borderBottom: i < results.length - 1 ? "1px solid var(--ui-border)" : "none",
+                    }}
+                  >
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <span style={{
+                        fontFamily: "var(--font-jetbrains)",
+                        fontSize: "var(--text-small)",
+                        color: "var(--ui-text-1)",
+                        display: "block",
+                      }}>
+                        {`--${r.rule}`}
+                      </span>
+                      <span style={{
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-small)",
+                        color: "var(--ui-text-2)",
+                        display: "block",
+                        marginTop: 2,
+                      }}>
+                        {r.foundValue && r.tokenVar
+                          ? `Found: ${r.foundValue} — Expected: var(${r.tokenVar})`
+                          : r.detail}
+                      </span>
+                    </div>
+                    <span style={{
+                      flexShrink: 0,
+                      borderRadius: 6,
+                      padding: "2px 8px",
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-small)",
+                      background: r.status === "pass"
+                        ? "color-mix(in srgb, var(--relationship-positive) 12%, transparent)"
+                        : r.status === "within-latitude"
+                        ? "color-mix(in srgb, var(--ui-text-2) 12%, transparent)"
+                        : "color-mix(in srgb, var(--ui-text-1) 8%, transparent)",
+                      color: r.status === "pass"
+                        ? "var(--relationship-positive)"
+                        : r.status === "within-latitude"
+                        ? "var(--ui-text-2)"
+                        : "var(--ui-text-1)",
+                    }}>
+                      {r.status === "pass" ? "Pass" : r.status === "within-latitude" ? "Within tolerance" : "Fail"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         );
       })}
