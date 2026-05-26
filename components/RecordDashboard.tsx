@@ -17,12 +17,6 @@ interface AuditRecord {
   createdAt: string;
 }
 
-interface ScanFilter {
-  id: string;
-  identifier: string;
-  date: string;
-}
-
 // ── Types (counsel fixes) ─────────────────────────────────────────────────────
 
 interface CounselFix {
@@ -100,47 +94,112 @@ function scoreColor(score: number): string {
 function ScanHistoryRow({
   scan,
   isLast,
-  isActive,
-  onViewFixes,
+  isExpanded,
+  expandedFixes,
+  onToggle,
+  onFixUpdate,
 }: {
   scan: AuditRecord;
   isLast: boolean;
-  isActive: boolean;
-  onViewFixes: () => void;
+  isExpanded: boolean;
+  expandedFixes: CounselFix[];
+  onToggle: () => void;
+  onFixUpdate: (id: string, patch: Partial<CounselFix>) => void;
 }) {
+  const [exportCopied, setExportCopied] = useState(false);
+  const appliedFixes = expandedFixes.filter((f) => f.status === "applied");
+
+  function handleExport() {
+    const date = new Date(scan.createdAt).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" });
+    const header = `/* Applied fixes — ${scan.targetIdentifier} ${date} */`;
+    const lines = appliedFixes.map((f) => `${f.tokenFound} → ${f.suggestedReplacement}`);
+    navigator.clipboard.writeText([header, ...lines].join("\n")).then(() => {
+      setExportCopied(true);
+      setTimeout(() => setExportCopied(false), 2000);
+    }).catch(() => {});
+  }
+
   return (
-    <div style={{
-      display: "grid",
-      gridTemplateColumns: "1fr 70px 55px 80px 90px 90px",
-      gap: "12px",
-      padding: "10px 16px",
-      alignItems: "center",
-      borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
-      background: isActive ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
-      transition: "background 100ms ease",
-    }}>
-      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-        {scan.targetIdentifier}
-      </span>
-      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", background: "var(--ui-fill-4)", borderRadius: "var(--radius-pill)", padding: "2px 8px", display: "inline-block", textAlign: "center" }}>
-        {scan.targetType}
-      </span>
-      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 600, color: scoreColor(scan.complianceScore) }}>
-        {scan.complianceScore}%
-      </span>
-      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-        {scan.totalViolations} issues
-      </span>
-      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-        {relativeTime(scan.createdAt)}
-      </span>
-      <button
-        onClick={onViewFixes}
-        style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: isActive ? "var(--ui-text-2)" : "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "right" }}
-      >
-        {isActive ? "Clear ×" : "View fixes →"}
-      </button>
-    </div>
+    <>
+      <div style={{
+        display: "grid",
+        gridTemplateColumns: "1fr 70px 55px 80px 90px 90px",
+        gap: "12px",
+        padding: "10px 16px",
+        alignItems: "center",
+        borderBottom: isExpanded || !isLast ? "1px solid var(--ui-border)" : "none",
+        background: isExpanded ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
+        transition: "background 100ms ease",
+      }}>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+          {scan.targetIdentifier}
+        </span>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", background: "var(--ui-fill-4)", borderRadius: "var(--radius-pill)", padding: "2px 8px", display: "inline-block", textAlign: "center" }}>
+          {scan.targetType}
+        </span>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 600, color: scoreColor(scan.complianceScore) }}>
+          {scan.complianceScore}%
+        </span>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+          {scan.totalViolations} issues
+        </span>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+          {relativeTime(scan.createdAt)}
+        </span>
+        <button
+          onClick={onToggle}
+          style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: isExpanded ? "var(--ui-text-2)" : "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "right" }}
+        >
+          {isExpanded ? "Hide ↑" : "View fixes →"}
+        </button>
+      </div>
+
+      {isExpanded && (
+        <div style={{
+          marginLeft: "16px",
+          borderLeft: "2px solid var(--ui-border)",
+          borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
+          background: "var(--ui-fill-1)",
+        }}>
+          {expandedFixes.length === 0 ? (
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "12px 16px", margin: 0 }}>
+              No fixes from this scan. Fixes will appear here after saving from Counsel.
+            </p>
+          ) : (
+            expandedFixes.map((fix, i) => (
+              <CounselFixRow
+                key={fix._id}
+                fix={fix}
+                isLast={i === expandedFixes.length - 1}
+                onUpdate={onFixUpdate}
+              />
+            ))
+          )}
+
+          {/* Future: replace clipboard export with GitHub PR creation. */}
+          {appliedFixes.length > 0 && (
+            <div style={{ padding: "8px 16px", borderTop: "1px solid var(--ui-border)", display: "flex", justifyContent: "flex-end" }}>
+              <button
+                onClick={handleExport}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  fontWeight: 500,
+                  color: exportCopied ? "var(--relationship-positive)" : "var(--primary-500)",
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: 0,
+                  transition: "color 150ms ease",
+                }}
+              >
+                {exportCopied ? "Copied ✓" : "Export applied fixes"}
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -490,15 +549,6 @@ function CounselFixRow({
   onUpdate: (id: string, patch: Partial<CounselFix>) => void;
 }) {
   const [hovered, setHovered] = useState(false);
-  const [copied, setCopied] = useState(false);
-
-  function handleCopy(e: React.MouseEvent) {
-    e.stopPropagation();
-    navigator.clipboard.writeText(fix.suggestedReplacement).then(() => {
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    }).catch(() => {});
-  }
 
   return (
     <div
@@ -607,15 +657,6 @@ function CounselFixRow({
               Dismiss
             </button>
           )}
-          <button
-            onClick={handleCopy}
-            title="Copy replacement"
-            style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ui-text-2)", padding: "0 4px", display: "flex", alignItems: "center" }}
-          >
-            <span className="material-symbols-rounded" style={{ fontSize: 14 }}>
-              {copied ? "check" : "content_copy"}
-            </span>
-          </button>
         </div>
       )}
     </div>
@@ -795,7 +836,7 @@ export default function RecordDashboard({ userId }: { userId: string }) {
   const [savedInferences, setSavedInferences] = useState<SavedInference[]>([]);
   const [counselFixes, setCounselFixes] = useState<CounselFix[]>([]);
   const [scanHistory, setScanHistory] = useState<AuditRecord[]>([]);
-  const [activeScanFilter, setActiveScanFilter] = useState<ScanFilter | null>(null);
+  const [expandedScanId, setExpandedScanId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/github/status", { credentials: "include" })
@@ -886,10 +927,6 @@ export default function RecordDashboard({ userId }: { userId: string }) {
   const dismissed = fixes.filter((f) => f.status === "dismissed").length + counselFixes.filter((f) => f.status === "dismissed").length;
 
   const filteredFixes = filter === "all" ? fixes : fixes.filter((f) => f.status === filter);
-  const baseCounselFixes = activeScanFilter
-    ? counselFixes.filter((f) => f.createdAt.split("T")[0] === activeScanFilter.date.split("T")[0])
-    : counselFixes;
-  const filteredCounselFixes = filter === "all" ? baseCounselFixes : baseCounselFixes.filter((f) => f.status === filter);
 
   function handleInferenceUpdate(id: string, action: "accept" | "dismiss") {
     if (!projectId) return;
@@ -1011,53 +1048,23 @@ export default function RecordDashboard({ userId }: { userId: string }) {
                   <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
                 ))}
               </div>
-              {scanHistory.map((scan, i) => (
-                <ScanHistoryRow
-                  key={scan._id}
-                  scan={scan}
-                  isLast={i === scanHistory.length - 1}
-                  isActive={activeScanFilter?.id === scan._id}
-                  onViewFixes={() => setActiveScanFilter(activeScanFilter?.id === scan._id ? null : { id: scan._id, identifier: scan.targetIdentifier, date: scan.createdAt })}
-                />
-              ))}
+              {scanHistory.map((scan, i) => {
+                const datePrefix = scan.createdAt.split("T")[0];
+                const rowFixes = counselFixes.filter((f) => f.createdAt.split("T")[0] === datePrefix);
+                const visibleFixes = filter === "all" ? rowFixes : rowFixes.filter((f) => f.status === filter);
+                return (
+                  <ScanHistoryRow
+                    key={scan._id}
+                    scan={scan}
+                    isLast={i === scanHistory.length - 1}
+                    isExpanded={expandedScanId === scan._id}
+                    expandedFixes={visibleFixes}
+                    onToggle={() => setExpandedScanId(expandedScanId === scan._id ? null : scan._id)}
+                    onFixUpdate={handleCounselFixUpdate}
+                  />
+                );
+              })}
             </div>
-          </div>
-        )}
-
-        {/* Fixes (CounselFix table) */}
-        {!loading && (filteredCounselFixes.length > 0 || activeScanFilter) && (
-          <div>
-            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-2)", margin: "0 0 8px 0" }}>
-              Fixes
-            </p>
-            {activeScanFilter && (
-              <div style={{ display: "inline-flex", alignItems: "center", gap: "6px", padding: "5px 10px", background: "var(--ui-fill-3)", border: "1px solid var(--ui-border)", borderRadius: "var(--radius-pill)", marginBottom: "8px" }}>
-                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Viewing fixes from:</span>
-                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", fontWeight: 500, maxWidth: "220px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {activeScanFilter.identifier}
-                </span>
-                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-                  {new Date(activeScanFilter.date).toLocaleDateString()}
-                </span>
-                <button onClick={() => setActiveScanFilter(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "var(--ui-text-2)", padding: "0 0 0 2px", fontSize: "var(--text-small)", lineHeight: 1 }}>×</button>
-              </div>
-            )}
-            {filteredCounselFixes.length > 0 ? (
-              <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "120px 1fr 1fr 2fr 90px 80px", gap: "12px", padding: "8px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
-                  {["Category", "Token found", "Replace with", "Reason", "Status", "Date"].map((h) => (
-                    <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
-                  ))}
-                </div>
-                {filteredCounselFixes.map((fix, i) => (
-                  <CounselFixRow key={fix._id} fix={fix} isLast={i === filteredCounselFixes.length - 1} onUpdate={handleCounselFixUpdate} />
-                ))}
-              </div>
-            ) : (
-              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "16px 0", margin: 0 }}>
-                No fixes from this scan. Fixes will appear here after saving from Counsel.
-              </p>
-            )}
           </div>
         )}
 
@@ -1078,7 +1085,7 @@ export default function RecordDashboard({ userId }: { userId: string }) {
         )}
 
         {/* Filter empty state */}
-        {!loading && filter !== "all" && filteredFixes.length === 0 && filteredCounselFixes.length === 0 && (fixes.length > 0 || counselFixes.length > 0) && (
+        {!loading && filter !== "all" && filteredFixes.length === 0 && (fixes.length > 0 || counselFixes.length > 0) && (
           <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "32px 0", textAlign: "center", margin: 0 }}>
             No {filter} fixes.
           </p>

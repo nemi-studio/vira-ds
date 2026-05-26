@@ -1,14 +1,19 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import AuditLog from "@/models/AuditLog";
 import AuditHistory from "@/models/AuditHistory";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
+  const { searchParams } = new URL(request.url);
+  const projectId = searchParams.get("projectId") || null;
+
   await connectToDB();
+
+  const historyFilter = projectId ? { userId, projectId } : { userId };
 
   const [rawTrend, recentHistory, twoRecent] = await Promise.all([
     AuditLog.find({ userId })
@@ -16,7 +21,7 @@ export async function GET() {
       .limit(14)
       .select("timestamp score passed failed")
       .lean(),
-    AuditHistory.find({ userId })
+    AuditHistory.find(historyFilter)
       .sort({ createdAt: -1 })
       .limit(10)
       .select("violations violationsByCategory")

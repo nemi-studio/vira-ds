@@ -446,6 +446,7 @@ export function PulseDashboard() {
   // New state
   const { projectId: contextProjectId, setProjectId } = useProject();
   const [projects, setProjects] = useState<Project[]>([]);
+  const [retryCount, setRetryCount] = useState(0);
   const [chartPeriod, setChartPeriod] = useState("30d");
   const [displayCategories, setDisplayCategories] = useState<string[]>(["Overall score"]);
   const [offenderPeriod, setOffenderPeriod] = useState("30d");
@@ -472,18 +473,17 @@ export function PulseDashboard() {
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
 
-  // Load pulse data (unchanged logic)
-  function load() {
+  useEffect(() => {
+    setData(null);
     setLoading(true);
     setError(false);
-    fetch("/api/pulse")
+    const url = contextProjectId ? `/api/pulse?projectId=${contextProjectId}` : "/api/pulse";
+    fetch(url)
       .then((r) => r.json())
       .then(setData)
       .catch(() => setError(true))
       .finally(() => setLoading(false));
-  }
-
-  useEffect(() => { load(); }, []);
+  }, [contextProjectId, retryCount]);
 
   // Fetch projects for project selector
   useEffect(() => {
@@ -509,7 +509,7 @@ export function PulseDashboard() {
         <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
           Something went wrong fetching your brand data.
         </p>
-        <Button variant="text" onClick={load}>Try again →</Button>
+        <Button variant="text" onClick={() => setRetryCount((n) => n + 1)}>Try again →</Button>
       </div>
     );
   }
@@ -579,7 +579,7 @@ export function PulseDashboard() {
             <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontWeight: 400 }}>
               Brand health
             </span>
-            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: healthColor(health.status), fontWeight: 500 }}>
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500 }}>
               {currentScore != null ? `${currentScore}%` : "—"}
             </span>
           </div>
@@ -658,7 +658,6 @@ export function PulseDashboard() {
                         onClick={() => {
                           setProjectId(p._id);
                           setShowProjectMenu(false);
-                          load();
                         }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
                         onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
