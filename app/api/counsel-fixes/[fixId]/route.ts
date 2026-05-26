@@ -12,24 +12,44 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { fixId } = await params;
-  const { status } = await req.json();
 
+  let body: { status?: string };
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  const { status } = body;
   const VALID = ["pending", "applied", "dismissed"];
-  if (!VALID.includes(status)) {
+  if (!status || !VALID.includes(status)) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 
   await connectToDB();
 
-  const fix = await CounselFix.findById(fixId);
-  if (!fix) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  const fix = await CounselFix.findById(fixId).lean() as any;
+  if (!fix) {
+    console.error("[counsel-fixes PATCH] not found:", fixId);
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
 
-  const project = await Project.findOne({ _id: fix.projectId, userId });
-  if (!project) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const project = await Project.findOne({ _id: fix.projectId, userId }).lean();
+  if (!project) {
+    console.error("[counsel-fixes PATCH] forbidden — projectId:", fix.projectId, "userId:", userId);
+    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  }
 
-  fix.status = status;
-  await fix.save();
+  const updated = await CounselFix.findByIdAndUpdate(
+    fixId,
+    { $set: { status } },
+    { new: true, runValidators: true }
+  );
+  if (!updated) {
+    console.error("[counsel-fixes PATCH] findByIdAndUpdate returned null for:", fixId);
+    return NextResponse.json({ error: "Update failed" }, { status: 500 });
+  }
 
   logAccess({ userId, projectId: String(fix.projectId), action: "counselfix.update", resource: fixId, status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
-  return NextResponse.json({ ok: true });
+  return NextResponse.json({ ok: true, status: updated.status });
 }

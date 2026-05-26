@@ -41,6 +41,9 @@ type AuditReportData = {
   source?: string;
   sourceCode?: string;
   latitudeInfo?: LatitudeInfo;
+  // Stable per-scan dedup key — generated once when the scan runs and persisted
+  // in the message data so remounts/page-reload don't produce a new ID.
+  batchId?: string;
 };
 
 type Message = {
@@ -263,15 +266,16 @@ function ProjectSwitchDivider({ content }: { content: string }) {
 
 function AuditReportCard({
   data,
-  onApplyFixes,
   projectId,
 }: {
   data: AuditReportData;
-  onApplyFixes?: (violations: any[], sourceCode: string) => Promise<void>;
   projectId?: string;
 }) {
   const classifiedMap = new Map<string, any>(data.classifiedMap ?? []);
-  const batchId = useRef(`${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  // Use the batchId stored in message data — stable across remounts and page reloads.
+  // Fallback ref covers messages saved in localStorage before this field was added.
+  const fallbackBatchId = useRef(`${Date.now()}-${Math.random().toString(36).slice(2)}`);
+  const batchId = data.batchId ?? fallbackBatchId.current;
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "duplicate">("idle");
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set());
 
@@ -305,7 +309,7 @@ function AuditReportCard({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ fixes: failedFixes, batchId: batchId.current }),
+        body: JSON.stringify({ fixes: failedFixes, batchId }),
       });
       if (res.status === 409) { setSaveState("duplicate"); return; }
       if (!res.ok) throw new Error("save failed");
@@ -314,23 +318,6 @@ function AuditReportCard({
       setSaveState("idle");
     }
   }
-
-  const codeBadge: React.CSSProperties = {
-    background: "var(--ui-fill-4)",
-    borderRadius: 4,
-    padding: "2px 6px",
-    fontFamily: "var(--font-jetbrains)",
-    fontSize: "var(--text-small)",
-    color: "var(--ui-text-1)",
-    flexShrink: 0,
-  };
-
-  const clampStyle = {
-    display: "-webkit-box",
-    WebkitLineClamp: 2,
-    WebkitBoxOrient: "vertical" as const,
-    overflow: "hidden",
-  };
 
   return (
     <div style={{
@@ -548,7 +535,7 @@ function AuditReportCard({
               <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
                 {saveState === "saving" ? "hourglass_empty" : "save"}
               </span>
-              {saveState === "saving" ? "Saving…" : "Save fixes to Record"}
+              {saveState === "saving" ? "Saving…" : `Save ${failedFixes.length} fix${failedFixes.length === 1 ? "" : "es"} to Record`}
             </button>
           )}
         </div>
@@ -895,6 +882,7 @@ export function AgentSandbox() {
     setIsLoading(true);
     try {
       const result = await auditCode(code, projectId, "Counsel");
+      const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       setMessages((prev) => {
         const updated = [...prev];
         updated[updated.length - 1] = { role: "assistant", content: generateAuditSummary(result) };
@@ -902,7 +890,7 @@ export function AgentSandbox() {
           role: "assistant",
           type: "audit-report" as const,
           content: "",
-          data: { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: "Code Sandbox", sourceCode: code, latitudeInfo: result.latitudeInfo },
+          data: { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: "Code Sandbox", sourceCode: code, latitudeInfo: result.latitudeInfo, batchId },
         }];
       });
       if (result.failed > 0) {
@@ -943,6 +931,7 @@ export function AgentSandbox() {
     try {
       if (!projectId) throw new Error("No project selected — please select a project first.");
       const result = await auditUrl(url, projectId);
+      const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       setMessages((prev) => {
         const updated = [...prev];
         updated[updated.length - 1] = { role: "assistant", content: generateAuditSummary(result) };
@@ -950,7 +939,7 @@ export function AgentSandbox() {
           role: "assistant",
           type: "audit-report" as const,
           content: "",
-          data: { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: url, latitudeInfo: result.latitudeInfo },
+          data: { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: url, latitudeInfo: result.latitudeInfo, batchId },
         }];
       });
       if (result.failed > 0) {
@@ -975,44 +964,6 @@ export function AgentSandbox() {
       setMessages((prev) => {
         const updated = [...prev];
         updated[updated.length - 1] = { ...updated[updated.length - 1], content: `⚠ Inspection failed: ${err.message}\n\nEnsure the URL is publicly accessible and try again.` };
-        return updated;
-      });
-    } finally {
-      setIsLoading(false);
-      inputRef.current?.focus();
-    }
-  }
-
-  async function handleApplyFixes(violations: any[], sourceCode: string) {
-    if (!projectId) return;
-    setMessages((prev) => [...prev, { role: "assistant", content: "⚙ Applying auto-fixes..." }]);
-    setIsLoading(true);
-    try {
-      const res = await fetch("/api/audit/fix", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ violations, sourceCode, projectId }),
-      });
-      if (!res.ok) throw new Error(await res.text());
-      const { fixes, fixedCode, summary, suggestedFixId } = await res.json();
-      if (fixes.length === 0) {
-        setMessages((prev) => {
-          const updated = [...prev];
-          updated[updated.length - 1] = { ...updated[updated.length - 1], content: "No changes were needed — all auto-fixable values may already be correct." };
-          return updated;
-        });
-        return;
-      }
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1] = { ...updated[updated.length - 1], type: "fix-preview", content: "", fixData: { fixes: fixes.map((f: any) => ({ violation: f.violation, diff: f.diff, linesChanged: f.linesChanged })), fixedCode, summary, suggestedFixId } };
-        return updated;
-      });
-    } catch (err: any) {
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1] = { ...updated[updated.length - 1], content: `⚠ Fix engine error: ${err.message}` };
         return updated;
       });
     } finally {
@@ -1246,7 +1197,7 @@ export function AgentSandbox() {
                       <div style={{ width: "100%" }}>
                         {m.type === "audit-report" && m.data ? (
                           <div>
-                            <AuditReportCard data={m.data} onApplyFixes={handleApplyFixes} projectId={projectId ?? undefined} />
+                            <AuditReportCard data={m.data} projectId={projectId ?? undefined} />
                             {isClassifying && i === messages.length - 1 && (
                               <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 8, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
                                 <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--primary-500)", animation: "viraThinkPulse 1.4s ease-in-out infinite", flexShrink: 0 }} />

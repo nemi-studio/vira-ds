@@ -57,3 +57,26 @@ export async function POST(req: NextRequest, { params }: Params) {
   logAccess({ userId, projectId, action: "counselfix.create", resource: batchId, status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
   return NextResponse.json({ saved: docs.length });
 }
+
+export async function DELETE(req: NextRequest, { params }: Params) {
+  const { userId } = await auth();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id: projectId } = await params;
+  const deny = await validateProjectAccess(userId, projectId);
+  if (deny) return deny;
+
+  const status = req.nextUrl.searchParams.get("status");
+  if (status && !["pending", "applied", "dismissed"].includes(status)) {
+    return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+  }
+
+  await connectToDB();
+
+  const query: Record<string, string> = { projectId };
+  if (status) query.status = status;
+
+  const result = await CounselFix.deleteMany(query);
+  logAccess({ userId, projectId, action: "counselfix.bulkDelete", resource: status ?? "all", status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
+  return NextResponse.json({ deleted: result.deletedCount });
+}

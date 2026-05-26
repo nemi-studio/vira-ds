@@ -525,9 +525,9 @@ function FixCard({
 // ── CounselFix row ────────────────────────────────────────────────────────────
 
 const STATUS_STYLE: Record<string, React.CSSProperties> = {
-  pending:   { color: "var(--ui-text-2)",           background: "var(--ui-fill-3)",                               border: "1px solid var(--ui-border)" },
-  applied:   { color: "var(--relationship-positive)", background: "var(--relationship-positive-subtle)",           border: "1px solid var(--relationship-positive)" },
-  dismissed: { color: "var(--ui-text-2)",           background: "var(--ui-fill-3)",                               border: "1px solid var(--ui-border)", opacity: 0.5 },
+  pending:   { color: "var(--ui-text-2)",            background: "var(--ui-fill-3)",                              border: "1px solid var(--ui-border)" },
+  applied:   { color: "var(--relationship-positive)", background: "var(--relationship-positive-subtle)",          border: "1px solid var(--relationship-positive)" },
+  dismissed: { color: "var(--ui-text-2)",            background: "var(--ui-fill-3)",                              border: "1px solid var(--ui-border)" },
 };
 
 const CODE_CELL: React.CSSProperties = {
@@ -548,26 +548,22 @@ function CounselFixRow({
   isLast: boolean;
   onUpdate: (id: string, patch: Partial<CounselFix>) => void;
 }) {
-  const [hovered, setHovered] = useState(false);
-
   return (
     <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
       style={{
-        display: "grid",
-        gridTemplateColumns: "120px 1fr 1fr 2fr 90px 80px",
-        gap: "12px",
-        padding: "10px 16px",
+        display: "flex",
         alignItems: "center",
+        gap: 12,
+        padding: "8px 16px",
         borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
-        background: hovered ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
-        position: "relative",
-        transition: "background 100ms ease",
+        background: "var(--ui-fill-2)",
+        opacity: fix.status === "dismissed" ? 0.55 : 1,
+        transition: "opacity 150ms ease",
       }}
     >
       {/* Category chip */}
       <span style={{
+        flexShrink: 0,
         fontFamily: "var(--font-jakarta)",
         fontSize: "var(--text-small)",
         color: "var(--ui-text-2)",
@@ -577,88 +573,90 @@ function CounselFixRow({
         overflow: "hidden",
         textOverflow: "ellipsis",
         whiteSpace: "nowrap",
+        maxWidth: 110,
         display: "inline-block",
-        maxWidth: "100%",
       }}>
         {fix.category}
       </span>
 
-      {/* Token found */}
-      <span style={CODE_CELL}>{fix.tokenFound || "—"}</span>
-
-      {/* Replace with */}
-      <span style={CODE_CELL}>{fix.suggestedReplacement || "—"}</span>
-
-      {/* Reason */}
-      <span style={{
-        fontFamily: "var(--font-lora)",
-        fontSize: "var(--text-small)",
-        color: "var(--ui-text-2)",
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
-        lineHeight: "var(--line-height-ui)",
-      }}>
-        {fix.reason || "—"}
+      {/* Token found — reason surfaces as tooltip */}
+      <span
+        title={fix.reason || undefined}
+        style={{
+          ...CODE_CELL,
+          flex: "1 1 0",
+          minWidth: 0,
+          cursor: fix.reason ? "help" : undefined,
+        }}
+      >
+        {fix.tokenFound || "—"}
       </span>
 
-      {/* Status chip */}
+      {/* Arrow separator */}
       <span style={{
+        flexShrink: 0,
         fontFamily: "var(--font-jakarta)",
         fontSize: "var(--text-small)",
-        fontWeight: 500,
-        borderRadius: "var(--radius-pill)",
-        padding: "2px 8px",
-        display: "inline-block",
-        maxWidth: "100%",
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
-        ...STATUS_STYLE[fix.status],
-      }}>
-        {fix.status}
+        color: "var(--ui-text-2)",
+      }}>→</span>
+
+      {/* Replacement */}
+      <span style={{ ...CODE_CELL, flex: "1 1 0", minWidth: 0 }}>
+        {fix.suggestedReplacement || "—"}
       </span>
 
-      {/* Date */}
-      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-        {relativeTime(fix.createdAt)}
-      </span>
-
-      {/* Hover actions — positioned over the date cell */}
-      {hovered && (
-        <div style={{
-          position: "absolute",
-          right: "12px",
-          top: "50%",
-          transform: "translateY(-50%)",
-          display: "flex",
-          gap: "4px",
-          alignItems: "center",
-          background: "var(--ui-fill-2)",
-          border: "1px solid var(--ui-border)",
-          borderRadius: "var(--radius-pill)",
-          padding: "3px 8px",
-        }}>
-          {fix.status !== "applied" && (
+      {/* Actions column — always visible */}
+      <div style={{ flexShrink: 0, display: "flex", alignItems: "center", gap: 4 }}>
+        {fix.status === "pending" ? (
+          <>
             <button
               onClick={() => onUpdate(fix._id, { status: "applied" })}
-              title="Mark applied"
-              style={{ background: "none", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--relationship-positive)", padding: "0 4px", fontWeight: 500 }}
+              style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                fontWeight: 500,
+                color: "var(--relationship-positive)",
+                background: "color-mix(in srgb, var(--relationship-positive) 10%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--relationship-positive) 30%, transparent)",
+                borderRadius: "var(--radius-pill)",
+                padding: "2px 10px",
+                cursor: "pointer",
+                lineHeight: "var(--line-height-ui)",
+              }}
             >
               Apply
             </button>
-          )}
-          {fix.status !== "dismissed" && (
             <button
               onClick={() => onUpdate(fix._id, { status: "dismissed" })}
-              title="Dismiss"
-              style={{ background: "none", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", padding: "0 4px" }}
+              style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                color: "var(--ui-text-2)",
+                background: "transparent",
+                border: "1px solid var(--ui-border)",
+                borderRadius: "var(--radius-pill)",
+                padding: "2px 10px",
+                cursor: "pointer",
+                lineHeight: "var(--line-height-ui)",
+              }}
             >
               Dismiss
             </button>
-          )}
-        </div>
-      )}
+          </>
+        ) : (
+          <span style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-small)",
+            fontWeight: 500,
+            borderRadius: "var(--radius-pill)",
+            padding: "2px 8px",
+            whiteSpace: "nowrap",
+            ...STATUS_STYLE[fix.status],
+          }}>
+            {fix.status === "applied" ? "Applied" : "Dismissed"}
+          </span>
+        )}
+      </div>
     </div>
   );
 }
@@ -914,8 +912,12 @@ export default function RecordDashboard({ userId }: { userId: string }) {
     if (!projectId) return;
     setClearing(true);
     try {
-      await fetch(`/api/fixes?projectId=${projectId}&status=dismissed`, { method: "DELETE", credentials: "include" });
+      await Promise.all([
+        fetch(`/api/fixes?projectId=${projectId}&status=dismissed`, { method: "DELETE", credentials: "include" }),
+        fetch(`/api/projects/${projectId}/counsel-fixes?status=dismissed`, { method: "DELETE", credentials: "include" }),
+      ]);
       setFixes((prev) => prev.filter((f) => f.status !== "dismissed"));
+      setCounselFixes((prev) => prev.filter((f) => f.status !== "dismissed"));
       setShowClearConfirm(false);
     } finally {
       setClearing(false);
@@ -947,7 +949,14 @@ export default function RecordDashboard({ userId }: { userId: string }) {
       headers: { "Content-Type": "application/json" },
       credentials: "include",
       body: JSON.stringify(patch),
-    }).catch(() => {});
+    }).then(async (res) => {
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        console.error("[counselFix] PATCH failed:", res.status, err);
+      }
+    }).catch((err) => {
+      console.error("[counselFix] PATCH network error:", err);
+    });
   }
 
   const FILTER_TABS: { key: FilterTab; label: string }[] = [
