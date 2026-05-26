@@ -3,6 +3,11 @@ import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import AuditHistory from "@/models/AuditHistory";
 import AuditLog from "@/models/AuditLog";
+import CounselFix from "@/models/CounselFix";
+import RelationshipSuggestion from "@/models/RelationshipSuggestion";
+import SyncMeta from "@/models/SyncMeta";
+import ProjectInsight from "@/models/ProjectInsight";
+import Project from "@/models/Project";
 import { logAuditEvent } from "@/lib/logAuditEvent";
 
 export async function DELETE() {
@@ -12,11 +17,28 @@ export async function DELETE() {
   await connectToDB();
 
   try {
-    const [historyResult, logResult] = await Promise.all([
-      AuditHistory.deleteMany({ userId }),
-      AuditLog.deleteMany({ userId }),
-    ]);
-    const deletedCount = historyResult.deletedCount + logResult.deletedCount;
+    // CounselFix has no userId field — resolve via the user's project IDs.
+    const userProjects = await Project.find({ userId }, "_id").lean() as { _id: unknown }[];
+    const projectIds = userProjects.map((p) => p._id);
+
+    const [historyResult, logResult, counselResult, relationResult, syncResult, insightResult] =
+      await Promise.all([
+        AuditHistory.deleteMany({ userId }),
+        AuditLog.deleteMany({ userId }),
+        CounselFix.deleteMany({ projectId: { $in: projectIds } }),
+        RelationshipSuggestion.deleteMany({ userId }),
+        SyncMeta.deleteMany({ userId }),
+        ProjectInsight.deleteMany({ userId }),
+      ]);
+
+    const deletedCount =
+      historyResult.deletedCount +
+      logResult.deletedCount +
+      counselResult.deletedCount +
+      relationResult.deletedCount +
+      syncResult.deletedCount +
+      insightResult.deletedCount;
+
     logAuditEvent(userId, "pulse_data.deleted", { deletedCount });
     return NextResponse.json({ deleted: true, deletedCount });
   } catch (e: any) {
