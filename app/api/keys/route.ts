@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
-import { randomUUID } from "crypto";
+import { randomBytes } from "crypto";
 import { connectToDB } from "@/lib/mongoose";
 import ViraApiKey from "@/models/ViraApiKey";
 import { logAuditEvent } from "@/lib/logAuditEvent";
+import { logAccess, extractIp } from "@/lib/accessLog";
+import { hashApiKey, migrateApiKeys } from "@/lib/hashApiKey";
+
+// Run the plaintext → hash migration once per process cold-start.
+void migrateApiKeys();
 
 // GET — list keys for current user (name + 12-char preview only, never the full key)
 export async function GET() {
@@ -19,7 +24,8 @@ export async function GET() {
         _id: String(k._id),
         name: k.name,
         projectId: k.projectId,
-        keyPreview: k.key.substring(0, 12) + "…",
+        keyPreview: (k.keyPreview || k.key.substring(0, 12)) + "…",
+        lastUsedAt: k.lastUsedAt ?? null,
         createdAt: k.createdAt,
       }))
     );
@@ -40,18 +46,29 @@ export async function POST(req: NextRequest) {
 
     await connectToDB();
 
-    const key = `vira_${randomUUID()}`;
-    const record = await ViraApiKey.create({ userId, key, projectId, name: name.trim() });
+    // Generate a cryptographically secure key — 32 random bytes gives 256 bits of entropy.
+    const plaintextKey = `vira_${randomBytes(32).toString("hex")}`;
+    const keyPreview   = plaintextKey.substring(0, 12);
+    const keyHash      = hashApiKey(plaintextKey);
+
+    const record = await ViraApiKey.create({
+      userId,
+      key: keyHash,
+      keyPreview,
+      projectId,
+      name: name.trim(),
+    });
 
     logAuditEvent(userId, "key.generated", { projectId });
+    logAccess({ userId, projectId, action: "apikey.create", resource: String(record._id), status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
 
-    // Return the full key once — it will never be shown again
     return NextResponse.json({
       _id: String(record._id),
       name: record.name,
       projectId: record.projectId,
-      key,
-      keyPreview: key.substring(0, 12) + "…",
+      key: plaintextKey,
+      keyPreview: keyPreview + "…",
+      warning: "Store this key securely — it will not be shown again.",
       createdAt: record.createdAt,
     });
   } catch (err: any) {
@@ -76,6 +93,7 @@ export async function DELETE(req: NextRequest) {
     }
 
     logAuditEvent(userId, "key.revoked", { keyId: id });
+    logAccess({ userId, action: "apikey.delete", resource: id, status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
 
     return NextResponse.json({ success: true });
   } catch (err: any) {

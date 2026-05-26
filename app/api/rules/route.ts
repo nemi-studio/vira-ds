@@ -1,12 +1,13 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import Rule from "@/models/Rule";
 import { validateProjectAccess } from "@/lib/validateProject";
 import { sanitiseText } from "@/lib/sanitise";
+import { logAccess, extractIp } from "@/lib/accessLog";
 
 // GET - List all rules for user
-export async function GET(req: Request) {
+export async function GET(req: NextRequest) {
   try {
     const { userId } = await auth();
     if (!userId) {
@@ -21,6 +22,7 @@ export async function GET(req: Request) {
     if (projectId) query.projectId = projectId;
     const rules = await Rule.find(query).lean();
 
+    logAccess({ userId, projectId: projectId ?? undefined, action: "token.list", status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
     return NextResponse.json(rules);
   } catch (error: any) {
     console.error("Failed to fetch rules:", error);
@@ -29,7 +31,7 @@ export async function GET(req: Request) {
 }
 
 // DELETE - Remove rules by comma-separated ids
-export async function DELETE(req: Request) {
+export async function DELETE(req: NextRequest) {
   try {
     const { userId } = await auth();
     if (!userId) {
@@ -47,6 +49,7 @@ export async function DELETE(req: Request) {
     await connectToDB();
     const result = await Rule.deleteMany({ _id: { $in: ids }, userId, ...(projectId ? { projectId } : {}) });
 
+    logAccess({ userId, projectId: projectId ?? undefined, action: "token.delete", resource: ids.join(","), status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
     return NextResponse.json({ deleted: result.deletedCount });
   } catch (error: any) {
     console.error("Failed to delete rules:", error);
@@ -57,7 +60,7 @@ export async function DELETE(req: Request) {
 const CSS_VAR_RE = /^--([^:]+):\s*(.+?);?\s*$/;
 
 // POST - Create a single rule
-export async function POST(req: Request) {
+export async function POST(req: NextRequest) {
   try {
     const { userId } = await auth();
     if (!userId) {
@@ -90,11 +93,9 @@ export async function POST(req: Request) {
 
     await connectToDB();
 
-    const rule = await Rule.create({
-      ...body,
-      userId,
-    });
+    const rule = await Rule.create({ ...body, userId });
 
+    logAccess({ userId, projectId: rule.projectId?.toString(), action: "token.create", resource: String(rule._id), status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
     return NextResponse.json(rule);
   } catch (error: any) {
     console.error("Failed to create rule:", error);

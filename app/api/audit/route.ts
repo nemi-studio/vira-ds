@@ -6,6 +6,7 @@ import AuditLog from "@/models/AuditLog";
 import { validateProjectAccess } from "@/lib/validateProject";
 import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
 import { getUserTier, LIMITS } from "@/lib/getTier";
+import { logAccess, extractIp } from "@/lib/accessLog";
 
 export const maxDuration = 60;
 
@@ -35,6 +36,7 @@ export async function POST(req: NextRequest) {
 
     const summary = await fetchAndAuditUrl(url, projectId, userId);
 
+    logAccess({ userId, projectId, action: "scan.run", resource: url, status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
     return NextResponse.json(summary);
   } catch (err: any) {
     console.error("[api/audit] error:", err.message);

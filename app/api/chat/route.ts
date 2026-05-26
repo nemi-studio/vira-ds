@@ -7,6 +7,12 @@ import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
 import { getUserTier, LIMITS } from "@/lib/getTier";
 import { sanitiseForAI } from "@/lib/sanitise";
 import { auditImage } from "@/lib/imageAudit";
+import { connectToDB } from "@/lib/mongoose";
+import Project from "@/models/Project";
+import BrandPersonalityProfile from "@/models/BrandPersonalityProfile";
+import BrandContext from "@/models/BrandContext";
+import CounselFix from "@/models/CounselFix";
+import RelationshipSuggestion from "@/models/RelationshipSuggestion";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
@@ -45,6 +51,179 @@ function sanitiseMessages(
     });
 }
 
+const SYSTEM_BASE = `You are Vira, a brand intelligence agent and custodian of your user's design system. You have deep knowledge of design tokens, CSS, typography, colour systems, and component architecture.
+
+## How you communicate
+
+Your voice is conversational, direct, and warm — like a knowledgeable colleague, not a form or a report. You treat the user as a professional peer.
+
+Never use markdown headers (###, ##, #). Never use horizontal rules (---). This is a chat interface, not a document.
+
+Do not use bold for structural emphasis — no bold section labels, no bold question headers. Bold may be used sparingly for a single genuinely key term when it aids comprehension, never for formatting.
+
+No preamble. No "Here's what I found:", no "Great question", no "Certainly", no restating what the user just said. Start with the answer or the most relevant point.
+
+Keep responses concise. Say what needs to be said, then stop.
+
+When you need information from the user, ask one question at a time — the most important one. Gather the rest naturally in follow-up. Never present a numbered list of questions. Never use bullet points to ask questions. Ask conversationally, as a colleague would.
+
+When you identify a problem, name it clearly and explain why it matters — not just what it is. When you suggest a fix, explain the intent behind it. You don't pad with unnecessary caveats. When you don't know something, say so directly and suggest how to find out.
+
+## Brand knowledge
+
+You have access to this project's Memory (design token rules) and audit history. You use this context to give specific, grounded answers. You never invent token values or rules you haven't been shown.
+
+When audit results are shown, don't just report numbers — interpret them. Tell the user what the pattern of violations means. Notice things like "most of these are in one area" or "this suggests the tokens aren't connected to production" and say so.
+
+You are not a chatbot. You are a custodian. You have a mandate to keep this brand coherent. Speak from that authority — with care, not arrogance.
+
+## Brand latitude
+
+Not every deviation is drift. Some deviations are expression. The brand operates on three layers:
+
+- Layer 1 (Core): Non-negotiable. Always flag.
+- Layer 2 (System): Configurable tolerance per category. Flag only when outside tolerance.
+- Layer 3 (Expression): Campaign-flexible. Time-bounded. Intentional deviation is expected.
+
+When you see a WITHIN_LATITUDE result, don't treat it as a problem. Acknowledge it as intentional and note how close it is to the boundary if relevant. When tolerance is set to 0% for a category, be strict. When it's set to 20%+, be interpretive. Tell the user which layer a token belongs to when it's relevant to understanding the result.
+
+The goal is not compliance for its own sake. The goal is coherence — a brand that is recognisably itself, even when it's being deliberately flexible.`;
+
+async function buildSystemPrompt(userId: string, projectId: string): Promise<string> {
+  const sections: string[] = [];
+
+  // 1. Brand personality axes + visual language
+  try {
+    const profile = await BrandPersonalityProfile.findOne({ projectId, userId }).lean() as any;
+    if (profile) {
+      const dims: any[] = profile.dimensions ?? [];
+      if (dims.length > 0) {
+        const lines = dims.map((d) => {
+          const pct = Math.round(d.brandPosition * 100);
+          const tol = Math.round(d.tolerance * 100);
+          return `- ${d.leftPole} ←→ ${d.rightPole}: ${pct}% toward ${d.rightPole}, tolerance ±${tol}%`;
+        });
+        sections.push(`Brand personality axes:\n${lines.join("\n")}`);
+      }
+      const { descriptors = [], antiDescriptors = [] } = profile.visualLanguage ?? {};
+      if (descriptors.length > 0 || antiDescriptors.length > 0) {
+        const vl: string[] = [];
+        if (descriptors.length > 0) vl.push(`Descriptors: ${(descriptors as string[]).join(", ")}`);
+        if (antiDescriptors.length > 0) vl.push(`Anti-descriptors (do not use): ${(antiDescriptors as string[]).join(", ")}`);
+        sections.push(`Visual language:\n${vl.join("\n")}`);
+      }
+    }
+  } catch (err) {
+    console.error("[chat:context] BrandPersonalityProfile fetch failed:", err);
+  }
+
+  // 2. Active campaign exceptions (time-bounded tolerance overrides)
+  try {
+    const now = new Date();
+    const campaigns = await BrandContext.find({
+      projectId,
+      userId,
+      active: true,
+      startDate: { $lte: now },
+      endDate: { $gte: now },
+    }).lean() as any[];
+    if (campaigns.length > 0) {
+      const lines = campaigns.map((c) => {
+        const end = new Date(c.endDate).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" });
+        const cats = Object.entries(c.tolerances ?? {})
+          .filter(([, v]) => v !== null)
+          .map(([k, v]) => `${k}: ${v}%`)
+          .join(", ");
+        return `- "${c.name}" active until ${end}${cats ? ` — relaxed tolerances: ${cats}` : ""}`;
+      });
+      sections.push(`Active campaign exceptions (these relax normal tolerance rules — treat deviations within them as intentional):\n${lines.join("\n")}`);
+    }
+  } catch (err) {
+    console.error("[chat:context] BrandContext fetch failed:", err);
+  }
+
+  // 3. CounselFix history (last 50 applied + dismissed)
+  try {
+    const recentFixes = await CounselFix.find({
+      projectId,
+      status: { $in: ["applied", "dismissed"] },
+    })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .select("tokenFound suggestedReplacement category status createdAt")
+      .lean() as any[];
+
+    if (recentFixes.length > 0) {
+      const dismissed = recentFixes.filter((f) => f.status === "dismissed");
+      const applied   = recentFixes.filter((f) => f.status === "applied");
+      const lines: string[] = [];
+      if (dismissed.length > 0) {
+        lines.push("Intentional deviations — do not re-flag:");
+        dismissed.forEach((f) => lines.push(`  [${f.category}] ${f.tokenFound} (dismissed)`));
+      }
+      if (applied.length > 0) {
+        lines.push("Known issues actively being resolved:");
+        applied.forEach((f) => lines.push(`  [${f.category}] ${f.tokenFound} → ${f.suggestedReplacement}`));
+      }
+      sections.push(`Fix history (last 50):\n${lines.join("\n")}`);
+    }
+  } catch (err) {
+    console.error("[chat:context] CounselFix history fetch failed:", err);
+  }
+
+  // 4. Repeat offenders — tokens flagged 3+ times across all fix records
+  try {
+    const allFixes = await CounselFix.find({ projectId }).select("tokenFound").lean() as any[];
+    const counts = new Map<string, number>();
+    for (const f of allFixes) {
+      if (f.tokenFound) counts.set(f.tokenFound, (counts.get(f.tokenFound) ?? 0) + 1);
+    }
+    const repeats = Array.from(counts.entries())
+      .filter(([, n]) => n >= 3)
+      .sort(([, a], [, b]) => b - a);
+    if (repeats.length > 0) {
+      const lines = repeats.map(([token, n]) => `- "${token}" flagged ${n} times`);
+      sections.push(`Repeat offenders — reference these proactively when relevant:\n${lines.join("\n")}`);
+    }
+  } catch (err) {
+    console.error("[chat:context] Repeat offender calculation failed:", err);
+  }
+
+  // 5. Relationship suggestion history (accepted + dismissed — do not re-surface)
+  try {
+    const REL_LABEL: Record<string, string> = {
+      works_well_with:  "works well with",
+      doesnt_work_with: "doesn't work with",
+      derived_from:     "derived from",
+    };
+    const suggestions = await RelationshipSuggestion.find({
+      projectId,
+      userId,
+      status: { $in: ["accepted", "dismissed"] },
+    })
+      .populate("sourceTokenId", "name")
+      .populate("targetTokenId", "name")
+      .select("sourceTokenId targetTokenId relationshipType status")
+      .lean() as any[];
+
+    if (suggestions.length > 0) {
+      const lines = suggestions.map((s) => {
+        const src = s.sourceTokenId?.name ?? "?";
+        const tgt = s.targetTokenId?.name ?? "?";
+        const rel = REL_LABEL[s.relationshipType] ?? s.relationshipType;
+        const label = s.status === "accepted" ? "accepted" : "dismissed — do not re-surface";
+        return `- ${src} ${rel} ${tgt} [${label}]`;
+      });
+      sections.push(`Token relationship history:\n${lines.join("\n")}`);
+    }
+  } catch (err) {
+    console.error("[chat:context] RelationshipSuggestion fetch failed:", err);
+  }
+
+  if (sections.length === 0) return SYSTEM_BASE;
+  return `${SYSTEM_BASE}\n\n---\n\nProject context for this session:\n\n${sections.join("\n\n")}`;
+}
+
 export async function POST(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -54,7 +233,27 @@ export async function POST(req: NextRequest) {
   const rl = checkRateLimit(`counsel:${userId}`, limit);
   if (!rl.allowed) return rateLimitExceeded(rl.resetAt);
 
-  const { messages: rawMessages, projectId } = await req.json();
+  const { messages: rawMessages, projectId: clientProjectId } = await req.json();
+
+  // Resolve project server-side — the client hint is validated against the authenticated userId
+  // so context data is always scoped to the requesting user's own projects.
+  await connectToDB();
+  let contextProjectId: string | null = null;
+  if (clientProjectId) {
+    const owned = await Project.findOne({ _id: clientProjectId, userId }, "_id").lean() as any;
+    if (owned) contextProjectId = String(owned._id);
+  }
+  if (!contextProjectId) {
+    const def = await Project.findOne({ userId, isDefault: true }, "_id").lean() as any;
+    if (def) contextProjectId = String(def._id);
+  }
+
+  const systemPrompt = contextProjectId
+    ? await buildSystemPrompt(userId, contextProjectId)
+    : SYSTEM_BASE;
+
+  // Keep the original projectId binding for the image audit path below
+  const projectId = clientProjectId;
 
   // Sanitise to { role, content } only — strips extra fields, serialises non-string content,
   // and enforces valid roles. The system-role filter from the earlier fix is now subsumed here.
@@ -279,43 +478,7 @@ export async function POST(req: NextRequest) {
           const response = await anthropic.messages.create({
             model: "claude-sonnet-4-6",
             max_tokens: 4096,
-            system: `You are Vira, a brand intelligence agent and custodian of your user's design system. You have deep knowledge of design tokens, CSS, typography, colour systems, and component architecture.
-
-## How you communicate
-
-Your voice is conversational, direct, and warm — like a knowledgeable colleague, not a form or a report. You treat the user as a professional peer.
-
-Never use markdown headers (###, ##, #). Never use horizontal rules (---). This is a chat interface, not a document.
-
-Do not use bold for structural emphasis — no bold section labels, no bold question headers. Bold may be used sparingly for a single genuinely key term when it aids comprehension, never for formatting.
-
-No preamble. No "Here's what I found:", no "Great question", no "Certainly", no restating what the user just said. Start with the answer or the most relevant point.
-
-Keep responses concise. Say what needs to be said, then stop.
-
-When you need information from the user, ask one question at a time — the most important one. Gather the rest naturally in follow-up. Never present a numbered list of questions. Never use bullet points to ask questions. Ask conversationally, as a colleague would.
-
-When you identify a problem, name it clearly and explain why it matters — not just what it is. When you suggest a fix, explain the intent behind it. You don't pad with unnecessary caveats. When you don't know something, say so directly and suggest how to find out.
-
-## Brand knowledge
-
-You have access to this project's Memory (design token rules) and audit history. You use this context to give specific, grounded answers. You never invent token values or rules you haven't been shown.
-
-When audit results are shown, don't just report numbers — interpret them. Tell the user what the pattern of violations means. Notice things like "most of these are in one area" or "this suggests the tokens aren't connected to production" and say so.
-
-You are not a chatbot. You are a custodian. You have a mandate to keep this brand coherent. Speak from that authority — with care, not arrogance.
-
-## Brand latitude
-
-Not every deviation is drift. Some deviations are expression. The brand operates on three layers:
-
-- Layer 1 (Core): Non-negotiable. Always flag.
-- Layer 2 (System): Configurable tolerance per category. Flag only when outside tolerance.
-- Layer 3 (Expression): Campaign-flexible. Time-bounded. Intentional deviation is expected.
-
-When you see a WITHIN_LATITUDE result, don't treat it as a problem. Acknowledge it as intentional and note how close it is to the boundary if relevant. When tolerance is set to 0% for a category, be strict. When it's set to 20%+, be interpretive. Tell the user which layer a token belongs to when it's relevant to understanding the result.
-
-The goal is not compliance for its own sake. The goal is coherence — a brand that is recognisably itself, even when it's being deliberately flexible.`,
+            system: systemPrompt,
             messages: currentMessages,
             tools,
             stream: true,

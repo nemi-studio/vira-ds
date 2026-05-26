@@ -8,6 +8,7 @@ import SyncMeta from "@/models/SyncMeta";
 import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
 import { LIMITS } from "@/lib/getTier";
 import { GET as runRelationshipInference } from "@/app/api/cron/relationships/route";
+import { hashApiKey } from "@/lib/hashApiKey";
 
 type IncomingToken = {
   name: string;
@@ -55,12 +56,16 @@ export async function POST(req: NextRequest) {
 
     await connectToDB();
 
-    const keyRecord = await ViraApiKey.findOne({ key: apiKey, projectId }).lean() as any;
+    const keyHash = hashApiKey(apiKey);
+    const keyRecord = await ViraApiKey.findOne({ key: keyHash, projectId }).lean() as any;
     if (!keyRecord) {
       return withCORS(
         NextResponse.json({ error: "Invalid API key or project ID" }, { status: 401 })
       );
     }
+
+    // Fire-and-forget — never blocks the sync.
+    void ViraApiKey.updateOne({ _id: keyRecord._id }, { $set: { lastUsedAt: new Date() } });
 
     const { userId } = keyRecord;
 

@@ -5,6 +5,7 @@ import { connectToDB } from "@/lib/mongoose";
 import { validateProjectAccess } from "@/lib/validateProject";
 import RelationshipSuggestion from "@/models/RelationshipSuggestion";
 import TokenRelationship from "@/models/TokenRelationship";
+import { logAccess, extractIp } from "@/lib/accessLog";
 
 // PATCH /api/projects/[id]/relationship-suggestions/[suggestionId]
 // Body: { action: "accept" | "dismiss" | "save_later" }
@@ -70,5 +71,7 @@ export async function PATCH(
 
   await suggestion.save();
 
+  const logAction = action === "accept" ? "relationship.accept" : action === "dismiss" ? "relationship.dismiss" : "relationship.save_later";
+  logAccess({ userId, projectId, action: logAction, resource: suggestionId, status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
   return NextResponse.json({ ok: true, status: suggestion.status });
 }

@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import CounselFix from "@/models/CounselFix";
 import Project from "@/models/Project";
+import { logAccess, extractIp } from "@/lib/accessLog";
 
 type Params = { params: Promise<{ fixId: string }> };
 
@@ -29,5 +30,6 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   fix.status = status;
   await fix.save();
 
+  logAccess({ userId, projectId: String(fix.projectId), action: "counselfix.update", resource: fixId, status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
   return NextResponse.json({ ok: true });
 }

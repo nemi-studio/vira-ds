@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import { validateProjectAccess } from "@/lib/validateProject";
 import CounselFix from "@/models/CounselFix";
+import { logAccess, extractIp } from "@/lib/accessLog";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -53,5 +54,6 @@ export async function POST(req: NextRequest, { params }: Params) {
   }));
 
   await CounselFix.insertMany(docs);
+  logAccess({ userId, projectId, action: "counselfix.create", resource: batchId, status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
   return NextResponse.json({ saved: docs.length });
 }

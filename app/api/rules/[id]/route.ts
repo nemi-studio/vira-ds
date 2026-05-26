@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import Rule from "@/models/Rule";
 import { sanitiseText } from "@/lib/sanitise";
+import { logAccess, extractIp } from "@/lib/accessLog";
 
-export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await params;
@@ -16,7 +17,8 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     { _id: id, userId },
     { $set: body },
     { new: true }
-  ).lean();
+  ).lean() as any;
   if (!rule) return NextResponse.json({ error: "Not found" }, { status: 404 });
+  logAccess({ userId, projectId: rule.projectId?.toString(), action: "token.update", resource: id, status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
   return NextResponse.json(rule);
 }
