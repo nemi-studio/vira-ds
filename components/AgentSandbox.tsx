@@ -617,6 +617,7 @@ export function AgentSandbox() {
   // Bottom bar dropdown/menu state
   const [showPlusMenu, setShowPlusMenu] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const plusMenuRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
 
@@ -706,10 +707,8 @@ export function AgentSandbox() {
   }, [projectId]);
 
   function clearHistory() {
-    if (confirm("Clear all conversation history? This cannot be undone.")) {
-      setMessages([]);
-      localStorage.removeItem(STORAGE_KEY);
-    }
+    setMessages([]);
+    localStorage.removeItem(STORAGE_KEY);
   }
 
   async function sendMessage(content: string) {
@@ -1034,7 +1033,12 @@ export function AgentSandbox() {
 
   return (
     <>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", height: "100%", overflow: "hidden" }}>
+      <style>{`
+        .counsel-scroll::-webkit-scrollbar { width: 6px; }
+        .counsel-scroll::-webkit-scrollbar-track { background: var(--ui-fill-3); }
+        .counsel-scroll::-webkit-scrollbar-thumb { background: var(--primary-500); border-radius: var(--radius-pill); }
+      `}</style>
+      <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden" }}>
 
         {/* Header */}
         <div style={{
@@ -1059,10 +1063,10 @@ export function AgentSandbox() {
         </div>
 
         {/* 650px column */}
-        <div style={{ width: "650px", flex: "1 0 0", display: "flex", flexDirection: "column", minHeight: 0 }}>
+        <div style={{ width: "100%", flex: "1 0 0", display: "flex", flexDirection: "column", minHeight: 0 }}>
 
           {/* Messages area */}
-          <div style={{
+          <div className="counsel-scroll" style={{
             flex: 1,
             overflowY: "auto",
             display: "flex",
@@ -1125,7 +1129,7 @@ export function AgentSandbox() {
                 </p>
               </div>
             ) : (
-              <div style={{ width: "100%", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
+              <div style={{ width: "650px", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
                 {messages.map((m, i) => {
                   if (m.type === "project-switch") {
                     return <ProjectSwitchDivider key={i} content={m.content} />;
@@ -1229,7 +1233,7 @@ export function AgentSandbox() {
           </div>
 
           {/* Bottom input */}
-          <div style={{ flexShrink: 0, padding: "0 0 24px 0" }}>
+          <div style={{ flexShrink: 0, padding: "0 0 24px 0", width: "650px", alignSelf: "center" }}>
             <div style={{
               border: "1px solid var(--ui-border)",
               borderRadius: 16,
@@ -1429,7 +1433,7 @@ export function AgentSandbox() {
                         },
                         {
                           label: "Delete chat",
-                          onClick: () => { clearHistory(); setShowPlusMenu(false); },
+                          onClick: () => { setShowDeleteConfirm(true); setShowPlusMenu(false); },
                         },
                       ].map(({ label, onClick, stub }) => (
                         <button
@@ -1470,6 +1474,46 @@ export function AgentSandbox() {
           e.target.value = "";
         }}
       />
+
+      {/* Delete chat confirmation modal */}
+      {showDeleteConfirm && (
+        <div
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }}
+          onClick={() => setShowDeleteConfirm(false)}
+        >
+          <div
+            style={{ background: "var(--ui-fill-1)", border: "1px solid var(--ui-border)", borderRadius: "var(--modal-radius)", padding: "var(--modal-padding)", maxWidth: "var(--modal-sm)", maxHeight: "var(--modal-max-height)", overflowY: "auto", width: "100%" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+              Delete this chat?
+            </h3>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px 0", lineHeight: "var(--line-height-ui)" }}>
+              This conversation will be permanently removed. This can&apos;t be undone.
+            </p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
+              <button
+                onClick={() => { clearHistory(); setShowDeleteConfirm(false); }}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-fill-1)",
+                  background: "var(--relationship-negative)",
+                  border: "none",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                  cursor: "pointer",
+                  lineHeight: "var(--line-height-ui)",
+                }}
+              >
+                Delete chat
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* GitHub PR modal */}
       {showPRModal && (

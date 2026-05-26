@@ -608,7 +608,7 @@ function ApiKeysSection({
         </div>
 
         {generatedKey && (
-          <div className="mb-4 p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 rounded-xl space-y-2">
+          <div className="mb-4 p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 space-y-2" style={{ borderRadius: "var(--card-radius-list)" }}>
             <p style={{ fontSize: "var(--text-small)", fontWeight: 600, color: "var(--primary-500)" }}>Copy this key now — it won&apos;t be shown again</p>
             <div className="flex items-center gap-2">
               <span className="w-20 shrink-0" style={{ fontSize: "var(--text-small)", color: "var(--primary-500)" }}>API Key</span>
@@ -810,6 +810,7 @@ export default function AccountPage() {
   const [showNewKeyModal, setShowNewKeyModal] = useState(false);
   const [newKeyName, setNewKeyName] = useState("");
   const [newKeyProjectId, setNewKeyProjectId] = useState("");
+  const [pendingRevokeId, setPendingRevokeId] = useState<string | null>(null);
   const [generatedKey, setGeneratedKey] = useState<string | null>(null);
   const [generatedKeyProjectId, setGeneratedKeyProjectId] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
@@ -1067,7 +1068,6 @@ export default function AccountPage() {
   }
 
   async function revokeApiKey(id: string) {
-    if (!confirm("Revoke this API key? The Figma plugin will stop working until a new key is generated.")) return;
     try {
       await fetch(`/api/keys?id=${id}`, { method: "DELETE", credentials: "include" });
       await fetchApiKeys();
@@ -1236,7 +1236,7 @@ export default function AccountPage() {
             setCopiedGeneratedProjectId={setCopiedGeneratedProjectId}
             copiedListProjectId={copiedListProjectId}
             setCopiedListProjectId={setCopiedListProjectId}
-            revokeApiKey={revokeApiKey}
+            revokeApiKey={setPendingRevokeId}
             setShowNewKeyModal={setShowNewKeyModal}
           />
         )}
@@ -1406,6 +1406,47 @@ export default function AccountPage() {
                 <Button variant="destructive" loading={deletePulseLoading} disabled={deletePulseLoading} onClick={deletePulseData}>{deletePulseLoading ? "Deleting…" : "Yes, delete all"}</Button>
               </div>
             )}
+          </div>
+        </div>
+      )}
+
+      {pendingRevokeId && (
+        <div
+          className="fixed inset-0 flex items-center justify-center p-4 z-50"
+          style={{ backgroundColor: "var(--color-overlay, rgba(0,0,0,0.5))" }}
+          onClick={() => setPendingRevokeId(null)}
+        >
+          <div
+            className="w-full border"
+            style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+              Revoke API key?
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
+              This key will be permanently deleted and any integrations using it will stop working immediately. This can&apos;t be undone.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="text" onClick={() => setPendingRevokeId(null)}>Cancel</Button>
+              <button
+                onClick={() => { revokeApiKey(pendingRevokeId); setPendingRevokeId(null); }}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-fill-1)",
+                  background: "var(--relationship-negative)",
+                  border: "none",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                  cursor: "pointer",
+                  lineHeight: "var(--line-height-ui)",
+                }}
+              >
+                Revoke key
+              </button>
+            </div>
           </div>
         </div>
       )}
