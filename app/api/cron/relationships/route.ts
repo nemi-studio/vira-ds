@@ -24,8 +24,6 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  console.log("[cron/relationships] Cron fired, checking for pending SyncMeta");
-
   await connectToDB();
 
   await SyncMeta.updateMany(
@@ -44,7 +42,7 @@ export async function GET(req: NextRequest) {
       tokenCount: number;
     }>;
 
-  console.log(`[cron/relationships] Found ${pending.length} pending SyncMeta records`);
+  if (process.env.DEBUG === "true") console.log(`[cron/relationships] Found ${pending.length} pending SyncMeta records`);
 
   if (pending.length === 0) {
     return NextResponse.json({ processed: 0 });
@@ -57,7 +55,7 @@ export async function GET(req: NextRequest) {
   for (const meta of pending) {
     const { _id, userId, projectId, syncId } = meta;
 
-    console.log(`[cron/relationships] Processing syncId=${syncId} projectId=${projectId} tokenCount=${meta.tokenCount}`);
+    if (process.env.DEBUG === "true") console.log(`[cron/relationships] Processing syncId=${syncId} projectId=${projectId} tokenCount=${meta.tokenCount}`);
 
     // Mark as processing to prevent double-pickup.
     await SyncMeta.updateOne({ _id }, { $set: { inferenceStatus: "processing" } });
@@ -100,7 +98,6 @@ export async function GET(req: NextRequest) {
 
       const prompt = buildRelationshipInferencePrompt(tokenInputs);
 
-      console.log("[cron/relationships] Calling Claude with", tokenInputs.length, "tokens");
       const message = await anthropic.messages.create({
         model: "claude-sonnet-4-6",
         max_tokens: 8000,
@@ -127,8 +124,10 @@ export async function GET(req: NextRequest) {
           }
         }
       }
-      console.log("[cron/relationships] Raw Claude response:", rawText?.slice(0, 500));
-      console.log(`[cron/relationships] syncId=${syncId} Claude parse ${parsedOk ? "succeeded" : "failed"}, raw suggestions=${suggestions.length}`);
+      if (process.env.DEBUG === "true") {
+        console.log("[cron/relationships] Raw Claude response:", rawText?.slice(0, 500));
+        console.log(`[cron/relationships] syncId=${syncId} Claude parse ${parsedOk ? "succeeded" : "failed"}, raw suggestions=${suggestions.length}`);
+      }
 
       const validNames = new Set(nameToId.keys());
       const pid = new mongoose.Types.ObjectId(projectId.toString());
@@ -172,7 +171,7 @@ export async function GET(req: NextRequest) {
         await RelationshipSuggestion.insertMany(validSuggestions);
       }
 
-      console.log(`[cron/relationships] syncId=${syncId} wrote ${validSuggestions.length} suggestions (${suggestions.length - validSuggestions.length} filtered out)`);
+      if (process.env.DEBUG === "true") console.log(`[cron/relationships] syncId=${syncId} wrote ${validSuggestions.length} suggestions (${suggestions.length - validSuggestions.length} filtered out)`);
 
       await SyncMeta.updateOne(
         { _id },
@@ -184,7 +183,6 @@ export async function GET(req: NextRequest) {
       );
       processed++;
     } catch (err) {
-      console.log(`[cron/relationships] syncId=${syncId} error: ${err instanceof Error ? err.message : String(err)}`);
       console.error("[cron/relationships] FATAL ERROR:", JSON.stringify(err, Object.getOwnPropertyNames(err)));
       await SyncMeta.updateOne({ _id }, { $set: { inferenceStatus: "failed" } });
       failed++;

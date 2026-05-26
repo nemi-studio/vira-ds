@@ -88,18 +88,6 @@ function getProp(rule: TokenRule, key: string): string {
   return rule.properties?.find((p) => p.key === key)?.value ?? "";
 }
 
-function isHex(v: string): boolean {
-  return /^#[0-9a-fA-F]{3,8}$/.test(v.trim());
-}
-
-function hexLuminance(hex: string): number {
-  const clean = hex.replace("#", "").padEnd(6, "0");
-  const r = parseInt(clean.slice(0, 2), 16) / 255;
-  const g = parseInt(clean.slice(2, 4), 16) / 255;
-  const b = parseInt(clean.slice(4, 6), 16) / 255;
-  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
 
 function inferTypographyRole(rule: TokenRule): string {
   const n = rule.name.toLowerCase();
@@ -1511,12 +1499,17 @@ export function CompositionTab({
     );
   }
 
+  // Filter out suggestions where either referenced token no longer exists.
+  const validSuggestions = suggestions.filter(
+    (s) => s.sourceToken !== null && s.targetToken !== null
+  );
+
   // ── Suggestion review mode ──
   if (reviewMode) {
     return (
       <div style={{ padding: "var(--1-5, 24px)" }}>
         <SuggestionReviewFlow
-          suggestions={suggestions}
+          suggestions={validSuggestions}
           projectId={projectId}
           onExit={() => setReviewMode(false)}
           showToast={showToast}

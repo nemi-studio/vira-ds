@@ -122,6 +122,8 @@ export async function listVaultRules(params?: {
     query.category = params.category;
   }
 
+  const totalCount = await Rule.countDocuments(query);
+
   const rules = await Rule.find(query)
     .select("name property value category")
     .limit(50)
@@ -133,10 +135,14 @@ export async function listVaultRules(params?: {
     category: r.category
   }));
 
+  const message = rules.length < totalCount
+    ? `Showing ${rules.length} of ${totalCount} rules (vault contains ${totalCount} total — use category filter to narrow results)`
+    : `Found ${totalCount} rule${totalCount !== 1 ? "s" : ""}`;
+
   return {
     success: true,
-    message: `Found ${rules.length} rule${rules.length !== 1 ? 's' : ''}`,
+    message,
     rules: rulesList,
-    count: rules.length
+    count: totalCount,
   };
 }

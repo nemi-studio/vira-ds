@@ -1,7 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
+import { auth } from "@clerk/nextjs/server";
 import { GET as cronGET } from "@/app/api/cron/relationships/route";
 
 export async function GET(req: NextRequest) {
+  const { userId } = await auth();
+  const adminIds = process.env.VIRA_ADMIN_USER_IDS;
+  const allowed = adminIds
+    ? adminIds.split(",").map((id) => id.trim()).includes(userId ?? "")
+    : false;
+  if (!allowed) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+
   const isDev = process.env.NODE_ENV !== "production";
   const secret = process.env.CRON_SECRET ?? "";
   const paramSecret = req.nextUrl.searchParams.get("secret");

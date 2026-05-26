@@ -13,6 +13,10 @@ const CounselFixSchema = new mongoose.Schema(
       enum: ["pending", "applied", "dismissed"],
       default: "pending",
     },
+    staleness: {
+      type: String,
+      enum: ["token_removed"],
+    },
   },
   { timestamps: true }
 );

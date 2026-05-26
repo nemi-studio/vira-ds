@@ -115,7 +115,7 @@ export async function POST(req: NextRequest) {
         },
         { upsert: true }
       );
-      console.log("[figma/plugin] SyncMeta written for syncId:", syncId, "projectId:", projectId);
+      if (process.env.DEBUG === "true") console.log("[figma/plugin] SyncMeta written for syncId:", syncId, "projectId:", projectId);
 
       const secret = process.env.CRON_SECRET ?? "";
       waitUntil(
@@ -126,7 +126,6 @@ export async function POST(req: NextRequest) {
               { headers: { authorization: `Bearer ${secret}` } }
             );
             await runRelationshipInference(cronReq);
-            console.log("[figma/plugin] waitUntil inference: succeeded");
           } catch (inferErr) {
             console.error("[figma/plugin] waitUntil inference: failed", inferErr);
           }

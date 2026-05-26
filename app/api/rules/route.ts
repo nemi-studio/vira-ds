@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
+import mongoose from "mongoose";
 import { connectToDB } from "@/lib/mongoose";
 import Rule from "@/models/Rule";
+import RelationshipSuggestion from "@/models/RelationshipSuggestion";
+import CounselFix from "@/models/CounselFix";
+import SyncMeta from "@/models/SyncMeta";
 import { validateProjectAccess } from "@/lib/validateProject";
 import { sanitiseText } from "@/lib/sanitise";
 import { logAccess, extractIp } from "@/lib/accessLog";
@@ -47,7 +51,56 @@ export async function DELETE(req: NextRequest) {
     }
 
     await connectToDB();
+
+    // Fetch tokens before deletion so cascade has names + projectIds.
+    const tokensToDelete = await Rule.find(
+      { _id: { $in: ids }, userId, ...(projectId ? { projectId } : {}) },
+      { _id: 1, name: 1, projectId: 1 }
+    ).lean() as { _id: mongoose.Types.ObjectId; name: string; projectId: mongoose.Types.ObjectId }[];
+
     const result = await Rule.deleteMany({ _id: { $in: ids }, userId, ...(projectId ? { projectId } : {}) });
+
+    // Cascade cleanup — grouped by projectId.
+    if (tokensToDelete.length > 0) {
+      const byProject = new Map<string, { objectId: mongoose.Types.ObjectId; tokenIds: mongoose.Types.ObjectId[]; names: string[] }>();
+      for (const t of tokensToDelete) {
+        if (!t.projectId) continue;
+        const key = t.projectId.toString();
+        if (!byProject.has(key)) byProject.set(key, { objectId: t.projectId, tokenIds: [], names: [] });
+        const entry = byProject.get(key)!;
+        entry.tokenIds.push(t._id);
+        entry.names.push(t.name);
+      }
+      await Promise.all(
+        Array.from(byProject.values()).map(async ({ objectId, tokenIds, names }) => {
+          // Auto-dismiss RelationshipSuggestions referencing removed tokens.
+          await RelationshipSuggestion.updateMany(
+            {
+              projectId: objectId,
+              $or: [{ sourceTokenId: { $in: tokenIds } }, { targetTokenId: { $in: tokenIds } }],
+              status: { $in: ["pending", "saved"] },
+            },
+            { $set: { status: "dismissed" } }
+          );
+          // Mark CounselFix rows whose token was removed.
+          await CounselFix.updateMany(
+            { projectId: objectId.toString(), tokenFound: { $in: names } },
+            { $set: { status: "dismissed", staleness: "token_removed" } }
+          );
+          // If no actionable suggestions remain, close out SyncMeta.
+          const remaining = await RelationshipSuggestion.countDocuments({
+            projectId: objectId,
+            status: { $in: ["pending", "saved"] },
+          });
+          if (remaining === 0) {
+            await SyncMeta.updateMany(
+              { projectId: objectId },
+              { $set: { inferenceStatus: "complete" } }
+            );
+          }
+        })
+      );
+    }
 
     logAccess({ userId, projectId: projectId ?? undefined, action: "token.delete", resource: ids.join(","), status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
     return NextResponse.json({ deleted: result.deletedCount });

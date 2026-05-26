@@ -58,6 +58,28 @@ export async function POST(req: NextRequest, { params }: Params) {
   return NextResponse.json({ saved: docs.length });
 }
 
+export async function PATCH(req: NextRequest, { params }: Params) {
+  const { userId } = await auth();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  const { id: projectId } = await params;
+  const deny = await validateProjectAccess(userId, projectId);
+  if (deny) return deny;
+
+  const { batchId, status } = await req.json();
+  if (!batchId || !status) {
+    return NextResponse.json({ error: "Missing batchId or status" }, { status: 400 });
+  }
+  if (!["pending", "applied", "dismissed"].includes(status)) {
+    return NextResponse.json({ error: "Invalid status" }, { status: 400 });
+  }
+
+  await connectToDB();
+
+  const result = await CounselFix.updateMany({ projectId, batchId }, { $set: { status } });
+  return NextResponse.json({ updated: result.modifiedCount });
+}
+
 export async function DELETE(req: NextRequest, { params }: Params) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });

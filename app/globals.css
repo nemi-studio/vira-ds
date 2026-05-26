@@ -350,6 +350,16 @@
   --color-destructive-subtle: rgba(239, 68, 68, 0.12);
   --color-destructive-text:   #ffffff;
 
+  /* Relationship/confidence subtle fills use light-palette tokens in :root;
+     override here so dark backgrounds get translucent tints instead. */
+  --relationship-negative:        #E74C3C;
+  --relationship-negative-subtle: rgba(231, 76, 60, 0.15);
+  --relationship-positive-subtle: color-mix(in srgb, var(--primary-500) 15%, transparent);
+  --relationship-neutral-subtle:  color-mix(in srgb, var(--neutral-400) 15%, transparent);
+  --confidence-high-subtle:       color-mix(in srgb, var(--primary-500) 15%, transparent);
+  --confidence-medium-subtle:     rgba(230, 126, 34, 0.15);
+  --confidence-low-subtle:        color-mix(in srgb, var(--neutral-400) 15%, transparent);
+
   --color-overlay:      rgba(9, 9, 11, 0.97);
   --color-bg:           #09090b;
   --color-surface-1:    #18181b;

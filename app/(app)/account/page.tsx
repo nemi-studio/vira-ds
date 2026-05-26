@@ -285,6 +285,7 @@ function ProjectsSection({
   deleteProject,
   setDefaultProject,
   setShowNewProjectModal,
+  onDeletePulseClick,
   router,
 }: {
   showSuccess: boolean;
@@ -303,6 +304,7 @@ function ProjectsSection({
   deleteProject: (id: string) => void;
   setDefaultProject: (id: string) => void;
   setShowNewProjectModal: SetState<boolean>;
+  onDeletePulseClick: (project: { id: string; name: string }) => void;
   router: RouterLike;
 }) {
   return (
@@ -419,6 +421,61 @@ function ProjectsSection({
           </div>
         )}
       </div>
+
+      {/* Danger zone */}
+      {!loadingProjects && projects.length > 0 && (
+        <div className="border" style={{ borderRadius: "var(--card-radius-list)", borderColor: "color-mix(in srgb, var(--relationship-negative) 40%, transparent)" }}>
+          <div style={{ padding: "12px 16px", borderBottom: "1px solid color-mix(in srgb, var(--relationship-negative) 20%, transparent)" }}>
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 600, color: "var(--relationship-negative)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              Danger zone
+            </span>
+          </div>
+          {projects.map((project, i) => (
+            <div
+              key={project._id}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 16,
+                padding: "16px",
+                borderBottom: i < projects.length - 1 ? "1px solid color-mix(in srgb, var(--relationship-negative) 20%, transparent)" : "none",
+              }}
+            >
+              <div style={{ flex: 1 }}>
+                <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+                  Delete Pulse data
+                  {projects.length > 1 && (
+                    <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}> — {project.name}</span>
+                  )}
+                </h3>
+                <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+                  Permanently removes all audit history, scan results, fixes, and relationship suggestions for this project. This cannot be undone.
+                </p>
+              </div>
+              <button
+                onClick={() => onDeletePulseClick({ id: project._id, name: project.name })}
+                style={{
+                  flexShrink: 0,
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--relationship-negative)",
+                  background: "color-mix(in srgb, var(--relationship-negative) 8%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--relationship-negative) 30%, transparent)",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                  cursor: "pointer",
+                  lineHeight: "var(--line-height-ui)",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                Delete Pulse data
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
     </SectionShell>
   );
@@ -698,16 +755,14 @@ function PulseSection({
   onExportPDF,
   onExportCSV,
   onCopyLink,
-  onDeleteClick,
 }: {
   onExportPDF: () => void;
   onExportCSV: () => void;
   onCopyLink: () => void;
-  onDeleteClick: () => void;
 }) {
   return (
     <SectionShell title="Pulse">
-      <div className="border p-6 mb-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px" }}>Export</h2>
         <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 16px" }}>
           Export your audit history and compliance scores.
@@ -717,13 +772,6 @@ function PulseSection({
           <Button variant="ghost" onClick={onExportCSV}>Export as CSV</Button>
           <Button variant="ghost" onClick={onCopyLink}>Copy shareable link</Button>
         </div>
-      </div>
-      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px" }}>Data</h2>
-        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", margin: "0 0 16px" }}>
-          Permanently delete all audit history, scores and violations for your account. This action cannot be undone.
-        </p>
-        <Button variant="ghost" onClick={onDeleteClick}>Delete all Pulse data</Button>
       </div>
     </SectionShell>
   );
@@ -848,11 +896,13 @@ export default function AccountPage() {
   const [deleteSuccess, setDeleteSuccess] = useState(false);
 
   // Pulse section
-  const [showDeletePulseModal, setShowDeletePulseModal] = useState(false);
-  const [deletePulseLoading, setDeletePulseLoading] = useState(false);
-  const [deletePulseError, setDeletePulseError] = useState<string | null>(null);
-  const [deletePulseSuccess, setDeletePulseSuccess] = useState(false);
   const [pulseExportToast, setPulseExportToast] = useState<string | null>(null);
+
+  // Per-project Pulse data deletion
+  const [pendingDeleteProjectPulse, setPendingDeleteProjectPulse] = useState<{ id: string; name: string } | null>(null);
+  const [deleteProjectPulseLoading, setDeleteProjectPulseLoading] = useState(false);
+  const [deleteProjectPulseError, setDeleteProjectPulseError] = useState<string | null>(null);
+  const [deleteProjectPulseToast, setDeleteProjectPulseToast] = useState<string | null>(null);
 
 
   useEffect(() => {
@@ -1093,25 +1143,24 @@ export default function AccountPage() {
     }
   }
 
-  async function deletePulseData() {
-    setDeletePulseLoading(true);
-    setDeletePulseError(null);
+  async function deleteProjectPulseData() {
+    if (!pendingDeleteProjectPulse) return;
+    setDeleteProjectPulseLoading(true);
+    setDeleteProjectPulseError(null);
     try {
-      const res = await fetch("/api/user/delete-pulse-data", { method: "DELETE" });
+      const res = await fetch(`/api/projects/${pendingDeleteProjectPulse.id}/pulse-data`, { method: "DELETE" });
       if (!res.ok) {
         const data = await res.json();
-        throw new Error(data.error || "Failed to delete pulse data");
+        throw new Error(data.error || "Failed to delete Pulse data");
       }
-      setDeletePulseSuccess(true);
-      setTimeout(() => {
-        setShowDeletePulseModal(false);
-        setDeletePulseSuccess(false);
-        router.refresh();
-      }, 1200);
+      const name = pendingDeleteProjectPulse.name;
+      setPendingDeleteProjectPulse(null);
+      setDeleteProjectPulseToast(`Pulse data deleted for ${name}.`);
+      setTimeout(() => setDeleteProjectPulseToast(null), 4000);
     } catch (err: any) {
-      setDeletePulseError(err.message);
+      setDeleteProjectPulseError(err.message);
     } finally {
-      setDeletePulseLoading(false);
+      setDeleteProjectPulseLoading(false);
     }
   }
 
@@ -1200,6 +1249,7 @@ export default function AccountPage() {
             deleteProject={deleteProject}
             setDefaultProject={setDefaultProject}
             setShowNewProjectModal={setShowNewProjectModal}
+            onDeletePulseClick={(project) => { setPendingDeleteProjectPulse(project); setDeleteProjectPulseError(null); }}
             router={router}
           />
         )}
@@ -1256,7 +1306,6 @@ export default function AccountPage() {
             onExportPDF={exportPulsePDF}
             onExportCSV={exportPulseCSV}
             onCopyLink={copyPulseLink}
-            onDeleteClick={() => { setShowDeletePulseModal(true); setDeletePulseError(null); setDeletePulseSuccess(false); }}
           />
         )}
 
@@ -1382,30 +1431,44 @@ export default function AccountPage() {
         </div>
       )}
 
-      {showDeletePulseModal && (
+      {pendingDeleteProjectPulse && (
         <div
           className="fixed inset-0 flex items-center justify-center p-4 z-50"
           style={{ backgroundColor: "var(--color-overlay, rgba(0,0,0,0.5))" }}
-          onClick={() => !deletePulseLoading && setShowDeletePulseModal(false)}
+          onClick={() => !deleteProjectPulseLoading && setPendingDeleteProjectPulse(null)}
         >
           <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
             <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
-              Delete all Pulse data?
+              Delete Pulse data for {pendingDeleteProjectPulse.name}?
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
-              This will permanently delete all audit history, scores and violations. This cannot be undone.
+              This will permanently delete all audit history, scan records, approved and dismissed fixes, and relationship suggestions for this project. Your tokens and brand profile will not be affected.
             </p>
-            {deletePulseError && (
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--color-destructive)", marginBottom: "16px" }}>{deletePulseError}</p>
+            {deleteProjectPulseError && (
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--color-destructive)", marginBottom: "16px" }}>{deleteProjectPulseError}</p>
             )}
-            {deletePulseSuccess ? (
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)" }}>All Pulse data has been deleted.</p>
-            ) : (
-              <div className="flex justify-end gap-2">
-                <Button variant="text" disabled={deletePulseLoading} onClick={() => setShowDeletePulseModal(false)}>Cancel</Button>
-                <Button variant="destructive" loading={deletePulseLoading} disabled={deletePulseLoading} onClick={deletePulseData}>{deletePulseLoading ? "Deleting…" : "Yes, delete all"}</Button>
-              </div>
-            )}
+            <div className="flex justify-end gap-2">
+              <Button variant="text" disabled={deleteProjectPulseLoading} onClick={() => setPendingDeleteProjectPulse(null)}>Cancel</Button>
+              <button
+                disabled={deleteProjectPulseLoading}
+                onClick={deleteProjectPulseData}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-fill-1)",
+                  background: "var(--relationship-negative)",
+                  border: "none",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                  cursor: deleteProjectPulseLoading ? "default" : "pointer",
+                  opacity: deleteProjectPulseLoading ? 0.7 : 1,
+                  lineHeight: "var(--line-height-ui)",
+                }}
+              >
+                {deleteProjectPulseLoading ? "Deleting…" : "Delete Pulse data"}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -1451,7 +1514,7 @@ export default function AccountPage() {
         </div>
       )}
 
-      {pulseExportToast && (
+      {(pulseExportToast || deleteProjectPulseToast) && (
         <div style={{
           position: "fixed",
           bottom: "24px",
@@ -1468,7 +1531,7 @@ export default function AccountPage() {
           pointerEvents: "none",
           whiteSpace: "nowrap",
         }}>
-          {pulseExportToast}
+          {deleteProjectPulseToast ?? pulseExportToast}
         </div>
       )}
 
