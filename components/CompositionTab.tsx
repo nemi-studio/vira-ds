@@ -1216,11 +1216,12 @@ function AddRelationshipModal({
 // ── TokenRelationshipView ─────────────────────────────────────────────────────
 
 function RelTokenRow({
-  connectedToken, onDelete, deleting,
+  connectedToken, onDelete, deleting, lineColor,
 }: {
   connectedToken: TokenRule;
   onDelete: () => void;
   deleting: boolean;
+  lineColor: string;
 }) {
   const [hovered, setHovered] = useState(false);
   const values = [parsePxLocal(connectedToken.value ?? "")].filter((n) => n > 0);
@@ -1232,12 +1233,19 @@ function RelTokenRow({
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
+        position: "relative",
         display: "flex", alignItems: "center", gap: "var(--0-75)",
-        minHeight: 40, padding: "0 16px",
+        minHeight: 40, padding: "0 16px 0 40px",
         background: hovered ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
         transition: "background 100ms ease",
       }}
     >
+      {/* Timeline node — sits on the vertical line */}
+      <span style={{
+        position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)",
+        width: 8, height: 8, borderRadius: "50%",
+        background: lineColor, flexShrink: 0, zIndex: 1, pointerEvents: "none",
+      }} />
       <TokenPreview rule={connectedToken} minPx={minPx} maxPx={maxPx} />
       <span style={{
         fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)",
@@ -1361,6 +1369,7 @@ function TokenRelationshipView({
 
       {/* Selected token header card */}
       <div style={{
+        position: "relative",
         display: "flex", alignItems: "center", gap: "var(--0-75)",
         padding: "var(--1)",
         background: "var(--ui-fill-2)", borderRadius: "var(--card-radius-list)",
@@ -1381,6 +1390,14 @@ function TokenRelationshipView({
         }}>
           {token.category}
         </span>
+        {/* Thread origin node */}
+        {groupedSections.length > 0 && (
+          <span style={{
+            position: "absolute", left: 13, bottom: -5,
+            width: 8, height: 8, borderRadius: "50%",
+            background: "var(--ui-border)", zIndex: 1, pointerEvents: "none",
+          }} />
+        )}
       </div>
 
       {/* Relationship sections */}
@@ -1402,7 +1419,12 @@ function TokenRelationshipView({
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
           {groupedSections.map(({ type, entries }) => (
             <PageSection key={type} title={REL_STYLES[type].label} borderBottom={false}>
-              <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", overflow: "hidden" }}>
+              <div style={{ position: "relative", borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", overflow: "hidden" }}>
+                {/* Vertical connector line */}
+                <span style={{
+                  position: "absolute", left: 16, top: 0, bottom: 0, width: 2,
+                  background: REL_STYLES[type].color, zIndex: 0, pointerEvents: "none",
+                }} />
                 {entries.map(({ rel, connectedToken }, i) => (
                   <div
                     key={rel._id}
@@ -1412,6 +1434,7 @@ function TokenRelationshipView({
                       connectedToken={connectedToken}
                       onDelete={() => handleDelete(rel._id)}
                       deleting={deletingId === rel._id}
+                      lineColor={REL_STYLES[type].color}
                     />
                   </div>
                 ))}
