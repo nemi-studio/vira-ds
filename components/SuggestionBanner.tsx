@@ -14,7 +14,7 @@ export function SuggestionBanner() {
   const { projectId } = useProject();
   const pathname = usePathname();
   const [banner, setBanner] = useState<BannerState | null>(null);
-  const [inferenceStatus, setInferenceStatus] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<string | null>(null);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchSuggestions = useCallback(async (pid: string) => {
@@ -49,11 +49,11 @@ export function SuggestionBanner() {
   // Project change: full reset + initial fetch
   useEffect(() => {
     setBanner(null);
-    setInferenceStatus(null);
+    setSyncStatus(null);
     stopPolling();
     if (!projectId) return;
     fetchSuggestions(projectId);
-    fetchSyncStatus(projectId).then(setInferenceStatus);
+    fetchSyncStatus(projectId).then(setSyncStatus);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
@@ -64,16 +64,16 @@ export function SuggestionBanner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
-  // Poll while inference is in progress
+  // Poll while relationship analysis is in progress
   useEffect(() => {
-    if (!projectId || (inferenceStatus !== "pending" && inferenceStatus !== "processing")) {
+    if (!projectId || (syncStatus !== "pending" && syncStatus !== "processing")) {
       stopPolling();
       return;
     }
     stopPolling();
     pollRef.current = setInterval(async () => {
       const status = await fetchSyncStatus(projectId);
-      setInferenceStatus(status);
+      setSyncStatus(status);
       if (status !== "pending" && status !== "processing") {
         stopPolling();
         if (status === "complete") fetchSuggestions(projectId);
@@ -81,7 +81,7 @@ export function SuggestionBanner() {
     }, 5000);
     return stopPolling;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [projectId, inferenceStatus]);
+  }, [projectId, syncStatus]);
 
   async function dismiss() {
     if (!banner || !projectId) return;
@@ -94,9 +94,9 @@ export function SuggestionBanner() {
     }).catch(() => {});
   }
 
-  const inferenceInProgress = inferenceStatus === "pending" || inferenceStatus === "processing";
+  const analysisInProgress = syncStatus === "pending" || syncStatus === "processing";
 
-  if (!banner && !inferenceInProgress) return null;
+  if (!banner && !analysisInProgress) return null;
 
   return (
     <div style={{ flexShrink: 0, marginBottom: "var(--card-gap)" }}>

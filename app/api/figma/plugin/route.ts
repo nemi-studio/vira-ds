@@ -99,7 +99,7 @@ export async function POST(req: NextRequest) {
 
     const result = await Rule.bulkWrite(ops, { ordered: false });
 
-    // Record sync for async AI inference by the cron job.
+    // Record sync for async relationship analysis by the cron job.
     const syncId = `sync_${Date.now()}`;
     try {
       await SyncMeta.findOneAndUpdate(

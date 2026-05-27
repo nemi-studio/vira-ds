@@ -52,7 +52,7 @@ interface PendingFont {
   error?: string;
 }
 
-// ── Brand Latitude types ──────────────────────────────────────────────────────
+// ── Brand Standards types ──────────────────────────────────────────────────────
 
 const TOLERANCE_CATEGORIES = ["Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"] as const;
 type ToleranceCategory = typeof TOLERANCE_CATEGORIES[number];
@@ -61,15 +61,11 @@ const DEFAULT_TOLERANCES: Record<ToleranceCategory, number> = {
   Colors: 0, Typography: 0, Size: 5, Spacing: 10, Radius: 10, Motion: 20, Other: 0,
 };
 
-const CATEGORY_LAYERS: Record<ToleranceCategory, { layer: number; label: string }> = {
-  Colors:     { layer: 1, label: "Strict" },
-  Typography: { layer: 1, label: "Strict" },
-  Size:       { layer: 2, label: "Flexible" },
-  Spacing:    { layer: 2, label: "Flexible" },
-  Radius:     { layer: 2, label: "Flexible" },
-  Motion:     { layer: 3, label: "Open" },
-  Other:      { layer: 2, label: "Flexible" },
-};
+function getStandardsChip(val: number): { label: string; color: string; bg: string; border: string } {
+  if (val <= 20) return { label: "Strict",   color: "var(--ui-text-2)",          bg: "var(--ui-fill-3)",                  border: "1px solid var(--ui-border)" };
+  if (val <= 60) return { label: "Flexible", color: "var(--confidence-medium)",   bg: "var(--confidence-medium-subtle)",   border: "1px solid var(--confidence-medium)" };
+  return           { label: "Open",     color: "var(--primary-500)",          bg: "var(--confidence-high-subtle)",     border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)" };
+}
 
 interface BrandContextRecord {
   _id: string;
@@ -574,7 +570,7 @@ export default function BrandProfileTab({
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const profileIdRef = useRef<string | null>(null);
 
-  // Brand Latitude state
+  // Brand Standards state
   const [tolerances, setTolerances] = useState<Record<ToleranceCategory, number>>({ ...DEFAULT_TOLERANCES });
   const [toleranceLoading, setToleranceLoading] = useState(false);
   const [toleranceSavedFor, setToleranceSavedFor] = useState<ToleranceCategory | null>(null);
@@ -721,7 +717,7 @@ export default function BrandProfileTab({
     updateProfile({ ...profile, channelTones: [...profile.channelTones, newTone] });
   }
 
-  // Brand Latitude functions
+  // Brand Standards functions
 
   function handleSliderChange(cat: ToleranceCategory, value: number) {
     setTolerances((prev) => ({ ...prev, [cat]: value }));
@@ -966,44 +962,49 @@ export default function BrandProfileTab({
           </div>
         )}
 
-        {/* ── Brand Latitude ── */}
+        {/* ── Brand Standards ── */}
         <section className="brand-latitude-sliders" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div>
             <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-              Brand Latitude
+              Brand Standards
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
               Set how strictly Vira enforces each token category. Tighter tolerances flag more drift; looser tolerances give your team more creative room.
             </p>
           </div>
 
-          <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
-            {toleranceLoading ? (
+          {toleranceLoading ? (
+            <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px" }}>
               <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>Loading…</p>
-            ) : (
-              TOLERANCE_CATEGORIES.map((cat) => {
-                const { layer, label } = CATEGORY_LAYERS[cat];
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--card-gap)" }}>
+              {TOLERANCE_CATEGORIES.map((cat) => {
                 const val = tolerances[cat] ?? DEFAULT_TOLERANCES[cat];
-                const isOpen = layer === 3;
+                const chip = getStandardsChip(val);
                 const savedHere = toleranceSavedFor === cat;
                 return (
-                  <div key={cat} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <div key={cat} style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "var(--card-gap)" }}>
+                    {/* Row 1: [chip][name] left, [±% or Saved] right */}
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>{cat}</span>
+                      <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
                         <span
-                          title="Strict tokens are always enforced. Flexible and Open tokens respect the tolerance you set here."
+                          title="0–20% Strict · 21–60% Flexible · 61–100% Open"
                           style={{
-                            padding: "1px 6px",
-                            borderRadius: "4px",
-                            border: `1px solid ${isOpen ? "color-mix(in srgb, var(--primary-500) 30%, transparent)" : "var(--color-border)"}`,
+                            padding: "2px 8px",
+                            borderRadius: "var(--radius-pill)",
+                            border: chip.border,
                             fontSize: "var(--text-micro)",
                             fontFamily: "var(--font-jakarta)",
-                            background: isOpen ? "color-mix(in srgb, var(--primary-500) 10%, transparent)" : "var(--ui-bg-2)",
-                            color: isOpen ? "color-mix(in srgb, var(--primary-500) 70%, transparent)" : "var(--ui-text-2)",
+                            fontWeight: 500,
+                            background: chip.bg,
+                            color: chip.color,
+                            flexShrink: 0,
+                            transition: "color 0.15s, background 0.15s, border-color 0.15s",
                           }}>
-                          {label}
+                          {chip.label}
                         </span>
+                        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>{cat}</span>
                       </div>
                       <div style={{ flexShrink: 0 }}>
                         {savedHere ? (
@@ -1013,18 +1014,19 @@ export default function BrandProfileTab({
                         )}
                       </div>
                     </div>
+                    {/* Row 2: full-width slider track */}
                     <input
                       type="range"
                       min={0} max={100} step={5}
                       value={val}
                       onChange={(e) => handleSliderChange(cat, Number(e.target.value))}
-                      style={{ width: "100%" }}
+                      style={{ width: "100%", margin: 0 }}
                     />
                   </div>
                 );
-              })
-            )}
-          </div>
+              })}
+            </div>
+          )}
 
           {/* Campaign contexts */}
           <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>

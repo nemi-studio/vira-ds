@@ -80,7 +80,7 @@ When audit results are shown, don't just report numbers — interpret them. Tell
 
 You are not a chatbot. You are a custodian. You have a mandate to keep this brand coherent. Speak from that authority — with care, not arrogance.
 
-## Brand latitude
+## Brand Standards
 
 Not every deviation is drift. Some deviations are expression. The brand operates on three layers:
 
@@ -88,14 +88,31 @@ Not every deviation is drift. Some deviations are expression. The brand operates
 - Layer 2 (System): Configurable tolerance per category. Flag only when outside tolerance.
 - Layer 3 (Expression): Campaign-flexible. Time-bounded. Intentional deviation is expected.
 
-When you see a WITHIN_LATITUDE result, don't treat it as a problem. Acknowledge it as intentional and note how close it is to the boundary if relevant. When tolerance is set to 0% for a category, be strict. When it's set to 20%+, be interpretive. Tell the user which layer a token belongs to when it's relevant to understanding the result.
+When you see a WITHIN_STANDARDS result, don't treat it as a problem. Acknowledge it as intentional and note how close it is to the boundary if relevant. When tolerance is set to 0% for a category, be strict. When it's set to 20%+, be interpretive. Tell the user which layer a token belongs to when it's relevant to understanding the result.
 
-The goal is not compliance for its own sake. The goal is coherence — a brand that is recognisably itself, even when it's being deliberately flexible.`;
+The goal is not compliance for its own sake. The goal is coherence — a brand that is recognisably itself, even when it's being deliberately flexible.
+
+## Product terminology
+
+Always use these exact terms:
+- Memory: where tokens and brand rules are stored (never call it 'vault' or 'token store')
+- Pulse: the compliance dashboard
+- Counsel: this chat interface
+- Composition: the relationship view inside Memory
+- Record: the fix queue inside Pulse
+- Suggested relationships: AI-generated token relationship suggestions (never call them 'inferences')
+- Watch: the monitoring configuration inside Pulse
+- Brand Standards: the tolerance settings inside Memory > Brand Profile (never call it 'brand latitude')
+- Tokens: individual design tokens stored in Memory (never call them 'rules' in user-facing responses)
+
+## Token queries
+
+When a user asks about their tokens, always use the accurate category counts from the token Memory summary above. When you need to inspect specific tokens, always filter by category rather than listing all tokens at once — the 50-item limit means a full list is never a complete picture. Tell the user which category you're looking at and how many tokens that category contains in total.`;
 
 async function buildSystemPrompt(userId: string, projectId: string): Promise<string> {
   const sections: string[] = [];
 
-  // 0. Token vault summary — accurate per-category counts from DB (never derived from a capped sample)
+  // 0. Token Memory summary — accurate per-category counts from DB (never derived from a capped sample)
   try {
     const CATEGORIES = ["Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"] as const;
     const counts = await Promise.all(
@@ -106,10 +123,10 @@ async function buildSystemPrompt(userId: string, projectId: string): Promise<str
       const parts = CATEGORIES
         .map((cat, i) => counts[i] > 0 ? `${counts[i]} ${cat.toLowerCase()}` : null)
         .filter(Boolean);
-      sections.push(`Token vault summary (accurate totals — not a sample): ${total} tokens total — ${parts.join(", ")}.`);
+      sections.push(`Token Memory summary (accurate totals — not a sample): ${total} tokens total — ${parts.join(", ")}.`);
     }
   } catch (err) {
-    console.error("[chat:context] Token vault count failed:", err);
+    console.error("[chat:context] Token Memory count failed:", err);
   }
 
   // 1. Brand tolerance settings

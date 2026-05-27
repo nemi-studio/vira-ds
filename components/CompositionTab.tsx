@@ -2,21 +2,13 @@
 
 import { useState, useEffect, useRef } from "react";
 import { Button, Chip, IconButton } from "@/components/ui";
-import { ColorCard, ColorGroupedSection } from "@/components/ui/ColorTokenGrid";
-import { loadProjectFonts } from "@/lib/fontLoader";
+import { ColorCard } from "@/components/ui/ColorTokenGrid";
 
 // ── Font detection constants ──────────────────────────────────────────────────
 
 const KNOWN_GOOGLE_FONTS = new Set([
   "Roboto", "Inter", "Plus Jakarta Sans", "Lora", "Open Sans",
   "Montserrat", "Raleway", "Poppins",
-]);
-
-const COMMON_SYSTEM_FONTS = new Set([
-  "Arial", "Helvetica", "Times New Roman", "Georgia", "Courier New",
-  "Verdana", "Trebuchet MS", "Impact", "Comic Sans MS",
-  "system-ui", "-apple-system", "BlinkMacSystemFont",
-  "sans-serif", "serif", "monospace",
 ]);
 
 // Module-level: tracks which Google Font families have had a <link> injected.
@@ -30,14 +22,6 @@ function injectGoogleFont(family: string) {
   const encoded = encodeURIComponent(family);
   link.href = `https://fonts.googleapis.com/css2?family=${encoded}:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&display=swap`;
   document.head.appendChild(link);
-}
-
-function getFontHint(family: string, projectFamilies: Set<string>): string | undefined {
-  if (!family) return undefined;
-  if (projectFamilies.has(family)) return undefined;
-  if (KNOWN_GOOGLE_FONTS.has(family)) return undefined;
-  if (COMMON_SYSTEM_FONTS.has(family)) return undefined;
-  return "Font not available — upload in Brand Profile";
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -86,16 +70,6 @@ interface ConnectorPath {
 
 function getProp(rule: TokenRule, key: string): string {
   return rule.properties?.find((p) => p.key === key)?.value ?? "";
-}
-
-
-function inferTypographyRole(rule: TokenRule): string {
-  const n = rule.name.toLowerCase();
-  if (/heading|display|h[1-6]|title/.test(n)) return "Heading";
-  if (/body|paragraph|content|prose/.test(n)) return "Body";
-  if (/caption|micro|small|label|tag/.test(n)) return "Caption";
-  if (/mono|code|technical/.test(n)) return "Code";
-  return "Other";
 }
 
 
@@ -604,101 +578,6 @@ function GenericTokenCard({
         >
           {rule.category}
         </span>
-      )}
-    </div>
-  );
-}
-
-// ── SectionHeading ────────────────────────────────────────────────────────────
-
-function SectionHeading({ title, count }: { title: string; count: number }) {
-  return (
-    <div style={{ display: "flex", alignItems: "baseline", gap: "8px", marginBottom: "16px" }}>
-      <h3
-        style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-section)",
-          fontWeight: 500,
-          color: "var(--ui-text-1)",
-          margin: 0,
-        }}
-      >
-        {title}
-      </h3>
-      <span
-        style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-small)",
-          color: "var(--ui-text-2)",
-        }}
-      >
-        {count}
-      </span>
-    </div>
-  );
-}
-
-// ── Group label style (shared) ────────────────────────────────────────────────
-
-const groupLabelStyle: React.CSSProperties = {
-  fontFamily: "var(--font-jakarta)",
-  fontSize: "var(--text-small)",
-  fontWeight: 500,
-  color: "var(--ui-text-2)",
-  textTransform: "uppercase",
-  letterSpacing: "0.08em",
-  margin: "0 0 var(--0-75, 12px) 0",
-};
-
-// ── EmptyState ────────────────────────────────────────────────────────────────
-
-function EmptyState({ message, sub, icon }: { message: string; sub?: string; icon?: string }) {
-  return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "40px 24px",
-        gap: "12px",
-        border: "1px dashed var(--ui-border)",
-        borderRadius: "var(--radius-md, 12px)",
-      }}
-    >
-      {icon && (
-        <span
-          className="material-symbols-rounded"
-          style={{ fontSize: "var(--text-section)", color: "var(--ui-text-2)" }}
-        >
-          {icon}
-        </span>
-      )}
-      <p
-        style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-secondary)",
-          fontWeight: 500,
-          color: "var(--ui-text-2)",
-          margin: 0,
-          textAlign: "center",
-        }}
-      >
-        {message}
-      </p>
-      {sub && (
-        <p
-          style={{
-            fontFamily: "var(--font-lora)",
-            fontSize: "var(--text-secondary)",
-            color: "var(--ui-text-2)",
-            margin: 0,
-            textAlign: "center",
-            maxWidth: "400px",
-          }}
-        >
-          {sub}
-        </p>
       )}
     </div>
   );
@@ -1694,6 +1573,144 @@ function TokenRelationshipView({
   );
 }
 
+// ── getNamespace ─────────────────────────────────────────────────────────────
+
+function getNamespace(name: string): string {
+  const idx = name.indexOf("-");
+  return idx > 0 ? name.slice(0, idx) : name;
+}
+
+// ── TokenRowSwatch ────────────────────────────────────────────────────────────
+
+function TokenRowSwatch({ rule }: { rule: TokenRule }) {
+  if (rule.category === "Colors" && isHexColour(rule.value ?? "")) {
+    return (
+      <span style={{
+        display: "inline-block", flexShrink: 0,
+        width: 24, height: 24, borderRadius: "var(--radius-xs)",
+        background: rule.value,
+        border: "1px solid color-mix(in srgb, var(--ui-border) 60%, transparent)",
+      }} />
+    );
+  }
+  if (rule.category === "Typography") {
+    const fontFamily = getProp(rule, "font-family") || getProp(rule, "fontFamily") || "inherit";
+    const fontWeight = getProp(rule, "font-weight") || getProp(rule, "fontWeight") || undefined;
+    return (
+      <span style={{
+        display: "flex", alignItems: "center", justifyContent: "center",
+        width: 24, height: 24, flexShrink: 0,
+        fontFamily, fontSize: "var(--text-secondary)",
+        fontWeight: fontWeight || undefined,
+        color: "var(--ui-text-1)", lineHeight: "var(--line-height-tight)", userSelect: "none",
+      }}>
+        Aa
+      </span>
+    );
+  }
+  return (
+    <span style={{
+      display: "inline-block", flexShrink: 0,
+      width: 24, height: 24, borderRadius: "var(--radius-xs)",
+      background: "var(--ui-fill-4)",
+    }} />
+  );
+}
+
+// ── TokenListRow ──────────────────────────────────────────────────────────────
+
+function TokenListRow({
+  token, relCount, isLast, onSelect,
+}: {
+  token: TokenRule; relCount: number; isLast: boolean; onSelect: () => void;
+}) {
+  const [hovered, setHovered] = useState(false);
+  return (
+    <div
+      onClick={onSelect}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        display: "flex", alignItems: "center", gap: "var(--0-75)",
+        padding: "8px 16px",
+        background: hovered ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
+        cursor: "pointer",
+        transition: "background 100ms ease",
+        borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
+      }}
+    >
+      <TokenRowSwatch rule={token} />
+      <span style={{
+        fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)",
+        color: "var(--ui-text-1)", flex: 1,
+        overflow: "hidden", whiteSpace: "nowrap", textOverflow: "ellipsis", minWidth: 0,
+      }}>
+        {token.name}
+      </span>
+      {relCount > 0 && (
+        <span style={{
+          fontFamily: "var(--font-jakarta)", fontSize: "var(--text-micro)", fontWeight: 600,
+          background: "var(--primary-500)", color: "var(--ui-fill-1)",
+          borderRadius: "var(--radius-pill)", padding: "1px 7px",
+          flexShrink: 0, lineHeight: "var(--line-height-ui)",
+          minWidth: "18px", textAlign: "center",
+        }}>
+          {relCount}
+        </span>
+      )}
+    </div>
+  );
+}
+
+// ── NamespaceGroup ────────────────────────────────────────────────────────────
+
+function NamespaceGroup({
+  namespace, tokens, relationships, onSelect,
+}: {
+  namespace: string; tokens: TokenRule[]; relationships: TokenRelationship[]; onSelect: (t: TokenRule) => void;
+}) {
+  const [collapsed, setCollapsed] = useState(tokens.length > 5);
+  return (
+    <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", overflow: "hidden" }}>
+      <button
+        type="button"
+        onClick={() => setCollapsed((c) => !c)}
+        style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          width: "100%", padding: "10px 16px",
+          background: "var(--ui-fill-3)", border: "none",
+          borderBottom: collapsed ? "none" : "1px solid var(--ui-border)",
+          cursor: "pointer", textAlign: "left",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
+          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
+            {namespace}
+          </span>
+          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+            {tokens.length}
+          </span>
+        </div>
+        <span
+          className="material-symbols-rounded"
+          style={{ fontSize: 18, color: "var(--ui-text-2)", transform: collapsed ? "rotate(-90deg)" : "rotate(0deg)", transition: "transform 150ms ease", lineHeight: 1 }}
+        >
+          expand_more
+        </span>
+      </button>
+      {!collapsed && tokens.map((token, i) => (
+        <TokenListRow
+          key={token._id}
+          token={token}
+          relCount={relationships.filter((r) => r.sourceTokenId === token._id || r.targetTokenId === token._id).length}
+          isLast={i === tokens.length - 1}
+          onSelect={() => onSelect(token)}
+        />
+      ))}
+    </div>
+  );
+}
+
 // ── Main component ─────────────────────────────────────────────────────────────
 
 export function CompositionTab({
@@ -1712,17 +1729,8 @@ export function CompositionTab({
   const [loadingTokens, setLoadingTokens] = useState(true);
   const [loadingRels, setLoadingRels] = useState(true);
   const [selectedToken, setSelectedToken] = useState<TokenRule | null>(null);
-  const [projectFontFamilies, setProjectFontFamilies] = useState<Set<string>>(new Set());
   const [suggestions, setSuggestions] = useState<RelationshipSuggestionRecord[]>([]);
   const [reviewMode, setReviewMode] = useState(false);
-
-  // Load project fonts and build the known-families set.
-  useEffect(() => {
-    if (!projectId) return;
-    loadProjectFonts(projectId)
-      .then((families) => setProjectFontFamilies(new Set(families)))
-      .catch(() => {});
-  }, [projectId]);
 
   useEffect(() => {
     if (!projectId) return;
@@ -1769,7 +1777,6 @@ export function CompositionTab({
   }, [addTriggered]);
 
   const typographyTokens = tokens.filter((t) => t.category === "Typography");
-  const colourTokens = tokens.filter((t) => t.category === "Colors");
 
   // Inject Google Fonts for any known families found in the token set.
   useEffect(() => {
@@ -1829,81 +1836,36 @@ export function CompositionTab({
   }
 
   // ── Overview ──
-  return (
-    <div style={{ padding: "var(--1-5, 24px)", display: "flex", flexDirection: "column", gap: "40px" }}>
+  const namespaceGroups = groupBy(tokens, (t) => getNamespace(t.name)).sort(([a], [b]) => a.localeCompare(b));
 
-      {/* Suggested relationships table */}
+  return (
+    <div style={{ padding: "var(--1-5, 24px)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
+
       <SuggestedRelationshipsTable
         suggestions={validSuggestions}
         projectId={projectId}
         onStartReview={() => setReviewMode(true)}
       />
 
-      {/* Typography section */}
-      <div style={{ padding: "0" }}>
-        <SectionHeading title="Typography" count={typographyTokens.length} />
-        {typographyTokens.length === 0 ? (
-          <EmptyState
-            icon="text_fields"
-            message="No typography tokens"
-            sub="Add Typography tokens in the Tokens tab to see specimens here."
-          />
-        ) : (
-          <div style={{ display: "flex", flexDirection: "column" }}>
-            {groupBy(typographyTokens, inferTypographyRole).sort(([a], [b]) => {
-                const order = ["Heading", "Body"];
-                return (order.indexOf(a) === -1 ? 99 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 99 : order.indexOf(b));
-              }).map(
-              ([role, rules], groupIdx) => (
-                <div
-                  key={role}
-                  style={{ marginTop: groupIdx === 0 ? 0 : "var(--1-5, 24px)" }}
-                >
-                  <p style={{ ...groupLabelStyle, marginBottom: "var(--0-75, 12px)" }}>
-                    {role}
-                  </p>
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "1fr 1fr",
-                      gap: "var(--card-gap)",
-                    }}
-                  >
-                    {rules.map((rule) => {
-                      const family = getProp(rule, "font-family") || getProp(rule, "fontFamily") || "";
-                      return (
-                        <TypographyCard
-                          key={rule._id}
-                          rule={rule}
-                          onSelect={() => setSelectedToken(rule)}
-                          fontHint={getFontHint(family, projectFontFamilies)}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-              )
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Colours section */}
-      <div>
-        <SectionHeading title="Colours" count={colourTokens.length} />
-        {colourTokens.length === 0 ? (
-          <EmptyState
-            icon="palette"
-            message="No colour tokens"
-            sub="Add Colors tokens in the Tokens tab to see swatches here."
-          />
-        ) : (
-          <ColorGroupedSection
-            rules={colourTokens}
-            onSelect={(rule) => setSelectedToken(rule as TokenRule)}
-          />
-        )}
-      </div>
+      {tokens.length === 0 ? (
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", gap: "12px", border: "1px dashed var(--ui-border)", borderRadius: "var(--card-radius-list)" }}>
+          <span className="material-symbols-rounded" style={{ fontSize: "var(--text-section)", color: "var(--ui-text-2)" }}>token</span>
+          <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-2)", margin: 0, textAlign: "center" }}>No tokens yet</p>
+          <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, textAlign: "center", maxWidth: "400px" }}>Add tokens in the Tokens tab to see them here.</p>
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--card-gap)" }}>
+          {namespaceGroups.map(([namespace, nsTokens]) => (
+            <NamespaceGroup
+              key={namespace}
+              namespace={namespace}
+              tokens={nsTokens}
+              relationships={relationships}
+              onSelect={(t) => setSelectedToken(t)}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
