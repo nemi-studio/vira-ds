@@ -115,7 +115,7 @@ function buildAuditContextText(data: AuditReportData): string {
     `[Audit result for ${source}: ${data.score}% — ${data.passed} of ${data.total} checks passed. ` +
     `${data.failed} violation${data.failed !== 1 ? "s" : ""} found.` +
     (breakdown ? ` Breakdown: ${breakdown}.` : "") +
-    (toleranceCount > 0 ? ` Deviations within tolerance: ${toleranceCount}.` : "") +
+    (toleranceCount > 0 ? ` ${toleranceCount} deviation${toleranceCount !== 1 ? "s" : ""} within your configured tolerance — not flagged as violations.` : "") +
     `]`
   );
 }
@@ -427,13 +427,6 @@ function AuditReportCard({
         }} />
       </div>
 
-      {/* Within-latitude inline note */}
-      {data.latitudeInfo && !data.latitudeInfo.activeContext && data.latitudeInfo.withinLatitude > 0 && (
-        <p style={{ margin: "8px 16px 0", fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-          {data.latitudeInfo.withinLatitude} deviation{data.latitudeInfo.withinLatitude !== 1 ? "s" : ""} within your configured tolerance — not flagged as violations.
-        </p>
-      )}
-
       {/* Category rows */}
       {Object.entries(data.categories).map(([category, results]) => {
         const catFailed = results.filter((r) => r.status === "fail").length;
@@ -552,13 +545,7 @@ function AuditReportCard({
 
       {/* Action row */}
       {failedFixes.length > 0 && projectId && (
-        <div style={{
-          padding: "12px 16px",
-          borderTop: "1px solid var(--ui-border)",
-          display: "flex",
-          gap: 8,
-          alignItems: "center",
-        }}>
+        <div style={{ padding: "var(--card-padding)", borderTop: "1px solid var(--ui-border)" }}>
           {approveState === "approved" ? (
             <a
               href="/pulse?tab=record"
@@ -590,82 +577,84 @@ function AuditReportCard({
               Already saved
             </span>
           ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 6, width: "100%" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <button
-                  onClick={saveToRecord}
-                  disabled={saveState === "saving" || approveState === "approving"}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 6,
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-secondary)",
-                    fontWeight: 500,
-                    color: "var(--primary-500)",
-                    background: "transparent",
-                    border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
-                    borderRadius: "var(--radius-pill)",
-                    padding: "6px 14px",
-                    cursor: saveState === "saving" || approveState === "approving" ? "default" : "pointer",
-                    opacity: saveState === "saving" || approveState === "approving" ? 0.5 : 1,
-                  }}
-                >
-                  <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
-                    {saveState === "saving" ? "hourglass_empty" : "save"}
-                  </span>
-                  {saveState === "saving" ? "Saving…" : `Save ${failedFixes.length} fix${failedFixes.length === 1 ? "" : "es"} to Record`}
-                </button>
-                <button
-                  onClick={approveAll}
-                  disabled={approveState === "approving"}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-secondary)",
-                    fontWeight: 500,
-                    color: "var(--ui-text-1)",
-                    background: "var(--ui-fill-3)",
-                    border: "1px solid var(--ui-border)",
-                    borderRadius: "var(--radius-pill)",
-                    padding: "6px 14px",
-                    cursor: approveState === "approving" ? "default" : "pointer",
-                    opacity: approveState === "approving" ? 0.5 : 1,
-                  }}
-                >
-                  <span className="material-symbols-rounded" style={{ fontSize: 16 }}>
-                    {approveState === "approving" ? "hourglass_empty" : "done_all"}
-                  </span>
-                  {approveState === "approving" ? "Approving…" : "Approve all"}
-                </button>
-                <button
-                  onClick={() => setGhInputOpen((v) => !v)}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 4,
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-secondary)",
-                    fontWeight: 500,
-                    color: "var(--ui-text-2)",
-                    background: "transparent",
-                    border: "none",
-                    cursor: "pointer",
-                    padding: 0,
-                  }}
-                >
-                  <span className="material-symbols-rounded" style={{ fontSize: 16 }}>merge</span>
-                  Open as GitHub PR
-                </button>
-              </div>
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-ui)" }}>
-                Record is your fix queue in Pulse — review, approve, and export fixes from there.
-              </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
+              <button
+                onClick={saveToRecord}
+                disabled={saveState === "saving" || approveState === "approving"}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "var(--0-5)",
+                  width: "100%",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-text-1)",
+                  background: "transparent",
+                  border: "1px solid var(--ui-border)",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--0-5) var(--0-75)",
+                  cursor: saveState === "saving" || approveState === "approving" ? "default" : "pointer",
+                  opacity: saveState === "saving" || approveState === "approving" ? 0.5 : 1,
+                  textAlign: "left",
+                }}
+              >
+                <span className="material-symbols-rounded" style={{ fontSize: 16, flexShrink: 0 }}>
+                  {saveState === "saving" ? "hourglass_empty" : "save"}
+                </span>
+                {saveState === "saving" ? "Saving…" : `Save ${failedFixes.length} fix${failedFixes.length === 1 ? "" : "es"} to Record`}
+              </button>
+              <button
+                onClick={approveAll}
+                disabled={approveState === "approving"}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "var(--0-5)",
+                  width: "100%",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-text-1)",
+                  background: "transparent",
+                  border: "1px solid var(--ui-border)",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--0-5) var(--0-75)",
+                  cursor: approveState === "approving" ? "default" : "pointer",
+                  opacity: approveState === "approving" ? 0.5 : 1,
+                  textAlign: "left",
+                }}
+              >
+                <span className="material-symbols-rounded" style={{ fontSize: 16, flexShrink: 0 }}>
+                  {approveState === "approving" ? "hourglass_empty" : "done_all"}
+                </span>
+                {approveState === "approving" ? "Approving…" : "Approve all"}
+              </button>
+              <button
+                onClick={() => setGhInputOpen((v) => !v)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "var(--0-5)",
+                  width: "100%",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-text-1)",
+                  background: "transparent",
+                  border: "1px solid var(--ui-border)",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--0-5) var(--0-75)",
+                  cursor: "pointer",
+                  textAlign: "left",
+                }}
+              >
+                <span className="material-symbols-rounded" style={{ fontSize: 16, flexShrink: 0 }}>merge</span>
+                Open as GitHub PR
+              </button>
               {ghInputOpen && (
                 githubConnected ? (
-                  <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+                  <div style={{ display: "flex", gap: "var(--0-5)", alignItems: "center" }}>
                     <input
                       type="text"
                       value={ghRepoUrl}
@@ -684,9 +673,9 @@ function AuditReportCard({
                         background: "var(--ui-fill-3)",
                         border: "1px solid var(--ui-border)",
                         borderRadius: "var(--radius-pill)",
-                        padding: "4px 10px",
+                        padding: "var(--0-25) var(--0-625)",
                         outline: "none",
-                        width: "200px",
+                        flex: 1,
                       }}
                     />
                     <button
@@ -718,6 +707,9 @@ function AuditReportCard({
                   </p>
                 )
               )}
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-ui)" }}>
+                Record is your fix queue in Pulse — review, approve, and export fixes from there.
+              </p>
             </div>
           )}
         </div>

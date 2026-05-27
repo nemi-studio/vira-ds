@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip } from "@/components/ui";
+import { Button, Chip, PageSection } from "@/components/ui";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
 
 // ── Types (scan history) ──────────────────────────────────────────────────────
@@ -28,20 +28,6 @@ interface CounselFix {
   status: "pending" | "applied" | "dismissed";
   staleness?: "token_removed";
   createdAt: string;
-}
-
-// ── Types (inferences) ────────────────────────────────────────────────────────
-
-interface SavedInference {
-  _id: string;
-  relationshipType: string;
-  rationale: string;
-  accessibilityNote?: string;
-  styleNote?: string;
-  confidence: string;
-  sourceToken: { name: string; value?: string; category?: string } | null;
-  targetToken: { name: string; value?: string; category?: string } | null;
-  status: "pending" | "accepted" | "dismissed";
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -767,315 +753,6 @@ function CounselFixRow({
   );
 }
 
-// ── Inference row ─────────────────────────────────────────────────────────────
-
-const REL_LABELS: Record<string, string> = {
-  works_well_with:  "works well with",
-  doesnt_work_with: "doesn't work with",
-  derived_from:     "derived from",
-};
-
-const REL_STYLE: Record<string, React.CSSProperties> = {
-  works_well_with:  { color: "var(--relationship-positive)", background: "var(--relationship-positive-subtle)", border: "1px solid var(--relationship-positive)" },
-  doesnt_work_with: { color: "var(--relationship-negative)", background: "var(--relationship-negative-subtle)", border: "1px solid var(--relationship-negative)" },
-  derived_from:     { color: "var(--relationship-neutral)",  background: "var(--relationship-neutral-subtle)",  border: "1px solid var(--relationship-neutral)" },
-};
-
-const INF_STATUS_STYLE: Record<string, React.CSSProperties> = {
-  pending:   { color: "var(--ui-text-2)",             background: "var(--ui-fill-3)",                    border: "1px solid var(--ui-border)" },
-  accepted:  { color: "var(--relationship-positive)", background: "var(--relationship-positive-subtle)", border: "1px solid var(--relationship-positive)" },
-  dismissed: { color: "var(--ui-text-2)",             background: "var(--ui-fill-3)",                    border: "1px solid var(--ui-border)", opacity: 0.5 },
-};
-
-const CONFIDENCE_TOKEN: Record<string, { color: string; bg: string; border: string }> = {
-  high:   { color: "var(--confidence-high)",   bg: "var(--confidence-high-subtle)",   border: "1px solid var(--confidence-high)" },
-  medium: { color: "var(--confidence-medium)", bg: "var(--confidence-medium-subtle)", border: "1px solid var(--confidence-medium)" },
-  low:    { color: "var(--confidence-low)",    bg: "var(--confidence-low-subtle)",    border: "1px solid var(--confidence-low)" },
-};
-
-const TOKEN_CHIP: React.CSSProperties = {
-  fontFamily: "var(--font-jetbrains)",
-  fontSize: "var(--text-small)",
-  color: "var(--ui-text-1)",
-  background: "var(--ui-fill-4)",
-  borderRadius: "var(--radius-pill)",
-  padding: "2px 8px",
-  overflow: "hidden",
-  textOverflow: "ellipsis",
-  whiteSpace: "nowrap",
-  display: "inline-block",
-  maxWidth: "100%",
-};
-
-function isHexColour(v: string): boolean {
-  return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v.trim());
-}
-
-function TokenSwatchChip({ token }: { token: { name: string; value?: string; category?: string } | null }) {
-  if (!token) return <span style={TOKEN_CHIP}>—</span>;
-  const hasColour = !!token.value && isHexColour(token.value);
-  return (
-    <span style={{ ...TOKEN_CHIP, display: "inline-flex", alignItems: "center", gap: "6px" }}>
-      {hasColour ? (
-        <span style={{
-          display: "inline-block",
-          flexShrink: 0,
-          width: 16,
-          height: 16,
-          borderRadius: "var(--radius-xs)",
-          background: token.value,
-          border: "1px solid var(--ui-border)",
-        }} />
-      ) : (
-        <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1, flexShrink: 0 }}>
-          text_fields
-        </span>
-      )}
-      {token.name}
-    </span>
-  );
-}
-
-function InferenceRow({
-  inf,
-  isLast,
-  isExpanded,
-  projectId,
-  onUpdate,
-  onToggle,
-}: {
-  inf: SavedInference;
-  isLast: boolean;
-  isExpanded: boolean;
-  projectId: string;
-  onUpdate: (id: string, action: "accept" | "dismiss") => void;
-  onToggle: () => void;
-}) {
-  const ct = CONFIDENCE_TOKEN[inf.confidence] ?? CONFIDENCE_TOKEN.low;
-  const relStyle = REL_STYLE[inf.relationshipType] ?? { color: "var(--ui-text-2)", background: "var(--ui-fill-4)", border: "1px solid var(--ui-border)" };
-
-  return (
-    <>
-      <div
-        onClick={onToggle}
-        style={{
-          display: "grid",
-          gridTemplateColumns: "120px 150px 120px 1fr 90px 24px",
-          gap: "12px",
-          padding: "10px 16px",
-          alignItems: "center",
-          borderBottom: isExpanded || !isLast ? "1px solid var(--ui-border)" : "none",
-          background: isExpanded ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
-          transition: "background 100ms ease",
-          cursor: "pointer",
-        }}
-      >
-        <span style={TOKEN_CHIP}>{inf.sourceToken?.name ?? "—"}</span>
-
-        <span style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-small)",
-          fontWeight: 500,
-          borderRadius: "var(--radius-pill)",
-          padding: "2px 8px",
-          display: "inline-block",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-          maxWidth: "100%",
-          ...relStyle,
-        }}>
-          {REL_LABELS[inf.relationshipType] ?? inf.relationshipType.replace(/_/g, " ")}
-        </span>
-
-        <span style={TOKEN_CHIP}>{inf.targetToken?.name ?? "—"}</span>
-
-        <span style={{
-          fontFamily: "var(--font-lora)",
-          fontSize: "var(--text-small)",
-          color: "var(--ui-text-2)",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-          lineHeight: "var(--line-height-ui)",
-        }}>
-          {inf.rationale || "—"}
-        </span>
-
-        <span style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-small)",
-          fontWeight: 500,
-          borderRadius: "var(--radius-pill)",
-          padding: "2px 8px",
-          display: "inline-block",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-          maxWidth: "100%",
-          ...INF_STATUS_STYLE[inf.status],
-        }}>
-          {inf.status === "accepted" ? "Accepted" : inf.status === "dismissed" ? "Dismissed" : "Pending"}
-        </span>
-
-        <span
-          className="material-symbols-rounded"
-          style={{
-            fontSize: 18,
-            color: "var(--ui-text-2)",
-            transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)",
-            transition: "transform 150ms ease",
-            userSelect: "none",
-            lineHeight: 1,
-          }}
-        >
-          expand_more
-        </span>
-      </div>
-
-      {isExpanded && (
-        <div style={{
-          marginLeft: "16px",
-          borderLeft: "2px solid var(--ui-border)",
-          borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
-          background: "var(--ui-fill-1)",
-          padding: "16px",
-          display: "flex",
-          flexDirection: "column",
-          gap: "12px",
-        }}>
-          {/* Token + relationship summary */}
-          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-            <TokenSwatchChip token={inf.sourceToken} />
-            <span style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-small)",
-              fontWeight: 500,
-              borderRadius: "var(--radius-pill)",
-              padding: "2px 8px",
-              ...relStyle,
-            }}>
-              {REL_LABELS[inf.relationshipType] ?? inf.relationshipType.replace(/_/g, " ")}
-            </span>
-            <TokenSwatchChip token={inf.targetToken} />
-          </div>
-
-          {/* Rationale + notes */}
-          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            <p style={{
-              fontFamily: "var(--font-lora)",
-              fontSize: "var(--text-secondary)",
-              color: "var(--ui-text-1)",
-              margin: 0,
-              lineHeight: "var(--line-height-prose)",
-            }}>
-              {inf.rationale}
-            </p>
-
-            {(inf.accessibilityNote || inf.styleNote) && (
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                {inf.accessibilityNote && (
-                  <span style={{
-                    display: "inline-flex",
-                    alignItems: "flex-start",
-                    gap: "4px",
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    fontWeight: 500,
-                    padding: "var(--0-25) var(--0-5)",
-                    borderRadius: "var(--radius-pill)",
-                    background: "var(--ui-fill-3)",
-                    color: "var(--ui-text-2)",
-                    whiteSpace: "normal",
-                  }}>
-                    <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>accessibility</span>
-                    {inf.accessibilityNote}
-                  </span>
-                )}
-                {inf.styleNote && (
-                  <span style={{
-                    display: "inline-flex",
-                    alignItems: "flex-start",
-                    gap: "4px",
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    fontWeight: 500,
-                    padding: "var(--0-25) var(--0-5)",
-                    borderRadius: "var(--radius-pill)",
-                    background: "var(--ui-fill-3)",
-                    color: "var(--ui-text-2)",
-                    whiteSpace: "normal",
-                  }}>
-                    <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>palette</span>
-                    {inf.styleNote}
-                  </span>
-                )}
-              </div>
-            )}
-
-            <div>
-              <span style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "6px",
-                background: ct.bg,
-                border: ct.border,
-                borderRadius: "var(--radius-pill)",
-                padding: "var(--0-25) var(--0-5)",
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-small)",
-                color: ct.color,
-                textTransform: "capitalize",
-              }}>
-                {inf.confidence} confidence
-              </span>
-            </div>
-          </div>
-
-          {/* Actions */}
-          {inf.status === "pending" && (
-            <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
-              <button
-                onClick={() => onUpdate(inf._id, "dismiss")}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  color: "var(--ui-text-2)",
-                  background: "transparent",
-                  border: "1px solid var(--ui-border)",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "4px 12px",
-                  cursor: "pointer",
-                  lineHeight: "var(--line-height-ui)",
-                }}
-              >
-                Dismiss
-              </button>
-              <button
-                onClick={() => onUpdate(inf._id, "accept")}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  fontWeight: 500,
-                  color: "var(--relationship-positive)",
-                  background: "color-mix(in srgb, var(--relationship-positive) 10%, transparent)",
-                  border: "1px solid color-mix(in srgb, var(--relationship-positive) 30%, transparent)",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "4px 12px",
-                  cursor: "pointer",
-                  lineHeight: "var(--line-height-ui)",
-                }}
-              >
-                Accept
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-    </>
-  );
-}
-
 // ── Main dashboard ────────────────────────────────────────────────────────────
 
 export default function RecordDashboard({ userId }: { userId: string }) {
@@ -1087,11 +764,9 @@ export default function RecordDashboard({ userId }: { userId: string }) {
   const [undoToast, setUndoToast]           = useState<{ fixId: string; timerId: ReturnType<typeof setTimeout> } | null>(null);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [clearing, setClearing]             = useState(false);
-  const [savedInferences, setSavedInferences] = useState<SavedInference[]>([]);
   const [counselFixes, setCounselFixes] = useState<CounselFix[]>([]);
   const [scanHistory, setScanHistory] = useState<AuditRecord[]>([]);
   const [expandedScanId, setExpandedScanId] = useState<string | null>(null);
-  const [expandedInferenceId, setExpandedInferenceId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/github/status", { credentials: "include" })
@@ -1103,10 +778,6 @@ export default function RecordDashboard({ userId }: { userId: string }) {
   useEffect(() => {
     if (projectId) {
       fetchFixes();
-      fetch(`/api/projects/${projectId}/relationship-suggestions?status=saved`, { credentials: "include" })
-        .then((r) => r.json())
-        .then((d) => setSavedInferences((d.suggestions ?? []).map((s: any) => ({ ...s, status: "pending" as const }))))
-        .catch(() => {});
       fetch(`/api/projects/${projectId}/counsel-fixes`, { credentials: "include" })
         .then((r) => r.json())
         .then((d) => setCounselFixes(d.fixes ?? []))
@@ -1182,28 +853,13 @@ export default function RecordDashboard({ userId }: { userId: string }) {
   }
 
   const pending   = fixes.filter((f) => f.status === "pending").length
-                  + counselFixes.filter((f) => f.status === "pending").length
-                  + savedInferences.filter((inf) => inf.status === "pending").length;
+                  + counselFixes.filter((f) => f.status === "pending").length;
   const applied   = fixes.filter((f) => f.status === "applied").length
-                  + counselFixes.filter((f) => f.status === "applied").length
-                  + savedInferences.filter((inf) => inf.status === "accepted").length;
+                  + counselFixes.filter((f) => f.status === "applied").length;
   const dismissed = fixes.filter((f) => f.status === "dismissed").length
-                  + counselFixes.filter((f) => f.status === "dismissed").length
-                  + savedInferences.filter((inf) => inf.status === "dismissed").length;
+                  + counselFixes.filter((f) => f.status === "dismissed").length;
 
   const filteredFixes = filter === "all" ? fixes : fixes.filter((f) => f.status === filter);
-
-  function handleInferenceUpdate(id: string, action: "accept" | "dismiss") {
-    if (!projectId) return;
-    const newStatus = action === "accept" ? "accepted" : "dismissed";
-    setSavedInferences((prev) => prev.map((inf) => inf._id === id ? { ...inf, status: newStatus } : inf));
-    fetch(`/api/projects/${projectId}/relationship-suggestions/${id}`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      credentials: "include",
-      body: JSON.stringify({ action }),
-    }).catch(() => {});
-  }
 
   function handleCounselFixUpdate(id: string, patch: Partial<CounselFix>) {
     setCounselFixes((prev) => prev.map((f) => (f._id === id ? { ...f, ...patch } : f)));
@@ -1267,13 +923,13 @@ export default function RecordDashboard({ userId }: { userId: string }) {
       </div>
 
       {/* ── Content ──────────────────────────────────────────────────────── */}
-      <div style={{ flex: "1 0 0", overflowY: "auto", padding: "24px", display: "flex", flexDirection: "column", gap: "32px" }}>
+      <div style={{ flex: "1 0 0", overflowY: "auto", padding: "var(--section-gap)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
 
         {/* Loading */}
         {loading && <><SkeletonCard /><SkeletonCard /><SkeletonCard /></>}
 
         {/* Empty state */}
-        {!loading && fixes.length === 0 && counselFixes.length === 0 && scanHistory.length === 0 && savedInferences.length === 0 && (
+        {!loading && fixes.length === 0 && counselFixes.length === 0 && scanHistory.length === 0 && (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", gap: "16px" }}>
             <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
               <rect x="4" y="2" width="26" height="34" rx="3" stroke="var(--ui-border)" strokeWidth="1.5" />
@@ -1294,10 +950,7 @@ export default function RecordDashboard({ userId }: { userId: string }) {
 
         {/* Scan History */}
         {!loading && scanHistory.length > 0 && (
-          <div>
-            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-2)", margin: "0 0 8px 0" }}>
-              Scan History
-            </p>
+          <PageSection title="Scan History">
             <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 55px 80px 90px 90px", gap: "12px", padding: "8px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
                 {["Source", "Type", "Score", "Issues", "Date", ""].map((h) => (
@@ -1322,7 +975,7 @@ export default function RecordDashboard({ userId }: { userId: string }) {
                 );
               })}
             </div>
-          </div>
+          </PageSection>
         )}
 
         {/* SuggestedFix cards */}
@@ -1348,32 +1001,6 @@ export default function RecordDashboard({ userId }: { userId: string }) {
           </p>
         )}
 
-        {/* Inferences section */}
-        {savedInferences.length > 0 && (
-          <div>
-            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-2)", margin: "0 0 8px 0" }}>
-              Inferences
-            </p>
-            <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "120px 150px 120px 1fr 90px 24px", gap: "12px", padding: "8px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
-                {["Source", "Relationship", "Target", "Rationale", "Status", ""].map((h) => (
-                  <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
-                ))}
-              </div>
-              {savedInferences.map((inf, i) => (
-                <InferenceRow
-                  key={inf._id}
-                  inf={inf}
-                  isLast={i === savedInferences.length - 1}
-                  isExpanded={expandedInferenceId === inf._id}
-                  projectId={projectId ?? ""}
-                  onUpdate={handleInferenceUpdate}
-                  onToggle={() => setExpandedInferenceId(expandedInferenceId === inf._id ? null : inf._id)}
-                />
-              ))}
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Undo dismiss toast */}

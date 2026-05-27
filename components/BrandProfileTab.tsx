@@ -62,13 +62,13 @@ const DEFAULT_TOLERANCES: Record<ToleranceCategory, number> = {
 };
 
 const CATEGORY_LAYERS: Record<ToleranceCategory, { layer: number; label: string }> = {
-  Colors:     { layer: 1, label: "Core" },
-  Typography: { layer: 1, label: "Core" },
-  Size:       { layer: 2, label: "System" },
-  Spacing:    { layer: 2, label: "System" },
-  Radius:     { layer: 2, label: "System" },
-  Motion:     { layer: 3, label: "Expression" },
-  Other:      { layer: 2, label: "System" },
+  Colors:     { layer: 1, label: "Strict" },
+  Typography: { layer: 1, label: "Strict" },
+  Size:       { layer: 2, label: "Flexible" },
+  Spacing:    { layer: 2, label: "Flexible" },
+  Radius:     { layer: 2, label: "Flexible" },
+  Motion:     { layer: 3, label: "Open" },
+  Other:      { layer: 2, label: "Flexible" },
 };
 
 interface BrandContextRecord {
@@ -966,118 +966,6 @@ export default function BrandProfileTab({
           </div>
         )}
 
-        {/* ── Personality dimensions ── */}
-        <section style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--0-75)" }}>
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, textAlign: "left" }}>
-              Brand personality
-            </h2>
-            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)", textAlign: "left" }}>
-              Position your brand on each axis. The tolerance band defines acceptable variation Vira will allow before flagging an asset.
-            </p>
-            <button
-              type="button"
-              onClick={suggestAllAxes}
-              disabled={suggestingAxes}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                alignSelf: "flex-start",
-                gap: "6px",
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-secondary)",
-                fontWeight: 500,
-                color: "var(--primary-500)",
-                background: "transparent",
-                border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
-                borderRadius: "var(--radius-pill)",
-                padding: "6px 14px",
-                cursor: suggestingAxes ? "default" : "pointer",
-                opacity: suggestingAxes ? 0.5 : 1,
-                whiteSpace: "nowrap",
-              }}
-            >
-              <span
-                className={`material-symbols-rounded${suggestingAxes ? " animate-spin" : ""}`}
-                style={{ fontSize: 16 }}
-              >
-                {suggestingAxes ? "refresh" : "auto_awesome"}
-              </span>
-              {suggestingAxes ? "Suggesting…" : "Suggest axes for my brand"}
-            </button>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
-            {profile.dimensions.map((dim, i) => (
-              <div key={dim.axis} style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px" }}>
-                <DimensionSlider dim={dim} onChange={(d) => updateDimension(i, d)} projectId={projectId} />
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* ── Visual language ── */}
-        <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div>
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-              Visual language
-            </h2>
-            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
-              Words that should and should not describe the visual feel of your brand assets.
-            </p>
-          </div>
-
-          <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
-            <div>
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
-                Descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should feel</span>
-              </p>
-              <TagInput
-                tags={profile.visualLanguage.descriptors}
-                onChange={(tags) => updateVisualLanguage("descriptors", tags)}
-                placeholder="e.g. bold, confident, approachable — press Enter to add"
-              />
-            </div>
-            <div>
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
-                Anti-descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should never feel</span>
-              </p>
-              <TagInput
-                tags={profile.visualLanguage.antiDescriptors}
-                onChange={(tags) => updateVisualLanguage("antiDescriptors", tags)}
-                placeholder="e.g. chaotic, cold, corporate — press Enter to add"
-              />
-            </div>
-          </div>
-        </section>
-
-        {/* ── Channel tones ── */}
-        <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-            <div>
-              <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-                Channel tones
-              </h2>
-              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
-                Define tone-of-voice rules per distribution channel.
-              </p>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => setShowAddChannel(true)}>+ Add channel</Button>
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-            {profile.channelTones.map((ct, i) => (
-              <ChannelToneCard
-                key={ct.channel}
-                ct={ct}
-                onUpdate={(updated) => updateChannelTone(i, updated)}
-                onRemove={() => removeChannelTone(i)}
-                canRemove={ct.channel.toLowerCase() !== "general"}
-              />
-            ))}
-          </div>
-        </section>
-
         {/* ── Brand Latitude ── */}
         <section className="brand-latitude-sliders" style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
           <div>
@@ -1085,7 +973,7 @@ export default function BrandProfileTab({
               Brand Latitude
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
-              Configure how strictly Vira enforces each token category. Layer 1 tokens are always enforced. Layer 2 and 3 tokens respect these tolerances.
+              Set how strictly Vira enforces each token category. Tighter tolerances flag more drift; looser tolerances give your team more creative room.
             </p>
           </div>
 
@@ -1096,39 +984,42 @@ export default function BrandProfileTab({
               TOLERANCE_CATEGORIES.map((cat) => {
                 const { layer, label } = CATEGORY_LAYERS[cat];
                 const val = tolerances[cat] ?? DEFAULT_TOLERANCES[cat];
-                const isExpression = layer === 3;
+                const isOpen = layer === 3;
                 const savedHere = toleranceSavedFor === cat;
                 return (
-                  <div key={cat} style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px", width: "144px", flexShrink: 0 }}>
-                      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>{cat}</span>
-                      <span style={{
-                        padding: "1px 6px",
-                        borderRadius: "4px",
-                        border: `1px solid ${isExpression ? "color-mix(in srgb, var(--primary-500) 30%, transparent)" : "var(--color-border)"}`,
-                        fontSize: "var(--text-micro)",
-                        fontFamily: "var(--font-jakarta)",
-                        background: isExpression ? "color-mix(in srgb, var(--primary-500) 10%, transparent)" : "var(--ui-bg-2)",
-                        color: isExpression ? "color-mix(in srgb, var(--primary-500) 70%, transparent)" : "var(--ui-text-2)",
-                      }}>
-                        {label}
-                      </span>
+                  <div key={cat} style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>{cat}</span>
+                        <span
+                          title="Strict tokens are always enforced. Flexible and Open tokens respect the tolerance you set here."
+                          style={{
+                            padding: "1px 6px",
+                            borderRadius: "4px",
+                            border: `1px solid ${isOpen ? "color-mix(in srgb, var(--primary-500) 30%, transparent)" : "var(--color-border)"}`,
+                            fontSize: "var(--text-micro)",
+                            fontFamily: "var(--font-jakarta)",
+                            background: isOpen ? "color-mix(in srgb, var(--primary-500) 10%, transparent)" : "var(--ui-bg-2)",
+                            color: isOpen ? "color-mix(in srgb, var(--primary-500) 70%, transparent)" : "var(--ui-text-2)",
+                          }}>
+                          {label}
+                        </span>
+                      </div>
+                      <div style={{ flexShrink: 0 }}>
+                        {savedHere ? (
+                          <span style={{ fontSize: "var(--text-small)", color: "var(--primary-500)", fontFamily: "var(--font-jakarta)" }}>Saved</span>
+                        ) : (
+                          <span style={{ fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)", fontVariantNumeric: "tabular-nums" }}>±{val}%</span>
+                        )}
+                      </div>
                     </div>
-                    <div style={{ flex: 1 }}>
-                      <input
-                        type="range"
-                        min={0} max={100} step={5}
-                        value={val}
-                        onChange={(e) => handleSliderChange(cat, Number(e.target.value))}
-                      />
-                    </div>
-                    <div style={{ width: "56px", textAlign: "right", flexShrink: 0 }}>
-                      {savedHere ? (
-                        <span style={{ fontSize: "var(--text-small)", color: "var(--primary-500)", fontFamily: "var(--font-jakarta)" }}>Saved</span>
-                      ) : (
-                        <span style={{ fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", fontFamily: "var(--font-jakarta)", fontVariantNumeric: "tabular-nums" }}>±{val}%</span>
-                      )}
-                    </div>
+                    <input
+                      type="range"
+                      min={0} max={100} step={5}
+                      value={val}
+                      onChange={(e) => handleSliderChange(cat, Number(e.target.value))}
+                      style={{ width: "100%" }}
+                    />
                   </div>
                 );
               })
@@ -1253,6 +1144,118 @@ export default function BrandProfileTab({
                 <Button variant="text" onClick={() => setShowContextForm(true)}>+ Add context</Button>
               </div>
             )}
+          </div>
+        </section>
+
+        {/* ── Personality dimensions ── */}
+        <section style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--0-75)" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, textAlign: "left" }}>
+              Brand personality
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)", textAlign: "left" }}>
+              Position your brand on each axis. The tolerance band defines acceptable variation Vira will allow before flagging an asset.
+            </p>
+            <button
+              type="button"
+              onClick={suggestAllAxes}
+              disabled={suggestingAxes}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                alignSelf: "flex-start",
+                gap: "6px",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-secondary)",
+                fontWeight: 500,
+                color: "var(--primary-500)",
+                background: "transparent",
+                border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
+                borderRadius: "var(--radius-pill)",
+                padding: "6px 14px",
+                cursor: suggestingAxes ? "default" : "pointer",
+                opacity: suggestingAxes ? 0.5 : 1,
+                whiteSpace: "nowrap",
+              }}
+            >
+              <span
+                className={`material-symbols-rounded${suggestingAxes ? " animate-spin" : ""}`}
+                style={{ fontSize: 16 }}
+              >
+                {suggestingAxes ? "refresh" : "auto_awesome"}
+              </span>
+              {suggestingAxes ? "Suggesting…" : "Suggest axes for my brand"}
+            </button>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
+            {profile.dimensions.map((dim, i) => (
+              <div key={dim.axis} style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px" }}>
+                <DimensionSlider dim={dim} onChange={(d) => updateDimension(i, d)} projectId={projectId} />
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* ── Visual language ── */}
+        <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+              Visual language
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+              Words that should and should not describe the visual feel of your brand assets.
+            </p>
+          </div>
+
+          <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
+            <div>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+                Descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should feel</span>
+              </p>
+              <TagInput
+                tags={profile.visualLanguage.descriptors}
+                onChange={(tags) => updateVisualLanguage("descriptors", tags)}
+                placeholder="e.g. bold, confident, approachable — press Enter to add"
+              />
+            </div>
+            <div>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+                Anti-descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should never feel</span>
+              </p>
+              <TagInput
+                tags={profile.visualLanguage.antiDescriptors}
+                onChange={(tags) => updateVisualLanguage("antiDescriptors", tags)}
+                placeholder="e.g. chaotic, cold, corporate — press Enter to add"
+              />
+            </div>
+          </div>
+        </section>
+
+        {/* ── Channel tones ── */}
+        <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
+            <div>
+              <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+                Channel tones
+              </h2>
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+                Define tone-of-voice rules per distribution channel.
+              </p>
+            </div>
+            <Button variant="ghost" size="sm" onClick={() => setShowAddChannel(true)}>+ Add channel</Button>
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+            {profile.channelTones.map((ct, i) => (
+              <ChannelToneCard
+                key={ct.channel}
+                ct={ct}
+                onUpdate={(updated) => updateChannelTone(i, updated)}
+                onRemove={() => removeChannelTone(i)}
+                canRemove={ct.channel.toLowerCase() !== "general"}
+              />
+            ))}
           </div>
         </section>
 

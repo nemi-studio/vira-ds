@@ -111,10 +111,287 @@ function groupBy<T>(arr: T[], fn: (t: T) => string): [string, T[]][] {
 
 const LAYER_LABELS: Record<number, string> = { 1: "Core", 2: "System", 3: "Expression" };
 
+// ── Suggestion table styles ───────────────────────────────────────────────────
+
+const REL_CHIP_STYLE: Record<RelType, React.CSSProperties> = {
+  works_well_with:  { color: "var(--relationship-positive)", background: "var(--relationship-positive-subtle)", border: "1px solid var(--relationship-positive)" },
+  doesnt_work_with: { color: "var(--relationship-negative)", background: "var(--relationship-negative-subtle)", border: "1px solid var(--relationship-negative)" },
+  derived_from:     { color: "var(--relationship-neutral)",  background: "var(--relationship-neutral-subtle)",  border: "1px solid var(--relationship-neutral)" },
+};
+
+const SUGG_STATUS_STYLE: Record<string, React.CSSProperties> = {
+  pending:   { color: "var(--ui-text-2)",             background: "var(--ui-fill-3)",                    border: "1px solid var(--ui-border)" },
+  accepted:  { color: "var(--relationship-positive)", background: "var(--relationship-positive-subtle)", border: "1px solid var(--relationship-positive)" },
+  dismissed: { color: "var(--ui-text-2)",             background: "var(--ui-fill-3)",                    border: "1px solid var(--ui-border)" },
+};
+
+const SUGG_CONFIDENCE: Record<string, { color: string; bg: string; border: string }> = {
+  high:   { color: "var(--confidence-high)",   bg: "var(--confidence-high-subtle)",   border: "1px solid var(--confidence-high)" },
+  medium: { color: "var(--confidence-medium)", bg: "var(--confidence-medium-subtle)", border: "1px solid var(--confidence-medium)" },
+  low:    { color: "var(--confidence-low)",    bg: "var(--confidence-low-subtle)",    border: "1px solid var(--confidence-low)" },
+};
+
+const SUGG_TOKEN_CHIP: React.CSSProperties = {
+  fontFamily: "var(--font-jetbrains)",
+  fontSize: "var(--text-small)",
+  color: "var(--ui-text-1)",
+  background: "var(--ui-fill-4)",
+  borderRadius: "var(--radius-pill)",
+  padding: "2px 8px",
+  overflow: "hidden",
+  textOverflow: "ellipsis",
+  whiteSpace: "nowrap",
+  display: "inline-block",
+  maxWidth: "100%",
+};
+
+function isHexColour(v: string): boolean {
+  return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/.test(v.trim());
+}
+
+function TokenSwatchChip({ token }: { token: TokenRule | null }) {
+  if (!token) return <span style={SUGG_TOKEN_CHIP}>—</span>;
+  const hasColour = !!token.value && isHexColour(token.value);
+  return (
+    <span style={{ ...SUGG_TOKEN_CHIP, display: "inline-flex", alignItems: "center", gap: "6px" }}>
+      {hasColour ? (
+        <span style={{ display: "inline-block", flexShrink: 0, width: 14, height: 14, borderRadius: "var(--radius-xs)", background: token.value, border: "1px solid var(--ui-border)" }} />
+      ) : (
+        <span className="material-symbols-rounded" style={{ fontSize: 13, lineHeight: 1, flexShrink: 0 }}>text_fields</span>
+      )}
+      {token.name}
+    </span>
+  );
+}
+
+// ── SuggestedRelRow ───────────────────────────────────────────────────────────
+
+function SuggestedRelRow({
+  suggestion: s,
+  localStatus,
+  isLast,
+  isExpanded,
+  onToggle,
+  onAct,
+}: {
+  suggestion: RelationshipSuggestionRecord;
+  localStatus: "pending" | "accepted" | "dismissed";
+  isLast: boolean;
+  isExpanded: boolean;
+  onToggle: () => void;
+  onAct: (id: string, action: "accept" | "dismiss") => void;
+}) {
+  const relChip = REL_CHIP_STYLE[s.relationshipType];
+  const relLabel = REL_STYLES[s.relationshipType].label;
+  const ct = SUGG_CONFIDENCE[s.confidence] ?? SUGG_CONFIDENCE.low;
+
+  return (
+    <>
+      <div
+        onClick={onToggle}
+        style={{
+          display: "grid",
+          gridTemplateColumns: "minmax(80px, 140px) minmax(110px, 150px) minmax(80px, 140px) 1fr 90px 24px",
+          gap: "12px",
+          padding: "10px 16px",
+          alignItems: "center",
+          borderBottom: isExpanded || !isLast ? "1px solid var(--ui-border)" : "none",
+          background: isExpanded ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
+          transition: "background 100ms ease",
+          cursor: "pointer",
+        }}
+      >
+        <TokenSwatchChip token={s.sourceToken} />
+        <span style={{
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-small)",
+          fontWeight: 500,
+          borderRadius: "var(--radius-pill)",
+          padding: "2px 8px",
+          display: "inline-block",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          maxWidth: "100%",
+          ...relChip,
+        }}>
+          {relLabel}
+        </span>
+        <TokenSwatchChip token={s.targetToken} />
+        <span style={{
+          fontFamily: "var(--font-lora)",
+          fontSize: "var(--text-small)",
+          color: "var(--ui-text-2)",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          lineHeight: "var(--line-height-ui)",
+        }}>
+          {s.rationale || "—"}
+        </span>
+        <span style={{
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-small)",
+          fontWeight: 500,
+          borderRadius: "var(--radius-pill)",
+          padding: "2px 8px",
+          display: "inline-block",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+          maxWidth: "100%",
+          ...SUGG_STATUS_STYLE[localStatus],
+        }}>
+          {localStatus === "accepted" ? "Accepted" : localStatus === "dismissed" ? "Dismissed" : "Pending"}
+        </span>
+        <span
+          className="material-symbols-rounded"
+          style={{ fontSize: 18, color: "var(--ui-text-2)", transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 150ms ease", userSelect: "none", lineHeight: 1 }}
+        >
+          expand_more
+        </span>
+      </div>
+
+      {isExpanded && (
+        <div style={{
+          marginLeft: "16px",
+          borderLeft: "2px solid var(--ui-border)",
+          borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
+          background: "var(--ui-fill-1)",
+          padding: "16px",
+          display: "flex",
+          flexDirection: "column",
+          gap: "12px",
+        }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+            <TokenSwatchChip token={s.sourceToken} />
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, borderRadius: "var(--radius-pill)", padding: "2px 8px", ...relChip }}>
+              {relLabel}
+            </span>
+            <TokenSwatchChip token={s.targetToken} />
+          </div>
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+              {s.rationale}
+            </p>
+            {(s.accessibilityNote || s.styleNote) && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                {s.accessibilityNote && (
+                  <span style={{ display: "inline-flex", alignItems: "flex-start", gap: "4px", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, padding: "var(--0-25) var(--0-5)", borderRadius: "var(--radius-pill)", background: "var(--ui-fill-3)", color: "var(--ui-text-2)", whiteSpace: "normal" }}>
+                    <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>accessibility</span>
+                    {s.accessibilityNote}
+                  </span>
+                )}
+                {s.styleNote && (
+                  <span style={{ display: "inline-flex", alignItems: "flex-start", gap: "4px", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, padding: "var(--0-25) var(--0-5)", borderRadius: "var(--radius-pill)", background: "var(--ui-fill-3)", color: "var(--ui-text-2)", whiteSpace: "normal" }}>
+                    <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>palette</span>
+                    {s.styleNote}
+                  </span>
+                )}
+              </div>
+            )}
+            <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: ct.bg, border: ct.border, borderRadius: "var(--radius-pill)", padding: "var(--0-25) var(--0-5)", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: ct.color, textTransform: "capitalize" }}>
+              {s.confidence} confidence
+            </span>
+          </div>
+
+          {localStatus === "pending" && (
+            <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+              <button
+                onClick={(e) => { e.stopPropagation(); onAct(s._id, "dismiss"); }}
+                style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", background: "transparent", border: "1px solid var(--ui-border)", borderRadius: "var(--radius-pill)", padding: "4px 12px", cursor: "pointer", lineHeight: "var(--line-height-ui)" }}
+              >
+                Dismiss
+              </button>
+              <button
+                onClick={(e) => { e.stopPropagation(); onAct(s._id, "accept"); }}
+                style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--relationship-positive)", background: "color-mix(in srgb, var(--relationship-positive) 10%, transparent)", border: "1px solid color-mix(in srgb, var(--relationship-positive) 30%, transparent)", borderRadius: "var(--radius-pill)", padding: "4px 12px", cursor: "pointer", lineHeight: "var(--line-height-ui)" }}
+              >
+                Accept
+              </button>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+// ── SuggestedRelationshipsTable ───────────────────────────────────────────────
+
+function SuggestedRelationshipsTable({
+  suggestions,
+  projectId,
+  onStartReview,
+}: {
+  suggestions: RelationshipSuggestionRecord[];
+  projectId: string;
+  onStartReview: () => void;
+}) {
+  const [localActions, setLocalActions] = useState<Record<string, "accepted" | "dismissed">>({});
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  if (suggestions.length === 0) return null;
+
+  const pendingCount = suggestions.filter((s) => !localActions[s._id]).length;
+
+  async function act(id: string, action: "accept" | "dismiss") {
+    setLocalActions((prev) => ({ ...prev, [id]: action === "accept" ? "accepted" : "dismissed" }));
+    setExpandedId((prev) => (prev === id ? null : prev));
+    try {
+      await fetch(`/api/projects/${projectId}/relationship-suggestions/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ action }),
+      });
+    } catch {}
+  }
+
+  return (
+    <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden", display: "flex", flexDirection: "column", maxHeight: "45vh" }}>
+      {/* Count header */}
+      <div style={{ flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
+          {pendingCount} suggested {pendingCount === 1 ? "relationship" : "relationships"} to review
+        </span>
+        <button
+          type="button"
+          onClick={onStartReview}
+          style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+        >
+          Start review →
+        </button>
+      </div>
+      {/* Column headers */}
+      <div style={{ flexShrink: 0, display: "grid", gridTemplateColumns: "minmax(80px, 140px) minmax(110px, 150px) minmax(80px, 140px) 1fr 90px 24px", gap: "12px", padding: "8px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
+        {["Source", "Relationship", "Target", "Rationale", "Status", ""].map((h) => (
+          <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
+        ))}
+      </div>
+      {/* Scrollable rows */}
+      <div style={{ overflowY: "auto", flex: "1 1 0" }}>
+        {suggestions.map((s, i) => (
+          <SuggestedRelRow
+            key={s._id}
+            suggestion={s}
+            localStatus={localActions[s._id] ?? "pending"}
+            isLast={i === suggestions.length - 1}
+            isExpanded={expandedId === s._id}
+            onToggle={() => setExpandedId((prev) => (prev === s._id ? null : s._id))}
+            onAct={act}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const REL_STYLES: Record<RelType, { label: string; color: string; dasharray: string }> = {
-  works_well_with: { label: "Works well with", color: "#10b981", dasharray: "none" },
-  doesnt_work_with: { label: "Doesn't work with", color: "#ef4444", dasharray: "6 4" },
-  derived_from: { label: "Derived from", color: "#8b5cf6", dasharray: "2 4" },
+  works_well_with:  { label: "Works well with",   color: "var(--relationship-positive)", dasharray: "none" },
+  doesnt_work_with: { label: "Doesn't work with", color: "var(--relationship-negative)", dasharray: "6 4"  },
+  derived_from:     { label: "Derived from",       color: "var(--relationship-neutral)",  dasharray: "none" },
 };
 
 // ── MetaChip ──────────────────────────────────────────────────────────────────
@@ -147,10 +424,12 @@ function TypographyCard({
   rule,
   onSelect,
   fontHint,
+  simple,
 }: {
   rule: TokenRule;
   onSelect?: () => void;
   fontHint?: string;
+  simple?: boolean;
 }) {
   const [hovered, setHovered] = useState(false);
   const fontFamily = getProp(rule, "font-family") || getProp(rule, "fontFamily") || "";
@@ -212,39 +491,43 @@ function TypographyCard({
         >
           {rule.name}
         </p>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
-          {fontFamily && <MetaChip label={fontFamily} />}
-          {fontSize && <MetaChip label={fontSize} />}
-          {fontWeight && <MetaChip label={`wt ${fontWeight}`} />}
-          {fontStyle && fontStyle !== "normal" && <MetaChip label={fontStyle} />}
-          {letterSpacing && <MetaChip label={`ls ${letterSpacing}`} />}
-          {rule.layer != null && (
-            <MetaChip label={LAYER_LABELS[rule.layer] ?? `L${rule.layer}`} accent />
-          )}
-        </div>
-        {rule.description && (
-          <p
-            style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-secondary)",
-              color: "var(--ui-text-2)",
-              margin: 0,
-            }}
-          >
-            {rule.description}
-          </p>
-        )}
-        {fontHint && (
-          <p style={{ margin: 0, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-            {fontHint}{" "}
-            <a
-              href="/memory?tab=brand-profile"
-              style={{ color: "var(--primary-500)", textDecoration: "none" }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              Upload →
-            </a>
-          </p>
+        {!simple && (
+          <>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+              {fontFamily && <MetaChip label={fontFamily} />}
+              {fontSize && <MetaChip label={fontSize} />}
+              {fontWeight && <MetaChip label={`wt ${fontWeight}`} />}
+              {fontStyle && fontStyle !== "normal" && <MetaChip label={fontStyle} />}
+              {letterSpacing && <MetaChip label={`ls ${letterSpacing}`} />}
+              {rule.layer != null && (
+                <MetaChip label={LAYER_LABELS[rule.layer] ?? `L${rule.layer}`} accent />
+              )}
+            </div>
+            {rule.description && (
+              <p
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  color: "var(--ui-text-2)",
+                  margin: 0,
+                }}
+              >
+                {rule.description}
+              </p>
+            )}
+            {fontHint && (
+              <p style={{ margin: 0, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+                {fontHint}{" "}
+                <a
+                  href="/memory?tab=brand-profile"
+                  style={{ color: "var(--primary-500)", textDecoration: "none" }}
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  Upload →
+                </a>
+              </p>
+            )}
+          </>
         )}
       </div>
     </div>
@@ -257,10 +540,12 @@ function GenericTokenCard({
   rule,
   onSelect,
   compact,
+  relTarget,
 }: {
   rule: TokenRule;
   onSelect?: () => void;
   compact?: boolean;
+  relTarget?: boolean;
 }) {
   const [hovered, setHovered] = useState(false);
   return (
@@ -309,15 +594,17 @@ function GenericTokenCard({
       >
         {rule.value}
       </span>
-      <span
-        style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-micro)",
-          color: "var(--ui-text-2)",
-        }}
-      >
-        {rule.category}
-      </span>
+      {!relTarget && (
+        <span
+          style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-micro)",
+            color: "var(--ui-text-2)",
+          }}
+        >
+          {rule.category}
+        </span>
+      )}
     </div>
   );
 }
@@ -423,14 +710,16 @@ function TokenCard({
   rule,
   onSelect,
   compact,
+  relTarget,
 }: {
   rule: TokenRule;
   onSelect?: () => void;
   compact?: boolean;
+  relTarget?: boolean;
 }) {
-  if (rule.category === "Typography") return <TypographyCard rule={rule} onSelect={onSelect} />;
+  if (rule.category === "Typography") return <TypographyCard rule={rule} onSelect={onSelect} simple={relTarget} />;
   if (rule.category === "Colors") return <ColorCard rule={rule} onSelect={onSelect} />;
-  return <GenericTokenCard rule={rule} onSelect={onSelect} compact={compact} />;
+  return <GenericTokenCard rule={rule} onSelect={onSelect} compact={compact} relTarget={relTarget} />;
 }
 
 // ── ConfidenceDot ─────────────────────────────────────────────────────────────
@@ -1233,6 +1522,23 @@ function TokenRelationshipView({
         </div>
       )}
 
+      {/* Legend */}
+      <div style={{ display: "flex", alignItems: "center", gap: "var(--card-gap)", flexWrap: "wrap" }}>
+        {(Object.values(REL_STYLES)).map((s) => (
+          <div key={s.label} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+            <svg width="20" height="8" style={{ flexShrink: 0 }}>
+              <line
+                x1="0" y1="4" x2="20" y2="4"
+                style={{ stroke: s.color, strokeWidth: 2, strokeDasharray: s.dasharray === "none" ? undefined : s.dasharray }}
+              />
+            </svg>
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+              {s.label}
+            </span>
+          </div>
+        ))}
+      </div>
+
       {/* Canvas — vertical layout, height grows with content */}
       <div
         ref={containerRef}
@@ -1259,7 +1565,7 @@ function TokenRelationshipView({
           <defs>
             {(Object.keys(REL_STYLES) as RelType[]).map((type) => (
               <marker key={type} id={`rv-${type}`} markerWidth="7" markerHeight="7" refX="5" refY="3.5" orient="auto">
-                <polygon points="0 0, 7 3.5, 0 7" fill={REL_STYLES[type].color} opacity={0.7} />
+                <polygon points="0 0, 7 3.5, 0 7" style={{ fill: REL_STYLES[type].color }} opacity={0.7} />
               </marker>
             ))}
           </defs>
@@ -1270,7 +1576,7 @@ function TokenRelationshipView({
                 key={c.id}
                 d={c.d}
                 fill="none"
-                stroke={relStyle.color}
+                style={{ stroke: relStyle.color }}
                 strokeWidth={1.5}
                 strokeDasharray={relStyle.dasharray === "none" ? undefined : relStyle.dasharray}
                 strokeOpacity={0.6}
@@ -1303,17 +1609,6 @@ function TokenRelationshipView({
         {/* Relationship type sections */}
         {groupedSections.map(({ type, entries }) => (
           <div key={type} style={{ position: "relative", zIndex: 2, width: "100%", display: "flex", flexDirection: "column", gap: "10px" }}>
-            <p style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-small)",
-              fontWeight: 500,
-              color: REL_STYLES[type].color,
-              textTransform: "uppercase",
-              letterSpacing: "0.08em",
-              margin: 0,
-            }}>
-              {REL_STYLES[type].label}
-            </p>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: "12px" }}>
               {entries.map(({ rel, connectedId, connectedToken }) => {
                 if (!connectedToken) return null;
@@ -1325,7 +1620,7 @@ function TokenRelationshipView({
                       else connectedRefs.current.delete(connectedId);
                     }}
                   >
-                    <TokenCard rule={connectedToken} />
+                    <TokenCard rule={connectedToken} relTarget />
                   </div>
                 );
               })}
@@ -1537,58 +1832,12 @@ export function CompositionTab({
   return (
     <div style={{ padding: "var(--1-5, 24px)", display: "flex", flexDirection: "column", gap: "40px" }}>
 
-      {/* Suggestion banner */}
-      {suggestions.length > 0 && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-            padding: "12px 16px 12px 20px",
-            borderRadius: "var(--radius-md, 12px)",
-            background: "color-mix(in srgb, var(--primary-500) 8%, transparent)",
-            border: "0.8px solid color-mix(in srgb, var(--primary-500) 25%, transparent)",
-            borderLeft: "3px solid var(--primary-500)",
-          }}
-        >
-          <span
-            className="material-symbols-rounded"
-            style={{ fontSize: "18px", color: "var(--primary-500)", flexShrink: 0 }}
-          >
-            auto_awesome
-          </span>
-          <p
-            style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-secondary)",
-              color: "var(--ui-text-1)",
-              margin: 0,
-              flex: 1,
-            }}
-          >
-            Vira found{" "}
-            <strong style={{ fontWeight: 600 }}>{suggestions.length}</strong> suggested{" "}
-            {suggestions.length === 1 ? "pairing" : "pairings"} to review
-          </p>
-          <button
-            type="button"
-            onClick={() => setReviewMode(true)}
-            style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-secondary)",
-              fontWeight: 500,
-              color: "var(--primary-500)",
-              background: "none",
-              border: "none",
-              cursor: "pointer",
-              padding: "0",
-              whiteSpace: "nowrap",
-            }}
-          >
-            Start review →
-          </button>
-        </div>
-      )}
+      {/* Suggested relationships table */}
+      <SuggestedRelationshipsTable
+        suggestions={validSuggestions}
+        projectId={projectId}
+        onStartReview={() => setReviewMode(true)}
+      />
 
       {/* Typography section */}
       <div style={{ padding: "0" }}>

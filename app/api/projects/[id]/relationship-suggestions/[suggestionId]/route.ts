@@ -30,48 +30,60 @@ export async function PATCH(
     );
   }
 
-  await connectToDB();
+  try {
+    await connectToDB();
 
-  const suggestion = await RelationshipSuggestion.findOne({
-    _id: new mongoose.Types.ObjectId(suggestionId),
-    userId,
-    projectId,
-    status: "pending",
-  });
+    const suggestion = await RelationshipSuggestion.findOne({
+      _id: new mongoose.Types.ObjectId(suggestionId),
+      userId,
+      projectId,
+      status: "pending",
+    });
 
-  if (!suggestion) {
-    return NextResponse.json({ error: "Suggestion not found" }, { status: 404 });
-  }
+    if (!suggestion) {
+      return NextResponse.json({ error: "Suggestion not found" }, { status: 404 });
+    }
 
-  if (action === "accept") {
-    await TokenRelationship.findOneAndUpdate(
-      {
-        userId,
-        projectId: new mongoose.Types.ObjectId(projectId),
-        sourceTokenId: suggestion.sourceTokenId,
-        targetTokenId: suggestion.targetTokenId,
-      },
-      {
-        $setOnInsert: {
+    if (action === "accept") {
+      await TokenRelationship.findOneAndUpdate(
+        {
           userId,
           projectId: new mongoose.Types.ObjectId(projectId),
           sourceTokenId: suggestion.sourceTokenId,
           targetTokenId: suggestion.targetTokenId,
-          relationshipType: suggestion.relationshipType,
         },
+        {
+          $setOnInsert: {
+            userId,
+            projectId: new mongoose.Types.ObjectId(projectId),
+            sourceTokenId: suggestion.sourceTokenId,
+            targetTokenId: suggestion.targetTokenId,
+            relationshipType: suggestion.relationshipType,
+          },
+        },
+        { upsert: true }
+      );
+      suggestion.status = "accepted";
+    } else if (action === "save_later") {
+      suggestion.status = "saved";
+    } else {
+      suggestion.status = "dismissed";
+    }
+
+    await suggestion.save();
+
+    const logAction = action === "accept" ? "relationship.accept" : action === "dismiss" ? "relationship.dismiss" : "relationship.save_later";
+    logAccess({ userId, projectId, action: logAction, resource: suggestionId, status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
+
+    return NextResponse.json({
+      ok: true,
+      suggestion: {
+        _id: suggestion._id.toString(),
+        status: suggestion.status,
       },
-      { upsert: true }
-    );
-    suggestion.status = "accepted";
-  } else if (action === "save_later") {
-    suggestion.status = "saved";
-  } else {
-    suggestion.status = "dismissed";
+    });
+  } catch (err) {
+    console.error(`[relationship-suggestions PATCH] projectId=${projectId} suggestionId=${suggestionId} action=${action}`, err);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }
-
-  await suggestion.save();
-
-  const logAction = action === "accept" ? "relationship.accept" : action === "dismiss" ? "relationship.dismiss" : "relationship.save_later";
-  logAccess({ userId, projectId, action: logAction, resource: suggestionId, status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
-  return NextResponse.json({ ok: true, status: suggestion.status });
 }

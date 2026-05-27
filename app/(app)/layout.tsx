@@ -2,6 +2,7 @@ import { auth } from "@clerk/nextjs/server";
 import { redirect } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import SearchOverlay from "@/components/SearchOverlay";
+import { SuggestionBanner } from "@/components/SuggestionBanner";
 import { ProjectProvider } from "@/lib/context/ProjectContext";
 import { SearchProvider } from "@/lib/context/SearchContext";
 
@@ -41,6 +42,7 @@ export default async function AppLayout({
             padding: "var(--content-padding)",
             minHeight: 0,
           }}>
+            <SuggestionBanner />
             <div style={{
               background: "var(--ui-fill-1)",
               borderRadius: "var(--card-radius-metric)",

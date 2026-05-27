@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
-import { Button, Chip, IconButton, Input } from "@/components/ui";
+import { Button, Chip, IconButton, Input, PageSection } from "@/components/ui";
 import { ColorCard, ColorGroupedSection } from "@/components/ui/ColorTokenGrid";
 import GitHubImportModal from "@/components/GitHubImportModal";
 import CompositionTab from "@/components/CompositionTab";
@@ -1608,18 +1608,9 @@ export default function MemoryPage() {
             </p>
           </div>
         ) : (
-          <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
+          <div style={{ padding: "var(--section-gap)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
             {groupedSections.map(({ cat, sectionRules }) => (
-              <div key={cat} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-                <h2 style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-section)",
-                  fontWeight: 500,
-                  color: "var(--ui-text-1)",
-                  margin: 0,
-                }}>
-                  {cat}
-                </h2>
+              <PageSection key={cat} title={cat}>
                 {cat === "Colors" ? (
                   <ColorGroupedSection
                     rules={sectionRules}
@@ -1643,7 +1634,7 @@ export default function MemoryPage() {
                     ))}
                   </div>
                 )}
-              </div>
+              </PageSection>
             ))}
             {lastSynced && (
               <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", textAlign: "center", opacity: 0.6, margin: 0 }}>

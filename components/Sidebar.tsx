@@ -9,7 +9,7 @@ import { useTheme } from "next-themes";
 import { useSearch } from "@/lib/context/SearchContext";
 import ProjectSelector from "@/components/ProjectSelector";
 import { Icon } from "@/components/Icon";
-import { IconButton } from "@/components/ui";
+import { IconButton, NavIcon } from "@/components/ui";
 
 type SidebarState = "main" | "settings";
 
@@ -90,7 +90,7 @@ function NavLink({
           boxSizing: "border-box",
         }}
       >
-        <Icon name={icon} size={20} style={{ fontVariationSettings: active ? "'FILL' 1" : "'FILL' 0" }} />
+        <NavIcon iconName={icon} isActive={active} size={20} />
         {label}
       </Link>
       {tooltipPos && tooltip && (

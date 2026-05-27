@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { NavIcon } from "./NavIcon";
 
 type ChipVariant = "nav" | "filter" | "category" | "severity" | "badge";
 type SeverityType = "error" | "warning";
@@ -107,12 +108,16 @@ export function Chip({
       className={className}
     >
       {icon && (
-        <span
-          className="material-symbols-rounded"
-          style={{ fontSize: 16, ...iconStyle }}
-        >
-          {icon}
-        </span>
+        (variant === "nav" || variant === "filter") ? (
+          <NavIcon iconName={icon} isActive={active} size={16} />
+        ) : (
+          <span
+            className="material-symbols-rounded"
+            style={{ fontSize: 16, ...iconStyle }}
+          >
+            {icon}
+          </span>
+        )
       )}
       {children}
       {onRemove && (

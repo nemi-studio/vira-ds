@@ -6,6 +6,7 @@ import { listVaultAssets, getAssetByName } from "@/app/actions/assetVaultTools";
 import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
 import { getUserTier, LIMITS } from "@/lib/getTier";
 import { sanitiseForAI } from "@/lib/sanitise";
+import { getActiveTolerance, DEFAULT_TOLERANCES } from "@/lib/getActiveTolerance";
 import { auditImage } from "@/lib/imageAudit";
 import { connectToDB } from "@/lib/mongoose";
 import { logAccess, extractIp } from "@/lib/accessLog";
@@ -111,7 +112,21 @@ async function buildSystemPrompt(userId: string, projectId: string): Promise<str
     console.error("[chat:context] Token vault count failed:", err);
   }
 
-  // 1. Brand personality axes + visual language
+  // 1. Brand tolerance settings
+  try {
+    const { tolerances } = await getActiveTolerance(projectId, userId);
+    const lines = Object.keys(DEFAULT_TOLERANCES).map((cat) => {
+      const val = tolerances[cat];
+      return `- ${cat}: ${val != null ? `±${val}%` : "not configured"}`;
+    });
+    sections.push(
+      `Brand tolerance settings (read-only — for context only, do not suggest changes via chat):\n${lines.join("\n")}\n\nYou can reference these tolerance values when interpreting audit results. You cannot and should not offer to change tolerance settings directly — direct users to Memory → Brand Profile to adjust tolerances.`
+    );
+  } catch (err) {
+    console.error("[chat:context] Tolerance fetch failed:", err);
+  }
+
+  // 2. Brand personality axes + visual language
   try {
     const profile = await BrandPersonalityProfile.findOne({ projectId, userId }).lean() as any;
     if (profile) {
@@ -136,7 +151,7 @@ async function buildSystemPrompt(userId: string, projectId: string): Promise<str
     console.error("[chat:context] BrandPersonalityProfile fetch failed:", err);
   }
 
-  // 2. Active campaign exceptions (time-bounded tolerance overrides)
+  // 3. Active campaign exceptions (time-bounded tolerance overrides)
   try {
     const now = new Date();
     const campaigns = await BrandContext.find({
@@ -161,7 +176,7 @@ async function buildSystemPrompt(userId: string, projectId: string): Promise<str
     console.error("[chat:context] BrandContext fetch failed:", err);
   }
 
-  // 3. CounselFix history (last 50 applied + dismissed)
+  // 4. CounselFix history (last 50 applied + dismissed)
   try {
     const recentFixes = await CounselFix.find({
       projectId,
@@ -191,7 +206,7 @@ async function buildSystemPrompt(userId: string, projectId: string): Promise<str
     console.error("[chat:context] CounselFix history fetch failed:", err);
   }
 
-  // 4. Repeat offenders — tokens flagged 3+ times across all fix records
+  // 5. Repeat offenders — tokens flagged 3+ times across all fix records
   try {
     const allFixes = await CounselFix.find({ projectId, userId }).select("tokenFound").lean() as any[];
     const counts = new Map<string, number>();
@@ -209,7 +224,7 @@ async function buildSystemPrompt(userId: string, projectId: string): Promise<str
     console.error("[chat:context] Repeat offender calculation failed:", err);
   }
 
-  // 5. Relationship suggestion history (accepted + dismissed — do not re-surface)
+  // 6. Relationship suggestion history (accepted + dismissed — do not re-surface)
   try {
     const REL_LABEL: Record<string, string> = {
       works_well_with:  "works well with",
