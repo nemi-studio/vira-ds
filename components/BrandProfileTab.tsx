@@ -366,7 +366,7 @@ function DimensionSlider({
           <div
             style={{
               position: "absolute",
-              left: `calc(${pos * 100}% - ${pos * THUMB}px)`,
+              left: `calc(${pos * 100}% - ${pos * 100 * 0.38}px)`,
               width: `${THUMB}px`,
               height: `${THUMB}px`,
               borderRadius: "50%",

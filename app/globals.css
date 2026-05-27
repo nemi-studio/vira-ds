@@ -468,3 +468,9 @@
     appearance: none;
   }
 }
+
+.rationale-text {
+  overflow-wrap: break-word;
+  word-break: break-word;
+  max-width: 100%;
+}

@@ -185,11 +185,11 @@ function ScanHistoryRow({
           )}
 
           {appliedFixes.length > 0 && (
-            <div style={{ padding: "8px 16px", borderTop: "1px solid var(--ui-border)", display: "flex", flexDirection: "column", gap: "8px" }}>
+            <div style={{ borderTop: "1px solid var(--ui-border)", padding: "8px 16px", display: "flex", flexDirection: "column", gap: "6px" }}>
               {/* Button row */}
-              <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "12px" }}>
+              <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px" }}>
                 <button
-                  onClick={() => setGhInputOpen((v) => !v)}
+                  onClick={() => githubConnected && setGhInputOpen((v) => !v)}
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -198,10 +198,11 @@ function ScanHistoryRow({
                     fontSize: "var(--text-small)",
                     fontWeight: 500,
                     color: "var(--ui-text-2)",
-                    background: "none",
-                    border: "none",
+                    background: "var(--ui-fill-1)",
+                    border: "1px solid var(--ui-border)",
+                    borderRadius: "var(--radius-pill)",
+                    padding: "4px 10px",
                     cursor: "pointer",
-                    padding: 0,
                   }}
                 >
                   <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1 }}>merge</span>
@@ -210,14 +211,17 @@ function ScanHistoryRow({
                 <button
                   onClick={handleExport}
                   style={{
+                    display: "inline-flex",
+                    alignItems: "center",
                     fontFamily: "var(--font-jakarta)",
                     fontSize: "var(--text-small)",
                     fontWeight: 500,
-                    color: exportCopied ? "var(--relationship-positive)" : "var(--primary-500)",
-                    background: "none",
-                    border: "none",
+                    color: exportCopied ? "var(--relationship-positive)" : "var(--ui-text-2)",
+                    background: "var(--ui-fill-1)",
+                    border: "1px solid var(--ui-border)",
+                    borderRadius: "var(--radius-pill)",
+                    padding: "4px 10px",
                     cursor: "pointer",
-                    padding: 0,
                     transition: "color 150ms ease",
                   }}
                 >
@@ -225,53 +229,54 @@ function ScanHistoryRow({
                 </button>
               </div>
 
-              {/* GitHub inline prompt */}
-              {ghInputOpen && (
-                githubConnected ? (
-                  <div style={{ display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-end" }}>
-                    <input
-                      type="text"
-                      value={ghRepoUrl}
-                      onChange={(e) => setGhRepoUrl(e.target.value)}
-                      onKeyDown={(e) => { if (e.key === "Enter") handleOpenGitHubPR(); }}
-                      placeholder="github.com/owner/repo"
-                      style={{
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-small)",
-                        color: "var(--ui-text-1)",
-                        background: "var(--ui-fill-3)",
-                        border: "1px solid var(--ui-border)",
-                        borderRadius: "var(--radius-pill)",
-                        padding: "4px 10px",
-                        outline: "none",
-                        width: "200px",
-                      }}
-                    />
-                    <button
-                      onClick={handleOpenGitHubPR}
-                      disabled={!ghRepoUrl.trim()}
-                      style={{
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-small)",
-                        fontWeight: 500,
-                        color: "var(--primary-500)",
-                        background: "none",
-                        border: "none",
-                        cursor: ghRepoUrl.trim() ? "pointer" : "default",
-                        opacity: ghRepoUrl.trim() ? 1 : 0.4,
-                        padding: 0,
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      Open PR →
-                    </button>
-                  </div>
-                ) : (
-                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0, textAlign: "right" }}>
-                    Connect your GitHub repo to push fixes directly.{" "}
-                    <a href="/account#integrations" style={{ color: "var(--primary-500)", textDecoration: "none" }}>Connect GitHub →</a>
-                  </p>
-                )
+              {/* Repo input — only when GitHub connected and toggled */}
+              {ghInputOpen && githubConnected && (
+                <div style={{ display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-end" }}>
+                  <input
+                    type="text"
+                    value={ghRepoUrl}
+                    onChange={(e) => setGhRepoUrl(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === "Enter") handleOpenGitHubPR(); }}
+                    placeholder="github.com/owner/repo"
+                    style={{
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-small)",
+                      color: "var(--ui-text-1)",
+                      background: "var(--ui-fill-3)",
+                      border: "1px solid var(--ui-border)",
+                      borderRadius: "var(--radius-pill)",
+                      padding: "4px 10px",
+                      outline: "none",
+                      width: "200px",
+                    }}
+                  />
+                  <button
+                    onClick={handleOpenGitHubPR}
+                    disabled={!ghRepoUrl.trim()}
+                    style={{
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-small)",
+                      fontWeight: 500,
+                      color: "var(--primary-500)",
+                      background: "none",
+                      border: "none",
+                      cursor: ghRepoUrl.trim() ? "pointer" : "default",
+                      opacity: ghRepoUrl.trim() ? 1 : 0.4,
+                      padding: 0,
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Open PR →
+                  </button>
+                </div>
+              )}
+
+              {/* Connect helper — only when GitHub not connected */}
+              {!githubConnected && (
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0, textAlign: "right" }}>
+                  Connect your GitHub repo to push fixes directly.{" "}
+                  <a href="/account#integrations" style={{ color: "var(--primary-500)", textDecoration: "none" }}>Connect GitHub →</a>
+                </p>
               )}
             </div>
           )}
