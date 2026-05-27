@@ -1204,51 +1204,55 @@ export default function BrandProfileTab({
           <div>
             <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
               Visual language
+              <span style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", borderRadius: "var(--radius-pill)", padding: "2px 8px", marginLeft: "var(--0-5)" }}>Coming soon</span>
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
               Words that should and should not describe the visual feel of your brand assets.
             </p>
           </div>
 
-          <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
-            <div>
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
-                Descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should feel</span>
-              </p>
-              <TagInput
-                tags={profile.visualLanguage.descriptors}
-                onChange={(tags) => updateVisualLanguage("descriptors", tags)}
-                placeholder="e.g. bold, confident, approachable — press Enter to add"
-              />
-            </div>
-            <div>
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
-                Anti-descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should never feel</span>
-              </p>
-              <TagInput
-                tags={profile.visualLanguage.antiDescriptors}
-                onChange={(tags) => updateVisualLanguage("antiDescriptors", tags)}
-                placeholder="e.g. chaotic, cold, corporate — press Enter to add"
-              />
+          <div style={{ opacity: 0.4, pointerEvents: "none" }}>
+            <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)", padding: "20px", display: "flex", flexDirection: "column", gap: "20px" }}>
+              <div>
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+                  Descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should feel</span>
+                </p>
+                <TagInput
+                  tags={profile.visualLanguage.descriptors}
+                  onChange={(tags) => updateVisualLanguage("descriptors", tags)}
+                  placeholder="e.g. bold, confident, approachable — press Enter to add"
+                />
+              </div>
+              <div>
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+                  Anti-descriptors <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}>— how your brand should never feel</span>
+                </p>
+                <TagInput
+                  tags={profile.visualLanguage.antiDescriptors}
+                  onChange={(tags) => updateVisualLanguage("antiDescriptors", tags)}
+                  placeholder="e.g. chaotic, cold, corporate — press Enter to add"
+                />
+              </div>
             </div>
           </div>
         </section>
 
         {/* ── Channel tones ── */}
         <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
-          <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
-            <div>
-              <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-                Channel tones
-              </h2>
-              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
-                Define tone-of-voice rules per distribution channel.
-              </p>
-            </div>
-            <Button variant="ghost" size="sm" onClick={() => setShowAddChannel(true)}>+ Add channel</Button>
+          <div>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+              Channel tones
+              <span style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", borderRadius: "var(--radius-pill)", padding: "2px 8px", marginLeft: "var(--0-5)" }}>Coming soon</span>
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+              Define tone-of-voice rules per distribution channel.
+            </p>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+          <div style={{ opacity: 0.4, pointerEvents: "none", display: "flex", flexDirection: "column", gap: "12px" }}>
+            <div style={{ display: "flex", justifyContent: "flex-end" }}>
+              <Button variant="ghost" size="sm" onClick={() => setShowAddChannel(true)}>+ Add channel</Button>
+            </div>
             {profile.channelTones.map((ct, i) => (
               <ChannelToneCard
                 key={ct.channel}
@@ -1266,12 +1270,14 @@ export default function BrandProfileTab({
           <div>
             <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
               Brand fonts
+              <span style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", borderRadius: "var(--radius-pill)", padding: "2px 8px", marginLeft: "var(--0-5)" }}>Coming soon</span>
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
               Upload custom typefaces (woff2 or woff) used in your design system. Vira will use these to render live previews in the Composition tab.
             </p>
           </div>
 
+          <div style={{ opacity: 0.4, pointerEvents: "none", display: "flex", flexDirection: "column", gap: "20px" }}>
           {/* Drop zone */}
           <div
             onDragOver={(e) => { e.preventDefault(); setDragActive(true); }}
@@ -1460,6 +1466,7 @@ export default function BrandProfileTab({
               No fonts uploaded yet.
             </p>
           )}
+          </div>{/* end grey wrapper */}
         </section>
 
       </div>
