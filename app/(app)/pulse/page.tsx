@@ -112,6 +112,7 @@ export default function DashboardPage() {
         gap: "16px",
         flex: "1 0 0",
         overflow: "auto",
+        borderTop: "1px solid var(--ui-border)",
         ...(activeTab === "Overview" ? { padding: "24px" } : {}),
       }}>
         {activeTab === "Overview" && <PulseDashboard />}
