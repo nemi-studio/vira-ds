@@ -3,6 +3,7 @@ import { Plus_Jakarta_Sans, Lora } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
 import { ThemeProvider } from "next-themes";
 import MobileWall from "@/components/MobileWall";
+import { BRAND } from "@/constants/brand";
 import "./globals.css";
 
 const jakarta = Plus_Jakarta_Sans({
@@ -32,7 +33,16 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ClerkProvider>
+    <ClerkProvider
+      appearance={{
+        variables: {
+          colorPrimary: BRAND.green,
+          colorTextOnPrimaryBackground: "#ffffff",
+          fontFamily: BRAND.fontPrimary,
+          fontFamilyButtons: BRAND.fontPrimary,
+        },
+      }}
+    >
       <html lang="en" suppressHydrationWarning className={`${jakarta.variable} ${lora.variable}`}>
         <head>
           <link rel="preconnect" href="https://fonts.googleapis.com" />
