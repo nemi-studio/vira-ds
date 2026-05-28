@@ -17,11 +17,11 @@ type Category = typeof CATEGORIES[number];
 
 type ActiveSection =
   | "profile" | "billing" | "projects" | "integrations"
-  | "api-keys" | "security" | "activity" | "pulse";
+  | "security" | "activity";
 
 const VALID_SECTIONS: ActiveSection[] = [
   "profile", "billing", "projects", "integrations",
-  "api-keys", "security", "activity", "pulse",
+  "security", "activity",
 ];
 
 type SetState<T> = Dispatch<SetStateAction<T>>;
@@ -286,6 +286,9 @@ function ProjectsSection({
   setDefaultProject,
   setShowNewProjectModal,
   onDeletePulseClick,
+  onExportPDF,
+  onExportCSV,
+  onCopyLink,
   router,
 }: {
   showSuccess: boolean;
@@ -301,10 +304,13 @@ function ProjectsSection({
   editName: string;
   setEditName: SetState<string>;
   renameProject: (id: string) => void;
-  deleteProject: (id: string) => void;
+  deleteProject: (id: string, name: string) => void;
   setDefaultProject: (id: string) => void;
   setShowNewProjectModal: SetState<boolean>;
   onDeletePulseClick: (project: { id: string; name: string }) => void;
+  onExportPDF: (projectId: string) => void;
+  onExportCSV: (projectId: string) => void;
+  onCopyLink: (projectId: string) => void;
   router: RouterLike;
 }) {
   return (
@@ -403,7 +409,7 @@ function ProjectsSection({
                               Set as default
                             </button>
                             <button
-                              onClick={() => deleteProject(project._id)}
+                              onClick={() => deleteProject(project._id, project.name)}
                               style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--color-destructive)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)" }}
                               onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
                               onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
@@ -421,6 +427,47 @@ function ProjectsSection({
           </div>
         )}
       </div>
+
+      {/* Export */}
+      {!loadingProjects && projects.length > 0 && (
+        <div className="border" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)", marginBottom: "var(--section-gap)" }}>
+          <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--color-border)" }}>
+            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 600, color: "var(--ui-text-2)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+              Export
+            </span>
+          </div>
+          {projects.map((project, i) => (
+            <div
+              key={project._id}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 16,
+                padding: "16px",
+                borderBottom: i < projects.length - 1 ? "1px solid var(--color-border)" : "none",
+              }}
+            >
+              <div style={{ flex: 1 }}>
+                <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+                  Pulse data
+                  {projects.length > 1 && (
+                    <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}> — {project.name}</span>
+                  )}
+                </h3>
+                <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+                  Export audit history and compliance scores for this project.
+                </p>
+              </div>
+              <div style={{ display: "flex", gap: "8px", flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                <Button variant="ghost" size="sm" onClick={() => onExportPDF(project._id)}>Export as PDF</Button>
+                <Button variant="ghost" size="sm" onClick={() => onExportCSV(project._id)}>Export as CSV</Button>
+                <Button variant="ghost" size="sm" onClick={() => onCopyLink(project._id)}>Copy link</Button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Danger zone */}
       {!loadingProjects && projects.length > 0 && (
@@ -499,6 +546,18 @@ function IntegrationsSection({
   setSlackError,
   saveSlack,
   removeSlack,
+  apiKeys,
+  loadingKeys,
+  generatedKey,
+  generatedKeyProjectId,
+  copiedKey,
+  setCopiedKey,
+  copiedGeneratedProjectId,
+  setCopiedGeneratedProjectId,
+  copiedListProjectId,
+  setCopiedListProjectId,
+  revokeApiKey,
+  setShowNewKeyModal,
 }: {
   githubStatus: { connected: boolean; username?: string };
   loadingGithub: boolean;
@@ -515,6 +574,18 @@ function IntegrationsSection({
   setSlackError: SetState<string | null>;
   saveSlack: () => void;
   removeSlack: () => void;
+  apiKeys: { _id: string; name: string; keyPreview: string; projectId: string; createdAt: string }[];
+  loadingKeys: boolean;
+  generatedKey: string | null;
+  generatedKeyProjectId: string | null;
+  copiedKey: boolean;
+  setCopiedKey: SetState<boolean>;
+  copiedGeneratedProjectId: boolean;
+  setCopiedGeneratedProjectId: SetState<boolean>;
+  copiedListProjectId: string | null;
+  setCopiedListProjectId: SetState<string | null>;
+  revokeApiKey: (id: string) => void;
+  setShowNewKeyModal: SetState<boolean>;
 }) {
   return (
     <SectionShell title="Integrations">
@@ -620,46 +691,12 @@ function IntegrationsSection({
           </div>
         )}
       </div>
-    </SectionShell>
-  );
-}
 
-// ── ApiKeysSection ────────────────────────────────────────────────────────────
-
-function ApiKeysSection({
-  apiKeys,
-  loadingKeys,
-  generatedKey,
-  generatedKeyProjectId,
-  copiedKey,
-  setCopiedKey,
-  copiedGeneratedProjectId,
-  setCopiedGeneratedProjectId,
-  copiedListProjectId,
-  setCopiedListProjectId,
-  revokeApiKey,
-  setShowNewKeyModal,
-}: {
-  apiKeys: { _id: string; name: string; keyPreview: string; projectId: string; createdAt: string }[];
-  loadingKeys: boolean;
-  generatedKey: string | null;
-  generatedKeyProjectId: string | null;
-  copiedKey: boolean;
-  setCopiedKey: SetState<boolean>;
-  copiedGeneratedProjectId: boolean;
-  setCopiedGeneratedProjectId: SetState<boolean>;
-  copiedListProjectId: string | null;
-  setCopiedListProjectId: SetState<string | null>;
-  revokeApiKey: (id: string) => void;
-  setShowNewKeyModal: SetState<boolean>;
-}) {
-  return (
-    <SectionShell title="API Keys">
-      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+      <div className="border p-6 mt-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="mb-1" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>Plugin API Keys</h2>
-            <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Used to authenticate the Vira Figma plugin</p>
+            <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Used to authenticate the Vira Figma plugin.</p>
           </div>
           <Button variant="primary" onClick={() => setShowNewKeyModal(true)}>Generate key</Button>
         </div>
@@ -745,34 +782,6 @@ function ActivitySection() {
       <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
         Activity log coming soon.
       </p>
-    </SectionShell>
-  );
-}
-
-// ── PulseSection ──────────────────────────────────────────────────────────────
-
-function PulseSection({
-  onExportPDF,
-  onExportCSV,
-  onCopyLink,
-}: {
-  onExportPDF: () => void;
-  onExportCSV: () => void;
-  onCopyLink: () => void;
-}) {
-  return (
-    <SectionShell title="Pulse">
-      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px" }}>Export</h2>
-        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 16px" }}>
-          Export your audit history and compliance scores.
-        </p>
-        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-          <Button variant="ghost" onClick={onExportPDF}>Export as PDF</Button>
-          <Button variant="ghost" onClick={onExportCSV}>Export as CSV</Button>
-          <Button variant="ghost" onClick={onCopyLink}>Copy shareable link</Button>
-        </div>
-      </div>
     </SectionShell>
   );
 }
@@ -895,8 +904,19 @@ export default function AccountPage() {
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleteSuccess, setDeleteSuccess] = useState(false);
 
+  // Error toast
+  const [errorToast, setErrorToast] = useState<string | null>(null);
+  function showErrorToast(msg: string) { setErrorToast(msg); setTimeout(() => setErrorToast(null), 5000); }
+
   // Pulse section
   const [pulseExportToast, setPulseExportToast] = useState<string | null>(null);
+
+  // Project deletion confirmation
+  const [pendingDeleteProject, setPendingDeleteProject] = useState<{ id: string; name: string } | null>(null);
+
+  // Integration disconnect confirmations
+  const [pendingDisconnectGitHub, setPendingDisconnectGitHub] = useState(false);
+  const [pendingRemoveSlack, setPendingRemoveSlack] = useState(false);
 
   // Per-project Pulse data deletion
   const [pendingDeleteProjectPulse, setPendingDeleteProjectPulse] = useState<{ id: string; name: string } | null>(null);
@@ -935,7 +955,6 @@ export default function AccountPage() {
   }
 
   async function disconnectGitHub() {
-    if (!confirm("Disconnect GitHub? PR creation will be disabled.")) return;
     try {
       await fetch("/api/github/status", { method: "DELETE", credentials: "include" });
       setGithubStatus({ connected: false });
@@ -980,7 +999,6 @@ export default function AccountPage() {
   }
 
   async function removeSlack() {
-    if (!confirm("Remove Slack integration? Automated audit notifications will stop.")) return;
     try {
       await fetch("/api/slack", { method: "DELETE", credentials: "include" });
       setSlackStatus({ connected: false });
@@ -1035,7 +1053,7 @@ export default function AccountPage() {
       setNewProjectName("");
       setNewProjectDescription("");
     } catch (err: any) {
-      alert(err.message);
+      showErrorToast(err.message || "Failed to create project. Please try again.");
     }
   }
 
@@ -1052,19 +1070,25 @@ export default function AccountPage() {
       setEditingProject(null);
       setActiveMenu(null);
     } catch {
-      alert("Failed to rename project");
+      showErrorToast("Failed to rename project. Please try again.");
     }
   }
 
-  async function deleteProject(id: string) {
-    if (!confirm("Delete this project? All rules and assets will be removed.")) return;
+  function deleteProject(id: string, name: string) {
+    setPendingDeleteProject({ id, name });
+    setActiveMenu(null);
+  }
+
+  async function executeDeleteProject() {
+    if (!pendingDeleteProject) return;
+    const { id } = pendingDeleteProject;
+    setPendingDeleteProject(null);
     try {
       const res = await fetch(`/api/projects?id=${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error("Failed to delete");
       await fetchProjects();
-      setActiveMenu(null);
     } catch {
-      alert("Failed to delete project");
+      // no-op: failure is silent to avoid blocking the UX
     }
   }
 
@@ -1079,7 +1103,7 @@ export default function AccountPage() {
       await fetchProjects();
       setActiveMenu(null);
     } catch {
-      alert("Failed to set as default");
+      showErrorToast("Failed to set as default. Please try again.");
     }
   }
 
@@ -1112,8 +1136,8 @@ export default function AccountPage() {
       setNewKeyProjectId("");
       setShowNewKeyModal(false);
       await fetchApiKeys();
-    } catch (err: any) {
-      alert(err.message);
+    } catch {
+      showErrorToast("Failed to generate API key. Please try again.");
     }
   }
 
@@ -1169,9 +1193,9 @@ export default function AccountPage() {
     setTimeout(() => setPulseExportToast(null), 3000);
   }
 
-  async function exportPulseCSV() {
+  async function exportPulseCSV(pid: string) {
     if (!user) return;
-    const history = await getDetailedAuditHistory(user.id, projectId || undefined, 100);
+    const history = await getDetailedAuditHistory(user.id, pid || undefined, 100);
     const headers = ["Date", "Target", "Type", "Overall Score", ...CATEGORIES, "Total Violations"];
     const rows = (history as any[]).map((audit) => {
       const cats = audit.violationsByCategory || {};
@@ -1198,11 +1222,11 @@ export default function AccountPage() {
     window.print();
   }
 
-  function copyPulseLink() {
+  function copyPulseLink(pid: string) {
     const url = new URL(window.location.origin + "/pulse");
     url.searchParams.set("period", "30d");
     url.searchParams.set("display", "overall");
-    if (projectId) url.searchParams.set("project", projectId);
+    if (pid) url.searchParams.set("project", pid);
     navigator.clipboard.writeText(url.toString()).then(() => showPulseExportToast("Link copied"));
   }
 
@@ -1250,6 +1274,9 @@ export default function AccountPage() {
             setDefaultProject={setDefaultProject}
             setShowNewProjectModal={setShowNewProjectModal}
             onDeletePulseClick={(project) => { setPendingDeleteProjectPulse(project); setDeleteProjectPulseError(null); }}
+            onExportPDF={(pid) => exportPulsePDF()}
+            onExportCSV={(pid) => exportPulseCSV(pid)}
+            onCopyLink={(pid) => copyPulseLink(pid)}
             router={router}
           />
         )}
@@ -1259,7 +1286,7 @@ export default function AccountPage() {
             githubStatus={githubStatus}
             loadingGithub={loadingGithub}
             connectGitHub={connectGitHub}
-            disconnectGitHub={disconnectGitHub}
+            disconnectGitHub={() => setPendingDisconnectGitHub(true)}
             slackStatus={slackStatus}
             loadingSlack={loadingSlack}
             slackWebhookInput={slackWebhookInput}
@@ -1270,12 +1297,7 @@ export default function AccountPage() {
             slackError={slackError}
             setSlackError={setSlackError}
             saveSlack={saveSlack}
-            removeSlack={removeSlack}
-          />
-        )}
-
-        {activeSection === "api-keys" && (
-          <ApiKeysSection
+            removeSlack={() => setPendingRemoveSlack(true)}
             apiKeys={apiKeys}
             loadingKeys={loadingKeys}
             generatedKey={generatedKey}
@@ -1300,14 +1322,6 @@ export default function AccountPage() {
         )}
 
         {activeSection === "activity" && <ActivitySection />}
-
-        {activeSection === "pulse" && (
-          <PulseSection
-            onExportPDF={exportPulsePDF}
-            onExportCSV={exportPulseCSV}
-            onCopyLink={copyPulseLink}
-          />
-        )}
 
       {/* ── Modals ──────────────────────────────────────────────── */}
 
@@ -1473,6 +1487,129 @@ export default function AccountPage() {
         </div>
       )}
 
+      {pendingDeleteProject && (
+        <div
+          className="fixed inset-0 flex items-center justify-center p-4 z-50"
+          style={{ backgroundColor: "var(--color-overlay, rgba(0,0,0,0.5))" }}
+          onClick={() => setPendingDeleteProject(null)}
+        >
+          <div
+            className="w-full border"
+            style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+              Delete project
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
+              This will permanently delete <strong style={{ fontFamily: "var(--font-jakarta)", fontWeight: 500, color: "var(--ui-text-1)" }}>{pendingDeleteProject.name}</strong> and all associated data. This cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="text" onClick={() => setPendingDeleteProject(null)}>Cancel</Button>
+              <button
+                onClick={executeDeleteProject}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-fill-1)",
+                  background: "var(--relationship-negative)",
+                  border: "none",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                  cursor: "pointer",
+                  lineHeight: "var(--line-height-ui)",
+                }}
+              >
+                Delete project
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pendingDisconnectGitHub && (
+        <div
+          className="fixed inset-0 flex items-center justify-center p-4 z-50"
+          style={{ backgroundColor: "var(--color-overlay, rgba(0,0,0,0.5))" }}
+          onClick={() => setPendingDisconnectGitHub(false)}
+        >
+          <div
+            className="w-full border"
+            style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+              Disconnect GitHub
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
+              This will remove your GitHub integration and disable PR export for all projects. You can reconnect at any time.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="text" onClick={() => setPendingDisconnectGitHub(false)}>Cancel</Button>
+              <button
+                onClick={() => { setPendingDisconnectGitHub(false); disconnectGitHub(); }}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-fill-1)",
+                  background: "var(--relationship-negative)",
+                  border: "none",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                  cursor: "pointer",
+                  lineHeight: "var(--line-height-ui)",
+                }}
+              >
+                Disconnect
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pendingRemoveSlack && (
+        <div
+          className="fixed inset-0 flex items-center justify-center p-4 z-50"
+          style={{ backgroundColor: "var(--color-overlay, rgba(0,0,0,0.5))" }}
+          onClick={() => setPendingRemoveSlack(false)}
+        >
+          <div
+            className="w-full border"
+            style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+              Remove Slack integration
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
+              This will remove your Slack webhook and disable compliance notifications. You can reconnect at any time.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="text" onClick={() => setPendingRemoveSlack(false)}>Cancel</Button>
+              <button
+                onClick={() => { setPendingRemoveSlack(false); removeSlack(); }}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-fill-1)",
+                  background: "var(--relationship-negative)",
+                  border: "none",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                  cursor: "pointer",
+                  lineHeight: "var(--line-height-ui)",
+                }}
+              >
+                Remove
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {pendingRevokeId && (
         <div
           className="fixed inset-0 flex items-center justify-center p-4 z-50"
@@ -1532,6 +1669,27 @@ export default function AccountPage() {
           whiteSpace: "nowrap",
         }}>
           {deleteProjectPulseToast ?? pulseExportToast}
+        </div>
+      )}
+
+      {errorToast && (
+        <div style={{
+          position: "fixed",
+          bottom: "24px",
+          left: "50%",
+          transform: "translateX(-50%)",
+          background: "var(--relationship-negative)",
+          color: "var(--ui-fill-1)",
+          borderRadius: "40px",
+          padding: "10px 20px",
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-secondary)",
+          fontWeight: 500,
+          zIndex: 101,
+          pointerEvents: "none",
+          whiteSpace: "nowrap",
+        }}>
+          {errorToast}
         </div>
       )}
 

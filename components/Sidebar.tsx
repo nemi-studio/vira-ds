@@ -26,8 +26,6 @@ const SETTINGS_GROUPS = [
     items: [
       { id: "projects",     label: "Projects" },
       { id: "integrations", label: "Integrations" },
-      { id: "api-keys",     label: "API Keys" },
-      { id: "pulse",        label: "Pulse" },
     ],
   },
   {

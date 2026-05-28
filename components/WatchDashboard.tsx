@@ -30,7 +30,6 @@ export function WatchDashboard({ userId }: { userId: string }) {
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(false);
   const [urlInput, setUrlInput] = useState("");
-  const [editingUrl, setEditingUrl] = useState(false);
   const [saving, setSaving] = useState(false);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
@@ -75,13 +74,11 @@ export function WatchDashboard({ userId }: { userId: string }) {
     const trimmed = urlInput.trim();
     if (!trimmed) {
       await patch({ monitoredUrl: "" });
-      setEditingUrl(false);
       return;
     }
     if (!trimmed.startsWith("https://")) { setScanError("URL must start with https://"); return; }
     setScanError(null);
     await patch({ monitoredUrl: trimmed });
-    setEditingUrl(false);
   }
 
   async function triggerManualScan() {
@@ -122,6 +119,8 @@ export function WatchDashboard({ userId }: { userId: string }) {
     );
   }
 
+  const isDirty = urlInput !== (project?.monitoredUrl ?? "");
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)", padding: "var(--section-gap)" }}>
       {/* MonitoringConfig card */}
@@ -134,78 +133,55 @@ export function WatchDashboard({ userId }: { userId: string }) {
             </p>
           </div>
 
-          {/* Schedule toggle */}
-          {project && (
-            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 4 }}>
-              <button
-                disabled={saving || !project.monitoredUrl}
-                onClick={() => patch({ scheduleEnabled: !project.scheduleEnabled })}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-full border transition-colors disabled:opacity-40"
-                style={{
-                  fontSize: "var(--text-small)", fontWeight: 600,
-                  ...(project.scheduleEnabled
-                    ? { backgroundColor: "color-mix(in srgb, var(--primary-500) 12%, transparent)", borderColor: "var(--primary-500)", color: "var(--primary-500)" }
-                    : { backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)", color: "var(--ui-text-2)" })
-                }}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${project.scheduleEnabled ? "" : "opacity-50"}`}
-                  style={{ backgroundColor: project.scheduleEnabled ? "var(--primary-500)" : "currentColor" }} />
-                {project.scheduleEnabled ? "Watching" : "Paused"}
-              </button>
-              {!project.monitoredUrl && (
-                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
-                  Add a URL above to enable scheduling.
-                </p>
-              )}
-            </div>
+          {/* Watching/Paused status — only shown when a URL is configured */}
+          {project?.monitoredUrl && (
+            <button
+              disabled={saving}
+              onClick={() => patch({ scheduleEnabled: !project.scheduleEnabled })}
+              className="flex items-center gap-2 px-3 py-1.5 rounded-full border transition-colors disabled:opacity-40"
+              style={{
+                fontSize: "var(--text-small)", fontWeight: 600,
+                ...(project.scheduleEnabled
+                  ? { backgroundColor: "color-mix(in srgb, var(--primary-500) 12%, transparent)", borderColor: "var(--primary-500)", color: "var(--primary-500)" }
+                  : { backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)", color: "var(--ui-text-2)" })
+              }}
+            >
+              <span className={`w-1.5 h-1.5 rounded-full ${project.scheduleEnabled ? "" : "opacity-50"}`}
+                style={{ backgroundColor: project.scheduleEnabled ? "var(--primary-500)" : "currentColor" }} />
+              {project.scheduleEnabled ? "Watching" : "Paused"}
+            </button>
           )}
         </div>
 
-        {/* URL row */}
+        {/* URL input — always visible */}
         <div className="space-y-2">
-          <label style={{ fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>Monitored URL</label>
-          {editingUrl ? (
-            <div className="flex gap-2">
-              <input
-                autoFocus
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") saveUrl(); if (e.key === "Escape") { setEditingUrl(false); setUrlInput(project?.monitoredUrl || ""); } }}
-                placeholder="https://yoursite.com"
-                className="flex-1 px-3 py-2 rounded-lg border outline-none focus:ring-2"
-                style={{
-                  fontSize: "var(--text-secondary)",
-                  backgroundColor: "var(--ui-bg-2)",
-                  borderColor: "var(--color-border)",
-                  color: "var(--ui-text-1)",
-                  fontFamily: "var(--font-jetbrains)",
-                  "--tw-ring-color": "var(--primary-500)",
-                } as React.CSSProperties}
-              />
-              <Button variant="primary" loading={saving} onClick={saveUrl}>Save</Button>
-              <Button variant="ghost" onClick={() => { setEditingUrl(false); setUrlInput(project?.monitoredUrl || ""); setScanError(null); }}>Cancel</Button>
-            </div>
-          ) : (
-            <div className="flex items-center gap-2">
-              <div
-                className="flex-1 px-3 py-2 rounded-lg border cursor-pointer truncate"
-                style={{
-                  fontSize: "var(--text-secondary)",
-                  backgroundColor: "var(--ui-bg-2)",
-                  borderColor: "var(--color-border)",
-                  color: project?.monitoredUrl ? "var(--ui-text-1)" : "var(--ui-text-2)",
-                  fontFamily: project?.monitoredUrl ? "var(--font-jetbrains)" : "var(--font-jakarta)",
-                }}
-                onClick={() => setEditingUrl(true)}
-              >
-                {project?.monitoredUrl || "No URL configured — click to add one"}
-              </div>
-              {project?.monitoredUrl && (
+          <div className="flex gap-2">
+            <input
+              value={urlInput}
+              onChange={(e) => { setUrlInput(e.target.value); setScanError(null); }}
+              onKeyDown={(e) => { if (e.key === "Enter") saveUrl(); if (e.key === "Escape") { setUrlInput(project?.monitoredUrl || ""); setScanError(null); } }}
+              placeholder="https://yoursite.com"
+              className="flex-1 px-3 py-2 rounded-lg border outline-none focus:ring-2"
+              style={{
+                fontSize: "var(--text-secondary)",
+                backgroundColor: "var(--ui-bg-2)",
+                borderColor: "var(--color-border)",
+                color: "var(--ui-text-1)",
+                fontFamily: "var(--font-jetbrains)",
+                "--tw-ring-color": "var(--primary-500)",
+              } as React.CSSProperties}
+            />
+            {isDirty ? (
+              <>
+                <Button variant="primary" loading={saving} onClick={saveUrl}>Save</Button>
+                <Button variant="ghost" onClick={() => { setUrlInput(project?.monitoredUrl || ""); setScanError(null); }}>Cancel</Button>
+              </>
+            ) : (
+              project?.monitoredUrl && (
                 <Button variant="text-danger" size="sm" onClick={() => setShowRemoveConfirm(true)}>Remove</Button>
-              )}
-              <Button variant="ghost" size="sm" onClick={() => setEditingUrl(true)}>Edit</Button>
-            </div>
-          )}
+              )
+            )}
+          </div>
           {scanError && <p style={{ fontSize: "var(--text-small)", color: "var(--color-destructive)" }}>{scanError}</p>}
         </div>
 
@@ -213,7 +189,6 @@ export function WatchDashboard({ userId }: { userId: string }) {
         {project && (
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-2">
-              <span style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Schedule:</span>
               {(["daily", "weekly"] as const).map((f) => (
                 <Chip
                   key={f}

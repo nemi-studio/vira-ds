@@ -444,9 +444,13 @@ export function PulseDashboard() {
   const [error, setError] = useState(false);
 
   // New state
-  const { projectId: contextProjectId, setProjectId } = useProject();
+  const { projectId: contextProjectId } = useProject();
   const [projects, setProjects] = useState<Project[]>([]);
   const [retryCount, setRetryCount] = useState(0);
+  // Local project selection for the Compliance history chart — independent of global nav
+  const [tableProjectId, setTableProjectId] = useState<string | null>(contextProjectId);
+  const [chartTrend, setChartTrend] = useState<TrendPoint[]>([]);
+  const [chartLoading, setChartLoading] = useState(false);
   const [chartPeriod, setChartPeriod] = useState("30d");
   const [displayCategories, setDisplayCategories] = useState<string[]>(["Overall score"]);
   const [offenderPeriod, setOffenderPeriod] = useState("30d");
@@ -503,6 +507,28 @@ export function PulseDashboard() {
       .catch(() => {});
   }, []);
 
+  // When the global nav project changes, reset the chart dropdown to match
+  useEffect(() => {
+    setTableProjectId(contextProjectId);
+  }, [contextProjectId]);
+
+  // Keep chartTrend in sync with main data when table project matches global
+  useEffect(() => {
+    if (!data) return;
+    if (tableProjectId === contextProjectId) setChartTrend(data.trend);
+  }, [data, tableProjectId, contextProjectId]);
+
+  // Fetch chart data independently when the table project differs from global
+  useEffect(() => {
+    if (!tableProjectId || tableProjectId === contextProjectId) return;
+    setChartLoading(true);
+    fetch(`/api/pulse?projectId=${tableProjectId}`)
+      .then((r) => r.json())
+      .then((d) => setChartTrend(d.trend ?? []))
+      .catch(() => {})
+      .finally(() => setChartLoading(false));
+  }, [tableProjectId, contextProjectId]);
+
   function showToast(msg: string) {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3000);
@@ -527,9 +553,9 @@ export function PulseDashboard() {
   const { trend, health, topOffenders, categoryBreakdown, lastAuditDelta, lastAuditAt } = data;
   const topCategory = categoryBreakdown[0] ?? null;
   const totalViolations = categoryBreakdown.reduce((sum, c) => sum + c.count, 0);
-  const filteredTrend = filterByPeriod(trend, chartPeriod);
+  const filteredTrend = filterByPeriod(chartTrend, chartPeriod);
   const insights = computeInsights(trend, categoryBreakdown, chartPeriod, lastAuditAt);
-  const currentProject = projects.find((p) => p._id === contextProjectId);
+  const tableProject = projects.find((p) => p._id === tableProjectId);
   const periodLabel = PERIOD_OPTIONS.find((p) => p.value === chartPeriod)?.label ?? "30 days";
 
   const deltaStr = formatDelta(lastAuditDelta?.delta ?? null);
@@ -644,15 +670,16 @@ export function PulseDashboard() {
 
             <div className="vira-print-hide" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
 
-              {/* Project selector */}
+              {/* Project selector — local to the chart, does not change global nav */}
               <div ref={projectMenuRef} style={{ position: "relative" }}>
                 <Button
                   variant="ghost"
                   icon="expand_more"
                   iconPosition="right"
                   onClick={() => setShowProjectMenu((v) => !v)}
+                  loading={chartLoading}
                 >
-                  {currentProject?.name ?? "All projects"}
+                  {tableProject?.name ?? "All projects"}
                 </Button>
                 {showProjectMenu && (
                   <div style={{ ...dropdownPanelStyle, minWidth: "180px" }}>
@@ -662,11 +689,11 @@ export function PulseDashboard() {
                         type="button"
                         style={{
                           ...menuItemStyle,
-                          fontWeight: p._id === contextProjectId ? 600 : 400,
-                          color: p._id === contextProjectId ? "var(--primary-500)" : "var(--ui-text-1)",
+                          fontWeight: p._id === tableProjectId ? 600 : 400,
+                          color: p._id === tableProjectId ? "var(--primary-500)" : "var(--ui-text-1)",
                         }}
                         onClick={() => {
-                          setProjectId(p._id);
+                          setTableProjectId(p._id);
                           setShowProjectMenu(false);
                         }}
                         onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
