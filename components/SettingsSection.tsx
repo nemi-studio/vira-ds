@@ -71,12 +71,10 @@ export function SettingsSection({
           <span
             style={{
               fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-small)",
+              fontSize: "var(--text-section)",
               fontWeight: 600,
-              color: "var(--relationship-negative)",
-              textTransform: "uppercase",
-              letterSpacing: "0.06em",
-            } as CSSProperties}
+              color: "var(--ui-text-1)",
+            }}
           >
             Danger zone
           </span>
