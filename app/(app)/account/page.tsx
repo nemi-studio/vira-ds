@@ -107,7 +107,7 @@ function ProfileSection({
     <SettingsSection title="Profile" description="Manage your name, photo, and preferences.">
 
       {/* Avatar row */}
-      <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "24px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "var(--section-gap)" }}>
         {hasPhoto ? (
           <div style={{ width: 40, height: 40, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}>
             <img src={user.imageUrl} alt="Profile" style={{ width: 40, height: 40, objectFit: "cover" }} />
@@ -139,7 +139,7 @@ function ProfileSection({
       </div>
 
       {/* Display name */}
-      <div style={{ marginBottom: "20px" }}>
+      <div style={{ marginBottom: "var(--1-25)" }}>
         <label style={fieldLabelStyle}>Display name</label>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <input
@@ -161,7 +161,7 @@ function ProfileSection({
       </div>
 
       {/* Timezone */}
-      <div style={{ marginBottom: "28px" }}>
+      <div style={{ marginBottom: "var(--1-75)" }}>
         <label style={fieldLabelStyle}>Timezone</label>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 8px" }}>
           Used for Watch scheduling and audit timestamps.
@@ -190,9 +190,9 @@ function ProfileSection({
 
       {/* Appearance */}
       <div style={{ marginBottom: "28px" }}>
-        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px" }}>
+        <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px" }}>
           Appearance
-        </h2>
+        </h3>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 16px" }}>
           Choose how Vira looks on this device
         </p>
@@ -206,7 +206,7 @@ function ProfileSection({
       </div>
 
       {/* Sign out */}
-      <div style={{ borderTop: "1px solid var(--ui-border)", paddingTop: "20px" }}>
+      <div style={{ borderTop: "1px solid var(--ui-border)", paddingTop: "var(--1-25)" }}>
         <Button variant="ghost" onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}>Sign out</Button>
       </div>
 
@@ -298,14 +298,14 @@ function ProjectsSection({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       {showSuccess && (
-        <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 rounded-xl p-4 mb-6">
+        <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 rounded-xl" style={{ padding: "var(--card-gap)", marginBottom: "var(--section-gap)" }}>
           <div className="flex items-center gap-2">
             <div className="w-5 h-5 rounded-full bg-green-500 flex items-center justify-center">
               <svg className="w-3 h-3 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "#15803d" }}>
+            <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--relationship-positive)" }}>
               Successfully connected to GitHub!
             </span>
           </div>
@@ -368,7 +368,7 @@ function ProjectsSection({
                   {activeMenu === project._id && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
-                      <div style={{ position: "absolute", right: 0, marginTop: "4px", width: "192px", borderRadius: "var(--radius-s)", zIndex: 20, backgroundColor: "var(--ui-fill-1)", border: "1px solid var(--ui-border)", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", padding: "4px" }}>
+                      <div style={{ position: "absolute", right: 0, marginTop: "4px", width: "192px", borderRadius: "var(--radius-xs)", zIndex: 20, backgroundColor: "var(--ui-fill-1)", border: "1px solid var(--ui-border)", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", padding: "4px" }}>
                         <button
                           onClick={() => { setEditingProject(project._id); setEditName(project.name); setActiveMenu(null); }}
                           style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--ui-text-1)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)" }}
@@ -417,8 +417,8 @@ function ProjectsSection({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                gap: 16,
-                padding: "16px",
+                gap: "var(--1)",
+                padding: "var(--1)",
                 borderBottom: i < projects.length - 1 ? "1px solid var(--color-border)" : "none",
               }}
             >
@@ -454,8 +454,8 @@ function ProjectsSection({
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
-                gap: 16,
-                padding: "16px",
+                gap: "var(--1)",
+                padding: "var(--1)",
                 borderBottom: "1px solid color-mix(in srgb, var(--relationship-negative) 20%, transparent)",
               }}
             >
@@ -499,7 +499,7 @@ function ProjectsSection({
               alignItems: "center",
               justifyContent: "space-between",
               gap: 16,
-              padding: "20px 16px",
+              padding: "var(--1-25) var(--1)",
               borderTop: projects.length > 0
                 ? "1px solid color-mix(in srgb, var(--relationship-negative) 40%, transparent)"
                 : "none",
@@ -1231,7 +1231,7 @@ export default function AccountPage() {
   const atProjectLimit = subscription && projects.length >= subscription.projectLimit;
 
   return (
-    <div style={{ padding: "var(--1-5)" }}>
+    <div style={{ maxWidth: "720px", marginLeft: "auto", marginRight: "auto", padding: "var(--section-gap)" }}>
 
         {activeSection === "profile" && (
           <ProfileSection
@@ -1327,7 +1327,7 @@ export default function AccountPage() {
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                 </svg>
               </div>
-              <h2 className="mb-2" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>Project Limit Reached</h2>
+              <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "var(--0-5)" }}>Project Limit Reached</h2>
               <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
                 You&apos;ve reached your limit of 3 projects. Upgrade to add unlimited projects.
               </p>
@@ -1343,7 +1343,7 @@ export default function AccountPage() {
       {showNewKeyModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewKeyModal(false)}>
           <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-lg)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-h2 mb-4" style={{ color: "var(--ui-text-1)" }}>Generate API key</h2>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "var(--1)" }}>Generate API key</h2>
             <div className="space-y-4">
               <div>
                 <label className="block mb-1" style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>Key name</label>
@@ -1383,7 +1383,7 @@ export default function AccountPage() {
           onClick={() => !deleteLoading && setShowDeleteModal(false)}
         >
           <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "var(--0-75)" }}>
               Delete all your data?
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
@@ -1408,7 +1408,7 @@ export default function AccountPage() {
       {showNewProjectModal && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowNewProjectModal(false)}>
           <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-lg)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-h2 mb-4" style={{ color: "var(--ui-text-1)" }}>Create new project</h2>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "var(--1)" }}>Create new project</h2>
             <div className="space-y-4">
               <div>
                 <label className="block mb-1" style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>Project name</label>
@@ -1445,7 +1445,7 @@ export default function AccountPage() {
           onClick={() => !deleteProjectPulseLoading && setPendingDeleteProjectPulse(null)}
         >
           <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "var(--0-75)" }}>
               Delete Pulse data for {pendingDeleteProjectPulse.name}?
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
@@ -1491,7 +1491,7 @@ export default function AccountPage() {
             style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "var(--0-75)" }}>
               Delete project
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
@@ -1532,7 +1532,7 @@ export default function AccountPage() {
             style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "var(--0-75)" }}>
               Disconnect GitHub
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
@@ -1573,7 +1573,7 @@ export default function AccountPage() {
             style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "var(--0-75)" }}>
               Remove Slack integration
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
@@ -1614,7 +1614,7 @@ export default function AccountPage() {
             style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "var(--0-75)" }}>
               Revoke API key?
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
@@ -1653,7 +1653,7 @@ export default function AccountPage() {
           background: "var(--ui-text-1)",
           color: "var(--ui-fill-1)",
           borderRadius: "40px",
-          padding: "10px 20px",
+          padding: "var(--0-625) var(--1-25)",
           fontFamily: "var(--font-jakarta)",
           fontSize: "var(--text-secondary)",
           fontWeight: 500,
@@ -1674,7 +1674,7 @@ export default function AccountPage() {
           background: "var(--relationship-negative)",
           color: "var(--ui-fill-1)",
           borderRadius: "40px",
-          padding: "10px 20px",
+          padding: "var(--0-625) var(--1-25)",
           fontFamily: "var(--font-jakarta)",
           fontSize: "var(--text-secondary)",
           fontWeight: 500,

@@ -124,7 +124,7 @@ export function WatchDashboard({ userId }: { userId: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)", padding: "var(--section-gap)" }}>
       {/* MonitoringConfig card */}
-      <div className="rounded-2xl border p-6 space-y-5" style={{ backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
+      <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", padding: "var(--section-gap)", backgroundColor: "var(--ui-bg-1)", display: "flex", flexDirection: "column", gap: "var(--1-25)" }}>
         <div className="flex items-start justify-between gap-4">
           <div>
             <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", margin: 0 }}>Monitoring</h2>
@@ -138,16 +138,31 @@ export function WatchDashboard({ userId }: { userId: string }) {
             <button
               disabled={saving}
               onClick={() => patch({ scheduleEnabled: !project.scheduleEnabled })}
-              className="flex items-center gap-2 px-3 py-1.5 rounded-full border transition-colors disabled:opacity-40"
+              className="transition-colors disabled:opacity-40"
               style={{
-                fontSize: "var(--text-small)", fontWeight: 600,
+                display: "flex",
+                alignItems: "center",
+                gap: "var(--0-5)",
+                padding: "var(--0-375) var(--0-75)",
+                borderRadius: "var(--radius-pill)",
+                border: "1px solid",
+                fontSize: "var(--text-small)",
+                fontWeight: 600,
                 ...(project.scheduleEnabled
                   ? { backgroundColor: "color-mix(in srgb, var(--primary-500) 12%, transparent)", borderColor: "var(--primary-500)", color: "var(--primary-500)" }
                   : { backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)", color: "var(--ui-text-2)" })
               }}
             >
-              <span className={`w-1.5 h-1.5 rounded-full ${project.scheduleEnabled ? "" : "opacity-50"}`}
-                style={{ backgroundColor: project.scheduleEnabled ? "var(--primary-500)" : "currentColor" }} />
+              <span
+                style={{
+                  width: "var(--0-375)",
+                  height: "var(--0-375)",
+                  borderRadius: "var(--radius-pill)",
+                  flexShrink: 0,
+                  opacity: project.scheduleEnabled ? 1 : 0.5,
+                  backgroundColor: project.scheduleEnabled ? "var(--primary-500)" : "currentColor",
+                }}
+              />
               {project.scheduleEnabled ? "Watching" : "Paused"}
             </button>
           )}
@@ -161,14 +176,14 @@ export function WatchDashboard({ userId }: { userId: string }) {
               onChange={(e) => { setUrlInput(e.target.value); setScanError(null); }}
               onKeyDown={(e) => { if (e.key === "Enter") saveUrl(); if (e.key === "Escape") { setUrlInput(project?.monitoredUrl || ""); setScanError(null); } }}
               placeholder="https://yoursite.com"
-              className="flex-1 px-3 py-2 rounded-lg border outline-none focus:ring-2"
+              className="flex-1 px-3 py-2 rounded-lg border"
               style={{
                 fontSize: "var(--text-secondary)",
                 backgroundColor: "var(--ui-bg-2)",
                 borderColor: "var(--color-border)",
                 color: "var(--ui-text-1)",
                 fontFamily: "var(--font-jetbrains)",
-                "--tw-ring-color": "var(--primary-500)",
+                outlineColor: "var(--primary-500)",
               } as React.CSSProperties}
             />
             {isDirty ? (

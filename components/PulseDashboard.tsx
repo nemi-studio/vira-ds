@@ -408,7 +408,7 @@ function ComplianceChart({ data }: { data: TrendPoint[] }) {
 
 function Skeleton() {
   return (
-    <div className="animate-pulse" style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap, var(--card-gap))" }}>
+    <div className="animate-pulse" style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       <div style={{ height: "44px", background: "var(--ui-fill-3)", borderRadius: 0 }} />
       <div style={{ height: "440px", background: "var(--ui-fill-3)", borderRadius: "var(--card-radius-metric)" }} />
       {[56, 56].map((h, i) => (
@@ -603,7 +603,7 @@ export function PulseDashboard() {
         }
       `}</style>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap, var(--card-gap))" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
 
         {/* ── Part 1: Compact summary strip ───────────────────────────────── */}
         <div style={{
@@ -814,7 +814,7 @@ export function PulseDashboard() {
                     background: "var(--ui-fill-2)",
                     border: "1px solid var(--ui-border)",
                     borderRadius: "var(--card-radius-list)",
-                    padding: "var(--1, 16px)",
+                    padding: "var(--1)",
                     display: "flex",
                     gap: "10px",
                     alignItems: "flex-start",

@@ -85,7 +85,7 @@ function WaveLoader({ message }: { message: string }) {
           />
         ))}
       </div>
-      <p style={{ fontSize: "0.875rem", color: "var(--ui-text-muted)", fontFamily: "var(--font-lora), Georgia, serif" }}>
+      <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-muted)", fontFamily: "var(--font-lora), Georgia, serif" }}>
         {message}
       </p>
     </div>
@@ -169,9 +169,9 @@ function FieldInput({
         placeholder={placeholder}
         style={{
           width: "100%",
-          padding: "10px 14px",
+          padding: "var(--0-625) var(--0-875)",
           borderRadius: "var(--radius-sm)",
-          border: `1px solid ${error ? "#ef4444" : "var(--color-border)"}`,
+          border: `1px solid ${error ? "var(--color-destructive)" : "var(--color-border)"}`,
           background: "var(--ui-bg-1)",
           color: "var(--ui-text-1)",
           fontSize: "0.9375rem",
@@ -181,12 +181,12 @@ function FieldInput({
         }}
       />
       {error && (
-        <p style={{ marginTop: 4, fontSize: "0.75rem", color: "#ef4444", fontFamily: "var(--font-jakarta), system-ui, sans-serif" }}>
+        <p style={{ marginTop: 4, fontSize: "var(--text-small)", color: "var(--color-destructive)", fontFamily: "var(--font-jakarta), system-ui, sans-serif" }}>
           {error}
         </p>
       )}
       {hint && !error && (
-        <p style={{ marginTop: 4, fontSize: "0.75rem", color: "var(--ui-text-muted)", fontFamily: "var(--font-jakarta), system-ui, sans-serif" }}>
+        <p style={{ marginTop: 4, fontSize: "var(--text-small)", color: "var(--ui-text-muted)", fontFamily: "var(--font-jakarta), system-ui, sans-serif" }}>
           {hint}
         </p>
       )}
@@ -206,7 +206,7 @@ function BackBtn({ onClick }: { onClick: () => void }) {
         color: "var(--ui-text-muted)",
         fontSize: "0.8125rem",
         fontFamily: "var(--font-jakarta), system-ui, sans-serif",
-        padding: "0 0 24px 0",
+        padding: "0 0 var(--section-gap) 0",
         display: "block",
       }}
     >
@@ -501,7 +501,7 @@ export default function OnboardingPage() {
                     style={{
                       flex: 1,
                       minWidth: 140,
-                      padding: "10px 14px",
+                      padding: "var(--0-625) var(--0-875)",
                       borderRadius: 8,
                       border: `1px solid ${firstNameError ? "var(--color-vira-primary-500)" : "var(--ui-border)"}`,
                       background: "var(--ui-fill-1)",
@@ -519,7 +519,7 @@ export default function OnboardingPage() {
                     style={{
                       flex: 1,
                       minWidth: 140,
-                      padding: "10px 14px",
+                      padding: "var(--0-625) var(--0-875)",
                       borderRadius: 8,
                       border: "1px solid var(--ui-border)",
                       background: "var(--ui-fill-1)",
@@ -695,7 +695,7 @@ export default function OnboardingPage() {
               <div
                 style={{
                   marginTop: 32,
-                  padding: 24,
+                  padding: "var(--section-gap)",
                   borderRadius: "var(--radius-md)",
                   background: "var(--color-vira-accent-50)",
                   border: "1px solid var(--color-vira-accent-200)",
@@ -717,7 +717,7 @@ export default function OnboardingPage() {
                     type="button"
                     onClick={() => { auditStartedRef.current = false; setScanStarted(false); setTokenCheckError(null); setStep(3); }}
                     style={{
-                      padding: "10px 20px",
+                      padding: "var(--0-625) var(--1-25)",
                       borderRadius: "var(--radius-sm)",
                       background: "var(--color-vira-accent-500)",
                       color: "#fff",
@@ -804,7 +804,7 @@ export default function OnboardingPage() {
             <div style={{ marginTop: 24 }}>
               <div
                 style={{
-                  padding: 24,
+                  padding: "var(--section-gap)",
                   borderRadius: "var(--radius-md)",
                   background: "var(--ui-bg-1)",
                   border: "1px solid var(--color-border)",

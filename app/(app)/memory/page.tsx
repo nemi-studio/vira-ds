@@ -270,8 +270,8 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: Ca
         flex: 1,
         display: "flex",
         flexDirection: "column",
-        padding: "12px",
-        gap: "8px",
+        padding: "var(--0-75)",
+        gap: "var(--0-5)",
         minWidth: 0,
         overflow: "hidden",
       }}>
@@ -329,7 +329,7 @@ function SizeCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdit }
   const pct = max > min ? Math.max(4, ((px - min) / (max - min)) * 96 + 4) : 50;
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
-      <div style={{ padding: "16px", flex: 1 }}>
+      <div style={{ padding: "var(--1)", flex: 1 }}>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
@@ -349,7 +349,7 @@ function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdi
   const pct = max > min ? Math.max(4, ((px - min) / (max - min)) * 96 + 4) : 50;
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
-      <div style={{ padding: "16px", flex: 1 }}>
+      <div style={{ padding: "var(--1)", flex: 1 }}>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
@@ -374,7 +374,7 @@ function RadiusCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
   const px = Math.min(parsePx(rule.value), 32);
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
-      <div style={{ padding: "16px", flex: 1 }}>
+      <div style={{ padding: "var(--1)", flex: 1 }}>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
@@ -408,7 +408,7 @@ function MotionCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
         ...({ "--m-dur": dur, "--m-ease": ease || "ease" } as React.CSSProperties),
       }}
     >
-      <div style={{ padding: "16px", flex: 1 }}>
+      <div style={{ padding: "var(--1)", flex: 1 }}>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
@@ -426,7 +426,7 @@ function MotionCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
 function OtherCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardProps) {
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
-      <div style={{ padding: "16px", flex: 1 }}>
+      <div style={{ padding: "var(--1)", flex: 1 }}>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
@@ -494,7 +494,7 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
           Sync your Figma design tokens to Memory
         </h2>
 
-        <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "8px" }}>
+        <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
           {[
             "Install the 'Vira' plugin from Figma Community",
             "Go to Account → API Keys and generate a key for this project",
@@ -507,7 +507,7 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
           ))}
         </ol>
 
-        <div style={{ display: "flex", gap: "8px" }}>
+        <div style={{ display: "flex", gap: "var(--0-5)" }}>
           <a
             href={FIGMA_PLUGIN_URL}
             target="_blank"
@@ -1201,7 +1201,7 @@ function Toast({ message }: { message: string }) {
       background: "var(--ui-text-1)",
       color: "var(--ui-fill-1)",
       borderRadius: "40px",
-      padding: "10px 20px",
+      padding: "var(--0-625) var(--1-25)",
       fontFamily: "var(--font-jakarta)",
       fontSize: "var(--text-secondary)",
       fontWeight: 500,
@@ -1908,7 +1908,7 @@ export default function MemoryPage() {
             style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "12px" }}>
               Delete all tokens
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
@@ -1949,7 +1949,7 @@ export default function MemoryPage() {
             style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "12px" }}>
               Delete selected tokens
             </h2>
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>

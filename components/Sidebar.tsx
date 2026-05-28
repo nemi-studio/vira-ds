@@ -236,7 +236,7 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
       </button>
 
       <div style={{ padding: "4px 0 2px" }}>
-        <div style={{ padding: "4px 12px 6px", fontSize: "var(--text-small)", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)", fontWeight: 500, letterSpacing: "0.08em" }}>
+        <div style={{ padding: "var(--0-25) var(--0-75) var(--0-375)", fontSize: "var(--text-small)", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)", fontWeight: 500, letterSpacing: "0.08em" }}>
           Theme
         </div>
         <div style={{ display: "flex", gap: "4px", padding: "0 4px" }}>
@@ -261,7 +261,7 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
                   justifyContent: "center",
                   padding: "6px",
                   borderRadius: "var(--chip-radius)",
-                  border: active ? "none" : "var(--chip-border-width, 1px) solid var(--ui-border)",
+                  border: active ? "none" : "var(--chip-border-width) solid var(--ui-border)",
                   background: active ? "var(--ui-text-1)" : "var(--ui-fill-3)",
                   color: active ? "var(--ui-fill-1)" : "var(--ui-text-2)",
                   cursor: "pointer",

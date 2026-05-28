@@ -132,8 +132,8 @@ function ScanHistoryRow({
       <div style={{
         display: "grid",
         gridTemplateColumns: "1fr 70px 55px 80px 90px 90px",
-        gap: "12px",
-        padding: "10px 16px",
+        gap: "var(--0-75)",
+        padding: "var(--0-625) var(--1)",
         alignItems: "center",
         borderBottom: isExpanded || !isLast ? "1px solid var(--ui-border)" : "none",
         background: isExpanded ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
@@ -295,7 +295,7 @@ function DiffBlock({ diff }: { diff: string }) {
       fontSize: "var(--text-small)",
       border: "1px solid var(--ui-border)",
       borderRadius: "6px",
-      padding: "10px 12px",
+      padding: "var(--0-625) var(--0-75)",
       overflowX: "auto",
       margin: 0,
       lineHeight: "var(--line-height-prose)",
@@ -336,8 +336,8 @@ function SkeletonCard() {
       background: "var(--ui-fill-2)",
       border: "1px solid var(--ui-border)",
       borderRadius: "var(--card-radius-list)",
-      padding: "16px",
-      marginBottom: "12px",
+      padding: "var(--1)",
+      marginBottom: "var(--0-75)",
     }}>
       <style>{`
         @keyframes record-pulse {
@@ -449,8 +449,8 @@ function FixCard({
       background: "var(--ui-fill-2)",
       border: "1px solid var(--ui-border)",
       borderRadius: "var(--card-radius-list)",
-      padding: "16px",
-      marginBottom: "12px",
+      padding: "var(--1)",
+      marginBottom: "var(--0-75)",
     }}>
       {/* Top row */}
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: "12px", marginBottom: "8px" }}>
@@ -1010,7 +1010,7 @@ export default function RecordDashboard({ userId }: { userId: string }) {
 
       {/* Undo dismiss toast */}
       {undoToast && (
-        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "var(--ui-text-1)", color: "var(--ui-fill-1)", borderRadius: "40px", padding: "10px 8px 10px 20px", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, zIndex: 100, display: "flex", alignItems: "center", gap: "12px", whiteSpace: "nowrap" }}>
+        <div style={{ position: "fixed", bottom: "24px", left: "50%", transform: "translateX(-50%)", background: "var(--ui-text-1)", color: "var(--ui-fill-1)", borderRadius: "40px", padding: "var(--0-625) var(--0-5) var(--0-625) var(--1-25)", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, zIndex: 100, display: "flex", alignItems: "center", gap: "12px", whiteSpace: "nowrap" }}>
           Fix dismissed.
           <button
             onClick={handleUndo}
