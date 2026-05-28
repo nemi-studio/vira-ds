@@ -14,14 +14,27 @@ export async function GET() {
 
     let subscription = await Subscription.findOne({ userId });
 
-    // Create default free subscription if none exists
+    // Create default free subscription if none exists.
+    // stripeCustomerId is required by the schema but is only available after Stripe
+    // is configured. If the create fails (e.g. ValidationError on stripeCustomerId),
+    // return a synthetic free-tier object so the paywall UI renders correctly without
+    // a 500 crashing the page.
     if (!subscription) {
-      subscription = await Subscription.create({
-        userId,
-        plan: "free",
-        status: "active",
-        projectLimit: 3, // Changed from 1 to 3
-      });
+      try {
+        subscription = await Subscription.create({
+          userId,
+          plan: "free",
+          status: "active",
+          projectLimit: 3,
+        });
+      } catch {
+        return NextResponse.json({
+          userId,
+          plan: "free",
+          status: "active",
+          projectLimit: 3,
+        });
+      }
     }
 
     return NextResponse.json(subscription);

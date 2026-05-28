@@ -172,7 +172,7 @@ export default function ProjectSelector() {
               <button
                 onClick={() => {
                   setShowDropdown(false);
-                  router.push("/account#projects");
+                  router.push("/account?section=projects");
                 }}
                 className="w-full text-left px-3 py-2 rounded-lg hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
                 style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--primary-500)" }}

@@ -835,6 +835,16 @@ export default function AccountPage() {
     };
   }, []);
 
+  // Activate the correct section when arriving via ?section=projects (ProjectSelector "New project").
+  // Reads the query param, sets the section, then replaces the URL to the clean hash form so
+  // subsequent SettingsNavLink clicks see a plain /account#<section> URL and never stack hashes.
+  useEffect(() => {
+    const section = searchParams.get("section");
+    if (!section || !(VALID_SECTIONS as string[]).includes(section)) return;
+    setActiveSection(section as ActiveSection);
+    router.replace(`/account#${section}`);
+  }, [searchParams, router]);
+
   // GitHub state
   const [githubStatus, setGithubStatus] = useState<{ connected: boolean; username?: string }>({ connected: false });
   const [loadingGithub, setLoadingGithub] = useState(true);
@@ -1160,6 +1170,12 @@ export default function AccountPage() {
         throw new Error(data.error || "Failed to delete data");
       }
       setDeleteSuccess(true);
+      console.log("[deleteAllData] deletion successful, signing out");
+      try {
+        await clerk.signOut();
+      } finally {
+        router.push("/onboarding");
+      }
     } catch (err: any) {
       setDeleteError(err.message);
     } finally {

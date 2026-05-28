@@ -130,13 +130,18 @@ function SettingsNavLink({
   active: boolean;
   onNavigate: (id: string) => void;
 }) {
+  const router = useRouter();
   const [hovered, setHovered] = useState(false);
   const bg = active ? "var(--ui-fill-4)" : hovered ? "var(--ui-fill-2)" : "transparent";
 
   return (
     <Link
       href={`/account#${sectionId}`}
-      onClick={() => onNavigate(sectionId)}
+      onClick={(e) => {
+        e.preventDefault();
+        router.replace(`/account#${sectionId}`);
+        onNavigate(sectionId);
+      }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
@@ -402,10 +407,42 @@ function UserRow() {
 export default function Sidebar() {
   const { open: openSearch } = useSearch();
   const router = useRouter();
+  const pathname = usePathname();
   const [sidebarState, setSidebarState] = useState<SidebarState>("main");
   const [activeSection, setActiveSection] = useState<string>("profile");
   const [settingsBtnHovered, setSettingsBtnHovered] = useState(false);
   const [backBtnHovered, setBackBtnHovered] = useState(false);
+
+  const prevPathname = useRef(pathname);
+
+  // On mount: if the page loaded directly at /account, enter settings and read the active section.
+  useEffect(() => {
+    if (window.location.pathname !== "/account") return;
+    setSidebarState("settings");
+    const hash = window.location.hash.slice(1);
+    const validIds = SETTINGS_GROUPS.flatMap((g) => g.items).map((i) => i.id);
+    if (validIds.includes(hash)) setActiveSection(hash);
+  }, []);
+
+  // On navigation: auto-switch to settings when arriving at /account from another page.
+  // Uses prevPathname to avoid re-triggering after the user clicks the sidebar back button
+  // (which stays on /account in main mode).
+  useEffect(() => {
+    if (pathname === "/account" && prevPathname.current !== "/account") {
+      setSidebarState("settings");
+      const search = new URLSearchParams(window.location.search);
+      const sectionParam = search.get("section");
+      const hash = window.location.hash.slice(1);
+      const validIds = SETTINGS_GROUPS.flatMap((g) => g.items).map((i) => i.id);
+      const section = (sectionParam && validIds.includes(sectionParam))
+        ? sectionParam
+        : validIds.includes(hash)
+        ? hash
+        : null;
+      if (section) setActiveSection(section);
+    }
+    prevPathname.current = pathname;
+  }, [pathname]);
 
   function enterSettings() {
     setSidebarState("settings");
