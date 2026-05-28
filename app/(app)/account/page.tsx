@@ -104,6 +104,7 @@ function ProfileSection({
   const fieldLabelStyle: React.CSSProperties = { fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", display: "block", margin: "0 0 6px" };
 
   return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
     <SettingsSection title="Profile" description="Manage your name, photo, and preferences.">
 
       {/* Avatar row */}
@@ -211,6 +212,7 @@ function ProfileSection({
       </div>
 
     </SettingsSection>
+    </div>
   );
 }
 
@@ -226,6 +228,7 @@ function BillingSection({
   router: RouterLike;
 }) {
   return (
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
     <SettingsSection title="Billing" description="Your current subscription plan and usage.">
       <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 4px", textTransform: "capitalize" }}>
         {subscription?.plan ?? "Free"}
@@ -239,6 +242,7 @@ function BillingSection({
         <Button variant="primary" onClick={() => router.push("/pricing")}>Upgrade to Pro</Button>
       )}
     </SettingsSection>
+    </div>
   );
 }
 
