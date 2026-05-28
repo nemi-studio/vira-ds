@@ -18,6 +18,7 @@ const descriptionStyle: CSSProperties = {
 };
 
 const cardBase: CSSProperties = {
+  width: "100%",
   border: "1px solid var(--color-border)",
   borderRadius: "var(--card-radius-list)",
   backgroundColor: "var(--ui-bg-1)",
@@ -55,6 +56,7 @@ export function SettingsSection({
     return (
       <div
         style={{
+          width: "100%",
           border: "1px solid color-mix(in srgb, var(--relationship-negative) 40%, transparent)",
           borderRadius: "var(--card-radius-list)",
         }}
