@@ -452,6 +452,7 @@ export function PulseDashboard() {
   const [offenderPeriod, setOffenderPeriod] = useState("30d");
   const [categoryPeriod, setCategoryPeriod] = useState("30d");
   const [offendersOpen, setOffendersOpen] = useState(false);
+  const offendersInitialised = useRef(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
   const [showProjectMenu, setShowProjectMenu] = useState(false);
   const [showPeriodMenu, setShowPeriodMenu] = useState(false);
@@ -477,6 +478,7 @@ export function PulseDashboard() {
     setData(null);
     setLoading(true);
     setError(false);
+    offendersInitialised.current = false;
     const url = contextProjectId ? `/api/pulse?projectId=${contextProjectId}` : "/api/pulse";
     fetch(url)
       .then((r) => r.json())
@@ -484,6 +486,14 @@ export function PulseDashboard() {
       .catch(() => setError(true))
       .finally(() => setLoading(false));
   }, [contextProjectId, retryCount]);
+
+  // Auto-expand Top offenders when the most recent score is below 100
+  useEffect(() => {
+    if (!data || offendersInitialised.current) return;
+    offendersInitialised.current = true;
+    const score = data.lastAuditDelta?.current ?? (data.trend.length > 0 ? data.trend[data.trend.length - 1].score : null);
+    if (score !== null && score < 100) setOffendersOpen(true);
+  }, [data]);
 
   // Fetch projects for project selector
   useEffect(() => {

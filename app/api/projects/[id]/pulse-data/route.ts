@@ -5,9 +5,11 @@ import { connectToDB } from "@/lib/mongoose";
 import { validateProjectAccess } from "@/lib/validateProject";
 import AuditHistory from "@/models/AuditHistory";
 import CounselFix from "@/models/CounselFix";
+import SuggestedFix from "@/models/SuggestedFix";
 import RelationshipSuggestion from "@/models/RelationshipSuggestion";
 import SyncMeta from "@/models/SyncMeta";
 import ProjectInsight from "@/models/ProjectInsight";
+import AccessLog from "@/models/AccessLog";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -23,16 +25,25 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
 
   const objectId = new mongoose.Types.ObjectId(projectId);
 
-  await Promise.all([
-    AuditHistory.deleteMany({ projectId: objectId }),
-    CounselFix.deleteMany({ projectId }),
-    RelationshipSuggestion.deleteMany({ projectId: objectId }),
-    SyncMeta.updateMany(
-      { projectId: objectId },
-      { $set: { inferenceStatus: "pending" }, $unset: { bannerDismissedAt: 1 } }
-    ),
-    ProjectInsight.deleteMany({ projectId: objectId }),
-  ]);
+  const [auditResult, fixResult, suggestedFixResult, relationResult, syncResult, insightResult, accessResult] =
+    await Promise.all([
+      AuditHistory.deleteMany({ projectId: objectId }),
+      CounselFix.deleteMany({ projectId }),
+      SuggestedFix.deleteMany({ projectId: objectId }),
+      RelationshipSuggestion.deleteMany({ projectId: objectId }),
+      SyncMeta.deleteMany({ projectId: objectId }),
+      ProjectInsight.deleteMany({ projectId: objectId }),
+      AccessLog.deleteMany({ projectId }),
+    ]);
 
-  return NextResponse.json({ deleted: true });
+  const deletedCount =
+    auditResult.deletedCount +
+    fixResult.deletedCount +
+    suggestedFixResult.deletedCount +
+    relationResult.deletedCount +
+    syncResult.deletedCount +
+    insightResult.deletedCount +
+    accessResult.deletedCount;
+
+  return NextResponse.json({ deleted: true, deletedCount });
 }

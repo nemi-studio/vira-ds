@@ -1206,6 +1206,79 @@ function Toast({ message }: { message: string }) {
   );
 }
 
+// ── TokenTableView ────────────────────────────────────────────────────────────
+
+function getTokenNamespace(name: string): string {
+  const idx = name.indexOf("-");
+  return idx > 0 ? name.slice(0, idx) : name;
+}
+
+function TokenTableView({ rules, onEdit }: { rules: Rule[]; onEdit: (rule: Rule) => void }) {
+  return (
+    <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", overflow: "hidden" }}>
+      {/* Column headers */}
+      <div style={{
+        display: "grid", gridTemplateColumns: "1fr 180px 110px 110px",
+        padding: "0 16px", minHeight: 32, alignItems: "center",
+        background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)",
+      }}>
+        {["Token name", "Value", "Category", "Namespace"].map((h) => (
+          <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
+        ))}
+      </div>
+      {rules.map((rule, i) => (
+        <div
+          key={rule._id}
+          onClick={() => onEdit(rule)}
+          style={{
+            display: "grid", gridTemplateColumns: "1fr 180px 110px 110px",
+            padding: "0 16px", minHeight: 40, alignItems: "center",
+            background: "var(--ui-fill-2)",
+            borderBottom: i < rules.length - 1 ? "1px solid var(--ui-border)" : "none",
+            cursor: "pointer",
+          }}
+          onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = "var(--ui-fill-3)"; }}
+          onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.background = "var(--ui-fill-2)"; }}
+        >
+          <span style={{
+            fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)",
+            color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+          }}>
+            {rule.name}
+          </span>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", minWidth: 0, overflow: "hidden" }}>
+            {rule.category === "Colors" && isHex(rule.value) && (
+              <span style={{
+                flexShrink: 0, width: 10, height: 10, borderRadius: "50%",
+                background: rule.value,
+                border: "1px solid color-mix(in srgb, var(--ui-border) 60%, transparent)",
+              }} />
+            )}
+            <span style={{
+              fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)",
+              color: "var(--ui-text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+            }}>
+              {rule.value || "—"}
+            </span>
+          </div>
+          <span style={{
+            fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)",
+            color: "var(--ui-text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+          }}>
+            {rule.category}
+          </span>
+          <span style={{
+            fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)",
+            color: "var(--ui-text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+          }}>
+            {getTokenNamespace(rule.name)}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ── Main page ─────────────────────────────────────────────────────────────────
 
 const MEMORY_TABS: ActiveTab[] = ["tokens", "composition", "brand-profile"];
@@ -1236,6 +1309,7 @@ export default function MemoryPage() {
   const [bulkText, setBulkText] = useState("");
   const [filterText, setFilterText] = useState("");
   const [filterCategory, setFilterCategory] = useState("All");
+  const [tokensView, setTokensView] = useState<"grid" | "list">("grid");
 
   useEffect(() => {
     if (projectId) fetchRules();
@@ -1476,6 +1550,36 @@ export default function MemoryPage() {
               />
             </div>
 
+            {/* View toggle — grid / list */}
+            <div style={{ display: "flex", gap: "2px", flexShrink: 0 }}>
+              {(["grid", "list"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => setTokensView(v)}
+                  title={v === "grid" ? "Grid view" : "List view"}
+                  style={{
+                    display: "inline-flex", alignItems: "center", justifyContent: "center",
+                    width: 30, height: 30, border: "none", borderRadius: "var(--radius-xs)",
+                    background: tokensView === v ? "var(--ui-fill-3)" : "transparent",
+                    color: tokensView === v ? "var(--ui-text-1)" : "var(--ui-text-2)",
+                    cursor: "pointer",
+                  }}
+                >
+                  <span
+                    className="material-symbols-rounded"
+                    style={{
+                      fontSize: 18,
+                      fontVariationSettings: tokensView === v ? "'FILL' 1" : "'FILL' 0",
+                      transition: "font-variation-settings 150ms ease",
+                    }}
+                  >
+                    {v === "grid" ? "grid_view" : "table_rows"}
+                  </span>
+                </button>
+              ))}
+            </div>
+
             {/* Delete / clear — right zone */}
             {selectedRules.size > 0 ? (
               <Button variant="text-danger" size="sm" onClick={deleteSelected}>
@@ -1606,6 +1710,15 @@ export default function MemoryPage() {
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
               No tokens match this filter.
             </p>
+          </div>
+        ) : tokensView === "list" ? (
+          <div style={{ padding: "var(--section-gap)" }}>
+            <TokenTableView rules={filteredRules} onEdit={(rule) => setEditingRule(rule)} />
+            {lastSynced && (
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", textAlign: "center", opacity: 0.6, margin: "var(--block-gap) 0 0" }}>
+                Last updated {lastSynced}
+              </p>
+            )}
           </div>
         ) : (
           <div style={{ padding: "var(--section-gap)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
