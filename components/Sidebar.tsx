@@ -31,7 +31,6 @@ const SETTINGS_GROUPS = [
   {
     group: "SECURITY",
     items: [
-      { id: "security", label: "Security & Privacy" },
       { id: "activity", label: "Activity" },
     ],
   },

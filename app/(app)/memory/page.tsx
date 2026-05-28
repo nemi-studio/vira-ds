@@ -11,10 +11,11 @@ import { ColorCard, ColorGroupedSection } from "@/components/ui/ColorTokenGrid";
 import GitHubImportModal from "@/components/GitHubImportModal";
 import CompositionTab from "@/components/CompositionTab";
 import BrandProfileTab from "@/components/BrandProfileTab";
+import { BRAND } from "@/constants/brand";
 
 type ActiveTab = "tokens" | "composition" | "brand-profile";
 
-const FIGMA_PLUGIN_URL = "https://www.figma.com/community/plugin/vira-design-system";
+const FIGMA_PLUGIN_URL = BRAND.figmaPluginUrl;
 
 interface Property { key: string; value: string; }
 interface Rule {
@@ -482,6 +483,13 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
           <IconButton icon="close" size="sm" onClick={onClose} title="Close" />
         </div>
 
+        <svg width="28" height="28" viewBox="0 0 38 57" fill="none" aria-hidden="true">
+          <path d="M19 28.5C19 26.1131 19.9482 23.8239 21.636 22.136C23.3239 20.4482 25.6131 19.5 28 19.5C30.3869 19.5 32.6761 20.4482 34.364 22.136C36.0518 23.8239 37 26.1131 37 28.5C37 30.8869 36.0518 33.1761 34.364 34.864C32.6761 36.5518 30.3869 37.5 28 37.5C25.6131 37.5 23.3239 36.5518 21.636 34.864C19.9482 33.1761 19 30.8869 19 28.5Z" fill="#1ABCFE"/>
+          <path d="M1 47.5C1 45.1131 1.94821 42.8239 3.63604 41.136C5.32387 39.4482 7.61305 38.5 10 38.5H19V47.5C19 49.8869 18.0518 52.1761 16.364 53.864C14.6761 55.5518 12.3869 56.5 10 56.5C7.61305 56.5 5.32387 55.5518 3.63604 53.864C1.94821 52.1761 1 49.8869 1 47.5Z" fill="#0ACF83"/>
+          <path d="M19 0.5V19.5H28C30.3869 19.5 32.6761 18.5518 34.364 16.864C36.0518 15.1761 37 12.8869 37 10.5C37 8.11305 36.0518 5.82387 34.364 4.13604C32.6761 2.44821 30.3869 1.5 28 1.5L19 0.5Z" fill="#FF7262"/>
+          <path d="M1 10.5C1 12.8869 1.94821 15.1761 3.63604 16.864C5.32387 18.5518 7.61305 19.5 10 19.5H19V1.5H10C7.61305 1.5 5.32387 2.44821 3.63604 4.13604C1.94821 5.82387 1 8.11305 1 10.5Z" fill="#F24E1E"/>
+          <path d="M1 28.5C1 30.8869 1.94821 33.1761 3.63604 34.864C5.32387 36.5518 7.61305 37.5 10 37.5H19V19.5H10C7.61305 19.5 5.32387 20.4482 3.63604 22.136C1.94821 23.8239 1 26.1131 1 28.5Z" fill="#A259FF"/>
+        </svg>
         <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, paddingRight: "24px" }}>
           Sync your Figma design tokens to Memory
         </h2>
@@ -520,7 +528,7 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
             Install plugin →
           </a>
           <Link
-            href="/account#api-keys"
+            href="/account?section=integrations"
             style={{
               background: "var(--ui-fill-3)",
               color: "var(--ui-text-1)",

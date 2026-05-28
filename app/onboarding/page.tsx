@@ -26,7 +26,9 @@ interface AuditSummary {
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const FIGMA_PLUGIN_URL = "https://www.figma.com/community/plugin/vira-design-system";
+import { BRAND } from "@/constants/brand";
+
+const FIGMA_PLUGIN_URL = BRAND.figmaPluginUrl;
 
 const AUDIT_MESSAGES = [
   "Fetching your site...",
@@ -278,6 +280,8 @@ export default function OnboardingPage() {
   const [auditError, setAuditError] = useState<string | null>(null);
   const [auditMsgIdx, setAuditMsgIdx] = useState(0);
   const auditStartedRef = useRef(false);
+  const [scanStarted, setScanStarted] = useState(false);
+  const [tokenCheckError, setTokenCheckError] = useState<string | null>(null);
 
   // Authenticated fetch helper
   const apiFetch = useCallback(
@@ -304,9 +308,9 @@ export default function OnboardingPage() {
     }
   }
 
-  // ── Step 4: trigger audit on enter ──────────────────────────────────────────
+  // ── Step 4: trigger audit only after user explicitly clicks "Run first scan" ─
   useEffect(() => {
-    if (step !== 4 || !tokensSynced || auditStartedRef.current) return;
+    if (step !== 4 || !tokensSynced || !scanStarted || auditStartedRef.current) return;
     auditStartedRef.current = true;
 
     let idx = 0;
@@ -331,7 +335,7 @@ export default function OnboardingPage() {
       });
 
     return () => clearInterval(msgInterval);
-  }, [step, tokensSynced, apiFetch, projectId, projectUrl]);
+  }, [step, tokensSynced, scanStarted, apiFetch, projectId, projectUrl]);
 
   // Cleanup advance timer on unmount
   useEffect(() => {
@@ -413,6 +417,25 @@ export default function OnboardingPage() {
     if (advanceTimerRef.current) clearTimeout(advanceTimerRef.current);
     setTokensSynced(false);
     setStep(4);
+  }
+
+  async function handleRunScan() {
+    if (!projectId) return;
+    setIsLoading(true);
+    setTokenCheckError(null);
+    try {
+      const res = await apiFetch(`/api/rules?projectId=${projectId}`);
+      const rules = await res.json();
+      if (!Array.isArray(rules) || rules.length === 0) {
+        setTokenCheckError("No tokens found in Memory — go back and sync your design tokens first.");
+        return;
+      }
+      setScanStarted(true);
+    } catch {
+      setTokenCheckError("Could not verify tokens — please try again.");
+    } finally {
+      setIsLoading(false);
+    }
   }
 
   async function handleInvite() {
@@ -692,7 +715,7 @@ export default function OnboardingPage() {
                 <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
                   <button
                     type="button"
-                    onClick={() => { auditStartedRef.current = false; setStep(3); }}
+                    onClick={() => { auditStartedRef.current = false; setScanStarted(false); setTokenCheckError(null); setStep(3); }}
                     style={{
                       padding: "10px 20px",
                       borderRadius: "var(--radius-sm)",
@@ -709,6 +732,37 @@ export default function OnboardingPage() {
                   </button>
                   <SkipLink onClick={() => setStep(5)} label="Continue anyway →" />
                 </div>
+              </div>
+            </>
+          );
+        }
+
+        // Pre-scan CTA — scan has not been explicitly triggered yet
+        if (!scanStarted) {
+          return (
+            <>
+              <h1 style={styles.heading}>Let&rsquo;s find the drift</h1>
+              <p style={{ ...styles.body, marginTop: 8 }}>
+                Run your first scan to see how your live product measures up against your tokens.
+              </p>
+              {tokenCheckError && (
+                <p
+                  style={{
+                    marginTop: 16,
+                    fontSize: "0.875rem",
+                    color: "#ef4444",
+                    fontFamily: "var(--font-jakarta), system-ui, sans-serif",
+                    lineHeight: 1.5,
+                  }}
+                >
+                  {tokenCheckError}
+                </p>
+              )}
+              <div style={{ marginTop: 32, display: "flex", flexDirection: "column", gap: 12 }}>
+                <PrimaryBtn loading={isLoading} onClick={handleRunScan}>
+                  Run first scan &rarr;
+                </PrimaryBtn>
+                <SkipLink onClick={() => setStep(5)} label="Skip for now →" />
               </div>
             </>
           );

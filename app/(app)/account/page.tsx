@@ -7,6 +7,7 @@ import { useTheme } from "next-themes";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip, IconButton } from "@/components/ui";
+import { SettingsSection } from "@/components/SettingsSection";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
 
 // ── Constants & Types ─────────────────────────────────────────────────────────
@@ -17,36 +18,16 @@ type Category = typeof CATEGORIES[number];
 
 type ActiveSection =
   | "profile" | "billing" | "projects" | "integrations"
-  | "security" | "activity";
+  | "activity";
 
 const VALID_SECTIONS: ActiveSection[] = [
   "profile", "billing", "projects", "integrations",
-  "security", "activity",
+  "activity",
 ];
 
 type SetState<T> = Dispatch<SetStateAction<T>>;
 type RouterLike = { push: (href: string) => void };
 
-// ── SectionShell ──────────────────────────────────────────────────────────────
-
-function SectionShell({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <div>
-      <h2 style={{
-        fontFamily: "var(--font-jakarta)",
-        fontSize: "var(--text-section)",
-        fontWeight: 600,
-        color: "var(--ui-text-1)",
-        margin: "0 0 16px",
-      }}>
-        {title}
-      </h2>
-      <div style={{ borderTop: "1px solid var(--ui-border)", paddingTop: "24px" }}>
-        {children}
-      </div>
-    </div>
-  );
-}
 
 // ── ProfileSection ────────────────────────────────────────────────────────────
 
@@ -106,7 +87,7 @@ function ProfileSection({
     }
   }
 
-  if (!user) return <SectionShell title="Profile"><></></SectionShell>;
+  if (!user) return null;
 
   const email = user.emailAddresses?.[0]?.emailAddress ?? "";
   const initials =
@@ -123,7 +104,7 @@ function ProfileSection({
   const fieldLabelStyle: React.CSSProperties = { fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", display: "block", margin: "0 0 6px" };
 
   return (
-    <SectionShell title="Profile">
+    <SettingsSection title="Profile" description="Manage your name, photo, and preferences.">
 
       {/* Avatar row */}
       <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "24px" }}>
@@ -229,7 +210,7 @@ function ProfileSection({
         <Button variant="ghost" onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}>Sign out</Button>
       </div>
 
-    </SectionShell>
+    </SettingsSection>
   );
 }
 
@@ -245,24 +226,19 @@ function BillingSection({
   router: RouterLike;
 }) {
   return (
-    <SectionShell title="Billing">
-      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px" }}>
-          Current plan
-        </h2>
-        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 4px", textTransform: "capitalize" }}>
-          {subscription?.plan ?? "Free"}
-        </p>
-        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px" }}>
-          {subscription?.plan === "pro"
-            ? "Unlimited projects"
-            : `${projects.length} / ${subscription?.projectLimit ?? 3} projects used`}
-        </p>
-        {subscription?.plan !== "pro" && (
-          <Button variant="primary" onClick={() => router.push("/pricing")}>Upgrade to Pro</Button>
-        )}
-      </div>
-    </SectionShell>
+    <SettingsSection title="Billing" description="Your current subscription plan and usage.">
+      <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 4px", textTransform: "capitalize" }}>
+        {subscription?.plan ?? "Free"}
+      </p>
+      <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px" }}>
+        {subscription?.plan === "pro"
+          ? "Unlimited projects"
+          : `${projects.length} / ${subscription?.projectLimit ?? 3} projects used`}
+      </p>
+      {subscription?.plan !== "pro" && (
+        <Button variant="primary" onClick={() => router.push("/pricing")}>Upgrade to Pro</Button>
+      )}
+    </SettingsSection>
   );
 }
 
@@ -289,6 +265,9 @@ function ProjectsSection({
   onExportPDF,
   onExportCSV,
   onCopyLink,
+  setShowDeleteModal,
+  setDeleteError,
+  setDeleteSuccess,
   router,
 }: {
   showSuccess: boolean;
@@ -311,10 +290,13 @@ function ProjectsSection({
   onExportPDF: (projectId: string) => void;
   onExportCSV: (projectId: string) => void;
   onCopyLink: (projectId: string) => void;
+  setShowDeleteModal: SetState<boolean>;
+  setDeleteError: SetState<string | null>;
+  setDeleteSuccess: SetState<boolean>;
   router: RouterLike;
 }) {
   return (
-    <SectionShell title="Projects">
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       {showSuccess && (
         <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 rounded-xl p-4 mb-6">
           <div className="flex items-center gap-2">
@@ -330,21 +312,18 @@ function ProjectsSection({
         </div>
       )}
 
-      <div className="rounded-xl border p-6 mb-8" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="mb-1" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>Projects</h2>
-            <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
-              {subscription?.plan === "pro" ? "Unlimited projects" : `${projects.length}/3 projects used`}
-            </p>
-          </div>
-          <div className="flex items-center gap-2">
+      <SettingsSection
+        title="Projects"
+        description={subscription?.plan === "pro" ? "Unlimited projects" : `${projects.length}/3 projects used`}
+        action={
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--card-gap)" }}>
             {atProjectLimit && subscription?.plan !== "pro" && (
               <Button variant="ghost" onClick={() => router.push("/pricing")}>Upgrade to add more</Button>
             )}
             <Button variant="primary" disabled={atProjectLimit && subscription?.plan !== "pro"} onClick={() => setShowNewProjectModal(true)}>+ New project</Button>
           </div>
-        </div>
+        }
+      >
 
         {loadingProjects ? (
           <div style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading...</div>
@@ -426,16 +405,11 @@ function ProjectsSection({
             ))}
           </div>
         )}
-      </div>
+      </SettingsSection>
 
       {/* Export */}
       {!loadingProjects && projects.length > 0 && (
-        <div className="border" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)", marginBottom: "var(--section-gap)" }}>
-          <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--color-border)" }}>
-            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 600, color: "var(--ui-text-2)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-              Export
-            </span>
-          </div>
+        <SettingsSection title="Export" description="Download or share your project data." flush>
           {projects.map((project, i) => (
             <div
               key={project._id}
@@ -466,17 +440,13 @@ function ProjectsSection({
               </div>
             </div>
           ))}
-        </div>
+        </SettingsSection>
       )}
 
       {/* Danger zone */}
-      {!loadingProjects && projects.length > 0 && (
-        <div className="border" style={{ borderRadius: "var(--card-radius-list)", borderColor: "color-mix(in srgb, var(--relationship-negative) 40%, transparent)" }}>
-          <div style={{ padding: "12px 16px", borderBottom: "1px solid color-mix(in srgb, var(--relationship-negative) 20%, transparent)" }}>
-            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 600, color: "var(--relationship-negative)", textTransform: "uppercase", letterSpacing: "0.06em" }}>
-              Danger zone
-            </span>
-          </div>
+      {!loadingProjects && (
+        <SettingsSection danger>
+          {/* Per-project: Delete Pulse data */}
           {projects.map((project, i) => (
             <div
               key={project._id}
@@ -486,7 +456,7 @@ function ProjectsSection({
                 justifyContent: "space-between",
                 gap: 16,
                 padding: "16px",
-                borderBottom: i < projects.length - 1 ? "1px solid color-mix(in srgb, var(--relationship-negative) 20%, transparent)" : "none",
+                borderBottom: "1px solid color-mix(in srgb, var(--relationship-negative) 20%, transparent)",
               }}
             >
               <div style={{ flex: 1 }}>
@@ -521,10 +491,52 @@ function ProjectsSection({
               </button>
             </div>
           ))}
-        </div>
+
+          {/* Account-level: Delete all data — more severe, separated visually */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 16,
+              padding: "20px 16px",
+              borderTop: projects.length > 0
+                ? "1px solid color-mix(in srgb, var(--relationship-negative) 40%, transparent)"
+                : "none",
+            }}
+          >
+            <div style={{ flex: 1 }}>
+              <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+                Delete all data
+              </h3>
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+                Permanently deletes your account data including all projects, tokens, audit history, API keys, and settings. This cannot be undone.
+              </p>
+            </div>
+            <button
+              onClick={() => { setShowDeleteModal(true); setDeleteError(null); setDeleteSuccess(false); }}
+              style={{
+                flexShrink: 0,
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-secondary)",
+                fontWeight: 500,
+                color: "var(--relationship-negative)",
+                background: "color-mix(in srgb, var(--relationship-negative) 8%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--relationship-negative) 30%, transparent)",
+                borderRadius: "var(--radius-pill)",
+                padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                cursor: "pointer",
+                lineHeight: "var(--line-height-ui)",
+                whiteSpace: "nowrap",
+              }}
+            >
+              Delete all my data
+            </button>
+          </div>
+        </SettingsSection>
       )}
 
-    </SectionShell>
+    </div>
   );
 }
 
@@ -587,24 +599,28 @@ function IntegrationsSection({
   revokeApiKey: (id: string) => void;
   setShowNewKeyModal: SetState<boolean>;
 }) {
+  const githubIcon = (
+    <svg className="w-8 h-8 text-black dark:text-white" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
+    </svg>
+  );
+
+  const slackIcon = (
+    <svg className="w-8 h-8" viewBox="0 0 54 54" fill="none" aria-hidden="true">
+      <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#36C5F0"/>
+      <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#2EB67D"/>
+      <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#ECB22E"/>
+      <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.387 5.381 5.381 0 0 0-5.376 5.387" fill="#E01E5A"/>
+    </svg>
+  );
+
   return (
-    <SectionShell title="Integrations">
-      <div className="rounded-xl border p-6 mb-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <h2 className="mb-1" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>GitHub</h2>
-            {!githubStatus.connected && (
-              <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
-                Open pull requests with auto-fixed design token violations
-              </p>
-            )}
-          </div>
-          <div className="shrink-0">
-            <svg className="w-8 h-8 text-black dark:text-white" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z" />
-            </svg>
-          </div>
-        </div>
+    <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
+      <SettingsSection
+        title="GitHub"
+        description="Open pull requests with auto-fixed design token violations"
+        action={githubIcon}
+      >
         {loadingGithub ? (
           <div className="flex items-center gap-2" style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
             <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
@@ -624,25 +640,13 @@ function IntegrationsSection({
         ) : (
           <Button variant="primary" onClick={connectGitHub}>Connect GitHub</Button>
         )}
-      </div>
+      </SettingsSection>
 
-      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <div className="flex items-start justify-between mb-4">
-          <div>
-            <h2 className="mb-1" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>Slack Notifications</h2>
-            {!slackStatus.connected && (
-              <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Receive automated brand audit alerts in Slack</p>
-            )}
-          </div>
-          <div className="shrink-0">
-            <svg className="w-8 h-8" viewBox="0 0 54 54" fill="none">
-              <path d="M19.712.133a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386h5.376V5.52A5.381 5.381 0 0 0 19.712.133m0 14.365H5.376A5.381 5.381 0 0 0 0 19.884a5.381 5.381 0 0 0 5.376 5.387h14.336a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386" fill="#36C5F0"/>
-              <path d="M53.76 19.884a5.381 5.381 0 0 0-5.376-5.386 5.381 5.381 0 0 0-5.376 5.386v5.387h5.376a5.381 5.381 0 0 0 5.376-5.387m-14.336 0V5.52A5.381 5.381 0 0 0 34.048.133a5.381 5.381 0 0 0-5.376 5.387v14.364a5.381 5.381 0 0 0 5.376 5.387 5.381 5.381 0 0 0 5.376-5.387" fill="#2EB67D"/>
-              <path d="M34.048 54a5.381 5.381 0 0 0 5.376-5.387 5.381 5.381 0 0 0-5.376-5.386h-5.376v5.386A5.381 5.381 0 0 0 34.048 54m0-14.365h14.336a5.381 5.381 0 0 0 5.376-5.386 5.381 5.381 0 0 0-5.376-5.387H34.048a5.381 5.381 0 0 0-5.376 5.387 5.381 5.381 0 0 0 5.376 5.386" fill="#ECB22E"/>
-              <path d="M0 34.249a5.381 5.381 0 0 0 5.376 5.386 5.381 5.381 0 0 0 5.376-5.386v-5.387H5.376A5.381 5.381 0 0 0 0 34.249m14.336 0v14.364A5.381 5.381 0 0 0 19.712 54a5.381 5.381 0 0 0 5.376-5.387V34.249a5.381 5.381 0 0 0-5.376-5.387 5.381 5.381 0 0 0-5.376 5.387" fill="#E01E5A"/>
-            </svg>
-          </div>
-        </div>
+      <SettingsSection
+        title="Slack"
+        description="Receive automated brand audit alerts in Slack"
+        action={slackIcon}
+      >
         {loadingSlack ? (
           <div className="flex items-center gap-2" style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
             <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
@@ -673,10 +677,10 @@ function IntegrationsSection({
                 type="url" value={slackWebhookInput}
                 onChange={(e) => { setSlackWebhookInput(e.target.value); setSlackError(null); }}
                 placeholder="https://hooks.slack.com/services/…"
-                className="w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                style={{ fontSize: "var(--text-secondary)" }}
+                className="px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                style={{ fontSize: "var(--text-secondary)", width: "100%", maxWidth: "400px", display: "block" }}
               />
-              <div className="flex gap-2">
+              <div className="flex gap-2" style={{ maxWidth: "400px" }}>
                 <input
                   type="text" value={slackChannelInput}
                   onChange={(e) => setSlackChannelInput(e.target.value)}
@@ -690,16 +694,13 @@ function IntegrationsSection({
             {slackError && <p style={{ fontSize: "var(--text-small)", color: "var(--color-destructive)" }}>{slackError}</p>}
           </div>
         )}
-      </div>
+      </SettingsSection>
 
-      <div className="border p-6 mt-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="mb-1" style={{ fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>Plugin API Keys</h2>
-            <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Used to authenticate the Vira Figma plugin.</p>
-          </div>
-          <Button variant="primary" onClick={() => setShowNewKeyModal(true)}>Generate key</Button>
-        </div>
+      <SettingsSection
+        title="Plugin API Keys"
+        description="Used to authenticate the Vira Figma plugin."
+        action={<Button variant="primary" onClick={() => setShowNewKeyModal(true)}>Generate key</Button>}
+      >
 
         {generatedKey && (
           <div className="mb-4 p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 space-y-2" style={{ borderRadius: "var(--card-radius-list)" }}>
@@ -744,33 +745,8 @@ function IntegrationsSection({
             ))}
           </div>
         )}
-      </div>
-    </SectionShell>
-  );
-}
-
-// ── SecuritySection ───────────────────────────────────────────────────────────
-
-function SecuritySection({
-  setShowDeleteModal,
-  setDeleteError,
-  setDeleteSuccess,
-}: {
-  setShowDeleteModal: SetState<boolean>;
-  setDeleteError: SetState<string | null>;
-  setDeleteSuccess: SetState<boolean>;
-}) {
-  return (
-    <SectionShell title="Security &amp; Privacy">
-      <div className="border p-6" style={{ borderRadius: "var(--card-radius-list)", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}>
-        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>Data &amp; Privacy</h2>
-        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "16px" }}>
-          You can request deletion of all your Vira data at any time. This includes your audit
-          history, Memory rules, API keys, and project data. This action cannot be undone.
-        </p>
-        <Button variant="ghost" onClick={() => { setShowDeleteModal(true); setDeleteError(null); setDeleteSuccess(false); }}>Delete all my data</Button>
-      </div>
-    </SectionShell>
+      </SettingsSection>
+    </div>
   );
 }
 
@@ -778,11 +754,11 @@ function SecuritySection({
 
 function ActivitySection() {
   return (
-    <SectionShell title="Activity">
+    <SettingsSection title="Activity" description="Audit events and account actions.">
       <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
         Activity log coming soon.
       </p>
-    </SectionShell>
+    </SettingsSection>
   );
 }
 
@@ -1299,6 +1275,9 @@ export default function AccountPage() {
             onExportPDF={(pid) => exportPulsePDF()}
             onExportCSV={(pid) => exportPulseCSV(pid)}
             onCopyLink={(pid) => copyPulseLink(pid)}
+            setShowDeleteModal={setShowDeleteModal}
+            setDeleteError={setDeleteError}
+            setDeleteSuccess={setDeleteSuccess}
             router={router}
           />
         )}
@@ -1332,14 +1311,6 @@ export default function AccountPage() {
             setCopiedListProjectId={setCopiedListProjectId}
             revokeApiKey={setPendingRevokeId}
             setShowNewKeyModal={setShowNewKeyModal}
-          />
-        )}
-
-        {activeSection === "security" && (
-          <SecuritySection
-            setShowDeleteModal={setShowDeleteModal}
-            setDeleteError={setDeleteError}
-            setDeleteSuccess={setDeleteSuccess}
           />
         )}
 
