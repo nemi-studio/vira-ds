@@ -1304,6 +1304,8 @@ export default function MemoryPage() {
   const [bulkPreview, setBulkPreview] = useState<ReturnType<typeof parseBulkText> | null>(null);
   const [editingRule, setEditingRule] = useState<Rule | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [pendingDeleteAll, setPendingDeleteAll] = useState(false);
+  const [pendingDeleteSelected, setPendingDeleteSelected] = useState(false);
   const importMenuRef = useRef<HTMLDivElement>(null);
 
   const [bulkText, setBulkText] = useState("");
@@ -1376,9 +1378,13 @@ export default function MemoryPage() {
     setTimeout(() => setToastMsg(null), 3000);
   }
 
-  async function deleteSelected() {
+  function deleteSelected() {
     if (selectedRules.size === 0) return;
-    if (!confirm(`Delete ${selectedRules.size} tokens?`)) return;
+    setPendingDeleteSelected(true);
+  }
+
+  async function executeDeleteSelected() {
+    setPendingDeleteSelected(false);
     try {
       const ids = Array.from(selectedRules).join(",");
       await fetch(`/api/rules?ids=${ids}&projectId=${projectId}`, { method: "DELETE", credentials: "include" });
@@ -1389,9 +1395,13 @@ export default function MemoryPage() {
     }
   }
 
-  async function deleteAll() {
+  function deleteAll() {
     if (rules.length === 0) return;
-    if (!confirm(`Delete all ${rules.length} tokens? This cannot be undone.`)) return;
+    setPendingDeleteAll(true);
+  }
+
+  async function executeDeleteAll() {
+    setPendingDeleteAll(false);
     try {
       const ids = rules.map((r) => r._id).join(",");
       await fetch(`/api/rules?ids=${ids}&projectId=${projectId}`, { method: "DELETE", credentials: "include" });
@@ -1875,6 +1885,88 @@ export default function MemoryPage() {
                 </div>
               </>
             )}
+          </div>
+        </div>
+      )}
+
+      {pendingDeleteAll && (
+        <div
+          className="fixed inset-0 flex items-center justify-center p-4 z-50"
+          style={{ backgroundColor: "var(--color-overlay, rgba(0,0,0,0.5))" }}
+          onClick={() => setPendingDeleteAll(false)}
+        >
+          <div
+            className="w-full border"
+            style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+              Delete all tokens
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
+              This will permanently delete all {rules.length} tokens and cannot be undone. Related suggestions and fixes will also be dismissed.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="text" onClick={() => setPendingDeleteAll(false)}>Cancel</Button>
+              <button
+                onClick={executeDeleteAll}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-fill-1)",
+                  background: "var(--relationship-negative)",
+                  border: "none",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                  cursor: "pointer",
+                  lineHeight: "var(--line-height-ui)",
+                }}
+              >
+                Delete all tokens
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {pendingDeleteSelected && (
+        <div
+          className="fixed inset-0 flex items-center justify-center p-4 z-50"
+          style={{ backgroundColor: "var(--color-overlay, rgba(0,0,0,0.5))" }}
+          onClick={() => setPendingDeleteSelected(false)}
+        >
+          <div
+            className="w-full border"
+            style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", marginBottom: "12px" }}>
+              Delete selected tokens
+            </h2>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)", marginBottom: "20px" }}>
+              This will permanently delete {selectedRules.size} selected token{selectedRules.size !== 1 ? "s" : ""} and cannot be undone. Related suggestions and fixes will also be dismissed.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="text" onClick={() => setPendingDeleteSelected(false)}>Cancel</Button>
+              <button
+                onClick={executeDeleteSelected}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-fill-1)",
+                  background: "var(--relationship-negative)",
+                  border: "none",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                  cursor: "pointer",
+                  lineHeight: "var(--line-height-ui)",
+                }}
+              >
+                Delete selected
+              </button>
+            </div>
           </div>
         </div>
       )}

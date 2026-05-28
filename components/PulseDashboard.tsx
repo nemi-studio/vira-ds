@@ -177,19 +177,22 @@ function ViraMark() {
 // ── ComplianceChart ──────────────────────────────────────────────────────────
 
 function ComplianceChart({ data }: { data: TrendPoint[] }) {
-  const containerRef = useRef<HTMLDivElement>(null);
   const [dims, setDims] = useState({ width: 700, height: 320 });
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [containerEl, setContainerEl] = useState<HTMLDivElement | null>(null);
 
+  // Callback ref — fires whenever the SVG container mounts or unmounts,
+  // so the observer is always attached to the actual DOM element even when
+  // the component transitions from the empty-state placeholder to the chart.
   useEffect(() => {
-    if (!containerRef.current) return;
+    if (!containerEl) return;
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (entry) setDims({ width: entry.contentRect.width, height: entry.contentRect.height });
     });
-    observer.observe(containerRef.current);
+    observer.observe(containerEl);
     return () => observer.disconnect();
-  }, []);
+  }, [containerEl]);
 
   if (data.length < 2) {
     return (
@@ -272,7 +275,7 @@ function ComplianceChart({ data }: { data: TrendPoint[] }) {
   const hPt = hoveredIdx !== null ? pts[hoveredIdx] : null;
 
   return (
-    <div ref={containerRef} style={{ width: "100%", height: "320px", position: "relative" }}>
+    <div ref={setContainerEl} style={{ width: "100%", height: "320px", position: "relative" }}>
       <svg
         width={dims.width}
         height={dims.height}

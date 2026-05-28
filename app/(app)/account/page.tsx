@@ -1169,13 +1169,19 @@ export default function AccountPage() {
 
   async function deleteProjectPulseData() {
     if (!pendingDeleteProjectPulse) return;
+    const projectId = pendingDeleteProjectPulse.id;
+    console.log("[deleteProjectPulseData] projectId:", projectId);
     setDeleteProjectPulseLoading(true);
     setDeleteProjectPulseError(null);
     try {
-      const res = await fetch(`/api/projects/${pendingDeleteProjectPulse.id}/pulse-data`, { method: "DELETE" });
+      const res = await fetch(`/api/projects/${projectId}/pulse-data`, { method: "DELETE" });
+      const body = await res.json();
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to delete Pulse data");
+        throw new Error(body.error || "Failed to delete Pulse data");
+      }
+      console.log("[deleteProjectPulseData] deletedCount:", body.deletedCount);
+      if (body.deletedCount === 0) {
+        throw new Error("No data found to delete for this project.");
       }
       const name = pendingDeleteProjectPulse.name;
       setPendingDeleteProjectPulse(null);
