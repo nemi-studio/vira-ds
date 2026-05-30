@@ -298,6 +298,8 @@ function ProjectsSection({
   setDeleteError: SetState<string | null>;
   setDeleteSuccess: SetState<boolean>;
   router: RouterLike;
+  upgradeLoading: boolean;
+  onUpgrade: () => void;
 }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
@@ -322,20 +324,7 @@ function ProjectsSection({
         action={
           <div style={{ display: "flex", alignItems: "center", gap: "var(--card-gap)" }}>
             {atProjectLimit && subscription?.plan !== "pro" && (
-              <Button variant="ghost" disabled={upgradeLoading} onClick={async () => {
-                setUpgradeLoading(true);
-                try {
-                  const res = await fetch("/api/stripe/checkout", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ plan: "pro" }),
-                  });
-                  const data = await res.json();
-                  if (data.url) window.location.href = data.url;
-                } catch {
-                  setUpgradeLoading(false);
-                }
-              }}>{upgradeLoading ? "Redirecting…" : "Upgrade to add more"}</Button>
+              <Button variant="ghost" disabled={upgradeLoading} onClick={onUpgrade}>{upgradeLoading ? "Redirecting…" : "Upgrade to add more"}</Button>
             )}
             <Button variant="primary" disabled={atProjectLimit && subscription?.plan !== "pro"} onClick={() => setShowNewProjectModal(true)}>+ New project</Button>
           </div>
@@ -1297,6 +1286,21 @@ export default function AccountPage() {
             setDeleteError={setDeleteError}
             setDeleteSuccess={setDeleteSuccess}
             router={router}
+            upgradeLoading={upgradeLoading}
+            onUpgrade={async () => {
+              setUpgradeLoading(true);
+              try {
+                const res = await fetch("/api/stripe/checkout", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ plan: "pro" }),
+                });
+                const data = await res.json();
+                if (data.url) window.location.href = data.url;
+              } catch {
+                setUpgradeLoading(false);
+              }
+            }}
           />
         )}
 
