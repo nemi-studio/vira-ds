@@ -1298,9 +1298,16 @@ export default function AccountPage() {
                   body: JSON.stringify({ plan: "pro" }),
                 });
                 const data = await res.json();
+                if (data.error) {
+                  setUpgradeLoading(false);
+                  console.error("Stripe error:", data.error);
+                  return;
+                }
                 if (data.url) window.location.href = data.url;
-              } catch {
+              } catch (err) {
                 setUpgradeLoading(false);
+                console.error("Upgrade error:", err);
+                // TODO: show error toast here
               }
             }}
           />
@@ -1370,9 +1377,16 @@ export default function AccountPage() {
                       body: JSON.stringify({ plan: "pro" }),
                     });
                     const data = await res.json();
+                    if (data.error) {
+                      setUpgradeLoading(false);
+                      console.error("Stripe error:", data.error);
+                      return;
+                    }
                     if (data.url) window.location.href = data.url;
-                  } catch {
+                  } catch (err) {
                     setUpgradeLoading(false);
+                    console.error("Upgrade error:", err);
+                    // TODO: show error toast here
                   }
                 }}
               >
