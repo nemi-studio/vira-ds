@@ -273,6 +273,8 @@ function ProjectsSection({
   setDeleteError,
   setDeleteSuccess,
   router,
+  upgradeLoading,
+  onUpgrade,
 }: {
   showSuccess: boolean;
   projects: any[];
