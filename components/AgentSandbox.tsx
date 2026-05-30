@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { auditCode, auditUrl, patchAuditViolationClassifications } from "@/app/actions/audit";
 import { useProject } from "@/lib/context/ProjectContext";
@@ -801,6 +801,7 @@ export function AgentSandbox() {
   const isFirstRender = useRef(true);
 
   const searchParams = useSearchParams();
+  const router = useRouter();
 
   async function ensureSession(): Promise<string | null> {
     if (activeSessionId) return activeSessionId;
@@ -820,6 +821,7 @@ export function AgentSandbox() {
         return null;
       }
       setActiveSessionId(data.session._id);
+      router.replace(`/counsel?session=${data.session._id}`, { scroll: false });
       return data.session._id;
     } catch (err) {
       console.error("Failed to create session:", err);
@@ -856,6 +858,13 @@ export function AgentSandbox() {
     const scanUrl = searchParams.get("scan");
     if (scanUrl) handleInspect(decodeURIComponent(scanUrl));
   }, []);
+
+  useEffect(() => {
+    const sessionParam = searchParams.get("session");
+    if (sessionParam && sessionParam !== activeSessionId) {
+      setActiveSessionId(sessionParam);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (!activeSessionId) {
@@ -939,6 +948,7 @@ export function AgentSandbox() {
     }
     setMessages([]);
     setActiveSessionId(null);
+    router.replace("/counsel", { scroll: false });
   }
 
   async function sendMessage(content: string) {
