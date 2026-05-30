@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { auditCode, auditUrl, patchAuditViolationClassifications } from "@/app/actions/audit";
 import { useProject } from "@/lib/context/ProjectContext";
@@ -799,6 +800,8 @@ export function AgentSandbox() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const isFirstRender = useRef(true);
 
+  const searchParams = useSearchParams();
+
   // Load messages on mount
   useEffect(() => {
     setUptime(new Date().toLocaleTimeString());
@@ -813,6 +816,11 @@ export function AgentSandbox() {
     if (saved) {
       try { setMessages(JSON.parse(saved)); } catch (err) { console.error("Failed to load chat history:", err); }
     }
+  }, []);
+
+  useEffect(() => {
+    const scanUrl = searchParams.get("scan");
+    if (scanUrl) handleInspect(decodeURIComponent(scanUrl));
   }, []);
 
   // Persist messages — strip blob imageUrls before saving (they're session-only)
@@ -1096,7 +1104,7 @@ export function AgentSandbox() {
   }
 
   async function handleInspect(url: string) {
-    const userMsg: Message = { role: "user", content: `/inspect ${url}` };
+    const userMsg: Message = { role: "user", content: `/scan ${url}` };
     setMessages((prev) => [...prev, userMsg, { role: "assistant", content: "🔍 Inspecting live URL..." }]);
     setInput("");
     setIsLoading(true);

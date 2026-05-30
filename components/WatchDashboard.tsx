@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useRouter } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip } from "@/components/ui";
 
@@ -27,6 +28,7 @@ function nextScanLabel(lastAuditedAt: string | undefined, frequency: "daily" | "
 
 export function WatchDashboard({ userId }: { userId: string }) {
   const { projectId } = useProject();
+  const router = useRouter();
   const [project, setProject] = useState<Project | null>(null);
   const [loading, setLoading] = useState(false);
   const [urlInput, setUrlInput] = useState("");
@@ -82,21 +84,8 @@ export function WatchDashboard({ userId }: { userId: string }) {
   }
 
   async function triggerManualScan() {
-    if (!project?.monitoredUrl || !projectId) return;
-    setScanning(true);
-    setScanError(null);
-    try {
-      const res = await fetch("/api/audit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId, url: project.monitoredUrl }),
-      });
-      const data = await res.json();
-      if (!res.ok) { setScanError(data.error || "Scan failed"); return; }
-      await fetchProject();
-    } finally {
-      setScanning(false);
-    }
+    if (!project?.monitoredUrl) return;
+    router.push(`/counsel?scan=${encodeURIComponent(project.monitoredUrl)}`);
   }
 
   async function removeUrl() {
