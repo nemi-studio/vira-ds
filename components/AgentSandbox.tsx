@@ -894,7 +894,7 @@ export function AgentSandbox() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: sanitiseMessages([...messages, userMsg]) }),
+        body: JSON.stringify({ messages: sanitiseMessages([...messages, userMsg]), projectId }),
       });
       if (!res.ok) {
         console.error("[counsel] sendMessage: non-OK response", res.status, await res.text());
