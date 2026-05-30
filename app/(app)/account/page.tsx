@@ -835,6 +835,7 @@ export default function AccountPage() {
   const [subscription, setSubscription] = useState<any>(null);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradeLoading, setUpgradeLoading] = useState(false);
   const [newProjectName, setNewProjectName] = useState("");
   const [newProjectDescription, setNewProjectDescription] = useState("");
 
@@ -1338,7 +1339,26 @@ export default function AccountPage() {
             </div>
             <div className="flex gap-2">
               <div style={{ flex: 1 }}><Button variant="text" onClick={() => setShowUpgradeModal(false)}>Cancel</Button></div>
-              <div style={{ flex: 1 }}><Button variant="primary" onClick={() => router.push("/pricing")}>View Plans</Button></div>
+              <div style={{ flex: 1 }}><Button
+                variant="primary"
+                disabled={upgradeLoading}
+                onClick={async () => {
+                  setUpgradeLoading(true);
+                  try {
+                    const res = await fetch("/api/stripe/checkout", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ plan: "pro" }),
+                    });
+                    const data = await res.json();
+                    if (data.url) window.location.href = data.url;
+                  } catch {
+                    setUpgradeLoading(false);
+                  }
+                }}
+              >
+                {upgradeLoading ? "Redirecting…" : "Upgrade to Pro"}
+              </Button></div>
             </div>
           </div>
         </div>
