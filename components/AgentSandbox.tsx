@@ -58,8 +58,6 @@ type Message = {
   hidden?: boolean;
 };
 
-const STORAGE_KEY = "vira-console-history";
-
 // Enforces { role, content: string } for every message before sending to the API.
 // Strips type, data, fixData, imageUrl and any other display-only fields.
 // Excludes system/project-switch messages (role !== user|assistant, or type present).
@@ -767,6 +765,8 @@ function FixPreviewMessage({
 export function AgentSandbox() {
   const { user } = useUser();
   const [messages, setMessages] = useState<Message[]>([]);
+  const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
+  const [sessionLoading, setSessionLoading] = useState(false);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [uptime, setUptime] = useState("");
@@ -802,6 +802,45 @@ export function AgentSandbox() {
 
   const searchParams = useSearchParams();
 
+  async function ensureSession(): Promise<string | null> {
+    if (activeSessionId) return activeSessionId;
+    if (!projectId) return null;
+    try {
+      const res = await fetch("/api/chat-sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (data.upgrade) {
+          // TODO: trigger upgrade modal — for now just log
+          console.error("Session limit reached");
+        }
+        return null;
+      }
+      setActiveSessionId(data.session._id);
+      return data.session._id;
+    } catch (err) {
+      console.error("Failed to create session:", err);
+      return null;
+    }
+  }
+
+  async function persistMessage(message: Message) {
+    const sid = await ensureSession();
+    if (!sid) return;
+    try {
+      await fetch(`/api/chat-sessions/${sid}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message }),
+      });
+    } catch (err) {
+      console.error("Failed to persist message:", err);
+    }
+  }
+
   // Load messages on mount
   useEffect(() => {
     setUptime(new Date().toLocaleTimeString());
@@ -811,11 +850,6 @@ export function AgentSandbox() {
       .then((r) => r.json())
       .then((d) => setGithubConnected(!!d.connected))
       .catch(() => {});
-
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) {
-      try { setMessages(JSON.parse(saved)); } catch (err) { console.error("Failed to load chat history:", err); }
-    }
   }, []);
 
   useEffect(() => {
@@ -823,13 +857,20 @@ export function AgentSandbox() {
     if (scanUrl) handleInspect(decodeURIComponent(scanUrl));
   }, []);
 
-  // Persist messages — strip blob imageUrls before saving (they're session-only)
   useEffect(() => {
-    if (mounted && messages.length > 0) {
-      const toSave = messages.map(({ imageUrl: _, ...m }) => m);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+    if (!activeSessionId) {
+      setMessages([]);
+      return;
     }
-  }, [messages, mounted]);
+    setSessionLoading(true);
+    fetch(`/api/chat-sessions/${activeSessionId}`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.session) setMessages(data.session.messages || []);
+      })
+      .catch((err) => console.error("Failed to load session:", err))
+      .finally(() => setSessionLoading(false));
+  }, [activeSessionId]);
 
   // Create / revoke object URL for image attachment preview
   useEffect(() => {
@@ -888,13 +929,21 @@ export function AgentSandbox() {
     });
   }, [projectId]);
 
-  function clearHistory() {
+  async function clearHistory() {
+    if (activeSessionId) {
+      try {
+        await fetch(`/api/chat-sessions/${activeSessionId}`, { method: "DELETE" });
+      } catch (err) {
+        console.error("Failed to archive session:", err);
+      }
+    }
     setMessages([]);
-    localStorage.removeItem(STORAGE_KEY);
+    setActiveSessionId(null);
   }
 
   async function sendMessage(content: string) {
     const userMsg: Message = { role: "user", content };
+    await persistMessage(userMsg);
     setMessages((prev) => [...prev, userMsg, { role: "assistant", content: "" }]);
     setInput("");
     setIsLoading(true);
@@ -922,6 +971,7 @@ export function AgentSandbox() {
           return updated;
         });
       }
+      await persistMessage({ role: "assistant", content: fullContent });
     } catch (err: any) {
       console.error("[counsel] sendMessage error:", err);
       setMessages((prev) => {
@@ -1059,20 +1109,24 @@ export function AgentSandbox() {
       return;
     }
     const userMsg: Message = { role: "user", content: `/code\n\`\`\`\n${code.slice(0, 150)}${code.length > 150 ? "..." : ""}\n\`\`\`` };
+    await persistMessage(userMsg);
     setMessages((prev) => [...prev, userMsg, { role: "assistant", content: "⚙ Running Watch against Memory rules..." }]);
     setIsLoading(true);
     try {
       const result = await auditCode(code, projectId, "Counsel");
       const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: "Code Sandbox", sourceCode: code, latitudeInfo: result.latitudeInfo, batchId };
       setMessages((prev) => {
         const updated = [...prev];
-        const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: "Code Sandbox", sourceCode: code, latitudeInfo: result.latitudeInfo, batchId };
         updated[updated.length - 1] = { role: "assistant", content: generateAuditSummary(result) };
         return [...updated,
           { role: "assistant", type: "audit-report" as const, content: "", data: auditData },
           { role: "assistant", content: buildAuditContextText(auditData), hidden: true },
         ];
       });
+      await persistMessage({ role: "assistant", content: generateAuditSummary(result) });
+      await persistMessage({ role: "assistant", type: "audit-report" as const, content: "", data: auditData });
+      await persistMessage({ role: "assistant", content: buildAuditContextText(auditData), hidden: true });
       if (result.failed > 0) {
         setIsClassifying(true);
         classifyViolations(result.results, projectId)
@@ -1105,6 +1159,7 @@ export function AgentSandbox() {
 
   async function handleInspect(url: string) {
     const userMsg: Message = { role: "user", content: `/scan ${url}` };
+    await persistMessage(userMsg);
     setMessages((prev) => [...prev, userMsg, { role: "assistant", content: "🔍 Inspecting live URL..." }]);
     setInput("");
     setIsLoading(true);
@@ -1112,15 +1167,18 @@ export function AgentSandbox() {
       if (!projectId) throw new Error("No project selected — please select a project first.");
       const result = await auditUrl(url, projectId);
       const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: url, latitudeInfo: result.latitudeInfo, batchId };
       setMessages((prev) => {
         const updated = [...prev];
-        const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: url, latitudeInfo: result.latitudeInfo, batchId };
         updated[updated.length - 1] = { role: "assistant", content: generateAuditSummary(result) };
         return [...updated,
           { role: "assistant", type: "audit-report" as const, content: "", data: auditData },
           { role: "assistant", content: buildAuditContextText(auditData), hidden: true },
         ];
       });
+      await persistMessage({ role: "assistant", content: generateAuditSummary(result) });
+      await persistMessage({ role: "assistant", type: "audit-report" as const, content: "", data: auditData });
+      await persistMessage({ role: "assistant", content: buildAuditContextText(auditData), hidden: true });
       if (result.failed > 0) {
         setIsClassifying(true);
         classifyViolations(result.results, projectId)
