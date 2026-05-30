@@ -13,10 +13,11 @@ export async function GET(request: NextRequest) {
 
   await connectToDB();
 
+  const auditLogFilter = projectId ? { userId, projectId } : { userId };
   const historyFilter = projectId ? { userId, projectId } : { userId };
 
   const [rawTrend, recentHistory, twoRecent] = await Promise.all([
-    AuditLog.find({ userId })
+    AuditLog.find(auditLogFilter)
       .sort({ timestamp: -1 })
       .limit(14)
       .select("timestamp score passed failed")
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
       .limit(10)
       .select("violations violationsByCategory")
       .lean(),
-    AuditLog.find({ userId })
+    AuditLog.find(auditLogFilter)
       .sort({ timestamp: -1 })
       .limit(2)
       .select("score timestamp")

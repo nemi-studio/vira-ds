@@ -309,7 +309,7 @@ export async function runAuditInternal(
   }, {});
 
   try {
-    await AuditLog.create({ userId, target, score, passed, failed });
+    await AuditLog.create({ userId, projectId, target, score, passed, failed });
   } catch (e) {
     console.error("Failed to save Audit Log", e);
   }
