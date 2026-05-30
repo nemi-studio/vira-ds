@@ -10,6 +10,7 @@ import RelationshipSuggestion from "@/models/RelationshipSuggestion";
 import SyncMeta from "@/models/SyncMeta";
 import ProjectInsight from "@/models/ProjectInsight";
 import AccessLog from "@/models/AccessLog";
+import AuditLog from "@/models/AuditLog";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -25,7 +26,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
 
   const objectId = new mongoose.Types.ObjectId(projectId);
 
-  const [auditResult, fixResult, suggestedFixResult, relationResult, syncResult, insightResult, accessResult] =
+  const [auditResult, fixResult, suggestedFixResult, relationResult, syncResult, insightResult, accessResult, auditLogResult] =
     await Promise.all([
       AuditHistory.deleteMany({ projectId: objectId }),
       CounselFix.deleteMany({ projectId }),
@@ -34,6 +35,7 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
       SyncMeta.deleteMany({ projectId: objectId }),
       ProjectInsight.deleteMany({ projectId: objectId }),
       AccessLog.deleteMany({ projectId }),
+      AuditLog.deleteMany({ userId, projectId: objectId }),
     ]);
 
   const deletedCount =
@@ -43,7 +45,8 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
     relationResult.deletedCount +
     syncResult.deletedCount +
     insightResult.deletedCount +
-    accessResult.deletedCount;
+    accessResult.deletedCount +
+    auditLogResult.deletedCount;
 
   return NextResponse.json({ deleted: true, deletedCount });
 }
