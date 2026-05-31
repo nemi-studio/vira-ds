@@ -1617,12 +1617,11 @@ export function AgentSandbox() {
                   {showMoreMenu && (
                     <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", left: 0 }}>
                       <button
-                        style={{ ...dropdownItemStyle }}
-                        onClick={() => { imageFileRef.current?.click(); setShowMoreMenu(false); }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                        title="Image upload — coming soon"
+                        style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "not-allowed", display: "flex", alignItems: "center", justifyContent: "space-between" }}
                       >
                         Image
+                        <span style={{ fontSize: "var(--text-micro)", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", borderRadius: 4, padding: "1px 5px" }}>Soon</span>
                       </button>
                       <button style={{ ...dropdownItemStyle, opacity: 0.4, pointerEvents: "none", cursor: "default", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                         Copy
