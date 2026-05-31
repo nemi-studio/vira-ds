@@ -1313,7 +1313,7 @@ export function AgentSandbox() {
           borderBottom: "1px solid var(--ui-border)",
           display: "flex",
           alignItems: "center",
-          justifyContent: "space-between",
+          gap: "var(--0-75)",
           flexShrink: 0,
           borderTopLeftRadius: "var(--card-radius-metric)",
           borderTopRightRadius: "var(--card-radius-metric)",
@@ -1341,13 +1341,6 @@ export function AgentSandbox() {
           <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             Counsel
           </h1>
-          {mounted && (
-            <div style={{ display: "flex", alignItems: "center", gap: 6, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
-              <span>Session {uptime}</span>
-              <span>·</span>
-              <span>{userMessageCount} messages</span>
-            </div>
-          )}
         </div>
 
         {/* 650px column */}

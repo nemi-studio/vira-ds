@@ -11,6 +11,7 @@ const VALID_STATES: PanelState[] = ["expanded", "hidden"];
 interface ViraPanelContextValue {
   panelState: PanelState;
   setPanelState: (state: PanelState) => void;
+  setPanelStateEphemeral: (state: PanelState) => void;
   togglePanel: () => void;
   panelWidth: number;
   setPanelWidth: (w: number) => void;
@@ -39,6 +40,10 @@ export function ViraPanelProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, state);
   }
 
+  function setPanelStateEphemeral(state: PanelState) {
+    setPanelStateValue(state);
+  }
+
   function setPanelWidth(w: number) {
     setPanelWidthValue(w);
     localStorage.setItem(WIDTH_KEY, String(w));
@@ -64,7 +69,7 @@ export function ViraPanelProvider({ children }: { children: ReactNode }) {
   }, [togglePanel]);
 
   return (
-    <ViraPanelContext.Provider value={{ panelState, setPanelState, togglePanel, panelWidth, setPanelWidth }}>
+    <ViraPanelContext.Provider value={{ panelState, setPanelState, setPanelStateEphemeral, togglePanel, panelWidth, setPanelWidth }}>
       {children}
     </ViraPanelContext.Provider>
   );

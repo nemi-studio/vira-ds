@@ -1,12 +1,13 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useState, useRef, useEffect } from "react";
+import { usePathname } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import SearchOverlay from "@/components/SearchOverlay";
 import { SuggestionBanner } from "@/components/SuggestionBanner";
 import { ProjectProvider } from "@/lib/context/ProjectContext";
 import { SearchProvider } from "@/lib/context/SearchContext";
-import { ViraPanelProvider, useViraPanel } from "@/lib/context/ViraPanelContext";
+import { ViraPanelProvider, useViraPanel, type PanelState } from "@/lib/context/ViraPanelContext";
 import { AgentSandbox } from "@/components/AgentSandbox";
 import { Icon } from "@/components/Icon";
 
@@ -23,8 +24,21 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 function AppShell({ children }: { children: React.ReactNode }) {
-  const { panelState, panelWidth, setPanelWidth, setPanelState } = useViraPanel();
+  const { panelState, setPanelState, setPanelStateEphemeral, panelWidth, setPanelWidth } = useViraPanel();
   const [isDragging, setIsDragging] = useState(false);
+  const pathname = usePathname();
+  const previousStateRef = useRef<PanelState | null>(null);
+
+  useEffect(() => {
+    const isSettings = pathname.startsWith("/account");
+    if (isSettings && panelState !== "hidden") {
+      previousStateRef.current = panelState;
+      setPanelStateEphemeral("hidden");
+    } else if (!isSettings && previousStateRef.current) {
+      setPanelStateEphemeral(previousStateRef.current);
+      previousStateRef.current = null;
+    }
+  }, [pathname]);
 
   const asideWidth = panelState === "expanded" ? `${panelWidth}px` : "0px";
 

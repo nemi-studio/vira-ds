@@ -122,7 +122,7 @@
   /* Semantic size tokens */
   --text-display:    var(--heading-3);  /* 40px */
   --text-metric:     var(--heading-4);  /* 32px */
-  --text-page-title: var(--heading-5);  /* 28px */
+  --text-page-title: var(--1-5);        /* 24px — was 28px */
   --text-section:    var(--body-1);     /* 20px */
   --text-card-title: var(--body-1);     /* 20px */
   --text-body:       var(--body-2);     /* 16px */
@@ -140,7 +140,6 @@
 @media (max-width: 768px) {
   :root {
     --body-1:    var(--1-125);
-    --heading-5: var(--1-5);
     --heading-4: var(--1-75);
     --heading-3: var(--2-25);
     --heading-2: var(--2-5);
