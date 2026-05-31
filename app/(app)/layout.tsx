@@ -75,7 +75,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
             <div style={{ background: "var(--ui-fill-1)", borderRadius: "var(--card-radius-metric)", flex: "1 0 0", overflow: "auto", border: "0.5px solid var(--ui-border)" }}>
               {children}
             </div>
-            {panelState === "hidden" && (
+            {panelState === "hidden" && !pathname.startsWith("/account") && (
               <button
                 onClick={() => setPanelState("expanded")}
                 title="Expand Counsel panel (⌘\)"
