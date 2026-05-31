@@ -1,66 +1,87 @@
-import { auth } from "@clerk/nextjs/server";
-import { redirect } from "next/navigation";
+"use client";
+
 import Sidebar from "@/components/Sidebar";
 import SearchOverlay from "@/components/SearchOverlay";
 import { SuggestionBanner } from "@/components/SuggestionBanner";
 import { ProjectProvider } from "@/lib/context/ProjectContext";
 import { SearchProvider } from "@/lib/context/SearchContext";
+import { ViraPanelProvider, useViraPanel } from "@/lib/context/ViraPanelContext";
+import { AgentSandbox } from "@/components/AgentSandbox";
 
-export default async function AppLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const { userId } = await auth();
-  if (!userId) redirect("/sign-in");
-
+export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <SearchProvider>
       <ProjectProvider>
-        <div style={{ display: "flex", height: "100vh", overflow: "hidden" }}>
-
-          {/* Left sidebar */}
-          <aside style={{
-            width: "var(--sidebar-width)",
-            minWidth: "var(--sidebar-width)",
-            background: "var(--ui-fill-3)",
-            display: "flex",
-            flexDirection: "column",
-            height: "100vh",
-            overflow: "hidden",
-          }}>
-            <Sidebar />
-          </aside>
-
-          {/* Right content — warm shell + rounded white card */}
-          <main style={{
-            flex: "1 0 0",
-            background: "var(--ui-fill-3)",
-            overflow: "auto",
-            display: "flex",
-            flexDirection: "column",
-            padding: "var(--content-padding)",
-            minHeight: 0,
-          }}>
-            <SuggestionBanner />
-            <div style={{
-              background: "var(--ui-fill-1)",
-              borderRadius: "var(--card-radius-metric)",
-              border: "1px solid var(--ui-border)",
-              flex: "1 0 0",
-              overflow: "auto",
-              display: "flex",
-              flexDirection: "column",
-              minHeight: 0,
-            }}>
-              {children}
-            </div>
-          </main>
-
-        </div>
-
-        <SearchOverlay />
+        <ViraPanelProvider>
+          <AppShell>{children}</AppShell>
+        </ViraPanelProvider>
       </ProjectProvider>
     </SearchProvider>
+  );
+}
+
+function AppShell({ children }: { children: React.ReactNode }) {
+  const { panelState } = useViraPanel();
+
+  const panelWidth =
+    panelState === "expanded" ? "420px" :
+    panelState === "rail" ? "48px" :
+    "0px";
+
+  return (
+    <>
+      <div style={{ display: "flex", height: "100vh", overflow: "hidden" }}>
+        <aside style={{ width: "var(--sidebar-width)", minWidth: "var(--sidebar-width)", display: "flex", flexDirection: "column" }}>
+          <Sidebar />
+        </aside>
+        <main style={{ flex: "1 0 0", background: "var(--ui-fill-3)", padding: "var(--content-padding)", display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <SuggestionBanner />
+          <div style={{ background: "var(--ui-fill-1)", borderRadius: "var(--card-radius-metric)", flex: "1 0 0", overflow: "auto", border: "0.5px solid var(--ui-border)" }}>
+            {children}
+          </div>
+        </main>
+        <aside
+          style={{
+            width: panelWidth,
+            minWidth: panelWidth,
+            transition: "width 200ms ease, min-width 200ms ease",
+            overflow: "hidden",
+            borderLeft: panelState !== "hidden" ? "0.5px solid var(--ui-border)" : "none",
+            background: "var(--ui-fill-2)",
+            display: "flex",
+            flexDirection: "column",
+          }}
+        >
+          {panelState === "expanded" && <AgentSandbox />}
+          {panelState === "rail" && <ViraRail />}
+        </aside>
+      </div>
+      <SearchOverlay />
+    </>
+  );
+}
+
+function ViraRail() {
+  const { togglePanel } = useViraPanel();
+  return (
+    <button
+      onClick={togglePanel}
+      aria-label="Expand Vira panel"
+      style={{
+        width: "100%",
+        height: "100%",
+        background: "transparent",
+        border: "none",
+        cursor: "pointer",
+        display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        padding: "var(--1) 0",
+        color: "var(--ui-text-2)",
+      }}
+    >
+      {/* placeholder — we will add icon and active session indicator later */}
+      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--ui-fill-4)" }} />
+    </button>
   );
 }

@@ -1,9 +1,18 @@
-import { AgentSandbox } from "@/components/AgentSandbox";
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { useViraPanel } from "@/lib/context/ViraPanelContext";
 
 export default function CounselPage() {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", height: "100%", overflow: "hidden" }}>
-      <AgentSandbox />
-    </div>
-  );
+  const { panelState, setPanelState } = useViraPanel();
+  const router = useRouter();
+
+  useEffect(() => {
+    // Landing on /counsel directly: ensure panel is expanded, then redirect to /pulse
+    if (panelState !== "expanded") setPanelState("expanded");
+    router.replace("/pulse");
+  }, []);
+
+  return null;
 }
