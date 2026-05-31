@@ -472,7 +472,6 @@ export default function Sidebar() {
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
             <NavLink href="/pulse"     icon="electric_bolt" label="Pulse"   tooltip="Your brand health overview and audit history" />
             <NavLink href="/memory"    icon="cognition"     label="Memory"  tooltip="Your design tokens and brand rules" />
-            <NavLink href="/counsel"   icon="send"          label="Counsel" tooltip="Ask Vira anything about your brand" />
           </div>
         </div>
 
