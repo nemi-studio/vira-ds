@@ -25,7 +25,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
   const { panelState } = useViraPanel();
 
   const panelWidth =
-    panelState === "expanded" ? "420px" :
+    panelState === "expanded" ? "480px" :
     panelState === "rail" ? "48px" :
     "0px";
 
@@ -47,6 +47,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
             minWidth: panelWidth,
             transition: "width 200ms ease, min-width 200ms ease",
             overflow: "hidden",
+            height: "100%",
             borderLeft: panelState !== "hidden" ? "0.5px solid var(--ui-border)" : "none",
             background: "var(--ui-fill-2)",
             display: "flex",

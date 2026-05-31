@@ -1302,7 +1302,7 @@ export function AgentSandbox() {
         .counsel-scroll::-webkit-scrollbar-track { background: var(--ui-fill-3); }
         .counsel-scroll::-webkit-scrollbar-thumb { background: var(--primary-500); border-radius: var(--radius-pill); }
       `}</style>
-      <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", overflow: "hidden" }}>
+      <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 0, overflow: "hidden" }}>
 
         {/* Header */}
         <div style={{
@@ -1393,7 +1393,7 @@ export function AgentSandbox() {
                 </p>
               </div>
             ) : (
-              <div style={{ width: "650px", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
+              <div style={{ width: "100%", maxWidth: "650px", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
                 {messages.map((m, i) => {
                   if (m.hidden) return null;
 
@@ -1499,7 +1499,7 @@ export function AgentSandbox() {
           </div>
 
           {/* Bottom input */}
-          <div style={{ flexShrink: 0, padding: "0 0 24px 0", width: "650px", alignSelf: "center" }}>
+          <div style={{ flexShrink: 0, padding: "0 16px 24px 16px", width: "100%", maxWidth: "650px", alignSelf: "center" }}>
             <div style={{
               border: "1px solid var(--ui-border)",
               borderRadius: 16,
