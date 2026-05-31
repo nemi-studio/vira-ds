@@ -1,5 +1,6 @@
 "use client";
 
+import { Suspense } from "react";
 import Sidebar from "@/components/Sidebar";
 import SearchOverlay from "@/components/SearchOverlay";
 import { SuggestionBanner } from "@/components/SuggestionBanner";
@@ -52,7 +53,11 @@ function AppShell({ children }: { children: React.ReactNode }) {
             flexDirection: "column",
           }}
         >
-          {panelState === "expanded" && <AgentSandbox />}
+          {panelState === "expanded" && (
+            <Suspense fallback={null}>
+              <AgentSandbox />
+            </Suspense>
+          )}
           {panelState === "rail" && <ViraRail />}
         </aside>
       </div>

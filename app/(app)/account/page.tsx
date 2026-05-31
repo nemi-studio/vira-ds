@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import type { ReactNode, RefObject, ChangeEvent, Dispatch, SetStateAction } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
@@ -772,7 +772,7 @@ function ActivitySection() {
 
 // ── AccountPage ───────────────────────────────────────────────────────────────
 
-export default function AccountPage() {
+function AccountPageInner() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const { projectId } = useProject();
@@ -1744,5 +1744,13 @@ export default function AccountPage() {
       )}
 
     </div>
+  );
+}
+
+export default function AccountPage() {
+  return (
+    <Suspense fallback={null}>
+      <AccountPageInner />
+    </Suspense>
   );
 }
