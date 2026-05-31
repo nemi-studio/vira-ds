@@ -6,6 +6,7 @@ const isPublicRoute = createRouteMatcher([
   '/sign-up(.*)',
   '/api/figma/plugin',
   '/api/test-sync',
+  '/api/stripe/webhook',
 ]);
 
 const isOnboardingGatedPage = createRouteMatcher([
