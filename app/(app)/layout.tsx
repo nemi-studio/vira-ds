@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Sidebar from "@/components/Sidebar";
 import SearchOverlay from "@/components/SearchOverlay";
 import { SuggestionBanner } from "@/components/SuggestionBanner";
@@ -8,6 +8,7 @@ import { ProjectProvider } from "@/lib/context/ProjectContext";
 import { SearchProvider } from "@/lib/context/SearchContext";
 import { ViraPanelProvider, useViraPanel } from "@/lib/context/ViraPanelContext";
 import { AgentSandbox } from "@/components/AgentSandbox";
+import { Icon } from "@/components/Icon";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,12 +23,31 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 }
 
 function AppShell({ children }: { children: React.ReactNode }) {
-  const { panelState } = useViraPanel();
+  const { panelState, panelWidth, setPanelWidth, setPanelState } = useViraPanel();
+  const [isDragging, setIsDragging] = useState(false);
 
-  const panelWidth =
-    panelState === "expanded" ? "var(--panel-width-expanded)" :
-    panelState === "rail" ? "var(--panel-width-rail)" :
-    "var(--0)";
+  const asideWidth = panelState === "expanded" ? `${panelWidth}px` : "0px";
+
+  function onDragMouseDown(e: React.MouseEvent) {
+    e.preventDefault();
+    const startX = e.clientX;
+    const startWidth = panelWidth;
+    setIsDragging(true);
+
+    function onMouseMove(ev: MouseEvent) {
+      const newWidth = Math.min(720, Math.max(320, startWidth - (ev.clientX - startX)));
+      setPanelWidth(newWidth);
+    }
+
+    function onMouseUp() {
+      setIsDragging(false);
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+    }
+
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("mouseup", onMouseUp);
+  }
 
   return (
     <>
@@ -37,59 +57,78 @@ function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
         <main style={{ flex: "1 0 0", background: "var(--ui-fill-3)", padding: "var(--content-padding)", display: "flex", flexDirection: "column", minWidth: 0 }}>
           <SuggestionBanner />
-          <div style={{ display: "flex", gap: "var(--content-padding)", flex: "1 0 0", minHeight: 0 }}>
+          <div style={{ position: "relative", display: "flex", gap: "var(--content-padding)", flex: "1 0 0", minHeight: 0 }}>
             <div style={{ background: "var(--ui-fill-1)", borderRadius: "var(--card-radius-metric)", flex: "1 0 0", overflow: "auto", border: "0.5px solid var(--ui-border)" }}>
               {children}
             </div>
+            {panelState === "hidden" && (
+              <button
+                onClick={() => setPanelState("expanded")}
+                title="Expand Counsel panel (⌘\)"
+                style={{
+                  position: "absolute",
+                  top: "var(--1)",
+                  right: "var(--1)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  padding: "var(--0-5)",
+                  background: "var(--ui-fill-1)",
+                  border: "0.5px solid var(--ui-border)",
+                  borderRadius: "var(--radius-sm)",
+                  cursor: "pointer",
+                  color: "var(--ui-text-2)",
+                  zIndex: 10,
+                }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-3)"; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-1)"; }}
+              >
+                <Icon name="chevron_left" size={16} />
+              </button>
+            )}
             <aside
               style={{
-                width: panelWidth,
-                minWidth: panelWidth,
-                transition: "width 200ms ease, min-width 200ms ease",
+                width: asideWidth,
+                minWidth: asideWidth,
+                transition: isDragging ? "none" : "width 200ms ease, min-width 200ms ease",
                 overflow: "hidden",
                 border: panelState !== "hidden" ? "0.5px solid var(--ui-border)" : "none",
                 borderRadius: "var(--card-radius-metric)",
                 background: "var(--ui-fill-1)",
                 display: "flex",
                 flexDirection: "column",
+                position: "relative",
               }}
             >
               {panelState === "expanded" && (
-                <Suspense fallback={null}>
-                  <AgentSandbox />
-                </Suspense>
+                <>
+                  <div
+                    onMouseDown={onDragMouseDown}
+                    style={{
+                      position: "absolute",
+                      top: 0,
+                      left: 0,
+                      width: "5px",
+                      height: "100%",
+                      cursor: "col-resize",
+                      zIndex: 10,
+                      background: "transparent",
+                      borderTopLeftRadius: "var(--card-radius-metric)",
+                      borderBottomLeftRadius: "var(--card-radius-metric)",
+                    }}
+                    onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "color-mix(in srgb, var(--ui-fill-3) 80%, transparent)"; }}
+                    onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+                  />
+                  <Suspense fallback={null}>
+                    <AgentSandbox />
+                  </Suspense>
+                </>
               )}
-              {panelState === "rail" && <ViraRail />}
             </aside>
           </div>
         </main>
       </div>
       <SearchOverlay />
     </>
-  );
-}
-
-function ViraRail() {
-  const { togglePanel } = useViraPanel();
-  return (
-    <button
-      onClick={togglePanel}
-      aria-label="Expand Vira panel"
-      style={{
-        width: "100%",
-        height: "100%",
-        background: "transparent",
-        border: "none",
-        cursor: "pointer",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        padding: "var(--1) 0",
-        color: "var(--ui-text-2)",
-      }}
-    >
-      {/* placeholder — we will add icon and active session indicator later */}
-      <div style={{ width: "var(--0-5)", height: "var(--0-5)", borderRadius: "50%", background: "var(--ui-fill-4)" }} />
-    </button>
   );
 }

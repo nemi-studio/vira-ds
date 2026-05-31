@@ -2,26 +2,35 @@
 
 import { createContext, useContext, useState, useEffect, useCallback, ReactNode } from "react";
 
-export type PanelState = "expanded" | "rail" | "hidden";
+export type PanelState = "expanded" | "hidden";
 
 const STORAGE_KEY = "vira-panel-state";
-const VALID_STATES: PanelState[] = ["expanded", "rail", "hidden"];
+const WIDTH_KEY = "vira-panel-width";
+const VALID_STATES: PanelState[] = ["expanded", "hidden"];
 
 interface ViraPanelContextValue {
   panelState: PanelState;
   setPanelState: (state: PanelState) => void;
   togglePanel: () => void;
+  panelWidth: number;
+  setPanelWidth: (w: number) => void;
 }
 
 const ViraPanelContext = createContext<ViraPanelContextValue | null>(null);
 
 export function ViraPanelProvider({ children }: { children: ReactNode }) {
   const [panelState, setPanelStateValue] = useState<PanelState>("expanded");
+  const [panelWidth, setPanelWidthValue] = useState<number>(480);
 
   useEffect(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved && VALID_STATES.includes(saved as PanelState)) {
-      setPanelStateValue(saved as PanelState);
+    const savedState = localStorage.getItem(STORAGE_KEY);
+    if (savedState && VALID_STATES.includes(savedState as PanelState)) {
+      setPanelStateValue(savedState as PanelState);
+    }
+    const savedWidth = localStorage.getItem(WIDTH_KEY);
+    if (savedWidth) {
+      const w = Number(savedWidth);
+      if (!isNaN(w) && w >= 320 && w <= 720) setPanelWidthValue(w);
     }
   }, []);
 
@@ -30,9 +39,14 @@ export function ViraPanelProvider({ children }: { children: ReactNode }) {
     localStorage.setItem(STORAGE_KEY, state);
   }
 
+  function setPanelWidth(w: number) {
+    setPanelWidthValue(w);
+    localStorage.setItem(WIDTH_KEY, String(w));
+  }
+
   const togglePanel = useCallback(() => {
     setPanelStateValue((current) => {
-      const next = current === "expanded" ? "rail" : "expanded";
+      const next = current === "expanded" ? "hidden" : "expanded";
       localStorage.setItem(STORAGE_KEY, next);
       return next;
     });
@@ -50,7 +64,7 @@ export function ViraPanelProvider({ children }: { children: ReactNode }) {
   }, [togglePanel]);
 
   return (
-    <ViraPanelContext.Provider value={{ panelState, setPanelState, togglePanel }}>
+    <ViraPanelContext.Provider value={{ panelState, setPanelState, togglePanel, panelWidth, setPanelWidth }}>
       {children}
     </ViraPanelContext.Provider>
   );

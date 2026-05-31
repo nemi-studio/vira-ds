@@ -286,6 +286,8 @@
   --panel-width-expanded: 480px;
   --panel-width-rail: var(--3);
   --chat-content-max: 650px;
+  --panel-width-min: 320px;
+  --panel-width-max: 720px;
   --content-padding: var(--1);        /* 16px */
   --section-gap: var(--1-5);          /* 24px */
   --card-gap: var(--0-75);            /* 12px */
