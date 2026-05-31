@@ -800,6 +800,7 @@ export function AgentSandbox() {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const isFirstRender = useRef(true);
   const sessionCreationRef = useRef<Promise<string | null> | null>(null);
+  const locallyCreatedSessionsRef = useRef<Set<string>>(new Set());
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -825,6 +826,7 @@ export function AgentSandbox() {
           }
           return null;
         }
+        locallyCreatedSessionsRef.current.add(data.session._id);
         setActiveSessionId(data.session._id);
         router.replace(`/counsel?session=${data.session._id}`, { scroll: false });
         return data.session._id;
@@ -879,6 +881,10 @@ export function AgentSandbox() {
   useEffect(() => {
     if (!activeSessionId) {
       setMessages([]);
+      return;
+    }
+    if (locallyCreatedSessionsRef.current.has(activeSessionId)) {
+      // We created this session ourselves — local messages state is already correct
       return;
     }
     setSessionLoading(true);
