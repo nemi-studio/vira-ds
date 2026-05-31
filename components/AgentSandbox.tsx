@@ -799,6 +799,7 @@ export function AgentSandbox() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const isFirstRender = useRef(true);
+  const sessionCreationRef = useRef<Promise<string | null> | null>(null);
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -806,27 +807,36 @@ export function AgentSandbox() {
   async function ensureSession(): Promise<string | null> {
     if (activeSessionId) return activeSessionId;
     if (!projectId) return null;
-    try {
-      const res = await fetch("/api/chat-sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (data.upgrade) {
-          // TODO: trigger upgrade modal — for now just log
-          console.error("Session limit reached");
+
+    // If a session creation is already in flight, return that promise
+    if (sessionCreationRef.current) return sessionCreationRef.current;
+
+    sessionCreationRef.current = (async () => {
+      try {
+        const res = await fetch("/api/chat-sessions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ projectId }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (data.upgrade) {
+            console.error("Session limit reached");
+          }
+          return null;
         }
+        setActiveSessionId(data.session._id);
+        router.replace(`/counsel?session=${data.session._id}`, { scroll: false });
+        return data.session._id;
+      } catch (err) {
+        console.error("Failed to create session:", err);
         return null;
+      } finally {
+        sessionCreationRef.current = null;
       }
-      setActiveSessionId(data.session._id);
-      router.replace(`/counsel?session=${data.session._id}`, { scroll: false });
-      return data.session._id;
-    } catch (err) {
-      console.error("Failed to create session:", err);
-      return null;
-    }
+    })();
+
+    return sessionCreationRef.current;
   }
 
   async function persistMessage(message: Message) {
