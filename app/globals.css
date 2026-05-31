@@ -283,6 +283,9 @@
    ============================================ */
 :root {
   --sidebar-width: 264px;
+  --panel-width-expanded: 480px;
+  --panel-width-rail: var(--3);
+  --chat-content-max: 650px;
   --content-padding: var(--1);        /* 16px */
   --section-gap: var(--1-5);          /* 24px */
   --card-gap: var(--0-75);            /* 12px */

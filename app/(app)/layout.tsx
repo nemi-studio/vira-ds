@@ -25,9 +25,9 @@ function AppShell({ children }: { children: React.ReactNode }) {
   const { panelState } = useViraPanel();
 
   const panelWidth =
-    panelState === "expanded" ? "480px" :
-    panelState === "rail" ? "48px" :
-    "0px";
+    panelState === "expanded" ? "var(--panel-width-expanded)" :
+    panelState === "rail" ? "var(--panel-width-rail)" :
+    "var(--0)";
 
   return (
     <>
@@ -87,7 +87,7 @@ function ViraRail() {
       }}
     >
       {/* placeholder — we will add icon and active session indicator later */}
-      <div style={{ width: 8, height: 8, borderRadius: "50%", background: "var(--ui-fill-4)" }} />
+      <div style={{ width: "var(--0-5)", height: "var(--0-5)", borderRadius: "50%", background: "var(--ui-fill-4)" }} />
     </button>
   );
 }

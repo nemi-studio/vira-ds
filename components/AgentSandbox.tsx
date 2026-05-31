@@ -1307,7 +1307,7 @@ export function AgentSandbox() {
         {/* Header */}
         <div style={{
           width: "100%",
-          padding: "16px 20px",
+          padding: "var(--1) var(--1-25)",
           borderBottom: "1px solid var(--ui-border)",
           display: "flex",
           alignItems: "center",
@@ -1337,7 +1337,7 @@ export function AgentSandbox() {
             flexDirection: "column",
             justifyContent: messages.length === 0 ? "center" : "flex-start",
             alignItems: "center",
-            padding: "24px 20px",
+            padding: "var(--1-5) var(--1-25)",
             minHeight: 0,
           }}>
             {messages.length === 0 ? (
@@ -1393,7 +1393,7 @@ export function AgentSandbox() {
                 </p>
               </div>
             ) : (
-              <div style={{ width: "100%", maxWidth: "650px", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
+              <div style={{ width: "100%", maxWidth: "var(--chat-content-max)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
                 {messages.map((m, i) => {
                   if (m.hidden) return null;
 
@@ -1499,7 +1499,7 @@ export function AgentSandbox() {
           </div>
 
           {/* Bottom input */}
-          <div style={{ flexShrink: 0, padding: "0 20px 24px 20px", width: "100%", maxWidth: "650px", alignSelf: "center" }}>
+          <div style={{ flexShrink: 0, padding: "0 var(--1-25) var(--1-5) var(--1-25)", width: "100%", maxWidth: "var(--chat-content-max)", alignSelf: "center" }}>
             <div style={{
               border: "1px solid var(--ui-border)",
               borderRadius: 16,
