@@ -1315,6 +1315,8 @@ export function AgentSandbox() {
           alignItems: "center",
           justifyContent: "space-between",
           flexShrink: 0,
+          borderTopLeftRadius: "var(--card-radius-metric)",
+          borderTopRightRadius: "var(--card-radius-metric)",
         }}>
           <button
             onClick={togglePanel}

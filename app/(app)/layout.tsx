@@ -37,30 +37,32 @@ function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
         <main style={{ flex: "1 0 0", background: "var(--ui-fill-3)", padding: "var(--content-padding)", display: "flex", flexDirection: "column", minWidth: 0 }}>
           <SuggestionBanner />
-          <div style={{ background: "var(--ui-fill-1)", borderRadius: "var(--card-radius-metric)", flex: "1 0 0", overflow: "auto", border: "0.5px solid var(--ui-border)" }}>
-            {children}
+          <div style={{ display: "flex", gap: "var(--content-padding)", flex: "1 0 0", minHeight: 0 }}>
+            <div style={{ background: "var(--ui-fill-1)", borderRadius: "var(--card-radius-metric)", flex: "1 0 0", overflow: "auto", border: "0.5px solid var(--ui-border)" }}>
+              {children}
+            </div>
+            <aside
+              style={{
+                width: panelWidth,
+                minWidth: panelWidth,
+                transition: "width 200ms ease, min-width 200ms ease",
+                overflow: "hidden",
+                border: panelState !== "hidden" ? "0.5px solid var(--ui-border)" : "none",
+                borderRadius: "var(--card-radius-metric)",
+                background: "var(--ui-fill-1)",
+                display: "flex",
+                flexDirection: "column",
+              }}
+            >
+              {panelState === "expanded" && (
+                <Suspense fallback={null}>
+                  <AgentSandbox />
+                </Suspense>
+              )}
+              {panelState === "rail" && <ViraRail />}
+            </aside>
           </div>
         </main>
-        <aside
-          style={{
-            width: panelWidth,
-            minWidth: panelWidth,
-            transition: "width 200ms ease, min-width 200ms ease",
-            overflow: "hidden",
-            height: "100%",
-            borderLeft: panelState !== "hidden" ? "0.5px solid var(--ui-border)" : "none",
-            background: "var(--ui-fill-2)",
-            display: "flex",
-            flexDirection: "column",
-          }}
-        >
-          {panelState === "expanded" && (
-            <Suspense fallback={null}>
-              <AgentSandbox />
-            </Suspense>
-          )}
-          {panelState === "rail" && <ViraRail />}
-        </aside>
       </div>
       <SearchOverlay />
     </>
