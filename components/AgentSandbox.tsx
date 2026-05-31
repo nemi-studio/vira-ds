@@ -1299,11 +1299,6 @@ export function AgentSandbox() {
 
   return (
     <>
-      <style>{`
-        .counsel-scroll::-webkit-scrollbar { width: 6px; }
-        .counsel-scroll::-webkit-scrollbar-track { background: var(--ui-fill-3); }
-        .counsel-scroll::-webkit-scrollbar-thumb { background: var(--primary-500); border-radius: var(--radius-pill); }
-      `}</style>
       <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 0, overflow: "hidden" }}>
 
         {/* Header */}
@@ -1347,7 +1342,7 @@ export function AgentSandbox() {
         <div style={{ width: "100%", flex: "1 0 0", display: "flex", flexDirection: "column", minHeight: 0 }}>
 
           {/* Messages area */}
-          <div className="counsel-scroll" style={{
+          <div style={{
             flex: 1,
             overflowY: "auto",
             display: "flex",
