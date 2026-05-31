@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { auditCode, auditUrl, patchAuditViolationClassifications } from "@/app/actions/audit";
 import { useProject } from "@/lib/context/ProjectContext";
+import { useViraPanel } from "@/lib/context/ViraPanelContext";
 import ViraThinking from "@/components/ViraThinking";
 import { Icon } from "@/components/Icon";
 import { Button, IconButton } from "@/components/ui";
@@ -772,6 +773,7 @@ export function AgentSandbox() {
   const [uptime, setUptime] = useState("");
   const [mounted, setMounted] = useState(false);
   const { projectId } = useProject();
+  const { togglePanel } = useViraPanel();
   const [isClassifying, setIsClassifying] = useState(false);
   const [githubConnected, setGithubConnected] = useState(false);
   const [showPRModal, setShowPRModal] = useState(false);
@@ -1314,6 +1316,26 @@ export function AgentSandbox() {
           justifyContent: "space-between",
           flexShrink: 0,
         }}>
+          <button
+            onClick={togglePanel}
+            title="Collapse panel (⌘\)"
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              padding: "var(--0-5)",
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              color: "var(--ui-text-2)",
+              borderRadius: "var(--radius-sm)",
+              flexShrink: 0,
+            }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-3)"; }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+          >
+            <Icon name="chevron_right" size={16} />
+          </button>
           <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             Counsel
           </h1>
