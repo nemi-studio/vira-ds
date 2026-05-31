@@ -68,7 +68,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                 style={{
                   position: "absolute",
                   top: "var(--1)",
-                  right: "var(--1)",
+                  right: "calc(var(--content-padding) + var(--1))",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
