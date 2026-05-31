@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { PulseDashboard } from "@/components/PulseDashboard";
@@ -12,7 +12,7 @@ type Tab = "Overview" | "Watch" | "Record";
 
 const PULSE_TAB_MAP: Record<string, Tab> = { overview: "Overview", watch: "Watch", record: "Record" };
 
-export default function DashboardPage() {
+function DashboardPageInner() {
   const { user, isLoaded } = useUser();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -127,5 +127,13 @@ export default function DashboardPage() {
       </div>
 
     </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <Suspense fallback={null}>
+      <DashboardPageInner />
+    </Suspense>
   );
 }

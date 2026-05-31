@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
@@ -1291,7 +1291,7 @@ function TokenTableView({ rules, onEdit }: { rules: Rule[]; onEdit: (rule: Rule)
 
 const MEMORY_TABS: ActiveTab[] = ["tokens", "composition", "brand-profile"];
 
-export default function MemoryPage() {
+function MemoryPageInner() {
   const { projectId } = useProject();
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -1981,5 +1981,13 @@ export default function MemoryPage() {
 
       {toastMsg && <Toast message={toastMsg} />}
     </div>
+  );
+}
+
+export default function MemoryPage() {
+  return (
+    <Suspense fallback={null}>
+      <MemoryPageInner />
+    </Suspense>
   );
 }
