@@ -987,11 +987,15 @@ export function AgentSandbox() {
 
   useEffect(() => {
     if (!projectId) return;
+    setSessionLimitReached(false);
     fetch(`/api/chat-sessions?projectId=${projectId}&countOnly=true`)
       .then((r) => r.json())
       .then((data) => {
-        if (typeof data.count === "number") setSessionCount(data.count);
-        if (data.limit !== undefined) setSessionLimit(data.limit);
+        const count = typeof data.count === "number" ? data.count : null;
+        const limit = data.limit !== undefined ? data.limit : 10;
+        if (count !== null) setSessionCount(count);
+        if (data.limit !== undefined) setSessionLimit(limit);
+        setSessionLimitReached(limit !== null && count !== null && count >= limit);
       })
       .catch(() => {});
   }, [projectId]);
@@ -1578,7 +1582,7 @@ export function AgentSandbox() {
               flexShrink: 0,
             }}>
               <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-                Heads up — you've used 9 of 10 chats for this project. Archive old chats to make room.
+                Heads up — you've used 9 of 10 chats for this project. One left before you'll need to archive an old one.
               </span>
               <button onClick={handleUpgrade} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>
                 Upgrade for unlimited
@@ -1601,7 +1605,7 @@ export function AgentSandbox() {
               flexShrink: 0,
             }}>
               <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", flex: 1 }}>
-                Session limit reached — you've used all 10 chats for this project. Archive old chats to make room, or upgrade for unlimited.
+                You've hit 10 chats in this project. Archive an old one to start a new chat, or upgrade for unlimited.
               </span>
               <div style={{ flexShrink: 0, whiteSpace: "nowrap" }}>
                 <Button variant="primary" onClick={handleUpgrade}>
