@@ -1603,9 +1603,11 @@ export function AgentSandbox() {
               <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", flex: 1 }}>
                 Session limit reached — you've used all 10 chats for this project. Archive old chats to make room, or upgrade for unlimited.
               </span>
-              <Button variant="primary" onClick={handleUpgrade} style={{ whiteSpace: "nowrap", flexShrink: 0 }}>
-                Upgrade to Pro
-              </Button>
+              <div style={{ flexShrink: 0, whiteSpace: "nowrap" }}>
+                <Button variant="primary" onClick={handleUpgrade}>
+                  Upgrade to Pro
+                </Button>
+              </div>
             </div>
           )}
 
