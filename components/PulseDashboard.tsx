@@ -196,7 +196,7 @@ function ComplianceChart({ data }: { data: TrendPoint[] }) {
 
   if (data.length < 2) {
     return (
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "12px", padding: "48px 0" }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "100%", gap: "var(--0-75)", padding: "var(--3) 0" }}>
         <svg width="120" height="40" viewBox="0 0 120 40" fill="none">
           <polyline
             points="0,20 40,20 60,10 80,20 120,20"
