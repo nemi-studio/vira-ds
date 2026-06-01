@@ -831,7 +831,9 @@ export function AgentSandbox() {
         }
         locallyCreatedSessionsRef.current.add(data.session._id);
         setActiveSessionId(data.session._id);
-        router.replace(`/counsel?session=${data.session._id}`, { scroll: false });
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("session", data.session._id);
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
         return data.session._id;
       } catch (err) {
         console.error("Failed to create session:", err);
@@ -973,7 +975,10 @@ export function AgentSandbox() {
     }
     setMessages([]);
     setActiveSessionId(null);
-    router.replace("/counsel", { scroll: false });
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("session");
+    const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname;
+    router.replace(newUrl, { scroll: false });
   }
 
   async function sendMessage(content: string) {
