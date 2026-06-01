@@ -12,8 +12,8 @@ import { Button, IconButton } from "@/components/ui";
 
 // Free tier: max assistant turns per ChatSession. Mirror of the
 // server-side ASSISTANT_TURN_LIMIT in /api/chat. Soft warn at 12.
-const ASSISTANT_TURN_LIMIT = 3; // TEMP TEST — revert to 15 before commit
-const ASSISTANT_TURN_SOFT_WARN = 1; // TEMP TEST — revert to 12 before commit
+const ASSISTANT_TURN_LIMIT = 15;
+const ASSISTANT_TURN_SOFT_WARN = 12;
 
 type FixPreviewData = {
   fixes: Array<{ violation: string; diff: string; linesChanged: number }>;
