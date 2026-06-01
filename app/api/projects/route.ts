@@ -5,6 +5,7 @@ import Project from "@/models/Project";
 import Subscription from "@/models/Subscription";
 import { sanitiseText } from "@/lib/sanitise";
 import { seedDefaultBrandProfile } from "@/lib/seedBrandProfile";
+import { deleteProjectChildren } from "@/lib/db/projectDeletion";
 
 // GET - List user's projects
 export async function GET() {
@@ -123,6 +124,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Cannot delete default project" }, { status: 400 });
     }
 
+    await deleteProjectChildren({ userId, projectId });
     await Project.deleteOne({ _id: projectId, userId });
 
     return NextResponse.json({ success: true });

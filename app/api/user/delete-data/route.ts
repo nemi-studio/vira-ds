@@ -5,15 +5,13 @@
 import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
-import AuditHistory from "@/models/AuditHistory";
-import AuditLog from "@/models/AuditLog";
-import ProjectInsight from "@/models/ProjectInsight";
 import Rule from "@/models/Rule";
 import ViraApiKey from "@/models/ViraApiKey";
 import Membership from "@/models/Membership";
 import Organisation from "@/models/Organisation";
 import Project from "@/models/Project";
 import User from "@/models/User";
+import { deleteProjectChildren } from "@/lib/db/projectDeletion";
 import { logAuditEvent } from "@/lib/logAuditEvent";
 
 export async function DELETE() {
@@ -38,9 +36,9 @@ export async function DELETE() {
     }
   }
 
-  await del("auditHistory", () => AuditHistory.deleteMany({ userId }));
-  await del("auditLog", () => AuditLog.deleteMany({ userId }));
-  await del("projectInsight", () => ProjectInsight.deleteMany({ userId }));
+  const projects = await Project.find({ userId }).select("_id");
+  await Promise.all(projects.map((p) => deleteProjectChildren({ userId, projectId: p._id })));
+
   await del("rule", () => Rule.deleteMany({ userId }));
   await del("viraApiKey", () => ViraApiKey.deleteMany({ userId }));
   await del("membership", () => Membership.deleteMany({ userId }));
