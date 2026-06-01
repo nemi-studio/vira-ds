@@ -886,6 +886,16 @@ export function AgentSandbox() {
     const sessionParam = searchParams.get("session");
     if (sessionParam && sessionParam !== activeSessionId) {
       setActiveSessionId(sessionParam);
+      return;
+    }
+    if (!sessionParam && !activeSessionId) {
+      const stored = localStorage.getItem("vira-active-session-id");
+      if (stored) {
+        setActiveSessionId(stored);
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("session", stored);
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      }
     }
   }, [searchParams]);
 
@@ -906,6 +916,14 @@ export function AgentSandbox() {
       })
       .catch((err) => console.error("Failed to load session:", err))
       .finally(() => setSessionLoading(false));
+  }, [activeSessionId]);
+
+  useEffect(() => {
+    if (activeSessionId) {
+      localStorage.setItem("vira-active-session-id", activeSessionId);
+    } else {
+      localStorage.removeItem("vira-active-session-id");
+    }
   }, [activeSessionId]);
 
   // Create / revoke object URL for image attachment preview
