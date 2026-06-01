@@ -1426,6 +1426,64 @@ export function AgentSandbox() {
   const messageLimitSoftWarn =
     assistantTurnCount >= ASSISTANT_TURN_SOFT_WARN && !messageLimitReached;
   const messagesRemaining = Math.max(0, ASSISTANT_TURN_LIMIT - assistantTurnCount);
+  const sessionLimitSoftWarn =
+    sessionLimit !== null && sessionCount === sessionLimit - 1 && !sessionLimitReached;
+
+  // Priority cascade for the single active limit banner. Hard blocks
+  // outrank soft warns. Mixed states (one hard + one soft) get
+  // combined copy so the user is informed about the secondary limit
+  // before they act on the primary one.
+  const limitBanner = ((): { variant: "hard" | "soft"; text: string } | null => {
+    if (messageLimitReached && sessionLimitReached) {
+      return {
+        variant: "hard",
+        text: `You've hit both limits — ${ASSISTANT_TURN_LIMIT} messages in this chat and ${sessionLimit} chats in this project. Upgrade to Pro for unlimited.`,
+      };
+    }
+    if (messageLimitReached && sessionLimitSoftWarn) {
+      return {
+        variant: "hard",
+        text: `You've reached ${ASSISTANT_TURN_LIMIT} messages in this chat. Start a new chat to continue — one slot left in this project — or upgrade for unlimited.`,
+      };
+    }
+    if (messageLimitReached) {
+      return {
+        variant: "hard",
+        text: `You've reached ${ASSISTANT_TURN_LIMIT} messages in this chat. Start a new chat to continue, or upgrade for unlimited.`,
+      };
+    }
+    if (sessionLimitReached && messageLimitSoftWarn) {
+      return {
+        variant: "hard",
+        text: `You've hit ${sessionLimit} chats in this project, and this chat has ${messagesRemaining} message${messagesRemaining === 1 ? "" : "s"} left. Archive a chat or upgrade for unlimited.`,
+      };
+    }
+    if (sessionLimitReached) {
+      return {
+        variant: "hard",
+        text: `You've hit ${sessionLimit} chats in this project. Archive an old one to start a new chat, or upgrade for unlimited.`,
+      };
+    }
+    if (messageLimitSoftWarn && sessionLimitSoftWarn) {
+      return {
+        variant: "soft",
+        text: `Heads up — ${messagesRemaining} message${messagesRemaining === 1 ? "" : "s"} left in this chat, and you've used ${sessionCount} of ${sessionLimit} chats for this project.`,
+      };
+    }
+    if (messageLimitSoftWarn) {
+      return {
+        variant: "soft",
+        text: `Heads up — ${messagesRemaining} message${messagesRemaining === 1 ? "" : "s"} left in this chat. After that you'll need to start a new one to keep talking.`,
+      };
+    }
+    if (sessionLimitSoftWarn) {
+      return {
+        variant: "soft",
+        text: `Heads up — you've used ${sessionCount} of ${sessionLimit} chats for this project. One left before you'll need to archive an old one.`,
+      };
+    }
+    return null;
+  })();
 
   // Dropdown menu style shared
   const dropdownStyle: React.CSSProperties = {
@@ -1666,99 +1724,52 @@ export function AgentSandbox() {
             )}
           </div>
 
-          {/* Session limit — soft warning */}
-          {sessionLimit !== null && sessionCount === sessionLimit - 1 && !sessionLimitReached && (
+          {/* Active limit banner — consolidated priority cascade */}
+          {limitBanner && (
             <div style={{
               margin: "0 var(--1-25) var(--1)",
               padding: "var(--0-75) var(--0-875)",
-              border: "0.5px solid var(--ui-border)",
               borderRadius: "var(--radius-md)",
-              background: "var(--ui-fill-2)",
+              border: limitBanner.variant === "hard"
+                ? "0.5px solid color-mix(in srgb, var(--color-vira-primary-500) 30%, transparent)"
+                : "0.5px solid var(--ui-border)",
+              background: limitBanner.variant === "hard"
+                ? "color-mix(in srgb, var(--color-vira-primary-500) 8%, transparent)"
+                : "var(--ui-fill-2)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
-              gap: "var(--0-5)",
+              gap: limitBanner.variant === "hard" ? "var(--0-75)" : "var(--0-5)",
               flexShrink: 0,
             }}>
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-                Heads up — you&apos;ve used {sessionCount} of {sessionLimit} chats for this project. One left before you&apos;ll need to archive an old one.
+              <span style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                color: limitBanner.variant === "hard" ? "var(--ui-text-1)" : "var(--ui-text-2)",
+                flex: limitBanner.variant === "hard" ? 1 : undefined,
+              }}>
+                {limitBanner.text}
               </span>
-              <button onClick={handleUpgrade} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>
-                Upgrade for unlimited
-              </button>
-            </div>
-          )}
-
-          {/* Session limit — hard block */}
-          {sessionLimitReached && (
-            <div style={{
-              margin: "0 var(--1-25) var(--1)",
-              padding: "var(--0-75) var(--0-875)",
-              border: "0.5px solid color-mix(in srgb, var(--color-vira-primary-500) 30%, transparent)",
-              borderRadius: "var(--radius-md)",
-              background: "color-mix(in srgb, var(--color-vira-primary-500) 8%, transparent)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "var(--0-75)",
-              flexShrink: 0,
-            }}>
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", flex: 1 }}>
-                You&apos;ve hit {sessionLimit} chats in this project. Archive an old one to start a new chat, or upgrade for unlimited.
-              </span>
-              <div style={{ flexShrink: 0, whiteSpace: "nowrap" }}>
-                <Button variant="primary" onClick={handleUpgrade}>
-                  Upgrade to Pro
-                </Button>
-              </div>
-            </div>
-          )}
-
-          {/* Message cap — soft warning */}
-          {messageLimitSoftWarn && (
-            <div style={{
-              margin: "0 var(--1-25) var(--1)",
-              padding: "var(--0-75) var(--0-875)",
-              border: "0.5px solid var(--ui-border)",
-              borderRadius: "var(--radius-md)",
-              background: "var(--ui-fill-2)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "var(--0-5)",
-              flexShrink: 0,
-            }}>
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-                Heads up — {messagesRemaining} message{messagesRemaining === 1 ? "" : "s"} left in this chat. After that you&apos;ll need to start a new one to keep talking.
-              </span>
-              <button onClick={handleUpgrade} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>
-                Upgrade for unlimited
-              </button>
-            </div>
-          )}
-
-          {/* Message cap — hard block */}
-          {messageLimitReached && (
-            <div style={{
-              margin: "0 var(--1-25) var(--1)",
-              padding: "var(--0-75) var(--0-875)",
-              border: "0.5px solid color-mix(in srgb, var(--color-vira-primary-500) 30%, transparent)",
-              borderRadius: "var(--radius-md)",
-              background: "color-mix(in srgb, var(--color-vira-primary-500) 8%, transparent)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "var(--0-75)",
-              flexShrink: 0,
-            }}>
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", flex: 1 }}>
-                You&apos;ve reached {ASSISTANT_TURN_LIMIT} messages in this chat. Start a new chat to continue, or upgrade for unlimited.
-              </span>
-              <div style={{ flexShrink: 0, whiteSpace: "nowrap" }}>
-                <Button variant="primary" onClick={handleUpgrade}>
-                  Upgrade to Pro
-                </Button>
-              </div>
+              {limitBanner.variant === "hard" ? (
+                <div style={{ flexShrink: 0, whiteSpace: "nowrap" }}>
+                  <Button variant="primary" onClick={handleUpgrade}>
+                    Upgrade to Pro
+                  </Button>
+                </div>
+              ) : (
+                <button onClick={handleUpgrade} style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  color: "var(--color-vira-primary-500)",
+                  background: "none",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: 0,
+                  whiteSpace: "nowrap",
+                }}>
+                  Upgrade for unlimited
+                </button>
+              )}
             </div>
           )}
 
