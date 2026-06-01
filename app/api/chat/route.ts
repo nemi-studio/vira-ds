@@ -306,53 +306,67 @@ export async function POST(req: NextRequest) {
     if (def) contextProjectId = String(def._id);
   }
 
-  // ── Per-session assistant turn cap ──────────────────────────────────
-  // Mirrors the session-limit 403 pattern in /api/chat-sessions POST.
-  //
-  // Security:
-  // - sessionId validated as ObjectId before query (prevents CastError
-  //   and rejects malformed input fast)
-  // - Lookup scoped by userId AND projectId, matching the codebase's
-  //   double-scoping audit pattern (no cross-tenant read possible)
-  // - Count taken from persisted messages, not the client-supplied
-  //   array, so the client can't bypass the cap by trimming history
-  // - Cap-hit logged for SOC 2 enforcement trail
+  // ── Session validation + per-session assistant turn cap ─────────────
+  // Fail-closed. /api/chat is only legitimately called from Counsel,
+  // which always operates within a ChatSession. Any failure to supply
+  // a valid, owned session is logged and rejected so the cap cannot
+  // be bypassed via a missing/stale/foreign sessionId.
   if (
-    clientSessionId &&
-    typeof clientSessionId === "string" &&
-    mongoose.Types.ObjectId.isValid(clientSessionId) &&
-    contextProjectId
+    !clientSessionId ||
+    typeof clientSessionId !== "string" ||
+    !mongoose.Types.ObjectId.isValid(clientSessionId) ||
+    !contextProjectId
   ) {
-    const session = await ChatSession.findOne(
-      {
-        _id: clientSessionId,
-        userId,
-        projectId: contextProjectId,
-      },
-      "messages"
-    ).lean() as any;
-    if (session?.messages) {
-      const assistantTurns = (session.messages as any[]).filter(
-        (m) => m.role === "assistant" && !m.hidden && !m.type
-      ).length;
-      if (assistantTurns >= ASSISTANT_TURN_LIMIT) {
-        logAccess({
-          userId,
-          projectId: contextProjectId,
-          action: "counsel.message_limit",
-          resource: `session:${clientSessionId}`,
-          status: "error",
-          ipAddress: extractIp(req.headers),
-          userAgent: req.headers.get("user-agent") ?? undefined,
-        });
-        return NextResponse.json(
-          { error: "MESSAGE_LIMIT_REACHED", limit: ASSISTANT_TURN_LIMIT, upgrade: true },
-          { status: 403 }
-        );
-      }
-    }
+    logAccess({
+      userId,
+      projectId: contextProjectId ?? undefined,
+      action: "counsel.invalid_session",
+      resource: `session:${typeof clientSessionId === "string" ? clientSessionId : "missing"}`,
+      status: "error",
+      ipAddress: extractIp(req.headers),
+      userAgent: req.headers.get("user-agent") ?? undefined,
+    });
+    return NextResponse.json({ error: "INVALID_SESSION" }, { status: 400 });
   }
-  // ── End cap check ───────────────────────────────────────────────────
+
+  const session = await ChatSession.findOne(
+    { _id: clientSessionId, userId, projectId: contextProjectId },
+    "messages"
+  ).lean() as any;
+
+  if (!session) {
+    logAccess({
+      userId,
+      projectId: contextProjectId,
+      action: "counsel.invalid_session",
+      resource: `session:${clientSessionId}`,
+      status: "error",
+      ipAddress: extractIp(req.headers),
+      userAgent: req.headers.get("user-agent") ?? undefined,
+    });
+    return NextResponse.json({ error: "INVALID_SESSION" }, { status: 400 });
+  }
+
+  const assistantTurns = ((session.messages as any[]) ?? []).filter(
+    (m) => m.role === "assistant" && !m.hidden && !m.type
+  ).length;
+
+  if (assistantTurns >= ASSISTANT_TURN_LIMIT) {
+    logAccess({
+      userId,
+      projectId: contextProjectId,
+      action: "counsel.message_limit",
+      resource: `session:${clientSessionId}`,
+      status: "error",
+      ipAddress: extractIp(req.headers),
+      userAgent: req.headers.get("user-agent") ?? undefined,
+    });
+    return NextResponse.json(
+      { error: "MESSAGE_LIMIT_REACHED", limit: ASSISTANT_TURN_LIMIT, upgrade: true },
+      { status: 403 }
+    );
+  }
+  // ── End validation + cap check ──────────────────────────────────────
 
   const systemPrompt = contextProjectId
     ? await buildSystemPrompt(userId, contextProjectId)
