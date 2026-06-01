@@ -95,6 +95,13 @@ function generateAuditSummary(result: {
   const topWith = topCategory ? `, with ${topCategory} accounting for most of it` : "";
   const topOffender = topCategory ? ` — ${topCategory} is the main offender` : "";
 
+  // No tokens to audit against — distinct from "all checks passed".
+  // Without this guard, the next branch reports "Everything passed"
+  // for what is actually an empty audit.
+  if (totalChecks === 0) {
+    return "There's nothing in Memory to audit against yet — your token store is empty. Add tokens to Memory or sync from Figma, then try the scan again for a meaningful result.";
+  }
+
   if (result.failed === 0) {
     return `Everything passed — ${result.passed} checks, nothing to flag. Your tokens are consistent with Memory on this one.`;
   }
@@ -341,6 +348,42 @@ function AuditReportCard({
         };
       })
   );
+
+  // Empty-audit early return. When there are no tokens in Memory to
+  // audit against, total === 0. The default render path would show
+  // "0% — 0 of 0 checks passed", which reads as a failure. Render a
+  // clear empty state instead.
+  if (data.total === 0) {
+    return (
+      <div style={{
+        border: "1px solid var(--ui-border)",
+        borderRadius: 16,
+        background: "var(--ui-fill-1)",
+        padding: "var(--card-padding)",
+        width: "100%",
+      }}>
+        <p style={{
+          fontFamily: "var(--font-lora)",
+          fontSize: "var(--text-secondary)",
+          color: "var(--ui-text-1)",
+          lineHeight: "var(--line-height-prose)",
+          margin: 0,
+        }}>
+          Nothing to audit yet — your Memory is empty.{" "}
+          <a
+            href="/memory"
+            style={{
+              color: "var(--primary-500)",
+              textDecoration: "none",
+              fontWeight: 500,
+            }}
+          >
+            Add tokens →
+          </a>
+        </p>
+      </div>
+    );
+  }
 
   async function saveToRecord() {
     if (!projectId || saveState !== "idle" || failedFixes.length === 0) return;
