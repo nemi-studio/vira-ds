@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth, currentUser } from "@clerk/nextjs/server";
-import { stripe, STRIPE_PLANS } from "@/lib/stripe";
+import { stripe } from "@/lib/stripe";
+import { STRIPE_PLANS } from "@/lib/stripe-plans";
 import { connectToDB } from "@/lib/mongoose";
 import Subscription from "@/models/Subscription";
 

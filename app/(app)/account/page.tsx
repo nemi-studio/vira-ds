@@ -9,7 +9,7 @@ import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip, IconButton } from "@/components/ui";
 import { SettingsSection } from "@/components/SettingsSection";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
-import { STRIPE_PLANS } from "@/lib/stripe";
+import { STRIPE_PLANS } from "@/lib/stripe-plans";
 
 // ── Constants & Types ─────────────────────────────────────────────────────────
 

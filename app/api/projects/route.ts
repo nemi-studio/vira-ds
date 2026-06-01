@@ -6,7 +6,7 @@ import Subscription from "@/models/Subscription";
 import { sanitiseText } from "@/lib/sanitise";
 import { seedDefaultBrandProfile } from "@/lib/seedBrandProfile";
 import { deleteProjectChildren } from "@/lib/db/projectDeletion";
-import { STRIPE_PLANS } from "@/lib/stripe";
+import { STRIPE_PLANS } from "@/lib/stripe-plans";
 
 // GET - List user's projects
 export async function GET() {
