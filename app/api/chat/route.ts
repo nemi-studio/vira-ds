@@ -10,6 +10,7 @@ import { getActiveTolerance, DEFAULT_TOLERANCES } from "@/lib/getActiveTolerance
 import { auditImage } from "@/lib/imageAudit";
 import { connectToDB } from "@/lib/mongoose";
 import { logAccess, extractIp } from "@/lib/accessLog";
+import mongoose from "mongoose";
 import Project from "@/models/Project";
 import Rule from "@/models/Rule";
 import BrandPersonalityProfile from "@/models/BrandPersonalityProfile";
@@ -24,7 +25,7 @@ const anthropic = new Anthropic({
 
 // Free tier: max assistant turns per ChatSession. Hoist to
 // lib/getTier when the per-tier message cap structure is formalised.
-const ASSISTANT_TURN_LIMIT = 15;
+const ASSISTANT_TURN_LIMIT = 3; // TEMP TEST — revert to 15 before commit
 
 // Strips every message down to { role, content } only — no extra fields.
 // Content arrays are validated block-by-block; non-string non-array content is
