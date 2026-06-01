@@ -16,10 +16,15 @@ import BrandPersonalityProfile from "@/models/BrandPersonalityProfile";
 import BrandContext from "@/models/BrandContext";
 import CounselFix from "@/models/CounselFix";
 import RelationshipSuggestion from "@/models/RelationshipSuggestion";
+import ChatSession from "@/models/ChatSession";
 
 const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
+
+// Free tier: max assistant turns per ChatSession. Hoist to
+// lib/getTier when the per-tier message cap structure is formalised.
+const ASSISTANT_TURN_LIMIT = 15;
 
 // Strips every message down to { role, content } only — no extra fields.
 // Content arrays are validated block-by-block; non-string non-array content is
@@ -285,7 +290,7 @@ export async function POST(req: NextRequest) {
   const rl = checkRateLimit(`counsel:${userId}`, limit);
   if (!rl.allowed) return rateLimitExceeded(rl.resetAt);
 
-  const { messages: rawMessages, projectId: clientProjectId } = await req.json();
+  const { messages: rawMessages, projectId: clientProjectId, sessionId: clientSessionId } = await req.json();
 
   // Resolve project server-side — the client hint is validated against the authenticated userId
   // so context data is always scoped to the requesting user's own projects.
@@ -299,6 +304,54 @@ export async function POST(req: NextRequest) {
     const def = await Project.findOne({ userId, isDefault: true }, "_id").lean() as any;
     if (def) contextProjectId = String(def._id);
   }
+
+  // ── Per-session assistant turn cap ──────────────────────────────────
+  // Mirrors the session-limit 403 pattern in /api/chat-sessions POST.
+  //
+  // Security:
+  // - sessionId validated as ObjectId before query (prevents CastError
+  //   and rejects malformed input fast)
+  // - Lookup scoped by userId AND projectId, matching the codebase's
+  //   double-scoping audit pattern (no cross-tenant read possible)
+  // - Count taken from persisted messages, not the client-supplied
+  //   array, so the client can't bypass the cap by trimming history
+  // - Cap-hit logged for SOC 2 enforcement trail
+  if (
+    clientSessionId &&
+    typeof clientSessionId === "string" &&
+    mongoose.Types.ObjectId.isValid(clientSessionId) &&
+    contextProjectId
+  ) {
+    const session = await ChatSession.findOne(
+      {
+        _id: clientSessionId,
+        userId,
+        projectId: contextProjectId,
+      },
+      "messages"
+    ).lean() as any;
+    if (session?.messages) {
+      const assistantTurns = (session.messages as any[]).filter(
+        (m) => m.role === "assistant" && !m.hidden && !m.type
+      ).length;
+      if (assistantTurns >= ASSISTANT_TURN_LIMIT) {
+        logAccess({
+          userId,
+          projectId: contextProjectId,
+          action: "counsel.message_limit",
+          resource: `session:${clientSessionId}`,
+          status: "error",
+          ipAddress: extractIp(req.headers),
+          userAgent: req.headers.get("user-agent") ?? undefined,
+        });
+        return NextResponse.json(
+          { error: "MESSAGE_LIMIT_REACHED", limit: ASSISTANT_TURN_LIMIT, upgrade: true },
+          { status: 403 }
+        );
+      }
+    }
+  }
+  // ── End cap check ───────────────────────────────────────────────────
 
   const systemPrompt = contextProjectId
     ? await buildSystemPrompt(userId, contextProjectId)

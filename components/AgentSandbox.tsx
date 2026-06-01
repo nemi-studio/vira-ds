@@ -10,6 +10,11 @@ import ViraThinking from "@/components/ViraThinking";
 import { Icon } from "@/components/Icon";
 import { Button, IconButton } from "@/components/ui";
 
+// Free tier: max assistant turns per ChatSession. Mirror of the
+// server-side ASSISTANT_TURN_LIMIT in /api/chat. Soft warn at 12.
+const ASSISTANT_TURN_LIMIT = 15;
+const ASSISTANT_TURN_SOFT_WARN = 12;
+
 type FixPreviewData = {
   fixes: Array<{ violation: string; diff: string; linesChanged: number }>;
   fixedCode: string;
@@ -771,6 +776,7 @@ export function AgentSandbox() {
   const [sessionCount, setSessionCount] = useState<number | null>(null);
   const [sessionLimit, setSessionLimit] = useState<number | null>(10);
   const [sessionLimitReached, setSessionLimitReached] = useState(false);
+  const [messageLimitServerBlock, setMessageLimitServerBlock] = useState(false);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [uptime, setUptime] = useState("");
@@ -848,9 +854,9 @@ export function AgentSandbox() {
     return sessionCreationRef.current;
   }
 
-  async function persistMessage(message: Message) {
+  async function persistMessage(message: Message): Promise<string | null> {
     const sid = await ensureSession();
-    if (!sid) return;
+    if (!sid) return null;
     try {
       await fetch(`/api/chat-sessions/${sid}`, {
         method: "PATCH",
@@ -860,6 +866,7 @@ export function AgentSandbox() {
     } catch (err) {
       console.error("Failed to persist message:", err);
     }
+    return sid;
   }
 
   // Load messages on mount
@@ -902,6 +909,7 @@ export function AgentSandbox() {
   }, [searchParams]);
 
   useEffect(() => {
+    setMessageLimitServerBlock(false);
     if (!activeSessionId) {
       setMessages([]);
       return;
@@ -1028,7 +1036,7 @@ export function AgentSandbox() {
 
   async function sendMessage(content: string) {
     const userMsg: Message = { role: "user", content };
-    await persistMessage(userMsg);
+    const sid = await persistMessage(userMsg);
     setMessages((prev) => [...prev, userMsg, { role: "assistant", content: "" }]);
     setInput("");
     setIsLoading(true);
@@ -1036,8 +1044,25 @@ export function AgentSandbox() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: sanitiseMessages([...messages, userMsg]), projectId }),
+        body: JSON.stringify({
+          messages: sanitiseMessages([...messages, userMsg]),
+          projectId,
+          sessionId: sid,
+        }),
       });
+      if (res.status === 403) {
+        const body = await res.json().catch(() => ({}));
+        if (body?.error === "MESSAGE_LIMIT_REACHED") {
+          // Roll back the empty assistant placeholder. The user message
+          // stays — it was a legitimate send, just unanswered. Restore
+          // the input text so the user doesn't lose their wording.
+          setMessages((prev) => prev.slice(0, -1));
+          setMessageLimitServerBlock(true);
+          setInput(content);
+          setIsLoading(false);
+          return;
+        }
+      }
       if (!res.ok) {
         console.error("[counsel] sendMessage: non-OK response", res.status, await res.text());
         throw new Error("request-failed");
@@ -1101,11 +1126,27 @@ export function AgentSandbox() {
         ],
       };
       const prevApiMessages = sanitiseMessages(messages);
+      const sid = await ensureSession();
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: [...prevApiMessages, apiUserMsg], projectId }),
+        body: JSON.stringify({
+          messages: [...prevApiMessages, apiUserMsg],
+          projectId,
+          sessionId: sid,
+        }),
       });
+      if (res.status === 403) {
+        const body = await res.json().catch(() => ({}));
+        if (body?.error === "MESSAGE_LIMIT_REACHED") {
+          setMessages((prev) => prev.slice(0, -1));
+          setMessageLimitServerBlock(true);
+          setImageAttachment(file);
+          setInput(textInput);
+          setIsLoading(false);
+          return;
+        }
+      }
       if (!res.ok) {
         console.error("[counsel] sendImageMessage: non-OK response", res.status, await res.text());
         throw new Error("request-failed");
@@ -1327,6 +1368,14 @@ export function AgentSandbox() {
     user?.primaryEmailAddress?.emailAddress?.split("@")[0] ??
     "there";
   const userMessageCount = messages.filter((m) => m.role === "user").length;
+  const assistantTurnCount = messages.filter(
+    (m) => m.role === "assistant" && !m.hidden && !m.type
+  ).length;
+  const messageLimitReached =
+    messageLimitServerBlock || assistantTurnCount >= ASSISTANT_TURN_LIMIT;
+  const messageLimitSoftWarn =
+    assistantTurnCount >= ASSISTANT_TURN_SOFT_WARN && !messageLimitReached;
+  const messagesRemaining = Math.max(0, ASSISTANT_TURN_LIMIT - assistantTurnCount);
 
   // Dropdown menu style shared
   const dropdownStyle: React.CSSProperties = {
@@ -1615,6 +1664,54 @@ export function AgentSandbox() {
             </div>
           )}
 
+          {/* Message cap — soft warning */}
+          {messageLimitSoftWarn && (
+            <div style={{
+              margin: "0 var(--1-25) var(--1)",
+              padding: "var(--0-75) var(--0-875)",
+              border: "0.5px solid var(--ui-border)",
+              borderRadius: "var(--radius-md)",
+              background: "var(--ui-fill-2)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "var(--0-5)",
+              flexShrink: 0,
+            }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+                Heads up — {messagesRemaining} message{messagesRemaining === 1 ? "" : "s"} left in this chat. After that you&apos;ll need to start a new one to keep talking.
+              </span>
+              <button onClick={handleUpgrade} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>
+                Upgrade for unlimited
+              </button>
+            </div>
+          )}
+
+          {/* Message cap — hard block */}
+          {messageLimitReached && (
+            <div style={{
+              margin: "0 var(--1-25) var(--1)",
+              padding: "var(--0-75) var(--0-875)",
+              border: "0.5px solid color-mix(in srgb, var(--color-vira-primary-500) 30%, transparent)",
+              borderRadius: "var(--radius-md)",
+              background: "color-mix(in srgb, var(--color-vira-primary-500) 8%, transparent)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "var(--0-75)",
+              flexShrink: 0,
+            }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", flex: 1 }}>
+                You&apos;ve reached {ASSISTANT_TURN_LIMIT} messages in this chat. Start a new chat to continue, or upgrade for unlimited.
+              </span>
+              <div style={{ flexShrink: 0, whiteSpace: "nowrap" }}>
+                <Button variant="primary" onClick={handleUpgrade}>
+                  Upgrade to Pro
+                </Button>
+              </div>
+            </div>
+          )}
+
           {/* Bottom input */}
           <div style={{ flexShrink: 0, padding: "0 var(--1-25) var(--1-5) var(--1-25)", width: "100%", maxWidth: "var(--chat-content-max)", alignSelf: "center" }}>
             <div style={{
@@ -1663,9 +1760,11 @@ export function AgentSandbox() {
                 ref={inputRef}
                 value={input}
                 rows={1}
+                disabled={messageLimitReached}
                 onChange={(e) => setInput(e.target.value)}
                 onInput={handleInput}
                 onKeyDown={(e) => {
+                  if (messageLimitReached) return;
                   if (e.key === "Escape") { e.preventDefault(); setInputMode("chat"); return; }
                   if (inputMode === "code") {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleModeSubmit(); }
@@ -1673,7 +1772,15 @@ export function AgentSandbox() {
                     if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleModeSubmit(); }
                   }
                 }}
-                placeholder={inputMode === "url" ? "https://" : inputMode === "code" ? "// Paste CSS, Tailwind classes, or component code..." : "Write a message..."}
+                placeholder={
+                  messageLimitReached
+                    ? "Message limit reached — start a new chat to continue"
+                    : inputMode === "url"
+                    ? "https://"
+                    : inputMode === "code"
+                    ? "// Paste CSS, Tailwind classes, or component code..."
+                    : "Write a message..."
+                }
                 autoComplete="off"
                 style={{
                   background: "transparent",
@@ -1759,17 +1866,17 @@ export function AgentSandbox() {
                 {(input.trim() || imageAttachment) && (
                   <button
                     onClick={(e) => handleSubmit(e)}
-                    disabled={isLoading}
+                    disabled={isLoading || messageLimitReached}
                     style={{
                       background: "transparent",
                       border: "none",
-                      cursor: "pointer",
+                      cursor: messageLimitReached ? "not-allowed" : "pointer",
                       padding: "8px",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",
                       color: "var(--primary-500)",
-                      opacity: isLoading ? 0.4 : 1,
+                      opacity: (isLoading || messageLimitReached) ? 0.4 : 1,
                       transition: "opacity 150ms ease",
                     }}
                   >
