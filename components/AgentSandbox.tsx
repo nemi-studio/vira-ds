@@ -777,6 +777,7 @@ export function AgentSandbox() {
   const [sessionLimit, setSessionLimit] = useState<number | null>(10);
   const [sessionLimitReached, setSessionLimitReached] = useState(false);
   const [messageLimitServerBlock, setMessageLimitServerBlock] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [uptime, setUptime] = useState("");
@@ -910,6 +911,7 @@ export function AgentSandbox() {
 
   useEffect(() => {
     setMessageLimitServerBlock(false);
+    setSendError(null);
     if (!activeSessionId) {
       setMessages([]);
       return;
@@ -1041,6 +1043,7 @@ export function AgentSandbox() {
     setInput("");
     setIsLoading(true);
     try {
+      setSendError(null);
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1050,22 +1053,23 @@ export function AgentSandbox() {
           sessionId: sid,
         }),
       });
-      if (res.status === 403) {
-        const body = await res.json().catch(() => ({}));
-        if (body?.error === "MESSAGE_LIMIT_REACHED") {
-          // Roll back the empty assistant placeholder. The user message
-          // stays — it was a legitimate send, just unanswered. Restore
-          // the input text so the user doesn't lose their wording.
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({} as any));
+
+        if (res.status === 403 && body?.error === "MESSAGE_LIMIT_REACHED") {
           setMessages((prev) => prev.slice(0, -1));
           setMessageLimitServerBlock(true);
           setInput(content);
           setIsLoading(false);
           return;
         }
-      }
-      if (!res.ok) {
-        console.error("[counsel] sendMessage: non-OK response", res.status, await res.text());
-        throw new Error("request-failed");
+
+        console.error("[counsel] sendMessage: non-OK response", res.status, body);
+        setMessages((prev) => prev.slice(0, -1));
+        setInput(content);
+        setSendError("Couldn't send that message. Please try again.");
+        setIsLoading(false);
+        return;
       }
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
@@ -1084,11 +1088,9 @@ export function AgentSandbox() {
       await persistMessage({ role: "assistant", content: fullContent });
     } catch (err: any) {
       console.error("[counsel] sendMessage error:", err);
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1] = { ...updated[updated.length - 1], content: "Something went wrong — please try again." };
-        return updated;
-      });
+      setMessages((prev) => prev.slice(0, -1));
+      setInput(content);
+      setSendError("Couldn't send that message. Please try again.");
     } finally {
       setIsLoading(false);
       inputRef.current?.focus();
@@ -1125,6 +1127,7 @@ export function AgentSandbox() {
           { type: "text" as const, text },
         ],
       };
+      setSendError(null);
       const prevApiMessages = sanitiseMessages(messages);
       const sid = await ensureSession();
       const res = await fetch("/api/chat", {
@@ -1136,9 +1139,10 @@ export function AgentSandbox() {
           sessionId: sid,
         }),
       });
-      if (res.status === 403) {
-        const body = await res.json().catch(() => ({}));
-        if (body?.error === "MESSAGE_LIMIT_REACHED") {
+      if (!res.ok) {
+        const body = await res.json().catch(() => ({} as any));
+
+        if (res.status === 403 && body?.error === "MESSAGE_LIMIT_REACHED") {
           setMessages((prev) => prev.slice(0, -1));
           setMessageLimitServerBlock(true);
           setImageAttachment(file);
@@ -1146,10 +1150,14 @@ export function AgentSandbox() {
           setIsLoading(false);
           return;
         }
-      }
-      if (!res.ok) {
-        console.error("[counsel] sendImageMessage: non-OK response", res.status, await res.text());
-        throw new Error("request-failed");
+
+        console.error("[counsel] sendImageMessage: non-OK response", res.status, body);
+        setMessages((prev) => prev.slice(0, -1));
+        setImageAttachment(file);
+        setInput(textInput);
+        setSendError("Couldn't send that message. Please try again.");
+        setIsLoading(false);
+        return;
       }
       const reader = res.body?.getReader();
       const decoder = new TextDecoder();
@@ -1167,11 +1175,10 @@ export function AgentSandbox() {
       }
     } catch (err: any) {
       console.error("[counsel] sendImageMessage error:", err);
-      setMessages((prev) => {
-        const updated = [...prev];
-        updated[updated.length - 1] = { ...updated[updated.length - 1], content: "Something went wrong — please try again." };
-        return updated;
-      });
+      setMessages((prev) => prev.slice(0, -1));
+      setImageAttachment(file);
+      setInput(textInput);
+      setSendError("Couldn't send that message. Please try again.");
     } finally {
       setIsLoading(false);
       inputRef.current?.focus();
@@ -1712,6 +1719,29 @@ export function AgentSandbox() {
             </div>
           )}
 
+          {/* Send error — transient, dismissible */}
+          {sendError && (
+            <div style={{
+              margin: "0 var(--1-25) var(--1)",
+              padding: "var(--0-75) var(--0-875)",
+              border: "0.5px solid var(--ui-border)",
+              borderRadius: "var(--radius-md)",
+              background: "var(--ui-fill-2)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "var(--0-5)",
+              flexShrink: 0,
+            }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+                {sendError}
+              </span>
+              <button onClick={() => setSendError(null)} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", background: "none", border: "none", cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>
+                Dismiss
+              </button>
+            </div>
+          )}
+
           {/* Bottom input */}
           <div style={{ flexShrink: 0, padding: "0 var(--1-25) var(--1-5) var(--1-25)", width: "100%", maxWidth: "var(--chat-content-max)", alignSelf: "center" }}>
             <div style={{
@@ -1761,7 +1791,7 @@ export function AgentSandbox() {
                 value={input}
                 rows={1}
                 disabled={messageLimitReached}
-                onChange={(e) => setInput(e.target.value)}
+                onChange={(e) => { setInput(e.target.value); if (sendError) setSendError(null); }}
                 onInput={handleInput}
                 onKeyDown={(e) => {
                   if (messageLimitReached) return;
