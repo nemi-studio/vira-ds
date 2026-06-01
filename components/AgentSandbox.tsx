@@ -768,6 +768,9 @@ export function AgentSandbox() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [sessionLoading, setSessionLoading] = useState(false);
+  const [sessionCount, setSessionCount] = useState<number | null>(null);
+  const [sessionLimit, setSessionLimit] = useState<number | null>(10);
+  const [sessionLimitReached, setSessionLimitReached] = useState(false);
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [uptime, setUptime] = useState("");
@@ -824,13 +827,12 @@ export function AgentSandbox() {
         });
         const data = await res.json();
         if (!res.ok) {
-          if (data.upgrade) {
-            console.error("Session limit reached");
-          }
+          if (data.upgrade) { setSessionLimitReached(true); }
           return null;
         }
         locallyCreatedSessionsRef.current.add(data.session._id);
         setActiveSessionId(data.session._id);
+        setSessionCount((c) => (c !== null ? c + 1 : c));
         const params = new URLSearchParams(searchParams.toString());
         params.set("session", data.session._id);
         router.replace(`${pathname}?${params.toString()}`, { scroll: false });
@@ -983,6 +985,17 @@ export function AgentSandbox() {
     });
   }, [projectId]);
 
+  useEffect(() => {
+    if (!projectId) return;
+    fetch(`/api/chat-sessions?projectId=${projectId}&countOnly=true`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (typeof data.count === "number") setSessionCount(data.count);
+        if (data.limit !== undefined) setSessionLimit(data.limit);
+      })
+      .catch(() => {});
+  }, [projectId]);
+
   async function clearHistory() {
     if (activeSessionId) {
       try {
@@ -993,10 +1006,20 @@ export function AgentSandbox() {
     }
     setMessages([]);
     setActiveSessionId(null);
+    setSessionCount((c) => (c !== null && c > 0 ? c - 1 : c));
+    setSessionLimitReached(false);
     const params = new URLSearchParams(searchParams.toString());
     params.delete("session");
     const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname;
     router.replace(newUrl, { scroll: false });
+  }
+
+  async function handleUpgrade() {
+    try {
+      const res = await fetch("/api/stripe/checkout", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: "pro" }) });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+    } catch (err) { console.error("Upgrade failed:", err); }
   }
 
   async function sendMessage(content: string) {
@@ -1539,6 +1562,52 @@ export function AgentSandbox() {
               </div>
             )}
           </div>
+
+          {/* Session limit — soft warning */}
+          {sessionLimit !== null && sessionCount === sessionLimit - 1 && !sessionLimitReached && (
+            <div style={{
+              margin: "0 var(--1-25) var(--1)",
+              padding: "var(--0-75) var(--0-875)",
+              border: "0.5px solid var(--ui-border)",
+              borderRadius: "var(--radius-md)",
+              background: "var(--ui-fill-2)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "var(--0-5)",
+              flexShrink: 0,
+            }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+                Heads up — you've used 9 of 10 chats for this project. Archive old chats to make room.
+              </span>
+              <button onClick={handleUpgrade} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-vira-primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, whiteSpace: "nowrap" }}>
+                Upgrade for unlimited
+              </button>
+            </div>
+          )}
+
+          {/* Session limit — hard block */}
+          {sessionLimitReached && (
+            <div style={{
+              margin: "0 var(--1-25) var(--1)",
+              padding: "var(--0-75) var(--0-875)",
+              border: "0.5px solid color-mix(in srgb, var(--color-vira-primary-500) 30%, transparent)",
+              borderRadius: "var(--radius-md)",
+              background: "color-mix(in srgb, var(--color-vira-primary-500) 8%, transparent)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "var(--0-75)",
+              flexShrink: 0,
+            }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", flex: 1 }}>
+                Session limit reached — you've used all 10 chats for this project. Archive old chats to make room, or upgrade for unlimited.
+              </span>
+              <Button variant="primary" onClick={handleUpgrade} style={{ whiteSpace: "nowrap", flexShrink: 0 }}>
+                Upgrade to Pro
+              </Button>
+            </div>
+          )}
 
           {/* Bottom input */}
           <div style={{ flexShrink: 0, padding: "0 var(--1-25) var(--1-5) var(--1-25)", width: "100%", maxWidth: "var(--chat-content-max)", alignSelf: "center" }}>

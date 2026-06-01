@@ -19,6 +19,21 @@ export async function GET(req: NextRequest) {
 
     await connectToDB();
 
+    const countOnly = req.nextUrl.searchParams.get("countOnly") === "true";
+    if (countOnly) {
+      const [count, subscription] = await Promise.all([
+        ChatSession.countDocuments({
+          userId,
+          projectId: new mongoose.Types.ObjectId(projectId),
+          archived: false,
+        }),
+        Subscription.findOne({ userId }),
+      ]);
+      const plan = subscription?.plan ?? "free";
+      const limit = plan === "free" ? 10 : null;
+      return NextResponse.json({ count, limit });
+    }
+
     const sessions = await ChatSession.find({
       userId,
       projectId: new mongoose.Types.ObjectId(projectId),
