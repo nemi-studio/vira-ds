@@ -25,14 +25,14 @@ export async function GET() {
           userId,
           plan: "free",
           status: "active",
-          projectLimit: 3,
+          projectLimit: 1,
         });
       } catch {
         return NextResponse.json({
           userId,
           plan: "free",
           status: "active",
-          projectLimit: 3,
+          projectLimit: 1,
         });
       }
     }

@@ -6,6 +6,7 @@ import Subscription from "@/models/Subscription";
 import { sanitiseText } from "@/lib/sanitise";
 import { seedDefaultBrandProfile } from "@/lib/seedBrandProfile";
 import { deleteProjectChildren } from "@/lib/db/projectDeletion";
+import { STRIPE_PLANS } from "@/lib/stripe";
 
 // GET - List user's projects
 export async function GET() {
@@ -61,19 +62,22 @@ export async function POST(req: NextRequest) {
 
     await connectToDB();
 
-    // Check subscription limits
+    // Check subscription limits.
+    // Enforcement reads from STRIPE_PLANS (code-versioned), not from
+    // subscription.projectLimit (DB-mutable). Matches the /api/chat-
+    // sessions pattern: free has a numeric limit, paid plans are null
+    // (unlimited).
     const subscription = await Subscription.findOne({ userId });
     const projectCount = await Project.countDocuments({ userId });
 
-    // Treat legacy documents that were seeded with limit 1 as 3
-    const storedLimit = subscription?.projectLimit || 3;
-    const limit = storedLimit === 1 ? 3 : storedLimit;
+    const plan = subscription?.plan ?? "free";
+    const limit = plan === "free" ? STRIPE_PLANS.free.projectLimit : null;
 
-    if (projectCount >= limit) {
+    if (limit !== null && projectCount >= limit) {
       return NextResponse.json({
         error: "Project limit reached",
         limit,
-        upgrade: true
+        upgrade: true,
       }, { status: 403 });
     }
 

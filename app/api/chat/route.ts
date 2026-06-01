@@ -27,6 +27,11 @@ const anthropic = new Anthropic({
 // lib/getTier when the per-tier message cap structure is formalised.
 const ASSISTANT_TURN_LIMIT = 15;
 
+// Max historical messages sent to Anthropic per /api/chat call.
+// Cost-control measure; sliced after sanitisation and before the
+// tool-agent loop so per-turn tool expansions stay intact.
+const CONTEXT_MESSAGE_LIMIT = 10;
+
 // Strips every message down to { role, content } only — no extra fields.
 // Content arrays are validated block-by-block; non-string non-array content is
 // serialised to a string so the Anthropic SDK never sees an unexpected shape.
@@ -58,6 +63,15 @@ function sanitiseMessages(
       // Structured objects (e.g. AuditReportCard data leaked into history) — serialise
       return { role, content: raw != null ? JSON.stringify(raw) : "" };
     });
+}
+
+// Truncate to the last N messages while preserving the Anthropic
+// user-first convention. If the slice would start with an assistant
+// message, drop that leading message (yielding N-1).
+function truncateContext<T extends { role: string }>(msgs: T[]): T[] {
+  if (msgs.length <= CONTEXT_MESSAGE_LIMIT) return msgs;
+  const sliced = msgs.slice(-CONTEXT_MESSAGE_LIMIT);
+  return sliced[0]?.role === "assistant" ? sliced.slice(1) : sliced;
 }
 
 const SYSTEM_BASE = `You are Vira, a brand intelligence agent and custodian of your user's design system. You have deep knowledge of design tokens, CSS, typography, colour systems, and component architecture.
@@ -659,7 +673,7 @@ Return exactly: {"safe": true, "reason": ""} or {"safe": false, "reason": "brief
 
   const stream = new ReadableStream({
     async start(controller) {
-      let currentMessages = [...messages];
+      let currentMessages = truncateContext([...messages]);
       try {
         let continueLoop = true;
 

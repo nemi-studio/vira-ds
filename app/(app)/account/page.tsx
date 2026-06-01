@@ -9,6 +9,7 @@ import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip, IconButton } from "@/components/ui";
 import { SettingsSection } from "@/components/SettingsSection";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
+import { STRIPE_PLANS } from "@/lib/stripe";
 
 // ── Constants & Types ─────────────────────────────────────────────────────────
 
@@ -236,7 +237,7 @@ function BillingSection({
       <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px" }}>
         {subscription?.plan === "pro"
           ? "Unlimited projects"
-          : `${projects.length} / ${subscription?.projectLimit ?? 3} projects used`}
+          : `${projects.length} / ${STRIPE_PLANS.free.projectLimit} projects used`}
       </p>
       {subscription?.plan !== "pro" && (
         <Button variant="primary" onClick={() => router.push("/pricing")}>Upgrade to Pro</Button>
@@ -322,7 +323,7 @@ function ProjectsSection({
 
       <SettingsSection
         title="Projects"
-        description={subscription?.plan === "pro" ? "Unlimited projects" : `${projects.length}/3 projects used`}
+        description={subscription?.plan === "pro" ? "Unlimited projects" : `${projects.length}/${STRIPE_PLANS.free.projectLimit} projects used`}
         action={
           <div style={{ display: "flex", alignItems: "center", gap: "var(--card-gap)" }}>
             {atProjectLimit && subscription?.plan !== "pro" && (
@@ -1360,7 +1361,7 @@ function AccountPageInner() {
               </div>
               <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "var(--0-5)" }}>Project Limit Reached</h2>
               <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
-                You&apos;ve reached your limit of 3 projects. Upgrade to add unlimited projects.
+                You&apos;ve reached your limit of {STRIPE_PLANS.free.projectLimit} project{STRIPE_PLANS.free.projectLimit === 1 ? "" : "s"}. Upgrade to add unlimited projects.
               </p>
             </div>
             <div className="flex gap-2">

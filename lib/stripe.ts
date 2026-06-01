@@ -11,7 +11,7 @@ export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY, {
 export const STRIPE_PLANS = {
   free: {
     price: 0,
-    projectLimit: 3, // Changed from 1 to 3
+    projectLimit: 1,
   },
   pro: {
     price: 29,

@@ -6,6 +6,10 @@ import { validateProjectAccess } from "@/lib/validateProject";
 import ChatSession from "@/models/ChatSession";
 import Subscription from "@/models/Subscription";
 
+// Free tier: max active (non-archived) ChatSessions per project.
+// Hoist to lib/getTier when the per-tier limit structure is formalised.
+const SESSION_LIMIT = 3;
+
 export async function GET(req: NextRequest) {
   try {
     const { userId } = await auth();
@@ -30,7 +34,7 @@ export async function GET(req: NextRequest) {
         Subscription.findOne({ userId }),
       ]);
       const plan = subscription?.plan ?? "free";
-      const limit = plan === "free" ? 10 : null;
+      const limit = plan === "free" ? SESSION_LIMIT : null;
       return NextResponse.json({ count, limit });
     }
 
@@ -75,9 +79,9 @@ export async function POST(req: NextRequest) {
     const subscription = await Subscription.findOne({ userId });
     const plan = subscription?.plan ?? "free";
 
-    if (plan === "free" && sessionCount >= 10) {
+    if (plan === "free" && sessionCount >= SESSION_LIMIT) {
       return NextResponse.json(
-        { error: "Session limit reached", limit: 10, upgrade: true },
+        { error: "Session limit reached", limit: SESSION_LIMIT, upgrade: true },
         { status: 403 }
       );
     }
