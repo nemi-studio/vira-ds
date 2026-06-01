@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { auditCode, auditUrl, patchAuditViolationClassifications } from "@/app/actions/audit";
 import { useProject } from "@/lib/context/ProjectContext";
@@ -806,6 +806,7 @@ export function AgentSandbox() {
 
   const searchParams = useSearchParams();
   const router = useRouter();
+  const pathname = usePathname();
 
   async function ensureSession(): Promise<string | null> {
     if (activeSessionId) return activeSessionId;
@@ -870,8 +871,14 @@ export function AgentSandbox() {
 
   useEffect(() => {
     const scanUrl = searchParams.get("scan");
-    if (scanUrl) handleInspect(decodeURIComponent(scanUrl));
-  }, []);
+    if (scanUrl) {
+      handleInspect(decodeURIComponent(scanUrl));
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("scan");
+      const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname;
+      router.replace(newUrl);
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     const sessionParam = searchParams.get("session");

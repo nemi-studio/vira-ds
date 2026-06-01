@@ -11,7 +11,8 @@ export default function CounselPage() {
   useEffect(() => {
     // Landing on /counsel directly: ensure panel is expanded, then redirect to /pulse
     if (panelState !== "expanded") setPanelState("expanded");
-    router.replace("/pulse");
+    const search = typeof window !== "undefined" ? window.location.search : "";
+    router.replace(`/pulse${search}`);
   }, []);
 
   return null;
