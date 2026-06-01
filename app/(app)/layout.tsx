@@ -114,30 +114,27 @@ function AppShell({ children }: { children: React.ReactNode }) {
                 position: "relative",
               }}
             >
-              {panelState === "expanded" && (
-                <>
-                  <div
-                    onMouseDown={onDragMouseDown}
-                    style={{
-                      position: "absolute",
-                      top: 0,
-                      left: 0,
-                      width: "5px",
-                      height: "100%",
-                      cursor: "col-resize",
-                      zIndex: 10,
-                      background: "transparent",
-                      borderTopLeftRadius: "var(--card-radius-metric)",
-                      borderBottomLeftRadius: "var(--card-radius-metric)",
-                    }}
-                    onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "color-mix(in srgb, var(--ui-fill-3) 80%, transparent)"; }}
-                    onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
-                  />
-                  <Suspense fallback={null}>
-                    <AgentSandbox />
-                  </Suspense>
-                </>
-              )}
+              <div
+                onMouseDown={panelState === "expanded" ? onDragMouseDown : undefined}
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  left: 0,
+                  width: "5px",
+                  height: "100%",
+                  cursor: "col-resize",
+                  zIndex: 10,
+                  background: "transparent",
+                  borderTopLeftRadius: "var(--card-radius-metric)",
+                  borderBottomLeftRadius: "var(--card-radius-metric)",
+                  pointerEvents: panelState === "expanded" ? "auto" : "none",
+                }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "color-mix(in srgb, var(--ui-fill-3) 80%, transparent)"; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+              />
+              <Suspense fallback={null}>
+                <AgentSandbox />
+              </Suspense>
             </aside>
           </div>
         </main>
