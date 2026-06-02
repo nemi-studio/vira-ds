@@ -30,15 +30,14 @@ interface Rule {
   updatedAt?: string;
 }
 
-const CHIP_CATEGORIES = ["Typography", "Colors", "Size", "Spacing", "Radius", "Other"] as const;
-const CHIP_ICONS: Record<string, string> = {
-  Typography: "title",
-  Colors: "colors",
-  Size: "height",
-  Spacing: "align_justify_space_between",
-  Radius: "line_curve",
-  Other: "adjust",
-};
+const TOKEN_CATEGORIES = [
+  { id: "Typography", label: "Typography", icon: "title" },
+  { id: "Colors",     label: "Colors",     icon: "colors" },
+  { id: "Size",       label: "Size",       icon: "height" },
+  { id: "Spacing",    label: "Spacing",    icon: "align_justify_space_between" },
+  { id: "Radius",     label: "Radius",     icon: "line_curve" },
+  { id: "Other",      label: "Other",      icon: "adjust" },
+] as const;
 
 const PROP_ICONS: Record<string, string> = {
   "font-family": "title",
@@ -1291,10 +1290,12 @@ function MemoryPageInner() {
   const [pendingDeleteAll, setPendingDeleteAll] = useState(false);
   const [pendingDeleteSelected, setPendingDeleteSelected] = useState(false);
   const importMenuRef = useRef<HTMLDivElement>(null);
+  const filterContainerRef = useRef<HTMLDivElement>(null);
 
   const [bulkText, setBulkText] = useState("");
   const [filterText, setFilterText] = useState("");
-  const [filterCategory, setFilterCategory] = useState("All");
+  const [activeCategories, setActiveCategories] = useState<Set<string>>(new Set());
+  const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
   const [tokensView, setTokensView] = useState<"grid" | "list">("grid");
 
   useEffect(() => {
@@ -1304,7 +1305,7 @@ function MemoryPageInner() {
 
   useEffect(() => {
     setFilterText("");
-    setFilterCategory("All");
+    setActiveCategories(new Set());
   }, [projectId]);
 
   useEffect(() => {
@@ -1316,6 +1317,36 @@ function MemoryPageInner() {
     document.addEventListener("mousedown", handleClick);
     return () => document.removeEventListener("mousedown", handleClick);
   }, []);
+
+  useEffect(() => {
+    if (!filterDropdownOpen) return;
+    function handleClick(e: MouseEvent) {
+      if (!filterContainerRef.current?.contains(e.target as Node)) {
+        setFilterDropdownOpen(false);
+      }
+    }
+    function handleKey(e: KeyboardEvent) {
+      if (e.key === "Escape") setFilterDropdownOpen(false);
+    }
+    document.addEventListener("mousedown", handleClick);
+    document.addEventListener("keydown", handleKey);
+    return () => {
+      document.removeEventListener("mousedown", handleClick);
+      document.removeEventListener("keydown", handleKey);
+    };
+  }, [filterDropdownOpen]);
+
+  function toggleCategory(id: string) {
+    setActiveCategories(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }
+
+  function clearCategories() {
+    setActiveCategories(new Set());
+  }
 
   async function fetchRules() {
     try {
@@ -1415,7 +1446,7 @@ function MemoryPageInner() {
   }
 
   const filteredRules = rules.filter((rule) => {
-    const matchesCat = filterCategory === "All" || rule.category === filterCategory;
+    const matchesCat = activeCategories.size === 0 || activeCategories.has(rule.category);
     const q = filterText.toLowerCase().trim();
     const matchesText = !q || rule.name.toLowerCase().includes(q) || rule.value.toLowerCase().includes(q);
     return matchesCat && matchesText;
@@ -1516,7 +1547,7 @@ function MemoryPageInner() {
           })}
         </div>
 
-        {/* Level 3 — single row: chips · search · actions (tokens tab only) */}
+        {/* Level 3 — single row: filter · search · actions (tokens tab only) */}
         {activeTab === "tokens" && (
           <div style={{
             display: "flex",
@@ -1525,24 +1556,146 @@ function MemoryPageInner() {
             padding: "12px 24px",
             borderTop: "1px solid var(--ui-border)",
           }}>
-            {/* Filter chips — left zone */}
-            {CHIP_CATEGORIES.map((cat) => {
-              const active = filterCategory === cat;
-              return (
-                <Chip
-                  key={cat}
-                  variant="filter"
-                  active={active}
-                  icon={CHIP_ICONS[cat]}
-                  size="sm"
-                  onClick={() => setFilterCategory(active ? "All" : cat)}
+            {/* Filter button + dropdown */}
+            <div ref={filterContainerRef} style={{ position: "relative", flexShrink: 0 }}>
+              <button
+                type="button"
+                onClick={() => setFilterDropdownOpen(prev => !prev)}
+                aria-haspopup="true"
+                aria-expanded={filterDropdownOpen}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "var(--0-5)",
+                  background: activeCategories.size > 0 ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
+                  border: `1px solid ${activeCategories.size > 0 ? "var(--primary-500)" : "var(--ui-border)"}`,
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--0-25) var(--1)",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  color: "var(--ui-text-1)",
+                  cursor: "pointer",
+                  fontWeight: activeCategories.size > 0 ? 500 : 400,
+                }}
+              >
+                <span
+                  className="material-symbols-rounded"
+                  style={{
+                    fontVariationSettings: "'FILL' 0",
+                    fontSize: "var(--text-body)",
+                  }}
                 >
-                  {cat}
-                </Chip>
-              );
-            })}
+                  filter_list
+                </span>
+                Filter
+                {activeCategories.size > 0 && (
+                  <span style={{
+                    background: "var(--primary-500)",
+                    color: "var(--ui-fill-1)",
+                    borderRadius: "var(--radius-pill)",
+                    padding: "0 var(--0-5)",
+                    fontSize: "var(--text-small)",
+                    fontWeight: 600,
+                    minWidth: "var(--1)",
+                    textAlign: "center",
+                    lineHeight: "var(--line-height-ui)",
+                  }}>
+                    {activeCategories.size}
+                  </span>
+                )}
+              </button>
 
-            {/* Search — centre, grows to fill remaining space */}
+              {filterDropdownOpen && (
+                <div
+                  role="menu"
+                  style={{
+                    position: "absolute",
+                    top: "100%",
+                    left: 0,
+                    marginTop: "var(--0-5)",
+                    background: "var(--ui-fill-1)",
+                    border: "1px solid var(--ui-border)",
+                    borderRadius: "var(--radius-md)",
+                    padding: "var(--0-5)",
+                    minWidth: "200px",
+                    zIndex: 20,
+                    display: "flex",
+                    flexDirection: "column",
+                    gap: "var(--0-25)",
+                    /* --shadow-menu token absent; using consistent dropdown shadow */
+                    boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
+                  }}
+                >
+                  {TOKEN_CATEGORIES.map(({ id, label, icon }) => {
+                    const checked = activeCategories.has(id);
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        role="menuitemcheckbox"
+                        aria-checked={checked}
+                        onClick={() => toggleCategory(id)}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "var(--0-75)",
+                          padding: "var(--0-5) var(--0-75)",
+                          background: checked ? "var(--ui-fill-3)" : "transparent",
+                          border: "none",
+                          borderRadius: "var(--radius-sm)",
+                          cursor: "pointer",
+                          fontFamily: "var(--font-jakarta)",
+                          fontSize: "var(--text-secondary)",
+                          color: "var(--ui-text-1)",
+                          textAlign: "left",
+                        }}
+                      >
+                        <span
+                          className="material-symbols-rounded"
+                          style={{
+                            fontVariationSettings: checked ? "'FILL' 1" : "'FILL' 0",
+                            fontSize: "var(--text-body)",
+                            transition: "font-variation-settings 150ms ease",
+                          }}
+                        >
+                          {icon}
+                        </span>
+                        <span style={{ flex: 1 }}>{label}</span>
+                      </button>
+                    );
+                  })}
+
+                  {activeCategories.size > 0 && (
+                    <>
+                      <div style={{
+                        height: "1px",
+                        background: "var(--ui-border)",
+                        margin: "var(--0-25) 0",
+                      }} />
+                      <button
+                        type="button"
+                        onClick={clearCategories}
+                        style={{
+                          padding: "var(--0-5) var(--0-75)",
+                          background: "transparent",
+                          border: "none",
+                          borderRadius: "var(--radius-sm)",
+                          cursor: "pointer",
+                          fontFamily: "var(--font-jakarta)",
+                          fontSize: "var(--text-secondary)",
+                          color: "var(--ui-text-2)",
+                          textAlign: "left",
+                        }}
+                      >
+                        Clear all
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Search — grows to fill remaining space */}
             <div style={{ flex: 1 }}>
               <Input
                 icon="search"
