@@ -579,11 +579,17 @@ function IntegrationsSection({
   );
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
+    <div style={{ maxWidth: "var(--settings-max-width)", margin: "0 auto", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       <SettingsSection
         title="GitHub"
-        description="Open pull requests with auto-fixed design token violations"
+        description="Open pull requests with auto-fixed design token violations."
         action={githubIcon}
+        footer={
+          loadingGithub ? undefined :
+          githubStatus.connected
+            ? <Button variant="text-danger" size="sm" onClick={disconnectGitHub}>Disconnect</Button>
+            : <Button variant="primary" onClick={connectGitHub}>Connect GitHub</Button>
+        }
       >
         {loadingGithub ? (
           <div className="flex items-center gap-2" style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
@@ -591,25 +597,29 @@ function IntegrationsSection({
             Checking connection...
           </div>
         ) : githubStatus.connected ? (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-green-500" />
-              <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>Connected as @{githubStatus.username}</span>
+          <SettingsRow label="Connected account">
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-body)", fontWeight: 600, color: "var(--ui-text-1)" }}>
+                @{githubStatus.username}
+              </span>
+              <span style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+                Vira can now open PRs in any repo you have access to.
+              </span>
             </div>
-            <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Vira can now open PRs in any repo you have access to.</p>
-            <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
-              <Button variant="text-danger" size="sm" onClick={disconnectGitHub}>Disconnect</Button>
-            </div>
-          </div>
-        ) : (
-          <Button variant="primary" onClick={connectGitHub}>Connect GitHub</Button>
-        )}
+          </SettingsRow>
+        ) : null}
       </SettingsSection>
 
       <SettingsSection
         title="Slack"
-        description="Receive automated brand audit alerts in Slack"
+        description="Receive automated brand audit alerts in Slack."
         action={slackIcon}
+        footer={
+          loadingSlack ? undefined :
+          slackStatus.connected
+            ? <Button variant="text-danger" size="sm" onClick={removeSlack}>Remove</Button>
+            : <Button variant="primary" loading={slackSaving} disabled={slackSaving || !slackWebhookInput.trim()} onClick={saveSlack}>{slackSaving ? "Saving…" : "Save"}</Button>
+        }
       >
         {loadingSlack ? (
           <div className="flex items-center gap-2" style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
@@ -617,46 +627,47 @@ function IntegrationsSection({
             Checking connection...
           </div>
         ) : slackStatus.connected ? (
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <div className="w-2 h-2 rounded-full bg-green-500" />
-              <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>
-                Connected{slackStatus.channelName ? ` to #${slackStatus.channelName}` : ""} ✓
+          <SettingsRow label="Connected channel">
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-body)", fontWeight: 600, color: "var(--ui-text-1)" }}>
+                {slackStatus.channelName ? `#${slackStatus.channelName}` : "Connected ✓"}
+              </span>
+              <span style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+                Vira will post audit results to your Slack channel after each scheduled scan.
               </span>
             </div>
-            <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Vira will post audit results to your Slack channel after each scheduled scan.</p>
-            <div className="pt-4 border-t border-vira-neutral-200 dark:border-white/5">
-              <Button variant="text-danger" size="sm" onClick={removeSlack}>Remove</Button>
-            </div>
-          </div>
+          </SettingsRow>
         ) : (
-          <div className="space-y-3">
-            <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-              Create an incoming webhook at{" "}
-              <span className="bg-vira-neutral-100 dark:bg-zinc-800 px-1 rounded" style={{ fontFamily: "var(--font-jetbrains)" }}>api.slack.com/apps</span>
-              {" "}→ paste the URL here.
-            </p>
-            <div className="space-y-2">
+          <>
+            <SettingsRow
+              label="Webhook URL"
+              description="Create an incoming webhook at api.slack.com/apps and paste the URL here."
+            >
               <input
-                type="url" value={slackWebhookInput}
+                type="url"
+                value={slackWebhookInput}
                 onChange={(e) => { setSlackWebhookInput(e.target.value); setSlackError(null); }}
                 placeholder="https://hooks.slack.com/services/…"
                 className="px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                style={{ fontSize: "var(--text-secondary)", width: "100%", maxWidth: "400px", display: "block" }}
+                style={{ fontSize: "var(--text-secondary)", width: "100%", display: "block" }}
               />
-              <div className="flex gap-2" style={{ maxWidth: "400px" }}>
-                <input
-                  type="text" value={slackChannelInput}
-                  onChange={(e) => setSlackChannelInput(e.target.value)}
-                  placeholder="channel-name (optional)"
-                  className="flex-1 px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
-                  style={{ fontSize: "var(--text-secondary)" }}
-                />
-                <Button variant="primary" loading={slackSaving} disabled={slackSaving || !slackWebhookInput.trim()} onClick={saveSlack}>{slackSaving ? "Saving…" : "Save"}</Button>
-              </div>
-            </div>
-            {slackError && <p style={{ fontSize: "var(--text-small)", color: "var(--color-destructive)" }}>{slackError}</p>}
-          </div>
+              {slackError && (
+                <p style={{ margin: "var(--0-25) 0 0", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)" }}>
+                  {slackError}
+                </p>
+              )}
+            </SettingsRow>
+            <SettingsRow label="Channel (optional)">
+              <input
+                type="text"
+                value={slackChannelInput}
+                onChange={(e) => setSlackChannelInput(e.target.value)}
+                placeholder="channel-name (optional)"
+                className="px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none"
+                style={{ fontSize: "var(--text-secondary)", width: "100%" }}
+              />
+            </SettingsRow>
+          </>
         )}
       </SettingsSection>
 
@@ -665,39 +676,26 @@ function IntegrationsSection({
         description="Used to authenticate the Vira Figma plugin."
         action={<Button variant="primary" onClick={() => setShowNewKeyModal(true)}>Generate key</Button>}
       >
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--card-gap)", marginBottom: "var(--section-gap)" }}>
-          <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-            How to connect
-          </h3>
-          <ol style={{ margin: 0, paddingLeft: "var(--1-25)", display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
-            <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
+        <SettingsRow label="How to connect">
+          <ol style={{ margin: 0, paddingLeft: "var(--1)", display: "flex", flexDirection: "column", gap: "var(--0-5)", fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
+            <li>
               Install the Vira plugin from Figma Community{" "}
-              <a
-                href={BRAND.figmaPluginUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: "var(--primary-500)", textDecoration: "none" }}
-              >
+              <a href={BRAND.figmaPluginUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary-500)", textDecoration: "none" }}>
                 Install plugin →
               </a>
             </li>
-            <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
-              Generate a key for your project below
-            </li>
-            <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
+            <li>Generate a key for your project below</li>
+            <li>
               In the plugin: paste your API key and Project ID, click{" "}
               <strong>Collect variables &amp; styles</strong>, then click{" "}
               <strong>Sync to Vira</strong>
             </li>
-            <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
-              Tokens appear in Memory and Vira begins analysing them for suggested relationships
-            </li>
+            <li>Tokens appear in Memory and Vira begins analysing them for suggested relationships</li>
           </ol>
-        </div>
+        </SettingsRow>
 
         {generatedKey && (
-          <div className="mb-4 p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 space-y-2" style={{ borderRadius: "var(--card-radius-list)" }}>
+          <div className="p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 space-y-2" style={{ borderRadius: "var(--card-radius-list)" }}>
             <p style={{ fontSize: "var(--text-small)", fontWeight: 600, color: "var(--primary-500)" }}>Copy this key now — it won&apos;t be shown again</p>
             <div className="flex items-center gap-2">
               <span className="w-20 shrink-0" style={{ fontSize: "var(--text-small)", color: "var(--primary-500)" }}>API Key</span>
@@ -718,27 +716,31 @@ function IntegrationsSection({
           </div>
         )}
 
-        {loadingKeys ? (
-          <div style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading...</div>
-        ) : apiKeys.length === 0 ? (
-          <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>No keys yet. Generate one to connect the Figma plugin.</p>
-        ) : (
-          <div className="space-y-2">
-            {apiKeys.map((k) => (
-              <div key={k._id} className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10">
-                <div className="flex-1 min-w-0">
-                  <p style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>{k.name}</p>
-                  <p style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)", color: "var(--ui-text-2)" }}>{k.keyPreview}</p>
-                  <div className="flex items-center gap-1.5 mt-1">
-                    <span className="truncate" style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)", color: "var(--ui-text-2)" }}>project ID: {k.projectId}</span>
-                    <Button variant="text" size="sm" onClick={() => { navigator.clipboard.writeText(k.projectId); setCopiedListProjectId(k._id); setTimeout(() => setCopiedListProjectId(null), 2000); }}>{copiedListProjectId === k._id ? "Copied!" : "Copy ID"}</Button>
+        <SettingsRow label="Active keys">
+          {loadingKeys ? (
+            <div style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading...</div>
+          ) : apiKeys.length === 0 ? (
+            <p style={{ margin: 0, fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-2)" }}>
+              No keys yet. Generate one to connect the Figma plugin.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {apiKeys.map((k) => (
+                <div key={k._id} className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10">
+                  <div className="flex-1 min-w-0">
+                    <p style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>{k.name}</p>
+                    <p style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)", color: "var(--ui-text-2)" }}>{k.keyPreview}</p>
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <span className="truncate" style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)", color: "var(--ui-text-2)" }}>project ID: {k.projectId}</span>
+                      <Button variant="text" size="sm" onClick={() => { navigator.clipboard.writeText(k.projectId); setCopiedListProjectId(k._id); setTimeout(() => setCopiedListProjectId(null), 2000); }}>{copiedListProjectId === k._id ? "Copied!" : "Copy ID"}</Button>
+                    </div>
                   </div>
+                  <Button variant="text-danger" size="sm" onClick={() => revokeApiKey(k._id)}>Revoke</Button>
                 </div>
-                <Button variant="text-danger" size="sm" onClick={() => revokeApiKey(k._id)}>Revoke</Button>
-              </div>
-            ))}
-          </div>
-        )}
+              ))}
+            </div>
+          )}
+        </SettingsRow>
       </SettingsSection>
     </div>
   );
@@ -748,11 +750,21 @@ function IntegrationsSection({
 
 function ActivitySection() {
   return (
-    <SettingsSection title="Activity" description="Audit events and account actions.">
-      <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
-        Activity log coming soon.
-      </p>
-    </SettingsSection>
+    <div style={{ maxWidth: "var(--settings-max-width)", margin: "0 auto", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
+      <SettingsSection title="Activity" description="Audit events and account actions.">
+        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "var(--0-5)", padding: "var(--2) 0", textAlign: "center" }}>
+          <span
+            className="material-symbols-rounded"
+            style={{ fontSize: "24px", color: "var(--ui-text-2)", fontVariationSettings: "'FILL' 0, 'wght' 400" }}
+          >
+            history
+          </span>
+          <p style={{ margin: 0, fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-2)" }}>
+            Activity log coming soon.
+          </p>
+        </div>
+      </SettingsSection>
+    </div>
   );
 }
 
