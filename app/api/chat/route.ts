@@ -341,23 +341,46 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "INVALID_SESSION" }, { status: 400 });
   }
 
-  const session = await ChatSession.findOne(
-    { _id: clientSessionId, userId, projectId: contextProjectId },
-    "messages"
+  // First: does the session exist at all for this user?
+  const sessionRaw = await ChatSession.findOne(
+    { _id: clientSessionId, userId },
+    "messages title titleManuallySet projectId"
   ).lean() as any;
 
-  if (!session) {
+  if (!sessionRaw) {
     logAccess({
       userId,
       projectId: contextProjectId,
       action: "counsel.invalid_session",
-      resource: `session:${clientSessionId}`,
       status: "error",
+      resource: `session:${clientSessionId}`,
       ipAddress: extractIp(req.headers),
       userAgent: req.headers.get("user-agent") ?? undefined,
+      metadata: { reason: "not_found" },
     });
     return NextResponse.json({ error: "INVALID_SESSION" }, { status: 400 });
   }
+
+  // Second: does the session belong to the current project?
+  if (String(sessionRaw.projectId) !== String(contextProjectId)) {
+    logAccess({
+      userId,
+      projectId: contextProjectId,
+      action: "counsel.invalid_session",
+      status: "error",
+      resource: `session:${clientSessionId}`,
+      ipAddress: extractIp(req.headers),
+      userAgent: req.headers.get("user-agent") ?? undefined,
+      metadata: {
+        reason: "project_mismatch",
+        sessionProjectId: String(sessionRaw.projectId),
+        requestedProjectId: String(contextProjectId),
+      },
+    });
+    return NextResponse.json({ error: "INVALID_SESSION" }, { status: 400 });
+  }
+
+  const session = sessionRaw;
 
   // ── Plan limits ────────────────────────────────────────────────────
   const { tier: planTier, limits: planLimits } = await getUserPlan(userId);

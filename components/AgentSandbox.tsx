@@ -1036,6 +1036,16 @@ export function AgentSandbox() {
       fetchProjectMeta(projectId).then(() => {});
       return;
     }
+    // Project switched — discard stale session state so the next
+    // message doesn't send a session ID that belongs to the old project.
+    setActiveSessionId(null);
+    setMessages([]);
+    const params = new URLSearchParams(searchParams.toString());
+    if (params.has("session")) {
+      params.delete("session");
+      const qs = params.toString();
+      router.replace(`${pathname}${qs ? "?" + qs : ""}`, { scroll: false });
+    }
     fetchProjectMeta(projectId).then(({ name, tokenCount }) => {
       setMessages((prev) => [
         ...prev,
