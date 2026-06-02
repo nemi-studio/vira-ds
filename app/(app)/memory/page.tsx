@@ -9,6 +9,7 @@ import { Icon } from "@/components/Icon";
 import { Button, Chip, IconButton, Input, PageSection } from "@/components/ui";
 import { ColorCard, ColorGroupedSection } from "@/components/ui/ColorTokenGrid";
 import GitHubImportModal from "@/components/GitHubImportModal";
+import { ImportModalShell } from "@/components/ImportModalShell";
 import CompositionTab from "@/components/CompositionTab";
 import BrandProfileTab from "@/components/BrandProfileTab";
 import { BRAND } from "@/constants/brand";
@@ -458,58 +459,24 @@ function RuleCard(props: CardProps & { sectionRules?: Rule[] }) {
 
 // ── Figma Import Modal ────────────────────────────────────────────────────────
 
+const figmaIcon = (
+  <svg width="24" height="24" viewBox="0 0 38 57" fill="none" aria-hidden="true">
+    <path d="M19 28.5C19 26.1131 19.9482 23.8239 21.636 22.136C23.3239 20.4482 25.6131 19.5 28 19.5C30.3869 19.5 32.6761 20.4482 34.364 22.136C36.0518 23.8239 37 26.1131 37 28.5C37 30.8869 36.0518 33.1761 34.364 34.864C32.6761 36.5518 30.3869 37.5 28 37.5C25.6131 37.5 23.3239 36.5518 21.636 34.864C19.9482 33.1761 19 30.8869 19 28.5Z" fill="#1ABCFE"/>
+    <path d="M1 47.5C1 45.1131 1.94821 42.8239 3.63604 41.136C5.32387 39.4482 7.61305 38.5 10 38.5H19V47.5C19 49.8869 18.0518 52.1761 16.364 53.864C14.6761 55.5518 12.3869 56.5 10 56.5C7.61305 56.5 5.32387 55.5518 3.63604 53.864C1.94821 52.1761 1 49.8869 1 47.5Z" fill="#0ACF83"/>
+    <path d="M19 0.5V19.5H28C30.3869 19.5 32.6761 18.5518 34.364 16.864C36.0518 15.1761 37 12.8869 37 10.5C37 8.11305 36.0518 5.82387 34.364 4.13604C32.6761 2.44821 30.3869 1.5 28 1.5L19 0.5Z" fill="#FF7262"/>
+    <path d="M1 10.5C1 12.8869 1.94821 15.1761 3.63604 16.864C5.32387 18.5518 7.61305 19.5 10 19.5H19V1.5H10C7.61305 1.5 5.32387 2.44821 3.63604 4.13604C1.94821 5.82387 1 8.11305 1 10.5Z" fill="#F24E1E"/>
+    <path d="M1 28.5C1 30.8869 1.94821 33.1761 3.63604 34.864C5.32387 36.5518 7.61305 37.5 10 37.5H19V19.5H10C7.61305 19.5 5.32387 20.4482 3.63604 22.136C1.94821 23.8239 1 26.1131 1 28.5Z" fill="#A259FF"/>
+  </svg>
+);
+
 function FigmaImportModal({ onClose }: { onClose: () => void }) {
   return (
-    <div
-      style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50 }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          width: "var(--modal-sm)",
-          padding: "var(--modal-padding)",
-          borderRadius: "var(--modal-radius)",
-          border: "1px solid var(--ui-border)",
-          background: "var(--ui-fill-1)",
-          maxHeight: "var(--modal-max-height)",
-          overflowY: "auto",
-          display: "flex",
-          flexDirection: "column",
-          gap: "16px",
-          position: "relative",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div style={{ position: "absolute", top: "16px", right: "16px" }}>
-          <IconButton icon="close" size="sm" onClick={onClose} title="Close" />
-        </div>
-
-        <svg width="28" height="28" viewBox="0 0 38 57" fill="none" aria-hidden="true">
-          <path d="M19 28.5C19 26.1131 19.9482 23.8239 21.636 22.136C23.3239 20.4482 25.6131 19.5 28 19.5C30.3869 19.5 32.6761 20.4482 34.364 22.136C36.0518 23.8239 37 26.1131 37 28.5C37 30.8869 36.0518 33.1761 34.364 34.864C32.6761 36.5518 30.3869 37.5 28 37.5C25.6131 37.5 23.3239 36.5518 21.636 34.864C19.9482 33.1761 19 30.8869 19 28.5Z" fill="#1ABCFE"/>
-          <path d="M1 47.5C1 45.1131 1.94821 42.8239 3.63604 41.136C5.32387 39.4482 7.61305 38.5 10 38.5H19V47.5C19 49.8869 18.0518 52.1761 16.364 53.864C14.6761 55.5518 12.3869 56.5 10 56.5C7.61305 56.5 5.32387 55.5518 3.63604 53.864C1.94821 52.1761 1 49.8869 1 47.5Z" fill="#0ACF83"/>
-          <path d="M19 0.5V19.5H28C30.3869 19.5 32.6761 18.5518 34.364 16.864C36.0518 15.1761 37 12.8869 37 10.5C37 8.11305 36.0518 5.82387 34.364 4.13604C32.6761 2.44821 30.3869 1.5 28 1.5L19 0.5Z" fill="#FF7262"/>
-          <path d="M1 10.5C1 12.8869 1.94821 15.1761 3.63604 16.864C5.32387 18.5518 7.61305 19.5 10 19.5H19V1.5H10C7.61305 1.5 5.32387 2.44821 3.63604 4.13604C1.94821 5.82387 1 8.11305 1 10.5Z" fill="#F24E1E"/>
-          <path d="M1 28.5C1 30.8869 1.94821 33.1761 3.63604 34.864C5.32387 36.5518 7.61305 37.5 10 37.5H19V19.5H10C7.61305 19.5 5.32387 20.4482 3.63604 22.136C1.94821 23.8239 1 26.1131 1 28.5Z" fill="#A259FF"/>
-        </svg>
-        <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, paddingRight: "24px" }}>
-          Sync your design tokens from Figma
-        </h2>
-
-        <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
-          {([
-            "Install the Vira plugin from Figma Community",
-            "Generate an API key in Account → Integrations",
-            <>In the plugin: paste your API key and Project ID, click{" "}<strong>Collect variables &amp; styles</strong>, then click{" "}<strong>Sync to Vira</strong></>,
-            "Tokens appear in Memory and Vira begins analysing them for suggested relationships",
-          ] as React.ReactNode[]).map((step, i) => (
-            <li key={i} style={{ display: "flex", gap: "12px", fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)" }}>
-              <span style={{ fontFamily: "var(--font-jakarta)", fontWeight: 500, color: "var(--ui-text-2)", flexShrink: 0 }}>{i + 1}.</span>
-              {step}
-            </li>
-          ))}
-        </ol>
-
-        <div style={{ display: "flex", gap: "var(--0-5)" }}>
+    <ImportModalShell
+      icon={figmaIcon}
+      title="Sync your design tokens from Figma"
+      onClose={onClose}
+      footer={
+        <>
           <a
             href={FIGMA_PLUGIN_URL}
             target="_blank"
@@ -517,8 +484,8 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
             style={{
               background: "var(--ui-text-1)",
               color: "var(--ui-fill-1)",
-              padding: "10px 20px",
-              borderRadius: "40px",
+              padding: "var(--0-5) var(--1-25)",
+              borderRadius: "var(--radius-pill)",
               fontFamily: "var(--font-jakarta)",
               fontSize: "var(--text-secondary)",
               fontWeight: 500,
@@ -530,13 +497,13 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
             Install plugin →
           </a>
           <Link
-            href="/account?section=integrations"
+            href="/account#integrations"
             style={{
               background: "var(--ui-fill-3)",
               color: "var(--ui-text-1)",
               border: "0.8px solid var(--ui-border)",
-              padding: "10px 20px",
-              borderRadius: "40px",
+              padding: "var(--0-5) var(--1-25)",
+              borderRadius: "var(--radius-pill)",
               fontFamily: "var(--font-jakarta)",
               fontSize: "var(--text-secondary)",
               fontWeight: 500,
@@ -547,9 +514,26 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
           >
             Generate API key →
           </Link>
-        </div>
-      </div>
-    </div>
+        </>
+      }
+    >
+      <ol style={{ margin: 0, paddingLeft: "var(--1-25)", display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
+        <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
+          Install the Vira plugin from Figma Community
+        </li>
+        <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
+          Generate an API key in Account → Integrations
+        </li>
+        <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
+          In the plugin: paste your API key and Project ID, click{" "}
+          <strong>Collect variables &amp; styles</strong>, then click{" "}
+          <strong>Sync to Vira</strong>
+        </li>
+        <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
+          Tokens appear in Memory and Vira begins analysing them for suggested relationships
+        </li>
+      </ol>
+    </ImportModalShell>
   );
 }
 
@@ -848,334 +832,11 @@ function NewTokenModal({
   };
 
   return (
-    <div
-      style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px", zIndex: 50 }}
-      onClick={onClose}
-    >
-      <div
-        style={{
-          background: "var(--ui-fill-1)",
-          borderRadius: "var(--modal-radius)",
-          border: "1px solid var(--ui-border)",
-          padding: "var(--modal-padding)",
-          width: "var(--modal-md)",
-          maxWidth: "100%",
-          maxHeight: "var(--modal-max-height)",
-          overflowY: "auto",
-          display: "flex",
-          flexDirection: "column",
-          gap: "20px",
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Heading + close */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-            {isEditing ? "Edit token" : "New token"}
-          </h2>
-          <IconButton icon="close" size="sm" onClick={onClose} title="Close" />
-        </div>
-
-        {/* Category selector */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-          <span style={fieldLabel}>Category</span>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-            {MODAL_CATEGORIES.map((cat) => (
-              <Chip
-                key={cat}
-                variant="category"
-                active={category === cat}
-                size="sm"
-                onClick={() => setCategory(cat)}
-              >
-                {cat}
-              </Chip>
-            ))}
-          </div>
-        </div>
-
-        {/* Dynamic fields */}
-        <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-
-          {/* Token name — always present */}
-          <div>
-            <label style={fieldLabel}>Token name</label>
-            <input
-              autoFocus
-              type="text"
-              value={name}
-              onChange={(e) => { setName(e.target.value); setNameError(""); }}
-              placeholder={namePlaceholder[category]}
-              style={inputBase}
-            />
-            {nameError && (
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)", margin: "4px 0 0 0" }}>{nameError}</p>
-            )}
-          </div>
-
-          {/* ── Colors ── */}
-          {category === "Colors" && (
-            <div>
-              <label style={fieldLabel}>Color value</label>
-              {/* Hex / RGB tab row */}
-              <div style={{ display: "flex", borderBottom: "0.8px solid var(--ui-border)", marginBottom: "12px" }}>
-                {(["Hex", "RGB"] as const).map((tab) => (
-                  <button
-                    key={tab}
-                    type="button"
-                    onClick={() => setColorTab(tab.toLowerCase() as "hex" | "rgb")}
-                    style={{
-                      padding: "6px 0",
-                      marginRight: "16px",
-                      marginBottom: "-0.8px",
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-secondary)",
-                      fontWeight: colorTab === tab.toLowerCase() ? 500 : 400,
-                      color: colorTab === tab.toLowerCase() ? "var(--ui-text-1)" : "var(--ui-text-2)",
-                      background: "none",
-                      border: "none",
-                      borderBottom: colorTab === tab.toLowerCase() ? "2px solid var(--ui-text-1)" : "2px solid transparent",
-                      cursor: "pointer",
-                    }}
-                  >
-                    {tab}
-                  </button>
-                ))}
-              </div>
-
-              {colorTab === "hex" ? (
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                  <div style={{ position: "relative", flex: 1 }}>
-                    <span style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", userSelect: "none", pointerEvents: "none" }}>
-                      #
-                    </span>
-                    <input
-                      type="text"
-                      value={colorHex}
-                      onChange={(e) => { setColorHex(e.target.value); setColorError(""); }}
-                      placeholder="443460"
-                      maxLength={7}
-                      style={{ ...inputBase, paddingLeft: "30px" }}
-                    />
-                  </div>
-                  <div style={{
-                    width: "38px",
-                    height: "38px",
-                    borderRadius: "8px",
-                    flexShrink: 0,
-                    background: hexPreview ?? "var(--ui-fill-3)",
-                    border: "0.8px solid var(--ui-border)",
-                    transition: "background 80ms ease",
-                  }} />
-                </div>
-              ) : (
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                  {([
-                    { label: "R", val: colorR, set: setColorR },
-                    { label: "G", val: colorG, set: setColorG },
-                    { label: "B", val: colorB, set: setColorB },
-                  ] as const).map(({ label, val, set }) => (
-                    <input
-                      key={label}
-                      type="number"
-                      min={0}
-                      max={255}
-                      value={val}
-                      onChange={(e) => (set as React.Dispatch<React.SetStateAction<string>>)(e.target.value)}
-                      placeholder={label}
-                      style={{ ...inputBase, textAlign: "center", flex: 1, width: "auto" }}
-                    />
-                  ))}
-                  <div style={{
-                    width: "38px",
-                    height: "38px",
-                    borderRadius: "8px",
-                    flexShrink: 0,
-                    background: hexPreview ?? "var(--ui-fill-3)",
-                    border: "0.8px solid var(--ui-border)",
-                    transition: "background 80ms ease",
-                  }} />
-                </div>
-              )}
-              {colorError && (
-                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)", margin: "4px 0 0 0" }}>{colorError}</p>
-              )}
-            </div>
-          )}
-
-          {/* ── Typography ── */}
-          {category === "Typography" && (
-            <>
-              <div>
-                <label style={fieldLabel}>Font name</label>
-                <input
-                  type="text"
-                  value={fontFamily}
-                  onChange={(e) => setFontFamily(e.target.value)}
-                  placeholder="e.g. Lora, Plus Jakarta Sans"
-                  style={inputBase}
-                />
-              </div>
-              <div>
-                <label style={fieldLabel}>Font size</label>
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                  <input
-                    type="text"
-                    value={fontSize}
-                    onChange={(e) => setFontSize(e.target.value)}
-                    placeholder="20"
-                    style={{ ...inputBase, flex: 1, width: "auto" }}
-                  />
-                  <UnitToggle units={["px", "pt", "rem"]} value={fontSizeUnit} onChange={setFontSizeUnit} />
-                </div>
-              </div>
-              <div>
-                <label style={fieldLabel}>Weight</label>
-                <select
-                  value={fontWeight}
-                  onChange={(e) => setFontWeight(e.target.value)}
-                  style={{ ...inputBase, cursor: "pointer" }}
-                >
-                  {FONT_WEIGHTS.map((w) => (
-                    <option key={w.value} value={w.value}>{w.label}</option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label style={fieldLabel}>Line height</label>
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                  <input
-                    type="text"
-                    value={lineHeight}
-                    onChange={(e) => setLineHeight(e.target.value)}
-                    placeholder="120"
-                    style={{ ...inputBase, flex: 1, width: "auto" }}
-                  />
-                  <UnitToggle units={["%", "px"]} value={lineHeightUnit} onChange={setLineHeightUnit} />
-                </div>
-              </div>
-              <div>
-                <label style={fieldLabel}>Letter spacing</label>
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                  <input
-                    type="text"
-                    value={letterSpacing}
-                    onChange={(e) => setLetterSpacing(e.target.value)}
-                    placeholder="-1"
-                    style={{ ...inputBase, flex: 1, width: "auto" }}
-                  />
-                  <UnitToggle units={["%", "px", "em"]} value={letterSpacingUnit} onChange={setLetterSpacingUnit} />
-                </div>
-              </div>
-            </>
-          )}
-
-          {/* ── Size ── */}
-          {category === "Size" && (
-            <div>
-              <label style={fieldLabel}>Size value</label>
-              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                <input
-                  type="text"
-                  value={sizeValue}
-                  onChange={(e) => setSizeValue(e.target.value)}
-                  placeholder="24"
-                  style={{ ...inputBase, flex: 1, width: "auto" }}
-                />
-                <UnitToggle units={["px", "rem", "%"]} value={sizeUnit} onChange={setSizeUnit} />
-              </div>
-            </div>
-          )}
-
-          {/* ── Spacing ── */}
-          {category === "Spacing" && (
-            <div>
-              <label style={fieldLabel}>Spacing value</label>
-              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                <input
-                  type="text"
-                  value={spacingValue}
-                  onChange={(e) => setSpacingValue(e.target.value)}
-                  placeholder="16"
-                  style={{ ...inputBase, flex: 1, width: "auto" }}
-                />
-                <UnitToggle units={["px", "rem"]} value={spacingUnit} onChange={setSpacingUnit} />
-              </div>
-            </div>
-          )}
-
-          {/* ── Radius ── */}
-          {category === "Radius" && (
-            <div>
-              <label style={fieldLabel}>Border radius</label>
-              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                <input
-                  type="text"
-                  value={radiusValue}
-                  onChange={(e) => setRadiusValue(e.target.value)}
-                  placeholder="12"
-                  style={{ ...inputBase, flex: 1, width: "auto" }}
-                />
-                <UnitToggle units={["px", "%"]} value={radiusUnit} onChange={setRadiusUnit} />
-                <div style={{
-                  width: "40px",
-                  height: "40px",
-                  flexShrink: 0,
-                  borderRadius: radiusUnit === "%" ? `${Math.min(50, radiusPx)}%` : `${radiusPx}px`,
-                  background: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
-                  border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
-                }} />
-              </div>
-            </div>
-          )}
-
-          {/* ── Motion ── */}
-          {category === "Motion" && (
-            <>
-              <div>
-                <label style={fieldLabel}>Duration</label>
-                <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
-                  <input
-                    type="text"
-                    value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
-                    placeholder="200"
-                    style={{ ...inputBase, flex: 1, width: "auto" }}
-                  />
-                  <UnitToggle units={["ms", "s"]} value={durationUnit} onChange={setDurationUnit} />
-                </div>
-              </div>
-              <div>
-                <label style={fieldLabel}>Easing</label>
-                <input
-                  type="text"
-                  value={easing}
-                  onChange={(e) => setEasing(e.target.value)}
-                  placeholder="e.g. cubic-bezier(0.4, 0, 0.2, 1)"
-                  style={inputBase}
-                />
-              </div>
-            </>
-          )}
-
-          {/* ── Other ── */}
-          {category === "Other" && (
-            <div>
-              <label style={fieldLabel}>Value</label>
-              <input
-                type="text"
-                value={otherValue}
-                onChange={(e) => setOtherValue(e.target.value)}
-                placeholder="Token value"
-                style={inputBase}
-              />
-            </div>
-          )}
-
-        </div>
-
-        {/* Footer */}
-        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px", paddingTop: "4px" }}>
+    <ImportModalShell
+      title={isEditing ? "Edit token" : "New token"}
+      onClose={onClose}
+      footer={
+        <>
           <Button variant="text" onClick={onClose}>Cancel</Button>
           <Button
             variant="primary"
@@ -1185,9 +846,307 @@ function NewTokenModal({
           >
             {isEditing ? "Save changes" : "Create token"}
           </Button>
+        </>
+      }
+    >
+      {/* Category selector */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+        <span style={fieldLabel}>Category</span>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+          {MODAL_CATEGORIES.map((cat) => (
+            <Chip
+              key={cat}
+              variant="category"
+              active={category === cat}
+              size="sm"
+              onClick={() => setCategory(cat)}
+            >
+              {cat}
+            </Chip>
+          ))}
         </div>
       </div>
-    </div>
+
+      {/* Dynamic fields */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+
+        {/* Token name — always present */}
+        <div>
+          <label style={fieldLabel}>Token name</label>
+          <input
+            autoFocus
+            type="text"
+            value={name}
+            onChange={(e) => { setName(e.target.value); setNameError(""); }}
+            placeholder={namePlaceholder[category]}
+            style={inputBase}
+          />
+          {nameError && (
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)", margin: "4px 0 0 0" }}>{nameError}</p>
+          )}
+        </div>
+
+        {/* ── Colors ── */}
+        {category === "Colors" && (
+          <div>
+            <label style={fieldLabel}>Color value</label>
+            {/* Hex / RGB tab row */}
+            <div style={{ display: "flex", borderBottom: "0.8px solid var(--ui-border)", marginBottom: "12px" }}>
+              {(["Hex", "RGB"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setColorTab(tab.toLowerCase() as "hex" | "rgb")}
+                  style={{
+                    padding: "6px 0",
+                    marginRight: "16px",
+                    marginBottom: "-0.8px",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-secondary)",
+                    fontWeight: colorTab === tab.toLowerCase() ? 500 : 400,
+                    color: colorTab === tab.toLowerCase() ? "var(--ui-text-1)" : "var(--ui-text-2)",
+                    background: "none",
+                    border: "none",
+                    borderBottom: colorTab === tab.toLowerCase() ? "2px solid var(--ui-text-1)" : "2px solid transparent",
+                    cursor: "pointer",
+                  }}
+                >
+                  {tab}
+                </button>
+              ))}
+            </div>
+
+            {colorTab === "hex" ? (
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <div style={{ position: "relative", flex: 1 }}>
+                  <span style={{ position: "absolute", left: "14px", top: "50%", transform: "translateY(-50%)", fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", userSelect: "none", pointerEvents: "none" }}>
+                    #
+                  </span>
+                  <input
+                    type="text"
+                    value={colorHex}
+                    onChange={(e) => { setColorHex(e.target.value); setColorError(""); }}
+                    placeholder="443460"
+                    maxLength={7}
+                    style={{ ...inputBase, paddingLeft: "30px" }}
+                  />
+                </div>
+                <div style={{
+                  width: "38px",
+                  height: "38px",
+                  borderRadius: "8px",
+                  flexShrink: 0,
+                  background: hexPreview ?? "var(--ui-fill-3)",
+                  border: "0.8px solid var(--ui-border)",
+                  transition: "background 80ms ease",
+                }} />
+              </div>
+            ) : (
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                {([
+                  { label: "R", val: colorR, set: setColorR },
+                  { label: "G", val: colorG, set: setColorG },
+                  { label: "B", val: colorB, set: setColorB },
+                ] as const).map(({ label, val, set }) => (
+                  <input
+                    key={label}
+                    type="number"
+                    min={0}
+                    max={255}
+                    value={val}
+                    onChange={(e) => (set as React.Dispatch<React.SetStateAction<string>>)(e.target.value)}
+                    placeholder={label}
+                    style={{ ...inputBase, textAlign: "center", flex: 1, width: "auto" }}
+                  />
+                ))}
+                <div style={{
+                  width: "38px",
+                  height: "38px",
+                  borderRadius: "8px",
+                  flexShrink: 0,
+                  background: hexPreview ?? "var(--ui-fill-3)",
+                  border: "0.8px solid var(--ui-border)",
+                  transition: "background 80ms ease",
+                }} />
+              </div>
+            )}
+            {colorError && (
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)", margin: "4px 0 0 0" }}>{colorError}</p>
+            )}
+          </div>
+        )}
+
+        {/* ── Typography ── */}
+        {category === "Typography" && (
+          <>
+            <div>
+              <label style={fieldLabel}>Font name</label>
+              <input
+                type="text"
+                value={fontFamily}
+                onChange={(e) => setFontFamily(e.target.value)}
+                placeholder="e.g. Lora, Plus Jakarta Sans"
+                style={inputBase}
+              />
+            </div>
+            <div>
+              <label style={fieldLabel}>Font size</label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <input
+                  type="text"
+                  value={fontSize}
+                  onChange={(e) => setFontSize(e.target.value)}
+                  placeholder="20"
+                  style={{ ...inputBase, flex: 1, width: "auto" }}
+                />
+                <UnitToggle units={["px", "pt", "rem"]} value={fontSizeUnit} onChange={setFontSizeUnit} />
+              </div>
+            </div>
+            <div>
+              <label style={fieldLabel}>Weight</label>
+              <select
+                value={fontWeight}
+                onChange={(e) => setFontWeight(e.target.value)}
+                style={{ ...inputBase, cursor: "pointer" }}
+              >
+                {FONT_WEIGHTS.map((w) => (
+                  <option key={w.value} value={w.value}>{w.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label style={fieldLabel}>Line height</label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <input
+                  type="text"
+                  value={lineHeight}
+                  onChange={(e) => setLineHeight(e.target.value)}
+                  placeholder="120"
+                  style={{ ...inputBase, flex: 1, width: "auto" }}
+                />
+                <UnitToggle units={["%", "px"]} value={lineHeightUnit} onChange={setLineHeightUnit} />
+              </div>
+            </div>
+            <div>
+              <label style={fieldLabel}>Letter spacing</label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <input
+                  type="text"
+                  value={letterSpacing}
+                  onChange={(e) => setLetterSpacing(e.target.value)}
+                  placeholder="-1"
+                  style={{ ...inputBase, flex: 1, width: "auto" }}
+                />
+                <UnitToggle units={["%", "px", "em"]} value={letterSpacingUnit} onChange={setLetterSpacingUnit} />
+              </div>
+            </div>
+          </>
+        )}
+
+        {/* ── Size ── */}
+        {category === "Size" && (
+          <div>
+            <label style={fieldLabel}>Size value</label>
+            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <input
+                type="text"
+                value={sizeValue}
+                onChange={(e) => setSizeValue(e.target.value)}
+                placeholder="24"
+                style={{ ...inputBase, flex: 1, width: "auto" }}
+              />
+              <UnitToggle units={["px", "rem", "%"]} value={sizeUnit} onChange={setSizeUnit} />
+            </div>
+          </div>
+        )}
+
+        {/* ── Spacing ── */}
+        {category === "Spacing" && (
+          <div>
+            <label style={fieldLabel}>Spacing value</label>
+            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <input
+                type="text"
+                value={spacingValue}
+                onChange={(e) => setSpacingValue(e.target.value)}
+                placeholder="16"
+                style={{ ...inputBase, flex: 1, width: "auto" }}
+              />
+              <UnitToggle units={["px", "rem"]} value={spacingUnit} onChange={setSpacingUnit} />
+            </div>
+          </div>
+        )}
+
+        {/* ── Radius ── */}
+        {category === "Radius" && (
+          <div>
+            <label style={fieldLabel}>Border radius</label>
+            <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <input
+                type="text"
+                value={radiusValue}
+                onChange={(e) => setRadiusValue(e.target.value)}
+                placeholder="12"
+                style={{ ...inputBase, flex: 1, width: "auto" }}
+              />
+              <UnitToggle units={["px", "%"]} value={radiusUnit} onChange={setRadiusUnit} />
+              <div style={{
+                width: "40px",
+                height: "40px",
+                flexShrink: 0,
+                borderRadius: radiusUnit === "%" ? `${Math.min(50, radiusPx)}%` : `${radiusPx}px`,
+                background: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
+              }} />
+            </div>
+          </div>
+        )}
+
+        {/* ── Motion ── */}
+        {category === "Motion" && (
+          <>
+            <div>
+              <label style={fieldLabel}>Duration</label>
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                <input
+                  type="text"
+                  value={duration}
+                  onChange={(e) => setDuration(e.target.value)}
+                  placeholder="200"
+                  style={{ ...inputBase, flex: 1, width: "auto" }}
+                />
+                <UnitToggle units={["ms", "s"]} value={durationUnit} onChange={setDurationUnit} />
+              </div>
+            </div>
+            <div>
+              <label style={fieldLabel}>Easing</label>
+              <input
+                type="text"
+                value={easing}
+                onChange={(e) => setEasing(e.target.value)}
+                placeholder="e.g. cubic-bezier(0.4, 0, 0.2, 1)"
+                style={inputBase}
+              />
+            </div>
+          </>
+        )}
+
+        {/* ── Other ── */}
+        {category === "Other" && (
+          <div>
+            <label style={fieldLabel}>Value</label>
+            <input
+              type="text"
+              value={otherValue}
+              onChange={(e) => setOtherValue(e.target.value)}
+              placeholder="Token value"
+              style={inputBase}
+            />
+          </div>
+        )}
+
+      </div>
+    </ImportModalShell>
   );
 }
 
@@ -1730,7 +1689,7 @@ function MemoryPageInner() {
                 Memory is empty
               </p>
               <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: "var(--line-height-prose)", margin: 0 }}>
-                Your design tokens will appear here once you sync from Figma or add them manually.
+                Bring in your tokens using one of the options below.
               </p>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--0-75)", justifyContent: "center" }}>
@@ -1845,90 +1804,83 @@ function MemoryPageInner() {
 
       {/* ── Bulk Import Modal ───────────────────────────────────────────── */}
       {showBulkImport && (
-        <div
-          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px", zIndex: 50 }}
-          onClick={() => { setShowBulkImport(false); setBulkPreview(null); }}
-        >
-          <div
-            style={{ background: "var(--ui-fill-1)", borderRadius: "var(--modal-radius)", border: "1px solid var(--ui-border)", padding: "var(--modal-padding)", width: "var(--modal-lg)", maxWidth: "100%", maxHeight: "var(--modal-max-height)", overflowY: "auto", display: "flex", flexDirection: "column", gap: "20px" }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {bulkPreview === null ? (
+        <ImportModalShell
+          title={bulkPreview === null ? "Bulk import" : "Preview"}
+          onClose={() => { setShowBulkImport(false); setBulkPreview(null); }}
+          footer={
+            bulkPreview === null ? (
               <>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Bulk import</h2>
-                  <IconButton icon="close" size="sm" onClick={() => setShowBulkImport(false)} title="Close" />
-                </div>
-                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
-                  Paste CSS custom properties — one per line. Categories are inferred from token names.
-                </p>
-                <textarea
-                  autoFocus
-                  value={bulkText}
-                  onChange={(e) => setBulkText(e.target.value)}
-                  style={{ ...inputStyle, fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)", padding: "12px", borderRadius: "10px", border: "0.8px solid var(--ui-border)", resize: "none", outline: "none", width: "100%", boxSizing: "border-box" }}
-                  rows={10}
-                  placeholder={"--color-primary: #10b981;\n--spacing-4: 16px;\n--radius-md: 12px;"}
-                />
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                  <Button variant="text" onClick={() => setShowBulkImport(false)}>Cancel</Button>
-                  <Button variant="primary" onClick={handleBulkPreview} disabled={!bulkText.trim()}>
-                    Preview tokens
-                  </Button>
-                </div>
+                <Button variant="text" onClick={() => setShowBulkImport(false)}>Cancel</Button>
+                <Button variant="primary" onClick={handleBulkPreview} disabled={!bulkText.trim()}>
+                  Preview tokens
+                </Button>
               </>
             ) : (
               <>
-                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>Preview</h2>
-                    <Chip variant="badge">
-                      {bulkPreview.length} token{bulkPreview.length !== 1 ? "s" : ""}
-                    </Chip>
-                  </div>
-                  <IconButton icon="close" size="sm" onClick={() => { setShowBulkImport(false); setBulkPreview(null); }} title="Close" />
-                </div>
-                {/* Category chips */}
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                  {Object.entries(
-                    bulkPreview.reduce((acc, r) => { acc[r.category] = (acc[r.category] ?? 0) + 1; return acc; }, {} as Record<string, number>)
-                  ).map(([cat, count]) => (
-                    <Chip key={cat} variant="badge">
-                      {cat} <span style={{ color: "var(--ui-text-1)" }}>{count}</span>
-                    </Chip>
-                  ))}
-                </div>
-                {/* Token list */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "280px", overflowY: "auto" }}>
-                  {bulkPreview.slice(0, 20).map((t, i) => (
-                    <div key={i} style={{ display: "flex", gap: "8px", alignItems: "center", padding: "6px 10px", borderRadius: "8px", background: "var(--ui-fill-2)" }}>
-                      <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        --{t.name}
-                      </span>
-                      <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0, maxWidth: "120px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                        {t.value || "—"}
-                      </span>
-                      <span style={{ fontSize: "var(--text-micro)", color: "var(--ui-text-2)", flexShrink: 0, background: "var(--ui-fill-3)", borderRadius: "4px", padding: "1px 6px", border: "0.8px solid var(--ui-border)" }}>
-                        {t.category}
-                      </span>
-                    </div>
-                  ))}
-                  {bulkPreview.length > 20 && (
-                    <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", textAlign: "center", margin: "4px 0 0 0" }}>
-                      +{bulkPreview.length - 20} more
-                    </p>
-                  )}
-                </div>
-                <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                  <Button variant="ghost" onClick={() => setBulkPreview(null)}>← Back</Button>
-                  <Button variant="primary" onClick={confirmBulkImport}>
-                    Import {bulkPreview.length} token{bulkPreview.length !== 1 ? "s" : ""}
-                  </Button>
-                </div>
+                <Button variant="ghost" onClick={() => setBulkPreview(null)}>← Back</Button>
+                <Button variant="primary" onClick={confirmBulkImport}>
+                  Import {bulkPreview.length} token{bulkPreview.length !== 1 ? "s" : ""}
+                </Button>
               </>
-            )}
-          </div>
-        </div>
+            )
+          }
+        >
+          {bulkPreview === null ? (
+            <>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
+                Paste CSS custom properties — one per line. Categories are inferred from token names.
+              </p>
+              <textarea
+                autoFocus
+                value={bulkText}
+                onChange={(e) => setBulkText(e.target.value)}
+                style={{ ...inputStyle, fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)", padding: "12px", borderRadius: "10px", border: "0.8px solid var(--ui-border)", resize: "none", outline: "none", width: "100%", boxSizing: "border-box" }}
+                rows={10}
+                placeholder={"--color-primary: #10b981;\n--spacing-4: 16px;\n--radius-md: 12px;"}
+              />
+            </>
+          ) : (
+            <>
+              {/* Token count badge */}
+              <div>
+                <Chip variant="badge">
+                  {bulkPreview.length} token{bulkPreview.length !== 1 ? "s" : ""}
+                </Chip>
+              </div>
+              {/* Category chips */}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                {Object.entries(
+                  bulkPreview.reduce((acc, r) => { acc[r.category] = (acc[r.category] ?? 0) + 1; return acc; }, {} as Record<string, number>)
+                ).map(([cat, count]) => (
+                  <Chip key={cat} variant="badge">
+                    {cat} <span style={{ color: "var(--ui-text-1)" }}>{count}</span>
+                  </Chip>
+                ))}
+              </div>
+              {/* Token list */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "280px", overflowY: "auto" }}>
+                {bulkPreview.slice(0, 20).map((t, i) => (
+                  <div key={i} style={{ display: "flex", gap: "8px", alignItems: "center", padding: "6px 10px", borderRadius: "8px", background: "var(--ui-fill-2)" }}>
+                    <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", flex: 1, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      --{t.name}
+                    </span>
+                    <span style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0, maxWidth: "120px", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      {t.value || "—"}
+                    </span>
+                    <span style={{ fontSize: "var(--text-micro)", color: "var(--ui-text-2)", flexShrink: 0, background: "var(--ui-fill-3)", borderRadius: "4px", padding: "1px 6px", border: "0.8px solid var(--ui-border)" }}>
+                      {t.category}
+                    </span>
+                  </div>
+                ))}
+                {bulkPreview.length > 20 && (
+                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", textAlign: "center", margin: "4px 0 0 0" }}>
+                    +{bulkPreview.length - 20} more
+                  </p>
+                )}
+              </div>
+            </>
+          )}
+        </ImportModalShell>
       )}
 
       {pendingDeleteAll && (

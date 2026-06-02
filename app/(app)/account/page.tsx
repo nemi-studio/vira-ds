@@ -716,8 +716,8 @@ function IntegrationsSection({
           <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             How to connect
           </h3>
-          <ol style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-2)", lineHeight: 1.5, margin: 0, paddingLeft: "var(--1-25)", display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
-            <li>
+          <ol style={{ margin: 0, paddingLeft: "var(--1-25)", display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
+            <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
               Install the Vira plugin from Figma Community{" "}
               <a
                 href={BRAND.figmaPluginUrl}
@@ -728,13 +728,17 @@ function IntegrationsSection({
                 Install plugin →
               </a>
             </li>
-            <li>Generate a key for your project below</li>
-            <li>
+            <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
+              Generate a key for your project below
+            </li>
+            <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
               In the plugin: paste your API key and Project ID, click{" "}
               <strong>Collect variables &amp; styles</strong>, then click{" "}
               <strong>Sync to Vira</strong>
             </li>
-            <li>Tokens appear in Memory and Vira begins analysing them for suggested relationships</li>
+            <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
+              Tokens appear in Memory and Vira begins analysing them for suggested relationships
+            </li>
           </ol>
         </div>
 

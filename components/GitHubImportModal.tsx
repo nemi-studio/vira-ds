@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Icon } from "@/components/Icon";
 import { Button, IconButton } from "@/components/ui";
+import { ImportModalShell } from "@/components/ImportModalShell";
 
 interface ParsedToken {
   name: string;
@@ -259,88 +260,99 @@ export default function GitHubImportModal({
 
   const STEPS = ["Account", "Repository", "File", "Preview"];
 
+  const githubIcon = (
+    <svg width="24" height="24" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+      <circle cx="20" cy="20" r="18" stroke="var(--ui-border)" strokeWidth="1.5" />
+      <path d="M20 10C14.477 10 10 14.477 10 20c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0120 13.836a9.578 9.578 0 012.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.338-.012 2.419-.012 2.747 0 .268.18.579.688.481C27.138 28.163 30 24.418 30 20c0-5.523-4.477-10-10-10z" fill="var(--ui-text-2)" />
+    </svg>
+  );
+
+  const headerIcon = notConnected
+    ? githubIcon
+    : step > 1
+      ? <IconButton icon="arrow_back" onClick={() => { setError(""); setStep((s) => (s - 1) as 1 | 2 | 3 | 4); }} />
+      : undefined;
+
+  const modalFooter = notConnected ? (
+    <a
+      href="/account#integrations"
+      style={{
+        background: "var(--ui-text-1)",
+        color: "var(--ui-fill-1)",
+        borderRadius: "var(--radius-pill)",
+        padding: "var(--0-5) var(--1-5)",
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-secondary)",
+        fontWeight: 500,
+        textDecoration: "none",
+        display: "inline-block",
+      }}
+    >
+      Go to Settings →
+    </a>
+  ) : step >= 2 ? (
+    <>
+      <Button variant="text" onClick={onClose}>Cancel</Button>
+      {step === 2 && (
+        <Button
+          variant="primary"
+          disabled={!selectedRepo || !selectedBranch || loadingBranches}
+          onClick={goToFileStep}
+        >
+          Next
+        </Button>
+      )}
+      {step === 3 && (
+        <Button
+          variant="primary"
+          loading={loadingTokens}
+          disabled={!selectedFile || loadingTokens}
+          onClick={goToPreviewStep}
+        >
+          Preview tokens
+        </Button>
+      )}
+      {step === 4 && (
+        <Button
+          variant="primary"
+          loading={importing}
+          disabled={importing}
+          onClick={doImport}
+        >
+          Import {tokens.length} tokens
+        </Button>
+      )}
+    </>
+  ) : undefined;
+
   return (
     <>
       <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
-      <div
-        style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", padding: "16px", zIndex: 50 }}
-        onClick={onClose}
+      <ImportModalShell
+        icon={headerIcon}
+        title="Import from GitHub"
+        onClose={onClose}
+        footer={modalFooter}
       >
-        <div
-          style={{
-            background: "var(--ui-fill-1)",
-            borderRadius: "var(--modal-radius)",
-            border: "1px solid var(--ui-border)",
-            width: "var(--modal-md)",
-            maxWidth: "100%",
-            maxHeight: "var(--modal-max-height)",
-            display: "flex",
-            flexDirection: "column",
-            overflow: "hidden",
-          }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {/* ── Not connected empty state ────────────────────────────────── */}
-          {notConnected ? (
-            <>
-              <div style={{ padding: "20px 24px 16px", display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--ui-border)", flexShrink: 0 }}>
-                <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-                  Import from GitHub
-                </h2>
-                <IconButton icon="close" size="sm" onClick={onClose} />
-              </div>
-
-              <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", gap: "16px", textAlign: "center" }}>
-                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-                  <circle cx="20" cy="20" r="18" stroke="var(--ui-border)" strokeWidth="1.5" />
-                  <path d="M20 10C14.477 10 10 14.477 10 20c0 4.418 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.342-3.369-1.342-.454-1.155-1.11-1.462-1.11-1.462-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.578 9.578 0 0120 13.836a9.578 9.578 0 012.504.337c1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.338-.012 2.419-.012 2.747 0 .268.18.579.688.481C27.138 28.163 30 24.418 30 20c0-5.523-4.477-10-10-10z" fill="var(--ui-border)" />
-                </svg>
-                <div>
-                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 6px 0" }}>
-                    GitHub isn&apos;t connected yet
-                  </p>
-                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)", maxWidth: "280px" }}>
-                    Connect your GitHub account in Settings to import token files directly from a repository.
-                  </p>
-                </div>
-                <a
-                  href="/account#github"
-                  style={{
-                    background: "var(--ui-text-1)", color: "var(--ui-fill-1)",
-                    borderRadius: "40px", padding: "10px 24px",
-                    fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
-                    textDecoration: "none", display: "inline-block",
-                  }}
-                >
-                  Go to Settings →
-                </a>
-              </div>
-            </>
-          ) : (
-          <>
-          {/* Header */}
-          <div style={{ padding: "20px 24px 16px", display: "flex", alignItems: "center", gap: "12px", borderBottom: "1px solid var(--ui-border)", flexShrink: 0 }}>
-            {step > 1 && (
-              <IconButton icon="arrow_back" onClick={() => { setError(""); setStep((s) => (s - 1) as 1 | 2 | 3 | 4); }} />
-            )}
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-                Import from GitHub
-              </h2>
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: "2px 0 0 0" }}>
-                {STEPS[step - 1]}
-              </p>
-            </div>
-            <IconButton icon="close" size="sm" onClick={onClose} />
+        {notConnected ? (
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--card-gap)" }}>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+              GitHub isn&apos;t connected yet
+            </p>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+              Connect your GitHub account in Settings to import token files directly from a repository.
+            </p>
           </div>
-
-          {/* Body */}
-          <div style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "20px 24px" }}>
+        ) : (
+          <>
+            {/* Step label */}
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
+              {STEPS[step - 1]}
+            </p>
 
             {/* Error banner */}
             {error && (
               <div style={{
-                marginBottom: "16px",
                 padding: "10px 14px",
                 borderRadius: "8px",
                 background: "color-mix(in srgb, var(--color-destructive) 10%, transparent)",
@@ -558,50 +570,9 @@ export default function GitHubImportModal({
                 </p>
               </div>
             )}
-          </div>
-
-          {/* Footer */}
-          {step >= 2 && (
-            <div style={{ padding: "16px 24px", borderTop: "1px solid var(--ui-border)", display: "flex", justifyContent: "flex-end", gap: "8px", flexShrink: 0 }}>
-              <Button variant="text" onClick={onClose}>Cancel</Button>
-
-              {step === 2 && (
-                <Button
-                  variant="primary"
-                  disabled={!selectedRepo || !selectedBranch || loadingBranches}
-                  onClick={goToFileStep}
-                >
-                  Next
-                </Button>
-              )}
-
-              {step === 3 && (
-                <Button
-                  variant="primary"
-                  loading={loadingTokens}
-                  disabled={!selectedFile || loadingTokens}
-                  onClick={goToPreviewStep}
-                >
-                  Preview tokens
-                </Button>
-              )}
-
-              {step === 4 && (
-                <Button
-                  variant="primary"
-                  loading={importing}
-                  disabled={importing}
-                  onClick={doImport}
-                >
-                  Import {tokens.length} tokens
-                </Button>
-              )}
-            </div>
-          )}
-          </> /* end notConnected else */
-          )}
-        </div>
-      </div>
+          </>
+        )}
+      </ImportModalShell>
     </>
   );
 }
