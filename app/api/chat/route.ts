@@ -5,6 +5,9 @@ import { addRuleToVault, updateRuleInVault, deleteRuleFromVault, listVaultRules 
 import { listVaultAssets, getAssetByName } from "@/app/actions/assetVaultTools";
 import { checkRateLimit, rateLimitExceeded } from "@/lib/rateLimit";
 import { getUserTier, LIMITS } from "@/lib/getTier";
+import { getUserPlan } from "@/lib/getUserPlan";
+import { isOverLimit } from "@/lib/stripe-plans";
+import { generateSessionTitle } from "@/lib/generateSessionTitle";
 import { sanitiseForAI } from "@/lib/sanitise";
 import { getActiveTolerance, DEFAULT_TOLERANCES } from "@/lib/getActiveTolerance";
 import { auditImage } from "@/lib/imageAudit";
@@ -23,14 +26,8 @@ const anthropic = new Anthropic({
   apiKey: process.env.ANTHROPIC_API_KEY,
 });
 
-// Free tier: max assistant turns per ChatSession. Hoist to
-// lib/getTier when the per-tier message cap structure is formalised.
-const ASSISTANT_TURN_LIMIT = 15;
-
-// Max historical messages sent to Anthropic per /api/chat call.
-// Cost-control measure; sliced after sanitisation and before the
-// tool-agent loop so per-turn tool expansions stay intact.
-const CONTEXT_MESSAGE_LIMIT = 10;
+// ASSISTANT_TURN_LIMIT and CONTEXT_MESSAGE_LIMIT replaced by per-plan
+// values from STRIPE_PLANS via getUserPlan(). See enforcement below.
 
 // Strips every message down to { role, content } only — no extra fields.
 // Content arrays are validated block-by-block; non-string non-array content is
@@ -68,9 +65,10 @@ function sanitiseMessages(
 // Truncate to the last N messages while preserving the Anthropic
 // user-first convention. If the slice would start with an assistant
 // message, drop that leading message (yielding N-1).
-function truncateContext<T extends { role: string }>(msgs: T[]): T[] {
-  if (msgs.length <= CONTEXT_MESSAGE_LIMIT) return msgs;
-  const sliced = msgs.slice(-CONTEXT_MESSAGE_LIMIT);
+// limit = null means no truncation (enterprise / unlimited plan).
+function truncateContext<T extends { role: string }>(msgs: T[], limit: number | null): T[] {
+  if (limit === null || msgs.length <= limit) return msgs;
+  const sliced = msgs.slice(-limit);
   return sliced[0]?.role === "assistant" ? sliced.slice(1) : sliced;
 }
 
@@ -300,9 +298,9 @@ export async function POST(req: NextRequest) {
   const { userId } = await auth();
   if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
-  const tier = await getUserTier(userId);
-  const limit = LIMITS.counsel[tier];
-  const rl = checkRateLimit(`counsel:${userId}`, limit);
+  const rateTier = await getUserTier(userId);
+  const rateLimit = LIMITS.counsel[rateTier];
+  const rl = checkRateLimit(`counsel:${userId}`, rateLimit);
   if (!rl.allowed) return rateLimitExceeded(rl.resetAt);
 
   const { messages: rawMessages, projectId: clientProjectId, sessionId: clientSessionId } = await req.json();
@@ -361,25 +359,41 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "INVALID_SESSION" }, { status: 400 });
   }
 
-  const assistantTurns = ((session.messages as any[]) ?? []).filter(
+  // ── Plan limits ────────────────────────────────────────────────────
+  const { tier: planTier, limits: planLimits } = await getUserPlan(userId);
+
+  const sessionMessages = (session.messages as any[]) ?? [];
+  const assistantTurns = sessionMessages.filter(
     (m) => m.role === "assistant" && !m.hidden && !m.type
   ).length;
 
-  if (assistantTurns >= ASSISTANT_TURN_LIMIT) {
+  if (isOverLimit(assistantTurns, planLimits.messageLimitPerSession)) {
     logAccess({
       userId,
       projectId: contextProjectId,
-      action: "counsel.message_limit",
+      action: "counsel.message_limit_reached",
       resource: `session:${clientSessionId}`,
-      status: "error",
+      status: "denied",
       ipAddress: extractIp(req.headers),
       userAgent: req.headers.get("user-agent") ?? undefined,
+      metadata: {
+        tier: planTier,
+        limit: planLimits.messageLimitPerSession,
+        count: assistantTurns,
+      },
     });
     return NextResponse.json(
-      { error: "MESSAGE_LIMIT_REACHED", limit: ASSISTANT_TURN_LIMIT, upgrade: true },
+      {
+        error: "MESSAGE_LIMIT_REACHED",
+        limit: planLimits.messageLimitPerSession,
+        upgrade: true,
+      },
       { status: 403 }
     );
   }
+
+  // ── Title generation (fire-and-forget on first user message) ───────
+  const isFirstUserMessage = sessionMessages.filter((m) => m.role === "user").length === 0;
   // ── End validation + cap check ──────────────────────────────────────
 
   const systemPrompt = contextProjectId
@@ -538,6 +552,24 @@ Return exactly: {"safe": true, "reason": ""} or {"safe": false, "reason": "brief
     }
   }
 
+  // Trigger Haiku title generation on the first user message — fire-and-forget.
+  // The streaming response is not delayed; title appears in the sessions list
+  // on the next fetch after the Haiku call completes.
+  if (isFirstUserMessage && lastUserText && !session.titleManuallySet) {
+    generateSessionTitle(lastUserText)
+      .then(async (title) => {
+        try {
+          await ChatSession.findOneAndUpdate(
+            { _id: clientSessionId, userId, titleManuallySet: false },
+            { $set: { title } }
+          );
+        } catch (err) {
+          console.error("[chat] Failed to persist session title:", err);
+        }
+      })
+      .catch((err) => console.error("[chat] Title generation failed:", err));
+  }
+
   if (moderationBlocked) {
     logAccess({
       userId,
@@ -673,7 +705,7 @@ Return exactly: {"safe": true, "reason": ""} or {"safe": false, "reason": "brief
 
   const stream = new ReadableStream({
     async start(controller) {
-      let currentMessages = truncateContext([...messages]);
+      let currentMessages = truncateContext([...messages], planLimits.contextMessageLimit);
       try {
         let continueLoop = true;
 

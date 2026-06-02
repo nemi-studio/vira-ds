@@ -43,12 +43,6 @@ export async function PATCH(req: NextRequest, { params }: Params) {
       const msg = body.message;
       session.messages.push(msg);
       session.messageCount = (session.messageCount ?? 0) + 1;
-
-      if (msg.role === "user" && session.title === "New chat" && session.messages.filter((m: any) => m.role === "user").length === 1) {
-        const raw = (msg.content as string).replace(/\n/g, " ").trim();
-        session.title = raw.length > 50 ? raw.slice(0, 50) + "…" : raw;
-      }
-
       await session.save();
       return NextResponse.json({
         session: {
@@ -62,11 +56,27 @@ export async function PATCH(req: NextRequest, { params }: Params) {
 
     // Op 2 — Rename
     if (typeof body.title === "string") {
-      const trimmed = body.title.trim().slice(0, 100);
-      if (!trimmed) return NextResponse.json({ error: "Title cannot be empty" }, { status: 400 });
+      const trimmed = body.title.trim();
+      if (!trimmed || trimmed.length > 100) {
+        return NextResponse.json(
+          { error: "title must be 1-100 characters" },
+          { status: 400 }
+        );
+      }
       session.title = trimmed;
+      session.titleManuallySet = true;
       await session.save();
+
+      logAccess({
+        userId,
+        projectId: session.projectId ? String(session.projectId) : undefined,
+        action: "counsel.session_renamed",
+        status: "success",
+        resource: `session:${id}`,
+      });
+
       return NextResponse.json({
+        ok: true,
         session: {
           _id: session._id,
           title: session.title,

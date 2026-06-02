@@ -8,8 +8,9 @@ export interface AccessLogParams {
   resource?: string;
   ipAddress?: string;
   userAgent?: string;
-  status: "success" | "error";
+  status: "success" | "error" | "denied";
   errorMessage?: string;
+  metadata?: Record<string, unknown>;
 }
 
 /** Fire-and-forget — never throws, never blocks the calling request. */

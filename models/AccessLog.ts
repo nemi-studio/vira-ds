@@ -7,8 +7,9 @@ const AccessLogSchema = new mongoose.Schema({
   resource:     { type: String },
   ipAddress:    { type: String },
   userAgent:    { type: String },
-  status:       { type: String, enum: ["success", "error"], required: true },
+  status:       { type: String, enum: ["success", "error", "denied"], required: true },
   errorMessage: { type: String },
+  metadata:     { type: mongoose.Schema.Types.Mixed },
   timestamp:    { type: Date, default: Date.now, index: true },
 });
 
