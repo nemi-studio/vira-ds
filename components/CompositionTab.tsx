@@ -1885,9 +1885,22 @@ export function CompositionTab({
         console.error(`Failed to ${action} saved suggestion:`, res.status, errBody);
         return;
       }
+      console.log("[Accept] PATCH response:", res.status);
+      const data = await res.json();
+      if (action === "accept") {
+        console.log("[Accept] Calling fetchRelationships");
+        if (data.relationship) {
+          setRelationships((prev) => {
+            const exists = prev.some((r) => r._id === data.relationship._id);
+            return exists ? prev : [...prev, data.relationship];
+          });
+        } else {
+          fetchRelationships();
+        }
+        console.log("[Accept] fetchRelationships returned");
+      }
       await refetchSavedSuggestions();
       await refetchPendingSuggestions();
-      if (action === "accept") fetchRelationships();
     } catch (err) {
       console.error(`Failed to ${action} saved suggestion:`, err);
     }

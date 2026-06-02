@@ -43,8 +43,10 @@ export async function PATCH(
       return NextResponse.json({ error: "Suggestion not found" }, { status: 404 });
     }
 
+    let acceptedRel: { _id: string; sourceTokenId: string; targetTokenId: string; relationshipType: string } | null = null;
+
     if (action === "accept") {
-      await TokenRelationship.findOneAndUpdate(
+      const rel = await TokenRelationship.findOneAndUpdate(
         {
           userId,
           projectId: new mongoose.Types.ObjectId(projectId),
@@ -60,8 +62,16 @@ export async function PATCH(
             relationshipType: suggestion.relationshipType,
           },
         },
-        { upsert: true }
+        { upsert: true, new: true }
       );
+      if (rel) {
+        acceptedRel = {
+          _id: rel._id.toString(),
+          sourceTokenId: rel.sourceTokenId.toString(),
+          targetTokenId: rel.targetTokenId.toString(),
+          relationshipType: rel.relationshipType,
+        };
+      }
       suggestion.status = "accepted";
     } else if (action === "save_later") {
       suggestion.status = "saved";
@@ -80,6 +90,7 @@ export async function PATCH(
         _id: suggestion._id.toString(),
         status: suggestion.status,
       },
+      ...(acceptedRel ? { relationship: acceptedRel } : {}),
     });
   } catch (err) {
     console.error(`[relationship-suggestions PATCH] projectId=${projectId} suggestionId=${suggestionId} action=${action}`, err);

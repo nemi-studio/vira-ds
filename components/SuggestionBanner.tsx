@@ -86,10 +86,12 @@ export function SuggestionBanner() {
   }, [projectId]);
 
   // Pathname change or token-change event: silent re-check.
-  // refreshTrigger increments when memory/page dispatches vira:tokens-changed.
+  // Also re-checks sync status so the "analysing" banner appears when the user
+  // returns to the tab after triggering a Figma sync.
   useEffect(() => {
     if (!projectId) return;
     fetchSuggestions(projectId);
+    fetchSyncStatus(projectId).then(setSyncStatus);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname, refreshTrigger]);
 
