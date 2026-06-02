@@ -51,7 +51,8 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       sessions,
-      limit: limits.sessionLimitPerProject,
+      sessionLimit: limits.sessionLimitPerProject,
+      messageLimit: limits.messageLimitPerSession,
       count: sessions.length,
     });
   } catch (error: any) {

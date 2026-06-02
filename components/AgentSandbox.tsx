@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { auditCode, auditUrl, patchAuditViolationClassifications } from "@/app/actions/audit";
@@ -9,11 +9,9 @@ import { useViraPanel } from "@/lib/context/ViraPanelContext";
 import ViraThinking from "@/components/ViraThinking";
 import { Icon } from "@/components/Icon";
 import { Button, IconButton } from "@/components/ui";
+import { SessionListRow } from "@/components/SessionListRow";
+import type { SessionListItem } from "@/components/SessionListRow";
 
-// Free tier: max assistant turns per ChatSession. Mirror of the
-// server-side ASSISTANT_TURN_LIMIT in /api/chat. Soft warn at 12.
-const ASSISTANT_TURN_LIMIT = 15;
-const ASSISTANT_TURN_SOFT_WARN = 12;
 
 type FixPreviewData = {
   fixes: Array<{ violation: string; diff: string; linesChanged: number }>;
@@ -842,6 +840,14 @@ export function AgentSandbox() {
   const [prLoading, setPrLoading] = useState(false);
   const [prResultUrl, setPrResultUrl] = useState<string | null>(null);
 
+  // Sessions drawer state
+  const [sessionsListOpen, setSessionsListOpen] = useState(false);
+  const [sessions, setSessions] = useState<SessionListItem[]>([]);
+  const [messageLimit, setMessageLimit] = useState<number | null>(null);
+  const [sessionsLoading, setSessionsLoading] = useState(false);
+  const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
+  const [renameValue, setRenameValue] = useState("");
+
   // Input mode state
   const [inputMode, setInputMode] = useState<'chat' | 'url' | 'code'>('chat');
 
@@ -903,6 +909,34 @@ export function AgentSandbox() {
 
     return sessionCreationRef.current;
   }
+
+  const fetchSessions = useCallback(async () => {
+    if (!projectId) return;
+    setSessionsLoading(true);
+    try {
+      const res = await fetch(
+        `/api/chat-sessions?projectId=${projectId}`,
+        { credentials: "include" }
+      );
+      if (!res.ok) {
+        console.error("Failed to fetch sessions:", res.status);
+        return;
+      }
+      const data = await res.json();
+      const fetched: SessionListItem[] = data.sessions ?? [];
+      setSessions(fetched);
+      if (data.sessionLimit !== undefined) setSessionLimit(data.sessionLimit);
+      if (data.messageLimit !== undefined) setMessageLimit(data.messageLimit);
+      // Keep sessionCount and sessionLimitReached in sync
+      setSessionCount(fetched.length);
+      const limit = data.sessionLimit ?? null;
+      setSessionLimitReached(limit !== null && fetched.length >= limit);
+    } catch (err) {
+      console.error("Failed to fetch sessions:", err);
+    } finally {
+      setSessionsLoading(false);
+    }
+  }, [projectId]);
 
   async function persistMessage(message: Message): Promise<string | null> {
     const sid = await ensureSession();
@@ -986,6 +1020,14 @@ export function AgentSandbox() {
       localStorage.removeItem("vira-active-session-id");
     }
   }, [activeSessionId]);
+
+  useEffect(() => {
+    if (projectId) fetchSessions();
+  }, [projectId, fetchSessions]);
+
+  useEffect(() => {
+    if (sessionsListOpen) fetchSessions();
+  }, [sessionsListOpen, fetchSessions]);
 
   // Create / revoke object URL for image attachment preview
   useEffect(() => {
@@ -1079,6 +1121,102 @@ export function AgentSandbox() {
     params.delete("session");
     const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname;
     router.replace(newUrl, { scroll: false });
+  }
+
+  async function handleCreateNewSession(): Promise<string | null> {
+    if (!projectId || sessionLimitReached) return null;
+    try {
+      const res = await fetch("/api/chat-sessions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ projectId }),
+        credentials: "include",
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({})) as any;
+        if (err.upgrade) setSessionLimitReached(true);
+        console.error("Failed to create session:", res.status, err);
+        return null;
+      }
+      const data = await res.json();
+      const newSessionId = data.session._id as string;
+      locallyCreatedSessionsRef.current.add(newSessionId);
+      setActiveSessionId(newSessionId);
+      setMessages([]);
+      setMessageLimitServerBlock(false);
+      setSendError(null);
+      setSessionsListOpen(false);
+      const params = new URLSearchParams(searchParams.toString());
+      params.set("session", newSessionId);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+      await fetchSessions();
+      return newSessionId;
+    } catch (err) {
+      console.error("Failed to create session:", err);
+      return null;
+    }
+  }
+
+  async function handleSelectSession(sessionId: string) {
+    if (sessionId === activeSessionId) {
+      setSessionsListOpen(false);
+      return;
+    }
+    setActiveSessionId(sessionId);
+    setSessionsListOpen(false);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("session", sessionId);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
+
+  async function handleSaveRename(sessionId: string, newTitle: string) {
+    const trimmed = newTitle.trim();
+    if (!trimmed || trimmed.length > 100) {
+      setRenamingSessionId(null);
+      setRenameValue("");
+      return;
+    }
+    try {
+      const res = await fetch(`/api/chat-sessions/${sessionId}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: trimmed }),
+        credentials: "include",
+      });
+      if (!res.ok) {
+        console.error("Failed to rename session:", res.status);
+      } else {
+        await fetchSessions();
+      }
+    } catch (err) {
+      console.error("Failed to rename session:", err);
+    } finally {
+      setRenamingSessionId(null);
+      setRenameValue("");
+    }
+  }
+
+  async function handleDeleteSession(sessionId: string) {
+    try {
+      const res = await fetch(`/api/chat-sessions/${sessionId}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
+      if (!res.ok) return;
+      if (sessionId === activeSessionId) {
+        setActiveSessionId(null);
+        setMessages([]);
+        setMessageLimitServerBlock(false);
+        setSendError(null);
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete("session");
+        const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname;
+        router.replace(newUrl, { scroll: false });
+      }
+      await fetchSessions();
+    } catch (err) {
+      console.error("Failed to delete session:", err);
+    }
   }
 
   async function handleUpgrade() {
@@ -1432,10 +1570,13 @@ export function AgentSandbox() {
     (m) => m.role === "assistant" && !m.hidden && !m.type
   ).length;
   const messageLimitReached =
-    messageLimitServerBlock || assistantTurnCount >= ASSISTANT_TURN_LIMIT;
+    messageLimitServerBlock || (messageLimit !== null && assistantTurnCount >= messageLimit);
+  const messageSoftWarnThreshold = messageLimit !== null ? Math.max(messageLimit - 3, 0) : null;
   const messageLimitSoftWarn =
-    assistantTurnCount >= ASSISTANT_TURN_SOFT_WARN && !messageLimitReached;
-  const messagesRemaining = Math.max(0, ASSISTANT_TURN_LIMIT - assistantTurnCount);
+    messageSoftWarnThreshold !== null &&
+    assistantTurnCount >= messageSoftWarnThreshold &&
+    !messageLimitReached;
+  const messagesRemaining = messageLimit !== null ? Math.max(0, messageLimit - assistantTurnCount) : 0;
   const sessionLimitSoftWarn =
     sessionLimit !== null && sessionCount === sessionLimit - 1 && !sessionLimitReached;
 
@@ -1447,19 +1588,19 @@ export function AgentSandbox() {
     if (messageLimitReached && sessionLimitReached) {
       return {
         variant: "hard",
-        text: `You've hit both limits — ${ASSISTANT_TURN_LIMIT} messages in this chat and ${sessionLimit} chats in this project. Upgrade to Pro for unlimited.`,
+        text: `You've hit both limits — ${messageLimit} messages in this chat and ${sessionLimit} chats in this project. Upgrade to Pro for unlimited.`,
       };
     }
     if (messageLimitReached && sessionLimitSoftWarn) {
       return {
         variant: "hard",
-        text: `You've reached ${ASSISTANT_TURN_LIMIT} messages in this chat. Start a new chat to continue — one slot left in this project — or upgrade for unlimited.`,
+        text: `You've reached ${messageLimit} messages in this chat. Start a new chat to continue — one slot left in this project — or upgrade for unlimited.`,
       };
     }
     if (messageLimitReached) {
       return {
         variant: "hard",
-        text: `You've reached ${ASSISTANT_TURN_LIMIT} messages in this chat. Start a new chat to continue, or upgrade for unlimited.`,
+        text: `You've reached ${messageLimit} messages in this chat. Start a new chat to continue, or upgrade for unlimited.`,
       };
     }
     if (sessionLimitReached && messageLimitSoftWarn) {
@@ -1523,7 +1664,162 @@ export function AgentSandbox() {
 
   return (
     <>
-      <div style={{ display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 0, overflow: "hidden" }}>
+      <div style={{ position: "relative", display: "flex", flexDirection: "column", width: "100%", height: "100%", minHeight: 0, overflow: "hidden" }}>
+
+        {/* Sessions list drawer — full-panel overlay */}
+        {sessionsListOpen && (
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              background: "var(--ui-fill-1)",
+              zIndex: 10,
+              display: "flex",
+              flexDirection: "column",
+              animation: "slideInLeft 200ms ease-out",
+            }}
+          >
+            {/* Drawer header */}
+            <div style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "var(--0-5)",
+              padding: "var(--1) var(--1-25)",
+              borderBottom: "1px solid var(--ui-border)",
+              flexShrink: 0,
+              borderTopLeftRadius: "var(--card-radius-metric)",
+              borderTopRightRadius: "var(--card-radius-metric)",
+            }}>
+              <button
+                type="button"
+                onClick={() => setSessionsListOpen(false)}
+                aria-label="Close history"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  color: "var(--ui-text-2)",
+                  padding: "var(--0-5)",
+                  borderRadius: "var(--radius-sm)",
+                  flexShrink: 0,
+                }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-3)"; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+              >
+                <span
+                  className="material-symbols-rounded"
+                  style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
+                >
+                  arrow_back
+                </span>
+              </button>
+              <h2 style={{
+                margin: 0,
+                flex: 1,
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-section)",
+                fontWeight: 500,
+                color: "var(--ui-text-1)",
+              }}>
+                Chats
+              </h2>
+              <button
+                type="button"
+                onClick={() => handleCreateNewSession()}
+                disabled={sessionLimitReached}
+                aria-label="New chat"
+                title={sessionLimitReached ? "Session limit reached for this project" : "New chat"}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: "var(--0-25)",
+                  background: sessionLimitReached ? "var(--ui-fill-2)" : "var(--ui-fill-3)",
+                  border: "1px solid var(--ui-border)",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--0-25) var(--0-75)",
+                  cursor: sessionLimitReached ? "not-allowed" : "pointer",
+                  opacity: sessionLimitReached ? 0.5 : 1,
+                  color: "var(--ui-text-1)",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                }}
+              >
+                <span
+                  className="material-symbols-rounded"
+                  style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
+                >
+                  add
+                </span>
+                New chat
+              </button>
+            </div>
+
+            {/* Session count + limit */}
+            {sessionLimit !== null && (
+              <div style={{
+                padding: "var(--0-5) var(--1-25)",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                color: "var(--ui-text-2)",
+                borderBottom: "1px solid var(--ui-border)",
+                flexShrink: 0,
+              }}>
+                {sessions.length} of {sessionLimit} chats in this project
+              </div>
+            )}
+
+            {/* Session list */}
+            <div style={{ flex: 1, overflowY: "auto", padding: "var(--0-5)" }}>
+              {sessionsLoading ? (
+                <div style={{
+                  padding: "var(--card-padding)",
+                  textAlign: "center",
+                  color: "var(--ui-text-2)",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                }}>
+                  Loading…
+                </div>
+              ) : sessions.length === 0 ? (
+                <div style={{
+                  padding: "var(--card-padding)",
+                  textAlign: "center",
+                  color: "var(--ui-text-2)",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                }}>
+                  No chats yet. Start one to begin.
+                </div>
+              ) : (
+                sessions.map((session) => (
+                  <SessionListRow
+                    key={session._id}
+                    session={session}
+                    isActive={session._id === activeSessionId}
+                    isRenaming={renamingSessionId === session._id}
+                    renameValue={renameValue}
+                    onSelect={() => handleSelectSession(session._id)}
+                    onStartRename={() => {
+                      setRenamingSessionId(session._id);
+                      setRenameValue(session.title || "");
+                    }}
+                    onCancelRename={() => {
+                      setRenamingSessionId(null);
+                      setRenameValue("");
+                    }}
+                    onSaveRename={() => handleSaveRename(session._id, renameValue)}
+                    onChangeRename={setRenameValue}
+                    onDelete={() => handleDeleteSession(session._id)}
+                  />
+                ))
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Header */}
         <div style={{
@@ -1557,9 +1853,35 @@ export function AgentSandbox() {
           >
             <Icon name="chevron_right" size={16} />
           </button>
-          <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+          <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, flex: 1 }}>
             Counsel
           </h1>
+          <button
+            type="button"
+            onClick={() => setSessionsListOpen(true)}
+            aria-label="Chat history"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              color: "var(--ui-text-2)",
+              padding: "var(--0-5)",
+              borderRadius: "var(--radius-sm)",
+              flexShrink: 0,
+            }}
+            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-3)"; }}
+            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+          >
+            <span
+              className="material-symbols-rounded"
+              style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
+            >
+              history
+            </span>
+          </button>
         </div>
 
         {/* 650px column */}
@@ -1579,6 +1901,33 @@ export function AgentSandbox() {
             {messages.length === 0 ? (
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
                 <img src="/vira-mark.svg" width={24} height={30} alt="Vira" />
+                <button
+                  type="button"
+                  onClick={() => handleCreateNewSession()}
+                  disabled={sessionLimitReached}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "var(--0-5)",
+                    background: "var(--ui-fill-3)",
+                    border: "1px solid var(--ui-border)",
+                    borderRadius: "var(--radius-pill)",
+                    padding: "var(--0-5) var(--1)",
+                    cursor: sessionLimitReached ? "not-allowed" : "pointer",
+                    opacity: sessionLimitReached ? 0.5 : 1,
+                    color: "var(--ui-text-1)",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-secondary)",
+                  }}
+                >
+                  <span
+                    className="material-symbols-rounded"
+                    style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
+                  >
+                    add
+                  </span>
+                  Start a new chat
+                </button>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--0-5)", justifyContent: "center" }}>
                   {SUGGESTED_PROMPTS.map((prompt) => (
                     <button
