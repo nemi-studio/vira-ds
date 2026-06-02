@@ -460,7 +460,34 @@ export default function Sidebar() {
           <Image src="/vira-logo-dark.svg" alt="Vira" width={80} height={32} className="dark:hidden" />
           <Image src="/vira-logo-light.svg" alt="Vira" width={80} height={32} className="hidden dark:block" />
         </div>
-        <IconButton icon="search" title="Search" onClick={openSearch} />
+        <button
+          type="button"
+          onClick={openSearch}
+          aria-label="Search"
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "var(--ui-fill-2)",
+            border: "1px solid var(--ui-border)",
+            borderRadius: "var(--radius-md)",
+            /* --icon-button-size absent; 30px matches view-controls icon in Memory header */
+            width: 30,
+            height: 30,
+            cursor: "pointer",
+            color: "var(--ui-text-1)",
+          }}
+        >
+          <span
+            className="material-symbols-rounded"
+            style={{
+              fontVariationSettings: "'FILL' 0",
+              fontSize: "var(--text-body)",
+            }}
+          >
+            search
+          </span>
+        </button>
       </div>
 
       {/* ZONE 2 — Nav content (state-dependent) */}

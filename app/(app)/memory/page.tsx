@@ -1290,12 +1290,12 @@ function MemoryPageInner() {
   const [pendingDeleteAll, setPendingDeleteAll] = useState(false);
   const [pendingDeleteSelected, setPendingDeleteSelected] = useState(false);
   const importMenuRef = useRef<HTMLDivElement>(null);
-  const filterContainerRef = useRef<HTMLDivElement>(null);
+  const viewControlsRef = useRef<HTMLDivElement>(null);
 
   const [bulkText, setBulkText] = useState("");
   const [filterText, setFilterText] = useState("");
   const [activeCategories, setActiveCategories] = useState<Set<string>>(new Set());
-  const [filterDropdownOpen, setFilterDropdownOpen] = useState(false);
+  const [viewControlsOpen, setViewControlsOpen] = useState(false);
   const [tokensView, setTokensView] = useState<"grid" | "list">("grid");
 
   useEffect(() => {
@@ -1319,14 +1319,14 @@ function MemoryPageInner() {
   }, []);
 
   useEffect(() => {
-    if (!filterDropdownOpen) return;
+    if (!viewControlsOpen) return;
     function handleClick(e: MouseEvent) {
-      if (!filterContainerRef.current?.contains(e.target as Node)) {
-        setFilterDropdownOpen(false);
+      if (!viewControlsRef.current?.contains(e.target as Node)) {
+        setViewControlsOpen(false);
       }
     }
     function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setFilterDropdownOpen(false);
+      if (e.key === "Escape") setViewControlsOpen(false);
     }
     document.addEventListener("mousedown", handleClick);
     document.addEventListener("keydown", handleKey);
@@ -1334,7 +1334,7 @@ function MemoryPageInner() {
       document.removeEventListener("mousedown", handleClick);
       document.removeEventListener("keydown", handleKey);
     };
-  }, [filterDropdownOpen]);
+  }, [viewControlsOpen]);
 
   function toggleCategory(id: string) {
     setActiveCategories(prev => {
@@ -1547,35 +1547,36 @@ function MemoryPageInner() {
           })}
         </div>
 
-        {/* Level 3 — single row: filter · search · actions (tokens tab only) */}
+        {/* Level 3 — view-controls icon + add-token button (tokens tab only) */}
         {activeTab === "tokens" && (
           <div style={{
             display: "flex",
             alignItems: "center",
-            gap: "12px",
-            padding: "12px 24px",
+            gap: "var(--0-75)",
+            padding: "var(--0-75) var(--1-5)",
             borderTop: "1px solid var(--ui-border)",
           }}>
-            {/* Filter button + dropdown */}
-            <div ref={filterContainerRef} style={{ position: "relative", flexShrink: 0 }}>
+            {/* View-controls icon + consolidated panel */}
+            <div ref={viewControlsRef} style={{ position: "relative", flexShrink: 0 }}>
               <button
                 type="button"
-                onClick={() => setFilterDropdownOpen(prev => !prev)}
+                onClick={() => setViewControlsOpen(prev => !prev)}
                 aria-haspopup="true"
-                aria-expanded={filterDropdownOpen}
+                aria-expanded={viewControlsOpen}
+                aria-label="View controls"
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: "var(--0-5)",
-                  background: activeCategories.size > 0 ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
-                  border: `1px solid ${activeCategories.size > 0 ? "var(--primary-500)" : "var(--ui-border)"}`,
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--0-25) var(--1)",
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  color: "var(--ui-text-1)",
+                  justifyContent: "center",
+                  background: "var(--ui-fill-2)",
+                  border: "1px solid var(--ui-border)",
+                  borderRadius: "var(--radius-md)",
+                  /* --icon-button-size absent; 30px matches existing view-toggle buttons */
+                  width: 30,
+                  height: 30,
                   cursor: "pointer",
-                  fontWeight: activeCategories.size > 0 ? 500 : 400,
+                  color: "var(--ui-text-1)",
+                  position: "relative",
                 }}
               >
                 <span
@@ -1585,93 +1586,102 @@ function MemoryPageInner() {
                     fontSize: "var(--text-body)",
                   }}
                 >
-                  filter_list
+                  tune
                 </span>
-                Filter
                 {activeCategories.size > 0 && (
                   <span style={{
+                    position: "absolute",
+                    top: "calc(-1 * var(--0-25))",
+                    right: "calc(-1 * var(--0-25))",
                     background: "var(--primary-500)",
                     color: "var(--ui-fill-1)",
                     borderRadius: "var(--radius-pill)",
-                    padding: "0 var(--0-5)",
+                    padding: "0 var(--0-25)",
                     fontSize: "var(--text-small)",
-                    fontWeight: 600,
+                    fontWeight: 500,
                     minWidth: "var(--1)",
                     textAlign: "center",
-                    lineHeight: "var(--line-height-ui)",
+                    lineHeight: 1,
                   }}>
                     {activeCategories.size}
                   </span>
                 )}
               </button>
 
-              {filterDropdownOpen && (
-                <div
-                  role="menu"
-                  style={{
-                    position: "absolute",
-                    top: "100%",
-                    left: 0,
-                    marginTop: "var(--0-5)",
-                    background: "var(--ui-fill-1)",
-                    border: "1px solid var(--ui-border)",
-                    borderRadius: "var(--radius-md)",
-                    padding: "var(--0-5)",
-                    minWidth: "200px",
-                    zIndex: 20,
-                    display: "flex",
-                    flexDirection: "column",
-                    gap: "var(--0-25)",
-                    /* --shadow-menu token absent; using consistent dropdown shadow */
-                    boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
-                  }}
-                >
-                  {TOKEN_CATEGORIES.map(({ id, label, icon }) => {
-                    const checked = activeCategories.has(id);
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        role="menuitemcheckbox"
-                        aria-checked={checked}
-                        onClick={() => toggleCategory(id)}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "var(--0-75)",
-                          padding: "var(--0-5) var(--0-75)",
-                          background: checked ? "var(--ui-fill-3)" : "transparent",
-                          border: "none",
-                          borderRadius: "var(--radius-sm)",
-                          cursor: "pointer",
-                          fontFamily: "var(--font-jakarta)",
-                          fontSize: "var(--text-secondary)",
-                          color: "var(--ui-text-1)",
-                          textAlign: "left",
-                        }}
-                      >
-                        <span
-                          className="material-symbols-rounded"
+              {viewControlsOpen && (() => {
+                const sectionHeaderStyle: React.CSSProperties = {
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  fontWeight: 500,
+                  color: "var(--ui-text-2)",
+                  textTransform: "uppercase",
+                  /* --letter-spacing-label absent; 0.04em matches existing uppercase labels */
+                  letterSpacing: "0.04em",
+                  padding: "var(--0-5) var(--0-75) var(--0-25) var(--0-75)",
+                  margin: 0,
+                };
+                return (
+                  <div
+                    role="menu"
+                    style={{
+                      position: "absolute",
+                      top: "100%",
+                      left: 0,
+                      marginTop: "var(--0-5)",
+                      background: "var(--ui-fill-1)",
+                      border: "1px solid var(--ui-border)",
+                      borderRadius: "var(--radius-md)",
+                      padding: "var(--0-5)",
+                      minWidth: "240px",
+                      zIndex: 20,
+                      display: "flex",
+                      flexDirection: "column",
+                      gap: "var(--0-25)",
+                      /* --shadow-menu absent; matches existing dropdown shadow pattern */
+                      boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
+                    }}
+                  >
+                    {/* FILTER */}
+                    <p style={sectionHeaderStyle}>Filter</p>
+                    {TOKEN_CATEGORIES.map(({ id, label, icon }) => {
+                      const checked = activeCategories.has(id);
+                      return (
+                        <button
+                          key={id}
+                          type="button"
+                          role="menuitemcheckbox"
+                          aria-checked={checked}
+                          onClick={() => toggleCategory(id)}
                           style={{
-                            fontVariationSettings: checked ? "'FILL' 1" : "'FILL' 0",
-                            fontSize: "var(--text-body)",
-                            transition: "font-variation-settings 150ms ease",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "var(--0-75)",
+                            padding: "var(--0-5) var(--0-75)",
+                            background: checked ? "var(--ui-fill-3)" : "transparent",
+                            border: "none",
+                            borderRadius: "var(--radius-sm)",
+                            cursor: "pointer",
+                            fontFamily: "var(--font-jakarta)",
+                            fontSize: "var(--text-secondary)",
+                            color: "var(--ui-text-1)",
+                            textAlign: "left",
                           }}
                         >
-                          {icon}
-                        </span>
-                        <span style={{ flex: 1 }}>{label}</span>
-                      </button>
-                    );
-                  })}
-
-                  {activeCategories.size > 0 && (
-                    <>
-                      <div style={{
-                        height: "1px",
-                        background: "var(--ui-border)",
-                        margin: "var(--0-25) 0",
-                      }} />
+                          <span
+                            className="material-symbols-rounded"
+                            style={{
+                              fontVariationSettings: checked ? "'FILL' 1" : "'FILL' 0",
+                              fontSize: "var(--text-body)",
+                              transition: "font-variation-settings 150ms ease",
+                            }}
+                          >
+                            {icon}
+                          </span>
+                          <span style={{ flex: 1 }}>{label}</span>
+                        </button>
+                      );
+                    })}
+                    {activeCategories.size > 0 && (
                       <button
                         type="button"
                         onClick={clearCategories}
@@ -1682,80 +1692,128 @@ function MemoryPageInner() {
                           borderRadius: "var(--radius-sm)",
                           cursor: "pointer",
                           fontFamily: "var(--font-jakarta)",
-                          fontSize: "var(--text-secondary)",
+                          fontSize: "var(--text-small)",
                           color: "var(--ui-text-2)",
                           textAlign: "left",
                         }}
                       >
-                        Clear all
+                        Clear filters
                       </button>
-                    </>
-                  )}
-                </div>
-              )}
+                    )}
+
+                    {/* DIVIDER */}
+                    <div style={{ height: "1px", background: "var(--ui-border)", margin: "var(--0-25) 0" }} />
+
+                    {/* VIEW */}
+                    <p style={sectionHeaderStyle}>View</p>
+                    <div style={{ display: "flex", gap: "var(--0-25)", padding: "var(--0-25) var(--0-75)" }}>
+                      {(["grid", "list"] as const).map((v) => (
+                        <button
+                          key={v}
+                          type="button"
+                          onClick={() => setTokensView(v)}
+                          aria-pressed={tokensView === v}
+                          style={{
+                            flex: 1,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            gap: "var(--0-5)",
+                            padding: "var(--0-5)",
+                            background: tokensView === v ? "var(--ui-fill-3)" : "transparent",
+                            border: "1px solid var(--ui-border)",
+                            borderRadius: "var(--radius-sm)",
+                            cursor: "pointer",
+                            fontFamily: "var(--font-jakarta)",
+                            fontSize: "var(--text-small)",
+                            color: "var(--ui-text-1)",
+                          }}
+                        >
+                          <span
+                            className="material-symbols-rounded"
+                            style={{
+                              fontVariationSettings: tokensView === v ? "'FILL' 1" : "'FILL' 0",
+                              fontSize: "var(--text-body)",
+                              transition: "font-variation-settings 150ms ease",
+                            }}
+                          >
+                            {v === "grid" ? "grid_view" : "table_rows"}
+                          </span>
+                          {v === "grid" ? "Grid" : "List"}
+                        </button>
+                      ))}
+                    </div>
+
+                    {/* DIVIDER */}
+                    <div style={{ height: "1px", background: "var(--ui-border)", margin: "var(--0-25) 0" }} />
+
+                    {/* MANAGE */}
+                    <p style={sectionHeaderStyle}>Manage</p>
+                    <button
+                      type="button"
+                      onClick={deleteAll}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "var(--0-75)",
+                        padding: "var(--0-5) var(--0-75)",
+                        background: "transparent",
+                        border: "none",
+                        borderRadius: "var(--radius-sm)",
+                        cursor: "pointer",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
+                        /* --destructive-500 absent; using --color-destructive (existing canonical token) */
+                        color: "var(--color-destructive)",
+                        textAlign: "left",
+                      }}
+                    >
+                      <span
+                        className="material-symbols-rounded"
+                        style={{
+                          fontVariationSettings: "'FILL' 0",
+                          fontSize: "var(--text-body)",
+                        }}
+                      >
+                        delete
+                      </span>
+                      Delete all tokens
+                    </button>
+                  </div>
+                );
+              })()}
             </div>
 
-            {/* Search — grows to fill remaining space */}
-            <div style={{ flex: 1 }}>
-              <Input
-                icon="search"
-                placeholder="Search tokens"
-                value={filterText}
-                onChange={setFilterText}
-                type="search"
-              />
-            </div>
-
-            {/* View toggle — grid / list */}
-            <div style={{ display: "flex", gap: "2px", flexShrink: 0 }}>
-              {(["grid", "list"] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => setTokensView(v)}
-                  title={v === "grid" ? "Grid view" : "List view"}
+            {/* Add token dropdown — rightmost */}
+            <div style={{ position: "relative", flexShrink: 0 }} ref={importMenuRef}>
+              <button
+                type="button"
+                onClick={() => setShowImportMenu(!showImportMenu)}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "var(--0-5)",
+                  background: "var(--ui-fill-2)",
+                  border: "1px solid var(--ui-border)",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--0-25) var(--0-75)",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  color: "var(--ui-text-1)",
+                  cursor: "pointer",
+                }}
+              >
+                <span
+                  className="material-symbols-rounded"
                   style={{
-                    display: "inline-flex", alignItems: "center", justifyContent: "center",
-                    width: 30, height: 30, border: "none", borderRadius: "var(--radius-xs)",
-                    background: tokensView === v ? "var(--ui-fill-3)" : "transparent",
-                    color: tokensView === v ? "var(--ui-text-1)" : "var(--ui-text-2)",
-                    cursor: "pointer",
+                    fontVariationSettings: "'FILL' 0",
+                    fontSize: "var(--text-body)",
                   }}
                 >
-                  <span
-                    className="material-symbols-rounded"
-                    style={{
-                      fontSize: 18,
-                      fontVariationSettings: tokensView === v ? "'FILL' 1" : "'FILL' 0",
-                      transition: "font-variation-settings 150ms ease",
-                    }}
-                  >
-                    {v === "grid" ? "grid_view" : "table_rows"}
-                  </span>
-                </button>
-              ))}
-            </div>
-
-            {/* Delete / clear — right zone */}
-            {selectedRules.size > 0 ? (
-              <Button variant="text-danger" size="sm" onClick={deleteSelected}>
-                Delete {selectedRules.size}
-              </Button>
-            ) : rules.length > 0 && (
-              <Button variant="danger-outline" size="sm" onClick={deleteAll}>
-                Delete all tokens
-              </Button>
-            )}
-
-            {/* Add new token dropdown — rightmost */}
-            <div style={{ position: "relative", flexShrink: 0 }} ref={importMenuRef}>
-              <Button
-                variant="primary"
-                icon="add"
-                onClick={() => setShowImportMenu(!showImportMenu)}
-              >
-                Add new token
-              </Button>
+                  add
+                </span>
+                Add token
+              </button>
 
               {showImportMenu && (
                 <div style={{
@@ -1764,10 +1822,11 @@ function MemoryPageInner() {
                   right: 0,
                   background: "var(--ui-fill-1)",
                   border: "1px solid var(--ui-border)",
-                  borderRadius: "12px",
-                  padding: "4px",
+                  borderRadius: "var(--radius-md)",
+                  padding: "var(--0-25)",
                   minWidth: "160px",
                   zIndex: 20,
+                  boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
                 }}>
                   {TOKEN_IMPORT_OPTIONS.map((option) => (
                     <button
@@ -1777,11 +1836,11 @@ function MemoryPageInner() {
                         display: "block",
                         width: "100%",
                         textAlign: "left",
-                        padding: "8px 12px",
+                        padding: "var(--0-5) var(--0-75)",
                         fontFamily: "var(--font-jakarta)",
                         fontSize: "var(--text-secondary)",
                         color: "var(--ui-text-1)",
-                        borderRadius: "8px",
+                        borderRadius: "var(--radius-sm)",
                         border: "none",
                         background: "transparent",
                         cursor: "pointer",
