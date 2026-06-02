@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth, useUser } from "@clerk/nextjs";
 
@@ -186,8 +186,6 @@ export default function OnboardingPage() {
 
   // Wizard state
   const [step, setStep] = useState<Step>(1);
-  const [orgId, setOrgId] = useState<string | null>(null);
-  const [projectId, setProjectId] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
   // Form field state
@@ -195,13 +193,10 @@ export default function OnboardingPage() {
   const [lastName, setLastName] = useState("");
   const [firstNameError, setFirstNameError] = useState<string | null>(null);
   const [orgName, setOrgName] = useState("");
-  const [orgError, setOrgError] = useState<string | null>(null);
   const [projectName, setProjectName] = useState("");
-  const [projectError, setProjectError] = useState<string | null>(null);
   const [inviteEmails, setInviteEmails] = useState<string[]>([]);
   const [inviteInput, setInviteInput] = useState("");
-  const [inviteError, setInviteError] = useState<string | null>(null);
-  const [inviteSuccess, setInviteSuccess] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   // Authenticated fetch helper
   const apiFetch = useCallback(
@@ -225,80 +220,49 @@ export default function OnboardingPage() {
     if (!firstName.trim()) { setFirstNameError("Please enter your first name"); return; }
     if (!orgName.trim()) return;
     setIsLoading(true);
-    setOrgError(null);
     setFirstNameError(null);
     try {
       await user?.update({
         firstName: firstName.trim(),
         lastName: lastName.trim() || undefined,
       });
-      const res = await apiFetch("/api/orgs", {
-        method: "POST",
-        body: JSON.stringify({ name: orgName.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Failed to create workspace");
-      setOrgId(data.org._id);
       setStep(2);
-    } catch (err: any) {
-      setOrgError(err.message);
     } finally {
       setIsLoading(false);
     }
   }
 
-  async function handleCreateProject() {
+  function handleCreateProject() {
     if (!projectName.trim()) return;
-    setProjectError(null);
-    setIsLoading(true);
-    try {
-      const res = await apiFetch("/api/projects", {
-        method: "POST",
-        body: JSON.stringify({ name: projectName.trim(), orgId }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Failed to create project");
-      setProjectId(data._id);
-      setStep(3);
-    } catch (err: any) {
-      setProjectError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
-  }
-
-  async function handleInvite() {
-    if (inviteEmails.length === 0 || !orgId) return;
-    setIsLoading(true);
-    setInviteError(null);
-    try {
-      for (const email of inviteEmails) {
-        const res = await apiFetch(`/api/orgs/${orgId}/invite`, {
-          method: "POST",
-          body: JSON.stringify({ email, role: "member" }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? `Failed to invite ${email}`);
-      }
-      setInviteSuccess(inviteEmails.join(", "));
-      setInviteEmails([]);
-    } catch (err: any) {
-      setInviteError(err.message);
-    } finally {
-      setIsLoading(false);
-    }
+    setError(null);
+    setStep(3);
   }
 
   async function completeOnboarding() {
+    setIsLoading(true);
+    setError(null);
     try {
-      await apiFetch("/api/me", {
-        method: "PATCH",
-        body: JSON.stringify({ onboardingComplete: true }),
+      const res = await apiFetch("/api/onboarding/complete", {
+        method: "POST",
+        body: JSON.stringify({
+          orgName: orgName.trim(),
+          projectName: projectName.trim(),
+          inviteEmails,
+        }),
       });
+      const data = await res.json();
+      if (!res.ok) {
+        setError(data.message ?? "Something went wrong. Please try again.");
+        if (data.field === "orgName") setStep(1);
+        else if (data.field === "projectName") setStep(2);
+        return;
+      }
+      router.push("/pulse");
     } catch {
-      // Don't block redirect on error
+      setError("Something went wrong. Please try again.");
+    } finally {
+      setIsLoading(false);
     }
-    router.push("/pulse");
   }
 
   // ── Step renderer ─────────────────────────────────────────────────────────────
@@ -376,9 +340,9 @@ export default function OnboardingPage() {
               <FieldInput
                 label="Organisation or team name"
                 value={orgName}
-                onChange={setOrgName}
+                onChange={(v) => { setOrgName(v); setError(null); }}
                 placeholder="Acme Design System"
-                error={orgError}
+                error={error}
               />
 
               <div style={{ marginTop: 20 }}>
@@ -412,9 +376,9 @@ export default function OnboardingPage() {
               <FieldInput
                 label="Project name"
                 value={projectName}
-                onChange={setProjectName}
+                onChange={(v) => { setProjectName(v); setError(null); }}
                 placeholder="Marketing Website"
-                error={projectError}
+                error={error}
               />
               <PrimaryBtn
                 onClick={handleCreateProject}
@@ -486,22 +450,16 @@ export default function OnboardingPage() {
                   marginBottom: 12,
                 }}
               />
-              {inviteError && (
+              {error && (
                 <p style={{ marginBottom: 8, fontSize: "var(--text-small)", color: "var(--color-destructive)", fontFamily: "var(--font-jakarta), system-ui, sans-serif" }}>
-                  {inviteError}
-                </p>
-              )}
-              {inviteSuccess && (
-                <p style={{ marginBottom: 12, fontSize: "0.8125rem", color: "var(--color-vira-primary-600)", fontFamily: "var(--font-jakarta), system-ui, sans-serif" }}>
-                  Invites sent
+                  {error}
                 </p>
               )}
               <PrimaryBtn
-                onClick={handleInvite}
-                disabled={inviteEmails.length === 0}
+                onClick={completeOnboarding}
                 loading={isLoading}
               >
-                {inviteEmails.length > 1 ? "Send invites" : "Send invite"}
+                {inviteEmails.length > 0 ? "Send invites & finish →" : "Finish setup →"}
               </PrimaryBtn>
 
               <div style={{ marginTop: 24, textAlign: "center" }}>
@@ -518,7 +476,7 @@ export default function OnboardingPage() {
                     padding: "10px 0",
                   }}
                 >
-                  {inviteSuccess ? "Go to dashboard →" : "I’ll do this later →"}
+                  I&rsquo;ll do this later →
                 </button>
               </div>
             </div>
