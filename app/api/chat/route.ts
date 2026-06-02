@@ -416,7 +416,10 @@ export async function POST(req: NextRequest) {
   }
 
   // ── Title generation (fire-and-forget on first user message) ───────
-  const isFirstUserMessage = sessionMessages.filter((m) => m.role === "user").length === 0;
+  // The client persists the user message via PATCH before calling this endpoint,
+  // so the message is already in sessionMessages by the time we read it.
+  // Count === 1 means this is the first (and only) user message — fire title gen.
+  const isFirstUserMessage = sessionMessages.filter((m) => m.role === "user").length === 1;
   // ── End validation + cap check ──────────────────────────────────────
 
   const systemPrompt = contextProjectId

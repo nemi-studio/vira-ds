@@ -847,6 +847,7 @@ export function AgentSandbox() {
   const [sessionsLoading, setSessionsLoading] = useState(false);
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [confirmDeleteSessionId, setConfirmDeleteSessionId] = useState<string | null>(null);
 
   // Input mode state
   const [inputMode, setInputMode] = useState<'chat' | 'url' | 'code'>('chat');
@@ -1029,6 +1030,41 @@ export function AgentSandbox() {
     if (sessionsListOpen) fetchSessions();
   }, [sessionsListOpen, fetchSessions]);
 
+  // Refresh active session messages when the tab regains focus — handles cross-tab edits.
+  useEffect(() => {
+    if (!activeSessionId) return;
+
+    const refreshActiveSession = async () => {
+      if (isLoading) return; // don't clobber an in-flight stream
+      try {
+        const res = await fetch(`/api/chat-sessions/${activeSessionId}`, {
+          credentials: "include",
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const fresh: Message[] = data.session?.messages ?? [];
+        setMessages((prev) => {
+          if (prev.length !== fresh.length) return fresh;
+          return prev;
+        });
+      } catch {
+        // Fail silently — this is a best-effort refresh.
+      }
+    };
+
+    const onFocus = () => refreshActiveSession();
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") refreshActiveSession();
+    };
+
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [activeSessionId, isLoading]);
+
   // Create / revoke object URL for image attachment preview
   useEffect(() => {
     if (!imageAttachment) { setImagePreviewUrl(null); return; }
@@ -1162,6 +1198,11 @@ export function AgentSandbox() {
       setSessionsListOpen(false);
       return;
     }
+    // Clear messages immediately so the chat area blanks while the new session loads.
+    // The activeSessionId useEffect will populate messages once the fetch completes.
+    setMessages([]);
+    setMessageLimitServerBlock(false);
+    setSendError(null);
     setActiveSessionId(sessionId);
     setSessionsListOpen(false);
     const params = new URLSearchParams(searchParams.toString());
@@ -1813,7 +1854,7 @@ export function AgentSandbox() {
                     }}
                     onSaveRename={() => handleSaveRename(session._id, renameValue)}
                     onChangeRename={setRenameValue}
-                    onDelete={() => handleDeleteSession(session._id)}
+                    onDelete={() => setConfirmDeleteSessionId(session._id)}
                   />
                 ))
               )}
@@ -1901,54 +1942,74 @@ export function AgentSandbox() {
             {messages.length === 0 ? (
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
                 <img src="/vira-mark.svg" width={24} height={30} alt="Vira" />
-                <button
-                  type="button"
-                  onClick={() => handleCreateNewSession()}
-                  disabled={sessionLimitReached}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "var(--0-5)",
-                    background: "var(--ui-fill-3)",
-                    border: "1px solid var(--ui-border)",
-                    borderRadius: "var(--radius-pill)",
-                    padding: "var(--0-5) var(--1)",
-                    cursor: sessionLimitReached ? "not-allowed" : "pointer",
-                    opacity: sessionLimitReached ? 0.5 : 1,
-                    color: "var(--ui-text-1)",
+                {activeSessionId ? (
+                  // Session exists but no messages yet — prompt the user to start typing
+                  <p style={{
                     fontFamily: "var(--font-jakarta)",
                     fontSize: "var(--text-secondary)",
-                  }}
-                >
-                  <span
-                    className="material-symbols-rounded"
-                    style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
-                  >
-                    add
-                  </span>
-                  Start a new chat
-                </button>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--0-5)", justifyContent: "center" }}>
-                  {SUGGESTED_PROMPTS.map((prompt) => (
+                    color: "var(--ui-text-2)",
+                    textAlign: "center",
+                    margin: 0,
+                  }}>
+                    Ready when you are. What are you working on?
+                  </p>
+                ) : (
+                  // No active session — show explicit CTA
+                  <>
                     <button
-                      key={prompt}
                       type="button"
-                      onClick={() => sendMessage(prompt)}
+                      onClick={() => {
+                        handleCreateNewSession().then(() => {
+                          setTimeout(() => inputRef.current?.focus(), 0);
+                        });
+                      }}
+                      disabled={sessionLimitReached}
                       style={{
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-small)",
-                        color: "var(--ui-text-1)",
-                        background: "var(--ui-fill-2)",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "var(--0-5)",
+                        background: "var(--ui-fill-3)",
                         border: "1px solid var(--ui-border)",
                         borderRadius: "var(--radius-pill)",
-                        padding: "var(--0-25) var(--1)",
-                        cursor: "pointer",
+                        padding: "var(--0-5) var(--1)",
+                        cursor: sessionLimitReached ? "not-allowed" : "pointer",
+                        opacity: sessionLimitReached ? 0.5 : 1,
+                        color: "var(--ui-text-1)",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-secondary)",
                       }}
                     >
-                      {prompt}
+                      <span
+                        className="material-symbols-rounded"
+                        style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
+                      >
+                        add
+                      </span>
+                      Start a new chat
                     </button>
-                  ))}
-                </div>
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--0-5)", justifyContent: "center" }}>
+                      {SUGGESTED_PROMPTS.map((prompt) => (
+                        <button
+                          key={prompt}
+                          type="button"
+                          onClick={() => sendMessage(prompt)}
+                          style={{
+                            fontFamily: "var(--font-jakarta)",
+                            fontSize: "var(--text-small)",
+                            color: "var(--ui-text-1)",
+                            background: "var(--ui-fill-2)",
+                            border: "1px solid var(--ui-border)",
+                            borderRadius: "var(--radius-pill)",
+                            padding: "var(--0-25) var(--1)",
+                            cursor: "pointer",
+                          }}
+                        >
+                          {prompt}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
             ) : (
               <div style={{ width: "100%", maxWidth: "var(--chat-content-max)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
@@ -2379,6 +2440,50 @@ export function AgentSandbox() {
           e.target.value = "";
         }}
       />
+
+      {/* Drawer session delete confirmation modal */}
+      {confirmDeleteSessionId && (
+        <div
+          style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }}
+          onClick={() => setConfirmDeleteSessionId(null)}
+        >
+          <div
+            style={{ background: "var(--ui-fill-1)", border: "1px solid var(--ui-border)", borderRadius: "var(--modal-radius)", padding: "var(--modal-padding)", maxWidth: "var(--modal-sm)", maxHeight: "var(--modal-max-height)", overflowY: "auto", width: "100%" }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+              Delete this chat?
+            </h3>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px 0", lineHeight: "var(--line-height-ui)" }}>
+              This conversation will be permanently removed. This can&apos;t be undone.
+            </p>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
+              <Button variant="ghost" onClick={() => setConfirmDeleteSessionId(null)}>Cancel</Button>
+              <button
+                onClick={async () => {
+                  const id = confirmDeleteSessionId;
+                  setConfirmDeleteSessionId(null);
+                  await handleDeleteSession(id);
+                }}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--ui-fill-1)",
+                  background: "var(--relationship-negative)",
+                  border: "none",
+                  borderRadius: "var(--radius-pill)",
+                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                  cursor: "pointer",
+                  lineHeight: "var(--line-height-ui)",
+                }}
+              >
+                Delete chat
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Delete chat confirmation modal */}
       {showDeleteConfirm && (
