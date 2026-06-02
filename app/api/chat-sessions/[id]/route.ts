@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
+import { logAccess, extractIp } from "@/lib/accessLog";
 import ChatSession from "@/models/ChatSession";
 
 type Params = { params: Promise<{ id: string }> };
@@ -14,7 +15,7 @@ export async function GET(_req: NextRequest, { params }: Params) {
 
     await connectToDB();
 
-    const session = await ChatSession.findOne({ _id: id, userId });
+    const session = await ChatSession.findOne({ _id: id, userId, archived: false });
     if (!session) return NextResponse.json({ error: "Session not found" }, { status: 404 });
 
     return NextResponse.json({ session });
@@ -89,7 +90,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   }
 }
 
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(req: NextRequest, { params }: Params) {
   try {
     const { userId } = await auth();
     if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -98,16 +99,28 @@ export async function DELETE(_req: NextRequest, { params }: Params) {
 
     await connectToDB();
 
-    const session = await ChatSession.findOne({ _id: id, userId });
-    if (!session) return NextResponse.json({ error: "Session not found" }, { status: 404 });
+    // Hard delete. User-initiated chat deletion must mean immediate
+    // erasure — the document is removed from the DB, not flagged for
+    // TTL sweep. The scoping by both _id and userId ensures a user
+    // can only delete their own sessions.
+    const result = await ChatSession.findOneAndDelete({ _id: id, userId }).lean() as any;
+    if (!result) return NextResponse.json({ error: "Session not found" }, { status: 404 });
 
-    session.archived = true;
-    session.archivedAt = new Date();
-    await session.save();
+    // Audit log: who deleted what, when. Status "success" since the
+    // deletion completed on a session the user owned.
+    logAccess({
+      userId,
+      projectId: result.projectId ? String(result.projectId) : undefined,
+      action: "counsel.session_deleted",
+      resource: `session:${id}`,
+      status: "success",
+      ipAddress: extractIp(req.headers),
+      userAgent: req.headers.get("user-agent") ?? undefined,
+    });
 
-    return NextResponse.json({ archived: true });
+    return NextResponse.json({ deleted: true });
   } catch (error: any) {
-    console.error("Failed to archive chat session:", error);
+    console.error("Failed to delete chat session:", error);
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }

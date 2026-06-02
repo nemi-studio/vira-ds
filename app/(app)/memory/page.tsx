@@ -1299,6 +1299,21 @@ function MemoryPageInner() {
   const [activeTab, setActiveTab] = useState<ActiveTab>(
     paramTab && MEMORY_TABS.includes(paramTab) ? paramTab : "tokens"
   );
+
+  // Sync activeTab from URL searchParams whenever they change.
+  // Without this, SPA navigation to /memory?tab=X from inside an
+  // already-mounted Memory page updates the URL but leaves
+  // activeTab stale, because the useState initializer only runs
+  // at mount. The "Review in Composition" CTA in SuggestionBanner
+  // hits exactly this case when the user is on a different Memory
+  // tab and clicks through.
+  useEffect(() => {
+    const tabFromUrl = searchParams.get("tab") as ActiveTab | null;
+    if (tabFromUrl && MEMORY_TABS.includes(tabFromUrl) && tabFromUrl !== activeTab) {
+      setActiveTab(tabFromUrl);
+    }
+  }, [searchParams]);
+
   const [compAddTriggered, setCompAddTriggered] = useState(false);
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);

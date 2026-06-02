@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Button, IconButton, PageSection } from "@/components/ui";
 import { ColorCard } from "@/components/ui/ColorTokenGrid";
 
@@ -632,11 +632,13 @@ function SuggestionReviewFlow({
   suggestions,
   projectId,
   onExit,
+  onComplete,
   showToast,
 }: {
   suggestions: RelationshipSuggestionRecord[];
   projectId: string;
   onExit: () => void;
+  onComplete?: () => void;
   showToast: (msg: string) => void;
 }) {
   const [index, setIndex] = useState(0);
@@ -665,6 +667,9 @@ function SuggestionReviewFlow({
       showToast("Something went wrong");
     }
     setIndex((i) => i + 1);
+    if (index + 1 >= suggestions.length) {
+      onComplete?.();
+    }
     setActing(false);
   }
 
@@ -1632,6 +1637,87 @@ function CategoryTokenList({
   );
 }
 
+// ── SavedSuggestionsTable ─────────────────────────────────────────────────────
+
+function SavedSuggestionsTable({ suggestions }: { suggestions: RelationshipSuggestionRecord[] }) {
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  if (suggestions.length === 0) return null;
+
+  return (
+    <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden", display: "flex", flexDirection: "column" }}>
+      {/* Header */}
+      <div style={{ flexShrink: 0, padding: "10px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
+        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
+          {suggestions.length} saved for later
+        </span>
+      </div>
+      {/* Column headers */}
+      <div style={{ flexShrink: 0, display: "grid", gridTemplateColumns: "minmax(80px, 140px) minmax(110px, 150px) minmax(80px, 140px) 1fr 90px 24px", gap: "12px", padding: "8px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
+        {["Source", "Relationship", "Target", "Rationale", "Status", ""].map((h) => (
+          <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
+        ))}
+      </div>
+      {/* Rows */}
+      <div style={{ overflowY: "auto" }}>
+        {suggestions.map((s, i) => {
+          const isLast = i === suggestions.length - 1;
+          const isExpanded = expandedId === s._id;
+          const relChip = REL_CHIP_STYLE[s.relationshipType];
+          const relLabel = REL_STYLES[s.relationshipType].label;
+          return (
+            <div key={s._id}>
+              <div
+                onClick={() => setExpandedId((prev) => (prev === s._id ? null : s._id))}
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "minmax(80px, 140px) minmax(110px, 150px) minmax(80px, 140px) 1fr 90px 24px",
+                  gap: "12px",
+                  padding: "10px 16px",
+                  alignItems: "center",
+                  borderBottom: isExpanded || !isLast ? "1px solid var(--ui-border)" : "none",
+                  background: isExpanded ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
+                  transition: "background 100ms ease",
+                  cursor: "pointer",
+                }}
+              >
+                <TokenSwatchChip token={s.sourceToken} />
+                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, borderRadius: "var(--radius-pill)", padding: "2px 8px", display: "inline-block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%", ...relChip }}>
+                  {relLabel}
+                </span>
+                <TokenSwatchChip token={s.targetToken} />
+                <span style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: "var(--line-height-ui)" }}>
+                  {s.rationale || "—"}
+                </span>
+                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, borderRadius: "var(--radius-pill)", padding: "2px 8px", display: "inline-block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", border: "1px solid var(--ui-border)" }}>
+                  Saved
+                </span>
+                <span className="material-symbols-rounded" style={{ fontSize: 18, color: "var(--ui-text-2)", transform: isExpanded ? "rotate(180deg)" : "rotate(0deg)", transition: "transform 150ms ease", userSelect: "none", lineHeight: 1 }}>
+                  expand_more
+                </span>
+              </div>
+              {isExpanded && (
+                <div style={{ marginLeft: "16px", borderLeft: "2px solid var(--ui-border)", borderBottom: isLast ? "none" : "1px solid var(--ui-border)", background: "var(--ui-fill-1)", padding: "16px", display: "flex", flexDirection: "column", gap: "12px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <TokenSwatchChip token={s.sourceToken} />
+                    <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, borderRadius: "var(--radius-pill)", padding: "2px 8px", ...relChip }}>
+                      {relLabel}
+                    </span>
+                    <TokenSwatchChip token={s.targetToken} />
+                  </div>
+                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+                    {s.rationale}
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 // ── Main component ─────────────────────────────────────────────────────────────
 
 export function CompositionTab({
@@ -1651,6 +1737,7 @@ export function CompositionTab({
   const [loadingRels, setLoadingRels] = useState(true);
   const [selectedToken, setSelectedToken] = useState<TokenRule | null>(null);
   const [suggestions, setSuggestions] = useState<RelationshipSuggestionRecord[]>([]);
+  const [savedSuggestions, setSavedSuggestions] = useState<RelationshipSuggestionRecord[]>([]);
   const [reviewMode, setReviewMode] = useState(false);
 
   useEffect(() => {
@@ -1678,14 +1765,34 @@ export function CompositionTab({
       .finally(() => setLoadingRels(false));
   }
 
-  useEffect(() => {
+  const refetchPendingSuggestions = useCallback(async () => {
     if (!projectId) return;
-    fetch(`/api/projects/${projectId}/relationship-suggestions`, { credentials: "include" })
-      .then((r) => r.json())
-      .then((data: { suggestions?: RelationshipSuggestionRecord[] }) => {
-        setSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
-      })
-      .catch(() => setSuggestions([]));
+    try {
+      const res = await fetch(`/api/projects/${projectId}/relationship-suggestions`, { credentials: "include" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
+    } catch {
+      setSuggestions([]);
+    }
+  }, [projectId]);
+
+  const refetchSavedSuggestions = useCallback(async () => {
+    if (!projectId) return;
+    try {
+      const res = await fetch(`/api/projects/${projectId}/relationship-suggestions?status=saved`, { credentials: "include" });
+      if (!res.ok) return;
+      const data = await res.json();
+      setSavedSuggestions(Array.isArray(data.suggestions) ? data.suggestions : []);
+    } catch {
+      setSavedSuggestions([]);
+    }
+  }, [projectId]);
+
+  useEffect(() => {
+    refetchPendingSuggestions();
+    refetchSavedSuggestions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
   // addTriggered is kept in the interface for compatibility; the header button
@@ -1726,6 +1833,15 @@ export function CompositionTab({
   const validSuggestions = suggestions.filter(
     (s) => s.sourceToken !== null && s.targetToken !== null
   );
+  const validSavedSuggestions = savedSuggestions.filter(
+    (s) => s.sourceToken !== null && s.targetToken !== null
+  );
+
+  async function handleReviewComplete() {
+    setReviewMode(false);
+    await refetchPendingSuggestions();
+    await refetchSavedSuggestions();
+  }
 
   // ── Suggestion review mode ──
   if (reviewMode) {
@@ -1735,6 +1851,7 @@ export function CompositionTab({
           suggestions={validSuggestions}
           projectId={projectId}
           onExit={() => setReviewMode(false)}
+          onComplete={handleReviewComplete}
           showToast={showToast}
         />
       </div>
@@ -1766,6 +1883,8 @@ export function CompositionTab({
 
   return (
     <div style={{ padding: "var(--1-5, 24px)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
+
+      <SavedSuggestionsTable suggestions={validSavedSuggestions} />
 
       <SuggestedRelationshipsTable
         suggestions={validSuggestions}
