@@ -848,6 +848,7 @@ export function AgentSandbox() {
   const [renamingSessionId, setRenamingSessionId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [confirmDeleteSessionId, setConfirmDeleteSessionId] = useState<string | null>(null);
+  const [isCreatingSession, setIsCreatingSession] = useState(false);
 
   // Input mode state
   const [inputMode, setInputMode] = useState<'chat' | 'url' | 'code'>('chat');
@@ -869,16 +870,21 @@ export function AgentSandbox() {
   const isFirstRender = useRef(true);
   const sessionCreationRef = useRef<Promise<string | null> | null>(null);
   const locallyCreatedSessionsRef = useRef<Set<string>>(new Set());
+  // Ref mirror of activeSessionId — always current regardless of which render closure is executing.
+  const activeSessionIdRef = useRef<string | null>(null);
 
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
 
   async function ensureSession(): Promise<string | null> {
-    if (activeSessionId) return activeSessionId;
+    // Read from the ref, not the closure — guarantees we see the latest activeSessionId
+    // even if the component hasn't re-rendered since a concurrent handleCreateNewSession call.
+    if (activeSessionIdRef.current) return activeSessionIdRef.current;
     if (!projectId) return null;
 
-    // If a session creation is already in flight, return that promise
+    // If a session creation is already in flight (from CTA or a prior ensureSession call),
+    // await that result instead of creating a duplicate.
     if (sessionCreationRef.current) return sessionCreationRef.current;
 
     sessionCreationRef.current = (async () => {
@@ -894,6 +900,7 @@ export function AgentSandbox() {
           return null;
         }
         locallyCreatedSessionsRef.current.add(data.session._id);
+        activeSessionIdRef.current = data.session._id; // sync ref before state update
         setActiveSessionId(data.session._id);
         setSessionCount((c) => (c !== null ? c + 1 : c));
         const params = new URLSearchParams(searchParams.toString());
@@ -1020,6 +1027,11 @@ export function AgentSandbox() {
     } else {
       localStorage.removeItem("vira-active-session-id");
     }
+  }, [activeSessionId]);
+
+  // Keep ref in sync with state so closure-independent reads always see the latest value.
+  useEffect(() => {
+    activeSessionIdRef.current = activeSessionId;
   }, [activeSessionId]);
 
   useEffect(() => {
@@ -1161,36 +1173,51 @@ export function AgentSandbox() {
 
   async function handleCreateNewSession(): Promise<string | null> {
     if (!projectId || sessionLimitReached) return null;
-    try {
-      const res = await fetch("/api/chat-sessions", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ projectId }),
-        credentials: "include",
-      });
-      if (!res.ok) {
-        const err = await res.json().catch(() => ({})) as any;
-        if (err.upgrade) setSessionLimitReached(true);
-        console.error("Failed to create session:", res.status, err);
+
+    // If a creation is already in flight (from ensureSession or a prior CTA click),
+    // wait for that result — no duplicate session.
+    if (sessionCreationRef.current) return sessionCreationRef.current;
+
+    setIsCreatingSession(true);
+
+    sessionCreationRef.current = (async () => {
+      try {
+        const res = await fetch("/api/chat-sessions", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ projectId }),
+          credentials: "include",
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({})) as any;
+          if (err.upgrade) setSessionLimitReached(true);
+          console.error("Failed to create session:", res.status, err);
+          return null;
+        }
+        const data = await res.json();
+        const newSessionId = data.session._id as string;
+        locallyCreatedSessionsRef.current.add(newSessionId);
+        activeSessionIdRef.current = newSessionId; // sync ref before state update
+        setActiveSessionId(newSessionId);
+        setMessages([]);
+        setMessageLimitServerBlock(false);
+        setSendError(null);
+        setSessionsListOpen(false);
+        const params = new URLSearchParams(searchParams.toString());
+        params.set("session", newSessionId);
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+        await fetchSessions();
+        return newSessionId;
+      } catch (err) {
+        console.error("Failed to create session:", err);
         return null;
+      } finally {
+        sessionCreationRef.current = null;
+        setIsCreatingSession(false);
       }
-      const data = await res.json();
-      const newSessionId = data.session._id as string;
-      locallyCreatedSessionsRef.current.add(newSessionId);
-      setActiveSessionId(newSessionId);
-      setMessages([]);
-      setMessageLimitServerBlock(false);
-      setSendError(null);
-      setSessionsListOpen(false);
-      const params = new URLSearchParams(searchParams.toString());
-      params.set("session", newSessionId);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-      await fetchSessions();
-      return newSessionId;
-    } catch (err) {
-      console.error("Failed to create session:", err);
-      return null;
-    }
+    })();
+
+    return sessionCreationRef.current;
   }
 
   async function handleSelectSession(sessionId: string) {
@@ -1425,7 +1452,7 @@ export function AgentSandbox() {
   }
 
   async function handleModeSubmit() {
-    if (isLoading) return;
+    if (isLoading || isCreatingSession) return;
     if (imageAttachment) {
       await sendImageMessage(imageAttachment, input);
       return;
@@ -1992,7 +2019,7 @@ export function AgentSandbox() {
                         <button
                           key={prompt}
                           type="button"
-                          onClick={() => sendMessage(prompt)}
+                          onClick={() => { if (!isCreatingSession) sendMessage(prompt); }}
                           style={{
                             fontFamily: "var(--font-jakarta)",
                             fontSize: "var(--text-small)",
@@ -2237,11 +2264,11 @@ export function AgentSandbox() {
                 ref={inputRef}
                 value={input}
                 rows={1}
-                disabled={messageLimitReached}
+                disabled={messageLimitReached || isCreatingSession}
                 onChange={(e) => { setInput(e.target.value); if (sendError) setSendError(null); }}
                 onInput={handleInput}
                 onKeyDown={(e) => {
-                  if (messageLimitReached) return;
+                  if (messageLimitReached || isCreatingSession) return;
                   if (e.key === "Escape") { e.preventDefault(); setInputMode("chat"); return; }
                   if (inputMode === "code") {
                     if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); handleModeSubmit(); }
@@ -2252,6 +2279,8 @@ export function AgentSandbox() {
                 placeholder={
                   messageLimitReached
                     ? "Message limit reached — start a new chat to continue"
+                    : isCreatingSession
+                    ? "Starting a new chat…"
                     : inputMode === "url"
                     ? "https://"
                     : inputMode === "code"
