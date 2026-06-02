@@ -339,7 +339,7 @@ export default function GitHubImportModal({
             <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
               GitHub isn&apos;t connected yet
             </p>
-            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", margin: 0, lineHeight: 1.5 }}>
               Connect your GitHub account in Settings to import token files directly from a repository.
             </p>
           </div>

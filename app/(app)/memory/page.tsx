@@ -517,7 +517,7 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
         </>
       }
     >
-      <ol style={{ margin: 0, paddingLeft: "var(--1-25)", display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
+      <ol style={{ margin: 0, paddingLeft: "var(--1-25)", display: "flex", flexDirection: "column", gap: "var(--0-75)" }}>
         <li style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
           Install the Vira plugin from Figma Community
         </li>
@@ -818,7 +818,7 @@ function NewTokenModal({
     fontWeight: 500,
     color: "var(--ui-text-1)",
     display: "block",
-    marginBottom: "6px",
+    marginBottom: "var(--0-5)",
   };
 
   const namePlaceholder: Record<ModalCategory, string> = {
@@ -1827,7 +1827,7 @@ function MemoryPageInner() {
         >
           {bulkPreview === null ? (
             <>
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", margin: 0, lineHeight: 1.5 }}>
                 Paste CSS custom properties — one per line. Categories are inferred from token names.
               </p>
               <textarea
