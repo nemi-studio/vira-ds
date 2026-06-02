@@ -29,11 +29,6 @@ export function SuggestionBanner() {
     return () => window.removeEventListener("vira:tokens-changed", onTokensChanged);
   }, []);
 
-  useEffect(() => {
-    if (!projectId || refreshTrigger === 0) return;
-    fetchSuggestions(projectId);
-  }, [refreshTrigger, projectId, fetchSuggestions]);
-
   const fetchSuggestions = useCallback(async (pid: string) => {
     try {
       const r = await fetch(`/api/projects/${pid}/relationship-suggestions`, { credentials: "include" });
@@ -74,12 +69,13 @@ export function SuggestionBanner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
-  // Pathname change: silent re-check so count=0 auto-dismisses after reviews
+  // Pathname change or token-change event: silent re-check.
+  // refreshTrigger increments when memory/page dispatches vira:tokens-changed.
   useEffect(() => {
     if (!projectId) return;
     fetchSuggestions(projectId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pathname]);
+  }, [pathname, refreshTrigger]);
 
   // Poll while relationship analysis is in progress
   useEffect(() => {
