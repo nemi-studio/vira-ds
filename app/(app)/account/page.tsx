@@ -8,6 +8,7 @@ import { useClerk, useUser } from "@clerk/nextjs";
 import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip, IconButton } from "@/components/ui";
 import { SettingsSection } from "@/components/SettingsSection";
+import { SettingsRow } from "@/components/SettingsRow";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
 import { STRIPE_PLANS } from "@/lib/stripe-plans";
 import { BRAND } from "@/constants/brand";
@@ -103,117 +104,106 @@ function ProfileSection({
     "Change photo";
 
   const fieldInputClass = "w-full px-3 py-2 rounded-lg border border-vira-neutral-200 dark:border-white/10 bg-white dark:bg-zinc-800 text-black dark:text-white focus:border-vira-primary-500/50 focus:ring-2 focus:ring-vira-primary-500/20 outline-none";
-  const fieldLabelStyle: React.CSSProperties = { fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", display: "block", margin: "0 0 6px" };
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
-    <SettingsSection title="Profile" description="Manage your name, photo, and preferences.">
+    <div style={{ maxWidth: "var(--settings-max-width)", margin: "0 auto", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
 
-      {/* Avatar row */}
-      <div style={{ display: "flex", alignItems: "center", gap: "16px", marginBottom: "var(--section-gap)" }}>
-        {hasPhoto ? (
-          <div style={{ width: 40, height: 40, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}>
-            <img src={user.imageUrl} alt="Profile" style={{ width: 40, height: 40, objectFit: "cover" }} />
-          </div>
-        ) : (
-          <div style={{
-            width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
-            display: "flex", alignItems: "center", justifyContent: "center",
-            background: "color-mix(in srgb, var(--primary-500) 20%, transparent)",
-            border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
-            fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
-            color: "var(--primary-500)",
-          }}>
-            {initials}
-          </div>
-        )}
-        <div>
-          <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-            {email}
-          </p>
-          <button
-            onClick={() => photoInputRef.current?.click()}
-            style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, marginTop: 4 }}
-          >
-            {photoLabel}
-          </button>
-          <input ref={photoInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handlePhotoChange} />
-        </div>
-      </div>
+      <SettingsSection title="Profile" description="Manage your name, photo, and preferences.">
 
-      {/* Display name */}
-      <div style={{ marginBottom: "var(--1-25)" }}>
-        <label style={fieldLabelStyle}>Display name</label>
-        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-          <input
-            type="text"
-            value={displayNameInput}
-            onChange={(e) => { setDisplayNameInput(e.target.value); setDisplayNameSaved(false); }}
-            onBlur={saveDisplayName}
-            onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
-            placeholder="Your name"
-            className={fieldInputClass}
-            style={{ fontSize: "var(--text-secondary)" }}
-          />
-          {displayNameSaved && (
-            <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--primary-500)", whiteSpace: "nowrap", flexShrink: 0 }}>
-              Saved
-            </span>
+        {/* Avatar + email + photo CTA — no SettingsRow wrapper per directive */}
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--1)" }}>
+          {hasPhoto ? (
+            <div style={{ width: 40, height: 40, borderRadius: "50%", overflow: "hidden", flexShrink: 0 }}>
+              <img src={user.imageUrl} alt="Profile" style={{ width: 40, height: 40, objectFit: "cover" }} />
+            </div>
+          ) : (
+            <div style={{
+              width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              background: "color-mix(in srgb, var(--primary-500) 20%, transparent)",
+              border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)",
+              fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500,
+              color: "var(--primary-500)",
+            }}>
+              {initials}
+            </div>
           )}
+          <div>
+            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+              {email}
+            </p>
+            <button
+              onClick={() => photoInputRef.current?.click()}
+              style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, marginTop: 4 }}
+            >
+              {photoLabel}
+            </button>
+            <input ref={photoInputRef} type="file" accept="image/*" style={{ display: "none" }} onChange={handlePhotoChange} />
+          </div>
         </div>
-      </div>
 
-      {/* Timezone */}
-      <div style={{ marginBottom: "var(--1-75)" }}>
-        <label style={fieldLabelStyle}>Timezone</label>
-        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 8px" }}>
-          Used for Watch scheduling and audit timestamps.
-        </p>
-        <div style={{ position: "relative" }}>
-          <select
-            value={timezoneValue}
-            onChange={(e) => handleTimezoneChange(e.target.value)}
-            className={fieldInputClass}
-            style={{ fontSize: "var(--text-secondary)", appearance: "auto" }}
-          >
-            {TIMEZONES.map((tz) => (
-              <option key={tz} value={tz}>{tz.replace(/_/g, " ")}</option>
+        <SettingsRow label="Display name">
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
+            <input
+              type="text"
+              value={displayNameInput}
+              onChange={(e) => { setDisplayNameInput(e.target.value); setDisplayNameSaved(false); }}
+              onBlur={saveDisplayName}
+              onKeyDown={(e) => { if (e.key === "Enter") (e.target as HTMLInputElement).blur(); }}
+              placeholder="Your name"
+              className={fieldInputClass}
+              style={{ fontSize: "var(--text-secondary)" }}
+            />
+            {displayNameSaved && (
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--primary-500)", whiteSpace: "nowrap", flexShrink: 0 }}>
+                Saved
+              </span>
+            )}
+          </div>
+        </SettingsRow>
+
+        <SettingsRow label="Timezone" description="Used for Watch scheduling and audit timestamps.">
+          <div style={{ position: "relative" }}>
+            <select
+              value={timezoneValue}
+              onChange={(e) => handleTimezoneChange(e.target.value)}
+              className={fieldInputClass}
+              style={{ fontSize: "var(--text-secondary)", appearance: "auto" }}
+            >
+              {TIMEZONES.map((tz) => (
+                <option key={tz} value={tz}>{tz.replace(/_/g, " ")}</option>
+              ))}
+            </select>
+            {timezoneSaving && (
+              <span style={{ position: "absolute", right: "var(--0-75)", top: "50%", transform: "translateY(-50%)", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", pointerEvents: "none" }}>
+                Saving…
+              </span>
+            )}
+          </div>
+        </SettingsRow>
+
+        <SettingsRow label="Appearance" description="Choose how Vira looks on this device.">
+          <div style={{ display: "flex", gap: "var(--card-gap)" }}>
+            {(["light", "dark", "system"] as const).map((t) => (
+              <Chip key={t} variant="category" active={theme === t} onClick={() => setTheme(t)}>
+                {t === "light" ? "Light" : t === "dark" ? "Dark" : "System"}
+              </Chip>
             ))}
-          </select>
-          {timezoneSaving && (
-            <span style={{ position: "absolute", right: "var(--0-75)", top: "50%", transform: "translateY(-50%)", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", pointerEvents: "none" }}>
-              Saving…
-            </span>
-          )}
-        </div>
-      </div>
+          </div>
+        </SettingsRow>
 
-      {/* Divider */}
-      <div style={{ borderTop: "1px solid var(--ui-border)", marginBottom: "28px" }} />
+      </SettingsSection>
 
-      {/* Appearance */}
-      <div style={{ marginBottom: "28px" }}>
-        <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px" }}>
-          Appearance
-        </h3>
-        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 16px" }}>
-          Choose how Vira looks on this device
-        </p>
-        <div style={{ display: "flex", gap: "var(--card-gap)" }}>
-          {(["light", "dark", "system"] as const).map((t) => (
-            <Chip key={t} variant="category" active={theme === t} onClick={() => setTheme(t)}>
-              {t}
-            </Chip>
-          ))}
-        </div>
-      </div>
+      <SettingsSection
+        title="Sign out"
+        description="End your session on this device."
+        footer={
+          <Button variant="ghost" onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}>
+            Sign out
+          </Button>
+        }
+      />
 
-      {/* Sign out */}
-      <div style={{ borderTop: "1px solid var(--ui-border)", paddingTop: "var(--1-25)" }}>
-        <Button variant="ghost" onClick={() => clerk.signOut({ redirectUrl: "/sign-in" })}>Sign out</Button>
-      </div>
-
-    </SettingsSection>
     </div>
   );
 }
@@ -230,20 +220,29 @@ function BillingSection({
   router: RouterLike;
 }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
-    <SettingsSection title="Billing" description="Your current subscription plan and usage.">
-      <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 4px", textTransform: "capitalize" }}>
-        {subscription?.plan ?? "Free"}
-      </p>
-      <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px" }}>
-        {subscription?.plan === "pro"
-          ? "Unlimited projects"
-          : `${projects.length} / ${STRIPE_PLANS.free.projectLimit} projects used`}
-      </p>
-      {subscription?.plan !== "pro" && (
-        <Button variant="primary" onClick={() => router.push("/pricing")}>Upgrade to Pro</Button>
-      )}
-    </SettingsSection>
+    <div style={{ maxWidth: "var(--settings-max-width)", margin: "0 auto", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
+      <SettingsSection
+        title="Billing"
+        description="Your current subscription plan and usage."
+        footer={subscription?.plan !== "pro" ? (
+          <Button variant="primary" onClick={() => router.push("/pricing")}>Upgrade to Pro</Button>
+        ) : undefined}
+      >
+        <SettingsRow
+          label="Current plan"
+          description={subscription?.plan === "pro" ? "Unlimited projects" : `${projects.length} / ${STRIPE_PLANS.free.projectLimit} projects used`}
+        >
+          <span style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-body)",
+            fontWeight: 600,
+            color: "var(--ui-text-1)",
+            textTransform: "capitalize",
+          }}>
+            {subscription?.plan ?? "Free"}
+          </span>
+        </SettingsRow>
+      </SettingsSection>
     </div>
   );
 }
@@ -306,7 +305,7 @@ function ProjectsSection({
   onUpgrade: () => void;
 }) {
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
+    <div style={{ maxWidth: "var(--settings-max-width)", margin: "0 auto", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       {showSuccess && (
         <div className="bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/20 rounded-xl" style={{ padding: "var(--card-gap)", marginBottom: "var(--section-gap)" }}>
           <div className="flex items-center gap-2">
@@ -333,10 +332,11 @@ function ProjectsSection({
             <Button variant="primary" disabled={atProjectLimit && subscription?.plan !== "pro"} onClick={() => setShowNewProjectModal(true)}>+ New project</Button>
           </div>
         }
+        flush
       >
 
         {loadingProjects ? (
-          <div style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading...</div>
+          <div style={{ padding: "var(--section-gap)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading...</div>
         ) : (
           <div className="space-y-2">
             {projects.map((project) => (
@@ -419,36 +419,20 @@ function ProjectsSection({
 
       {/* Export */}
       {!loadingProjects && projects.length > 0 && (
-        <SettingsSection title="Export" description="Download or share your project data." flush>
-          {projects.map((project, i) => (
-            <div
+        <SettingsSection title="Export" description="Download or share your project data.">
+          {projects.map((project) => (
+            <SettingsRow
               key={project._id}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "var(--1)",
-                padding: "var(--1)",
-                borderBottom: i < projects.length - 1 ? "1px solid var(--color-border)" : "none",
-              }}
-            >
-              <div style={{ flex: 1 }}>
-                <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-                  Pulse data
-                  {projects.length > 1 && (
-                    <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}> — {project.name}</span>
-                  )}
-                </h3>
-                <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
-                  Export audit history and compliance scores for this project.
-                </p>
-              </div>
-              <div style={{ display: "flex", gap: "8px", flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
-                <Button variant="ghost" size="sm" onClick={() => onExportPDF(project._id)}>Export as PDF</Button>
-                <Button variant="ghost" size="sm" onClick={() => onExportCSV(project._id)}>Export as CSV</Button>
-                <Button variant="ghost" size="sm" onClick={() => onCopyLink(project._id)}>Copy link</Button>
-              </div>
-            </div>
+              label={`Pulse data${projects.length > 1 ? ` — ${project.name}` : ""}`}
+              description="Export audit history and compliance scores for this project."
+              action={
+                <div style={{ display: "flex", gap: "var(--card-gap)", flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
+                  <Button variant="ghost" size="sm" onClick={() => onExportPDF(project._id)}>Export as PDF</Button>
+                  <Button variant="ghost" size="sm" onClick={() => onExportCSV(project._id)}>Export as CSV</Button>
+                  <Button variant="ghost" size="sm" onClick={() => onCopyLink(project._id)}>Copy link</Button>
+                </div>
+              }
+            />
           ))}
         </SettingsSection>
       )}
@@ -456,92 +440,62 @@ function ProjectsSection({
       {/* Danger zone */}
       {!loadingProjects && (
         <SettingsSection danger>
-          {/* Per-project: Delete Pulse data */}
-          {projects.map((project, i) => (
-            <div
-              key={project._id}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "var(--1)",
-                padding: "var(--1)",
-                borderBottom: "1px solid color-mix(in srgb, var(--relationship-negative) 20%, transparent)",
-              }}
-            >
-              <div style={{ flex: 1 }}>
-                <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-                  Delete Pulse data
-                  {projects.length > 1 && (
-                    <span style={{ fontWeight: 400, color: "var(--ui-text-2)" }}> — {project.name}</span>
-                  )}
-                </h3>
-                <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
-                  Permanently removes all audit history, scan results, fixes, and relationship suggestions for this project. This cannot be undone.
-                </p>
-              </div>
-              <button
-                onClick={() => onDeletePulseClick({ id: project._id, name: project.name })}
-                style={{
-                  flexShrink: 0,
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  color: "var(--relationship-negative)",
-                  background: "color-mix(in srgb, var(--relationship-negative) 8%, transparent)",
-                  border: "1px solid color-mix(in srgb, var(--relationship-negative) 30%, transparent)",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                  cursor: "pointer",
-                  lineHeight: "var(--line-height-ui)",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                Delete Pulse data
-              </button>
-            </div>
-          ))}
-
-          {/* Account-level: Delete all data — more severe, separated visually */}
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: 16,
-              padding: "var(--1-25) var(--1)",
-              borderTop: projects.length > 0
-                ? "1px solid color-mix(in srgb, var(--relationship-negative) 40%, transparent)"
-                : "none",
-            }}
-          >
-            <div style={{ flex: 1 }}>
-              <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-                Delete all data
-              </h3>
-              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
-                Permanently deletes your account data including all projects, tokens, audit history, API keys, and settings. This cannot be undone.
-              </p>
-            </div>
-            <button
-              onClick={() => { setShowDeleteModal(true); setDeleteError(null); setDeleteSuccess(false); }}
-              style={{
-                flexShrink: 0,
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-secondary)",
-                fontWeight: 500,
-                color: "var(--relationship-negative)",
-                background: "color-mix(in srgb, var(--relationship-negative) 8%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--relationship-negative) 30%, transparent)",
-                borderRadius: "var(--radius-pill)",
-                padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                cursor: "pointer",
-                lineHeight: "var(--line-height-ui)",
-                whiteSpace: "nowrap",
-              }}
-            >
-              Delete all my data
-            </button>
+          <div style={{ padding: "var(--section-gap)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
+            {projects.map((project) => (
+              <SettingsRow
+                key={project._id}
+                label={`Delete Pulse data${projects.length > 1 ? ` — ${project.name}` : ""}`}
+                description="Permanently removes all audit history, scan results, fixes, and relationship suggestions for this project. This cannot be undone."
+                action={
+                  /* Directive D: migrate to <Button variant="destructive"> in button hierarchy pass */
+                  <button
+                    onClick={() => onDeletePulseClick({ id: project._id, name: project.name })}
+                    style={{
+                      flexShrink: 0,
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-secondary)",
+                      fontWeight: 500,
+                      color: "var(--relationship-negative)",
+                      background: "color-mix(in srgb, var(--relationship-negative) 8%, transparent)",
+                      border: "1px solid color-mix(in srgb, var(--relationship-negative) 30%, transparent)",
+                      borderRadius: "var(--radius-pill)",
+                      padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                      cursor: "pointer",
+                      lineHeight: "var(--line-height-ui)",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    Delete Pulse data
+                  </button>
+                }
+              />
+            ))}
+            <SettingsRow
+              label="Delete all data"
+              description="Permanently deletes your account data including all projects, tokens, audit history, API keys, and settings. This cannot be undone."
+              action={
+                /* Directive D: migrate to <Button variant="destructive"> in button hierarchy pass */
+                <button
+                  onClick={() => { setShowDeleteModal(true); setDeleteError(null); setDeleteSuccess(false); }}
+                  style={{
+                    flexShrink: 0,
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-secondary)",
+                    fontWeight: 500,
+                    color: "var(--relationship-negative)",
+                    background: "color-mix(in srgb, var(--relationship-negative) 8%, transparent)",
+                    border: "1px solid color-mix(in srgb, var(--relationship-negative) 30%, transparent)",
+                    borderRadius: "var(--radius-pill)",
+                    padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
+                    cursor: "pointer",
+                    lineHeight: "var(--line-height-ui)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  Delete all my data
+                </button>
+              }
+            />
           </div>
         </SettingsSection>
       )}
