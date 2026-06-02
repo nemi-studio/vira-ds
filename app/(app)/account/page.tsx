@@ -9,6 +9,7 @@ import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip, IconButton } from "@/components/ui";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
+import { BillingPlanCard } from "@/components/BillingPlanCard";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
 import { STRIPE_PLANS } from "@/lib/stripe-plans";
 import { BRAND } from "@/constants/brand";
@@ -219,29 +220,33 @@ function BillingSection({
   projects: any[];
   router: RouterLike;
 }) {
+  const currentPlan = (subscription?.plan ?? "free") as "free" | "pro" | "enterprise";
+  const handleUpgrade = () => router.push("/pricing");
+  const handleContactSales = () => { window.location.href = "mailto:sales@vira.tools"; };
+
   return (
     <div style={{ maxWidth: "var(--settings-max-width)", margin: "0 auto", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       <SettingsSection
         title="Billing"
         description="Your current subscription plan and usage."
-        footer={subscription?.plan !== "pro" ? (
-          <Button variant="primary" onClick={() => router.push("/pricing")}>Upgrade to Pro</Button>
-        ) : undefined}
       >
-        <SettingsRow
-          label="Current plan"
-          description={subscription?.plan === "pro" ? "Unlimited projects" : `${projects.length} / ${STRIPE_PLANS.free.projectLimit} projects used`}
-        >
-          <span style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-body)",
-            fontWeight: 600,
-            color: "var(--ui-text-1)",
-            textTransform: "capitalize",
-          }}>
-            {subscription?.plan ?? "Free"}
-          </span>
-        </SettingsRow>
+        <BillingPlanCard
+          tier="free"
+          isCurrent={currentPlan === "free"}
+          usage={currentPlan === "free" ? { used: projects.length, limit: STRIPE_PLANS.free.projectLimit ?? 1 } : undefined}
+          onUpgrade={handleUpgrade}
+        />
+        <BillingPlanCard
+          tier="pro"
+          isCurrent={currentPlan === "pro"}
+          onUpgrade={currentPlan === "free" ? handleUpgrade : undefined}
+          onContactSales={handleContactSales}
+        />
+        <BillingPlanCard
+          tier="enterprise"
+          isCurrent={currentPlan === "enterprise"}
+          onContactSales={handleContactSales}
+        />
       </SettingsSection>
     </div>
   );
@@ -338,11 +343,20 @@ function ProjectsSection({
         {loadingProjects ? (
           <div style={{ padding: "var(--section-gap)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading...</div>
         ) : (
-          <div className="space-y-2">
-            {projects.map((project) => (
+          <>
+            {projects.map((project, i) => (
               <div
                 key={project._id}
-                className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  padding: "var(--0-75) var(--section-gap)",
+                  borderBottom: i < projects.length - 1 ? "1px solid var(--ui-border)" : "none",
+                  transition: "background-color 120ms ease",
+                }}
+                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "var(--ui-fill-2)"; }}
+                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "transparent"; }}
               >
                 <div className="flex-1">
                   {editingProject === project._id ? (
@@ -413,7 +427,7 @@ function ProjectsSection({
                 </div>
               </div>
             ))}
-          </div>
+          </>
         )}
       </SettingsSection>
 
@@ -581,6 +595,78 @@ function IntegrationsSection({
   return (
     <div style={{ maxWidth: "var(--settings-max-width)", margin: "0 auto", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       <SettingsSection
+        title="Plugin API Keys"
+        description="Used to authenticate the Vira Figma plugin."
+        footer={<Button variant="primary" onClick={() => setShowNewKeyModal(true)}>Generate key</Button>}
+      >
+        <SettingsRow label="How to connect">
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)", fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
+            <p style={{ margin: 0 }}>
+              <strong>1.</strong> Install the Vira plugin from Figma Community{" "}
+              <a href={BRAND.figmaPluginUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary-500)", textDecoration: "none" }}>
+                Install plugin →
+              </a>
+            </p>
+            <p style={{ margin: 0 }}><strong>2.</strong> Generate a key for your project below</p>
+            <p style={{ margin: 0 }}>
+              <strong>3.</strong> In the plugin: paste your API key and Project ID, click{" "}
+              <strong>Collect variables &amp; styles</strong>, then click{" "}
+              <strong>Sync to Vira</strong>
+            </p>
+            <p style={{ margin: 0 }}><strong>4.</strong> Tokens appear in Memory and Vira begins analysing them for suggested relationships</p>
+          </div>
+        </SettingsRow>
+
+        {generatedKey && (
+          <div className="p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 space-y-2" style={{ borderRadius: "var(--card-radius-list)" }}>
+            <p style={{ fontSize: "var(--text-small)", fontWeight: 600, color: "var(--primary-500)" }}>Copy this key now — it won&apos;t be shown again</p>
+            <div className="flex items-center gap-2">
+              <span className="w-20 shrink-0" style={{ fontSize: "var(--text-small)", color: "var(--primary-500)" }}>API Key</span>
+              <code className="flex-1 bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate" style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)" }}>
+                {generatedKey}
+              </code>
+              <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(generatedKey); setCopiedKey(true); setTimeout(() => setCopiedKey(false), 2000); }}>{copiedKey ? "Copied!" : "Copy"}</Button>
+            </div>
+            {generatedKeyProjectId && (
+              <div className="flex items-center gap-2">
+                <span className="w-20 shrink-0" style={{ fontSize: "var(--text-small)", color: "var(--primary-500)" }}>Project ID</span>
+                <code className="flex-1 bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate" style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)" }}>
+                  {generatedKeyProjectId}
+                </code>
+                <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(generatedKeyProjectId); setCopiedGeneratedProjectId(true); setTimeout(() => setCopiedGeneratedProjectId(false), 2000); }}>{copiedGeneratedProjectId ? "Copied!" : "Copy"}</Button>
+              </div>
+            )}
+          </div>
+        )}
+
+        <SettingsRow label="Active keys">
+          {loadingKeys ? (
+            <div style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading...</div>
+          ) : apiKeys.length === 0 ? (
+            <p style={{ margin: 0, fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-2)" }}>
+              No keys yet. Generate one to connect the Figma plugin.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {apiKeys.map((k) => (
+                <div key={k._id} className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10">
+                  <div className="flex-1 min-w-0">
+                    <p style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>{k.name}</p>
+                    <p style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)", color: "var(--ui-text-2)" }}>{k.keyPreview}</p>
+                    <div className="flex items-center gap-1.5 mt-1">
+                      <span className="truncate" style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)", color: "var(--ui-text-2)" }}>project ID: {k.projectId}</span>
+                      <Button variant="text" size="sm" onClick={() => { navigator.clipboard.writeText(k.projectId); setCopiedListProjectId(k._id); setTimeout(() => setCopiedListProjectId(null), 2000); }}>{copiedListProjectId === k._id ? "Copied!" : "Copy ID"}</Button>
+                    </div>
+                  </div>
+                  <Button variant="text-danger" size="sm" onClick={() => revokeApiKey(k._id)}>Revoke</Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </SettingsRow>
+      </SettingsSection>
+
+      <SettingsSection
         title="GitHub"
         description="Open pull requests with auto-fixed design token violations."
         action={githubIcon}
@@ -670,78 +756,6 @@ function IntegrationsSection({
           </>
         )}
       </SettingsSection>
-
-      <SettingsSection
-        title="Plugin API Keys"
-        description="Used to authenticate the Vira Figma plugin."
-        action={<Button variant="primary" onClick={() => setShowNewKeyModal(true)}>Generate key</Button>}
-      >
-        <SettingsRow label="How to connect">
-          <ol style={{ margin: 0, paddingLeft: "var(--1)", display: "flex", flexDirection: "column", gap: "var(--0-5)", fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5 }}>
-            <li>
-              Install the Vira plugin from Figma Community{" "}
-              <a href={BRAND.figmaPluginUrl} target="_blank" rel="noopener noreferrer" style={{ color: "var(--primary-500)", textDecoration: "none" }}>
-                Install plugin →
-              </a>
-            </li>
-            <li>Generate a key for your project below</li>
-            <li>
-              In the plugin: paste your API key and Project ID, click{" "}
-              <strong>Collect variables &amp; styles</strong>, then click{" "}
-              <strong>Sync to Vira</strong>
-            </li>
-            <li>Tokens appear in Memory and Vira begins analysing them for suggested relationships</li>
-          </ol>
-        </SettingsRow>
-
-        {generatedKey && (
-          <div className="p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 space-y-2" style={{ borderRadius: "var(--card-radius-list)" }}>
-            <p style={{ fontSize: "var(--text-small)", fontWeight: 600, color: "var(--primary-500)" }}>Copy this key now — it won&apos;t be shown again</p>
-            <div className="flex items-center gap-2">
-              <span className="w-20 shrink-0" style={{ fontSize: "var(--text-small)", color: "var(--primary-500)" }}>API Key</span>
-              <code className="flex-1 bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate" style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)" }}>
-                {generatedKey}
-              </code>
-              <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(generatedKey); setCopiedKey(true); setTimeout(() => setCopiedKey(false), 2000); }}>{copiedKey ? "Copied!" : "Copy"}</Button>
-            </div>
-            {generatedKeyProjectId && (
-              <div className="flex items-center gap-2">
-                <span className="w-20 shrink-0" style={{ fontSize: "var(--text-small)", color: "var(--primary-500)" }}>Project ID</span>
-                <code className="flex-1 bg-white dark:bg-zinc-900 px-3 py-2 rounded-lg border border-vira-primary-200 dark:border-vira-primary-500/20 text-black dark:text-white truncate" style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)" }}>
-                  {generatedKeyProjectId}
-                </code>
-                <Button variant="ghost" size="sm" onClick={() => { navigator.clipboard.writeText(generatedKeyProjectId); setCopiedGeneratedProjectId(true); setTimeout(() => setCopiedGeneratedProjectId(false), 2000); }}>{copiedGeneratedProjectId ? "Copied!" : "Copy"}</Button>
-              </div>
-            )}
-          </div>
-        )}
-
-        <SettingsRow label="Active keys">
-          {loadingKeys ? (
-            <div style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading...</div>
-          ) : apiKeys.length === 0 ? (
-            <p style={{ margin: 0, fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-2)" }}>
-              No keys yet. Generate one to connect the Figma plugin.
-            </p>
-          ) : (
-            <div className="space-y-2">
-              {apiKeys.map((k) => (
-                <div key={k._id} className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10">
-                  <div className="flex-1 min-w-0">
-                    <p style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>{k.name}</p>
-                    <p style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)", color: "var(--ui-text-2)" }}>{k.keyPreview}</p>
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <span className="truncate" style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)", color: "var(--ui-text-2)" }}>project ID: {k.projectId}</span>
-                      <Button variant="text" size="sm" onClick={() => { navigator.clipboard.writeText(k.projectId); setCopiedListProjectId(k._id); setTimeout(() => setCopiedListProjectId(null), 2000); }}>{copiedListProjectId === k._id ? "Copied!" : "Copy ID"}</Button>
-                    </div>
-                  </div>
-                  <Button variant="text-danger" size="sm" onClick={() => revokeApiKey(k._id)}>Revoke</Button>
-                </div>
-              ))}
-            </div>
-          )}
-        </SettingsRow>
-      </SettingsSection>
     </div>
   );
 }
@@ -752,17 +766,9 @@ function ActivitySection() {
   return (
     <div style={{ maxWidth: "var(--settings-max-width)", margin: "0 auto", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       <SettingsSection title="Activity" description="Audit events and account actions.">
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: "var(--0-5)", padding: "var(--2) 0", textAlign: "center" }}>
-          <span
-            className="material-symbols-rounded"
-            style={{ fontSize: "24px", color: "var(--ui-text-2)", fontVariationSettings: "'FILL' 0, 'wght' 400" }}
-          >
-            history
-          </span>
-          <p style={{ margin: 0, fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-2)" }}>
-            Activity log coming soon.
-          </p>
-        </div>
+        <p style={{ margin: 0, fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-2)" }}>
+          Activity log coming soon.
+        </p>
       </SettingsSection>
     </div>
   );

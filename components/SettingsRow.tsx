@@ -11,7 +11,7 @@ const labelStyle: CSSProperties = {
 
 const descriptionStyle: CSSProperties = {
   fontFamily: "var(--font-lora)",
-  fontSize: "var(--text-small)",
+  fontSize: "var(--text-body)",
   color: "var(--ui-text-2)",
   margin: 0,
   marginTop: "var(--0-25)",
