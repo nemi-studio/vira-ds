@@ -37,7 +37,6 @@ export async function PATCH(
       _id: new mongoose.Types.ObjectId(suggestionId),
       userId,
       projectId,
-      status: "pending",
     });
 
     if (!suggestion) {

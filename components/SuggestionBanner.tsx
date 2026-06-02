@@ -29,6 +29,22 @@ export function SuggestionBanner() {
     return () => window.removeEventListener("vira:tokens-changed", onTokensChanged);
   }, []);
 
+  // Refetch when the user returns to the tab — catches Figma plugin syncs
+  // and any other server-side changes that happen while the tab is unfocused.
+  useEffect(() => {
+    const refresh = () => setRefreshTrigger((t) => t + 1);
+    const handleFocus = () => refresh();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") refresh();
+    };
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
+
   const fetchSuggestions = useCallback(async (pid: string) => {
     try {
       const r = await fetch(`/api/projects/${pid}/relationship-suggestions`, { credentials: "include" });

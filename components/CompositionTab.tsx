@@ -1880,9 +1880,14 @@ export function CompositionTab({
           credentials: "include",
         }
       );
-      if (!res.ok) return;
+      if (!res.ok) {
+        const errBody = await res.json().catch(() => ({}));
+        console.error(`Failed to ${action} saved suggestion:`, res.status, errBody);
+        return;
+      }
       await refetchSavedSuggestions();
       await refetchPendingSuggestions();
+      if (action === "accept") fetchRelationships();
     } catch (err) {
       console.error(`Failed to ${action} saved suggestion:`, err);
     }
@@ -1934,6 +1939,7 @@ export function CompositionTab({
     setReviewMode(false);
     await refetchPendingSuggestions();
     await refetchSavedSuggestions();
+    fetchRelationships();
   }
 
   // ── Suggestion review mode ──
