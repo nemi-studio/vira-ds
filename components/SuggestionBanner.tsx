@@ -15,7 +15,24 @@ export function SuggestionBanner() {
   const pathname = usePathname();
   const [banner, setBanner] = useState<BannerState | null>(null);
   const [syncStatus, setSyncStatus] = useState<string | null>(null);
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  // Refetch when memory/page dispatches vira:tokens-changed after any
+  // token upload or deletion — ensures the banner reflects the new state
+  // without waiting for a route change or project switch.
+  useEffect(() => {
+    function onTokensChanged() {
+      setRefreshTrigger((t) => t + 1);
+    }
+    window.addEventListener("vira:tokens-changed", onTokensChanged);
+    return () => window.removeEventListener("vira:tokens-changed", onTokensChanged);
+  }, []);
+
+  useEffect(() => {
+    if (!projectId || refreshTrigger === 0) return;
+    fetchSuggestions(projectId);
+  }, [refreshTrigger, projectId, fetchSuggestions]);
 
   const fetchSuggestions = useCallback(async (pid: string) => {
     try {
@@ -105,7 +122,7 @@ export function SuggestionBanner() {
           icon="auto_awesome"
           message={`Vira found ${banner.count} suggested relationship${banner.count === 1 ? "" : "s"} to review`}
           ctaLabel="Review in Composition →"
-          ctaHref="/memory?tab=composition"
+          ctaHref="/memory?tab=composition&review=start"
           onDismiss={dismiss}
         />
       ) : (

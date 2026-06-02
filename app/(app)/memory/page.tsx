@@ -1387,6 +1387,7 @@ function MemoryPageInner() {
       }
       const count = bulkPreview.length;
       await fetchRules();
+      notifyTokensChanged();
       setShowBulkImport(false);
       setBulkText("");
       setBulkPreview(null);
@@ -1401,6 +1402,10 @@ function MemoryPageInner() {
     setTimeout(() => setToastMsg(null), 3000);
   }
 
+  function notifyTokensChanged() {
+    window.dispatchEvent(new CustomEvent("vira:tokens-changed"));
+  }
+
   function deleteSelected() {
     if (selectedRules.size === 0) return;
     setPendingDeleteSelected(true);
@@ -1412,6 +1417,7 @@ function MemoryPageInner() {
       const ids = Array.from(selectedRules).join(",");
       await fetch(`/api/rules?ids=${ids}&projectId=${projectId}`, { method: "DELETE", credentials: "include" });
       await fetchRules();
+      notifyTokensChanged();
       setSelectedRules(new Set());
     } catch (err) {
       console.error("Failed to delete rules:", err);
@@ -1800,7 +1806,7 @@ function MemoryPageInner() {
         <GitHubImportModal
           projectId={projectId ?? ""}
           onClose={() => setShowGitHubModal(false)}
-          onImported={fetchRules}
+          onImported={() => { fetchRules(); notifyTokensChanged(); }}
         />
       )}
 
@@ -1809,7 +1815,7 @@ function MemoryPageInner() {
         <NewTokenModal
           projectId={projectId ?? ""}
           onClose={() => setShowNewModal(false)}
-          onCreated={fetchRules}
+          onCreated={() => { fetchRules(); notifyTokensChanged(); }}
         />
       )}
 
@@ -1820,7 +1826,7 @@ function MemoryPageInner() {
           projectId={projectId ?? ""}
           editRule={editingRule}
           onClose={() => setEditingRule(null)}
-          onCreated={() => { fetchRules(); showToast("Token updated"); }}
+          onCreated={() => { fetchRules(); notifyTokensChanged(); showToast("Token updated"); }}
         />
       )}
 

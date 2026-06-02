@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 import { Button, IconButton, PageSection } from "@/components/ui";
 import { ColorCard } from "@/components/ui/ColorTokenGrid";
 
@@ -666,10 +667,11 @@ function SuggestionReviewFlow({
     } catch {
       showToast("Something went wrong");
     }
-    setIndex((i) => i + 1);
     if (index + 1 >= suggestions.length) {
       onComplete?.();
+      return;
     }
+    setIndex(index + 1);
     setActing(false);
   }
 
@@ -1639,10 +1641,27 @@ function CategoryTokenList({
 
 // ── SavedSuggestionsTable ─────────────────────────────────────────────────────
 
-function SavedSuggestionsTable({ suggestions }: { suggestions: RelationshipSuggestionRecord[] }) {
+function SavedSuggestionsTable({
+  suggestions,
+  onAct,
+}: {
+  suggestions: RelationshipSuggestionRecord[];
+  onAct: (id: string, action: "accept" | "dismiss") => Promise<void>;
+}) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [actingId, setActingId] = useState<string | null>(null);
 
   if (suggestions.length === 0) return null;
+
+  async function handleAct(id: string, action: "accept" | "dismiss") {
+    setActingId(id);
+    try {
+      await onAct(id, action);
+    } finally {
+      setActingId(null);
+      setExpandedId(null);
+    }
+  }
 
   return (
     <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden", display: "flex", flexDirection: "column" }}>
@@ -1652,9 +1671,9 @@ function SavedSuggestionsTable({ suggestions }: { suggestions: RelationshipSugge
           {suggestions.length} saved for later
         </span>
       </div>
-      {/* Column headers */}
-      <div style={{ flexShrink: 0, display: "grid", gridTemplateColumns: "minmax(80px, 140px) minmax(110px, 150px) minmax(80px, 140px) 1fr 90px 24px", gap: "12px", padding: "8px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
-        {["Source", "Relationship", "Target", "Rationale", "Status", ""].map((h) => (
+      {/* Column headers — rationale removed; source/target get 1fr each */}
+      <div style={{ flexShrink: 0, display: "grid", gridTemplateColumns: "1fr minmax(110px, 150px) 1fr 90px 24px", gap: "12px", padding: "8px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
+        {["Source", "Relationship", "Target", "Status", ""].map((h) => (
           <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
         ))}
       </div>
@@ -1663,15 +1682,17 @@ function SavedSuggestionsTable({ suggestions }: { suggestions: RelationshipSugge
         {suggestions.map((s, i) => {
           const isLast = i === suggestions.length - 1;
           const isExpanded = expandedId === s._id;
+          const isActing = actingId === s._id;
           const relChip = REL_CHIP_STYLE[s.relationshipType];
           const relLabel = REL_STYLES[s.relationshipType].label;
+          const ct = CONFIDENCE_TOKEN[s.confidence] ?? CONFIDENCE_TOKEN.low;
           return (
             <div key={s._id}>
               <div
                 onClick={() => setExpandedId((prev) => (prev === s._id ? null : s._id))}
                 style={{
                   display: "grid",
-                  gridTemplateColumns: "minmax(80px, 140px) minmax(110px, 150px) minmax(80px, 140px) 1fr 90px 24px",
+                  gridTemplateColumns: "1fr minmax(110px, 150px) 1fr 90px 24px",
                   gap: "12px",
                   padding: "10px 16px",
                   alignItems: "center",
@@ -1686,9 +1707,6 @@ function SavedSuggestionsTable({ suggestions }: { suggestions: RelationshipSugge
                   {relLabel}
                 </span>
                 <TokenSwatchChip token={s.targetToken} />
-                <span style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", lineHeight: "var(--line-height-ui)" }}>
-                  {s.rationale || "—"}
-                </span>
                 <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, borderRadius: "var(--radius-pill)", padding: "2px 8px", display: "inline-block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", border: "1px solid var(--ui-border)" }}>
                   Saved
                 </span>
@@ -1697,17 +1715,57 @@ function SavedSuggestionsTable({ suggestions }: { suggestions: RelationshipSugge
                 </span>
               </div>
               {isExpanded && (
-                <div style={{ marginLeft: "16px", borderLeft: "2px solid var(--ui-border)", borderBottom: isLast ? "none" : "1px solid var(--ui-border)", background: "var(--ui-fill-1)", padding: "16px", display: "flex", flexDirection: "column", gap: "12px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                    <TokenSwatchChip token={s.sourceToken} />
-                    <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, borderRadius: "var(--radius-pill)", padding: "2px 8px", ...relChip }}>
-                      {relLabel}
-                    </span>
-                    <TokenSwatchChip token={s.targetToken} />
-                  </div>
-                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", margin: 0, lineHeight: "var(--line-height-prose)" }}>
+                <div style={{
+                  padding: "var(--card-padding)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "var(--card-gap)",
+                  background: "var(--ui-fill-1)",
+                  borderTop: "1px solid var(--ui-border)",
+                  borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
+                }}>
+                  {/* Full rationale */}
+                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-1)", lineHeight: 1.5, margin: 0 }}>
                     {s.rationale}
                   </p>
+                  {/* Footnotes */}
+                  {(s.accessibilityNote || s.styleNote) && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                      {s.accessibilityNote && (
+                        <span style={{ display: "inline-flex", alignItems: "flex-start", gap: "4px", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, padding: "var(--0-25) var(--0-5)", borderRadius: "var(--radius-pill)", background: "var(--ui-fill-3)", color: "var(--ui-text-2)", whiteSpace: "normal" }}>
+                          <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>accessibility</span>
+                          {s.accessibilityNote}
+                        </span>
+                      )}
+                      {s.styleNote && (
+                        <span style={{ display: "inline-flex", alignItems: "flex-start", gap: "4px", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, padding: "var(--0-25) var(--0-5)", borderRadius: "var(--radius-pill)", background: "var(--ui-fill-3)", color: "var(--ui-text-2)", whiteSpace: "normal" }}>
+                          <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>palette</span>
+                          {s.styleNote}
+                        </span>
+                      )}
+                    </div>
+                  )}
+                  {/* Confidence badge */}
+                  <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: ct.bg, border: ct.border, borderRadius: "var(--radius-pill)", padding: "var(--0-25) var(--0-5)", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: ct.color, textTransform: "capitalize", alignSelf: "flex-start" }}>
+                    {s.confidence} confidence
+                  </span>
+                  {/* Action row */}
+                  <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--1)", marginTop: "var(--card-gap)" }}>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleAct(s._id, "dismiss"); }}
+                      disabled={isActing}
+                      style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", background: "transparent", border: "1px solid var(--ui-border)", borderRadius: "var(--radius-pill)", padding: "4px 12px", cursor: isActing ? "default" : "pointer", opacity: isActing ? 0.5 : 1, lineHeight: "var(--line-height-ui)" }}
+                    >
+                      Dismiss
+                    </button>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); handleAct(s._id, "accept"); }}
+                      disabled={isActing}
+                      style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--relationship-positive)", background: "color-mix(in srgb, var(--relationship-positive) 10%, transparent)", border: "1px solid color-mix(in srgb, var(--relationship-positive) 30%, transparent)", borderRadius: "var(--radius-pill)", padding: "4px 12px", cursor: isActing ? "default" : "pointer", opacity: isActing ? 0.5 : 1, lineHeight: "var(--line-height-ui)" }}
+                    >
+                      Accept
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
@@ -1731,6 +1789,8 @@ export function CompositionTab({
   onAddHandled: () => void;
   showToast: (msg: string) => void;
 }) {
+  const searchParams = useSearchParams();
+  const router = useRouter();
   const [tokens, setTokens] = useState<TokenRule[]>([]);
   const [relationships, setRelationships] = useState<TokenRelationship[]>([]);
   const [loadingTokens, setLoadingTokens] = useState(true);
@@ -1739,6 +1799,17 @@ export function CompositionTab({
   const [suggestions, setSuggestions] = useState<RelationshipSuggestionRecord[]>([]);
   const [savedSuggestions, setSavedSuggestions] = useState<RelationshipSuggestionRecord[]>([]);
   const [reviewMode, setReviewMode] = useState(false);
+
+  useEffect(() => {
+    const reviewParam = searchParams.get("review");
+    if (reviewParam === "start") {
+      setReviewMode(true);
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("review");
+      const qs = params.toString();
+      router.replace(`/memory${qs ? "?" + qs : ""}`, { scroll: false });
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     if (!projectId) return;
@@ -1794,6 +1865,28 @@ export function CompositionTab({
     refetchSavedSuggestions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
+
+  const handleSavedAction = useCallback(async (
+    suggestionId: string,
+    action: "accept" | "dismiss"
+  ) => {
+    try {
+      const res = await fetch(
+        `/api/projects/${projectId}/relationship-suggestions/${suggestionId}`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+          credentials: "include",
+        }
+      );
+      if (!res.ok) return;
+      await refetchSavedSuggestions();
+      await refetchPendingSuggestions();
+    } catch (err) {
+      console.error(`Failed to ${action} saved suggestion:`, err);
+    }
+  }, [projectId, refetchSavedSuggestions, refetchPendingSuggestions]);
 
   // addTriggered is kept in the interface for compatibility; the header button
   // is removed from the composition tab in memory/page.tsx (Part 5), so this
@@ -1884,7 +1977,7 @@ export function CompositionTab({
   return (
     <div style={{ padding: "var(--1-5, 24px)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
 
-      <SavedSuggestionsTable suggestions={validSavedSuggestions} />
+      <SavedSuggestionsTable suggestions={validSavedSuggestions} onAct={handleSavedAction} />
 
       <SuggestedRelationshipsTable
         suggestions={validSuggestions}
