@@ -783,11 +783,8 @@ function AccountPageInner() {
 
   const [activeSection, setActiveSection] = useState<ActiveSection>("profile");
 
-  // Read hash on mount and keep activeSection in sync with URL hash changes.
-  // Next.js App Router's <Link> uses history.pushState internally, which does
-  // NOT fire the native hashchange event. We intercept pushState/replaceState
-  // to catch those, and also listen to hashchange (native) and popstate
-  // (back/forward) for full coverage.
+  // Sync activeSection from URL hash. hashchange covers Next.js Link navigations;
+  // popstate covers browser back/forward.
   useEffect(() => {
     function readHash() {
       const hash = window.location.hash.slice(1);
@@ -797,41 +794,26 @@ function AccountPageInner() {
         setActiveSection("profile");
       }
     }
-
     readHash();
-
     window.addEventListener("hashchange", readHash);
     window.addEventListener("popstate", readHash);
-
-    const origPush = history.pushState;
-    const origReplace = history.replaceState;
-
-    history.pushState = function(...args: Parameters<typeof history.pushState>) {
-      origPush.apply(history, args);
-      readHash();
-    };
-    history.replaceState = function(...args: Parameters<typeof history.replaceState>) {
-      origReplace.apply(history, args);
-      readHash();
-    };
-
     return () => {
       window.removeEventListener("hashchange", readHash);
       window.removeEventListener("popstate", readHash);
-      history.pushState = origPush;
-      history.replaceState = origReplace;
     };
   }, []);
 
-  // Activate the correct section when arriving via ?section=projects (ProjectSelector "New project").
-  // Reads the query param, sets the section, then replaces the URL to the clean hash form so
-  // subsequent SettingsNavLink clicks see a plain /account#<section> URL and never stack hashes.
+  // One-shot: handle legacy ?section= URLs (e.g. from ProjectSelector "New project" shortcut).
+  // Redirects to the hash form and strips the query param so the hash listener takes over.
+  // Empty deps intentional — must run once on mount, never re-fire.
   useEffect(() => {
     const section = searchParams.get("section");
     if (!section || !(VALID_SECTIONS as string[]).includes(section)) return;
-    setActiveSection(section as ActiveSection);
-    router.replace(`/account#${section}`);
-  }, [searchParams, router]);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("section");
+    url.hash = `#${section}`;
+    router.replace(url.pathname + url.search + url.hash, { scroll: false });
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // GitHub state
   const [githubStatus, setGithubStatus] = useState<{ connected: boolean; username?: string }>({ connected: false });

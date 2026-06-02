@@ -129,18 +129,13 @@ function SettingsNavLink({
   active: boolean;
   onNavigate: (id: string) => void;
 }) {
-  const router = useRouter();
   const [hovered, setHovered] = useState(false);
   const bg = active ? "var(--ui-fill-4)" : hovered ? "var(--ui-fill-2)" : "transparent";
 
   return (
-    <Link
+    <a
       href={`/account#${sectionId}`}
-      onClick={(e) => {
-        e.preventDefault();
-        router.replace(`/account#${sectionId}`);
-        onNavigate(sectionId);
-      }}
+      onClick={() => onNavigate(sectionId)}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       style={{
@@ -163,7 +158,7 @@ function SettingsNavLink({
       }}
     >
       {label}
-    </Link>
+    </a>
   );
 }
 
@@ -414,34 +409,42 @@ export default function Sidebar() {
 
   const prevPathname = useRef(pathname);
 
-  // On mount: if the page loaded directly at /account, enter settings and read the active section.
+  // On mount: enter settings panel if page loaded directly at /account.
   useEffect(() => {
     if (window.location.pathname !== "/account") return;
     setSidebarState("settings");
-    const hash = window.location.hash.slice(1);
-    const validIds = SETTINGS_GROUPS.flatMap((g) => g.items).map((i) => i.id);
-    if (validIds.includes(hash)) setActiveSection(hash);
   }, []);
 
-  // On navigation: auto-switch to settings when arriving at /account from another page.
-  // Uses prevPathname to avoid re-triggering after the user clicks the sidebar back button
-  // (which stays on /account in main mode).
+  // On navigation: enter settings panel when arriving at /account from another page.
+  // Also reads the hash on entry to cover cross-page nav with a hash already in the URL
+  // (e.g. /memory → /account#projects). Effect C's listeners handle subsequent same-page
+  // hash changes but don't fire on initial route entry.
+  // prevPathname guards against re-triggering when the back button stays on /account.
   useEffect(() => {
     if (pathname === "/account" && prevPathname.current !== "/account") {
       setSidebarState("settings");
-      const search = new URLSearchParams(window.location.search);
-      const sectionParam = search.get("section");
       const hash = window.location.hash.slice(1);
       const validIds = SETTINGS_GROUPS.flatMap((g) => g.items).map((i) => i.id);
-      const section = (sectionParam && validIds.includes(sectionParam))
-        ? sectionParam
-        : validIds.includes(hash)
-        ? hash
-        : null;
-      if (section) setActiveSection(section);
+      if (validIds.includes(hash)) setActiveSection(hash);
     }
     prevPathname.current = pathname;
   }, [pathname]);
+
+  // Sync activeSection from URL hash — single source of truth, no query param reading.
+  useEffect(() => {
+    const validIds = SETTINGS_GROUPS.flatMap((g) => g.items).map((i) => i.id);
+    function readHash() {
+      const hash = window.location.hash.slice(1);
+      if (validIds.includes(hash)) setActiveSection(hash);
+    }
+    readHash();
+    window.addEventListener("hashchange", readHash);
+    window.addEventListener("popstate", readHash);
+    return () => {
+      window.removeEventListener("hashchange", readHash);
+      window.removeEventListener("popstate", readHash);
+    };
+  }, []);
 
   function enterSettings() {
     setSidebarState("settings");
