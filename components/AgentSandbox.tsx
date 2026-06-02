@@ -1046,12 +1046,6 @@ export function AgentSandbox() {
       const qs = params.toString();
       router.replace(`${pathname}${qs ? "?" + qs : ""}`, { scroll: false });
     }
-    fetchProjectMeta(projectId).then(({ name, tokenCount }) => {
-      setMessages((prev) => [
-        ...prev,
-        { role: "system", type: "project-switch", content: `Switched to ${name} — auditing against ${tokenCount} token${tokenCount !== 1 ? "s" : ""}` },
-      ]);
-    });
   }, [projectId]);
 
   useEffect(() => {
