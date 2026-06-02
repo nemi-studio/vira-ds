@@ -12,6 +12,7 @@ import GitHubImportModal from "@/components/GitHubImportModal";
 import CompositionTab from "@/components/CompositionTab";
 import BrandProfileTab from "@/components/BrandProfileTab";
 import { BRAND } from "@/constants/brand";
+import { TOKEN_IMPORT_OPTIONS, type TokenImportOptionId } from "@/lib/tokenImportOptions";
 
 type ActiveTab = "tokens" | "composition" | "brand-profile";
 
@@ -491,15 +492,16 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
           <path d="M1 28.5C1 30.8869 1.94821 33.1761 3.63604 34.864C5.32387 36.5518 7.61305 37.5 10 37.5H19V19.5H10C7.61305 19.5 5.32387 20.4482 3.63604 22.136C1.94821 23.8239 1 26.1131 1 28.5Z" fill="#A259FF"/>
         </svg>
         <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, paddingRight: "24px" }}>
-          Sync your Figma design tokens to Memory
+          Sync your design tokens from Figma
         </h2>
 
         <ol style={{ listStyle: "none", padding: 0, margin: 0, display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
-          {[
-            "Install the 'Vira' plugin from Figma Community",
-            "Go to Account → API Keys and generate a key for this project",
-            "Paste the key into the plugin and click Sync",
-          ].map((step, i) => (
+          {([
+            "Install the Vira plugin from Figma Community",
+            "Generate an API key in Account → Integrations",
+            <>In the plugin: paste your API key and Project ID, click{" "}<strong>Collect variables &amp; styles</strong>, then click{" "}<strong>Sync to Vira</strong></>,
+            "Tokens appear in Memory and Vira begins analysing them for suggested relationships",
+          ] as React.ReactNode[]).map((step, i) => (
             <li key={i} style={{ display: "flex", gap: "12px", fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", lineHeight: "var(--line-height-prose)" }}>
               <span style={{ fontFamily: "var(--font-jakarta)", fontWeight: 500, color: "var(--ui-text-2)", flexShrink: 0 }}>{i + 1}.</span>
               {step}
@@ -543,7 +545,7 @@ function FigmaImportModal({ onClose }: { onClose: () => void }) {
               alignItems: "center",
             }}
           >
-            Get API key →
+            Generate API key →
           </Link>
         </div>
       </div>
@@ -1477,12 +1479,15 @@ function MemoryPageInner() {
     fontFamily: "var(--font-jakarta)",
   };
 
-  const DROPDOWN_ITEMS = [
-    { key: "single", label: "Single item", action: () => { setShowNewModal(true); setShowImportMenu(false); } },
-    { key: "bulk", label: "Bulk import", action: () => { setShowBulkImport(true); setShowImportMenu(false); } },
-    { key: "figma", label: "Figma import", action: () => { setShowFigmaModal(true); setShowImportMenu(false); } },
-    { key: "github", label: "GitHub import", action: () => { setShowGitHubModal(true); setShowImportMenu(false); } },
-  ];
+  function handleImportOption(id: TokenImportOptionId) {
+    switch (id) {
+      case "single":  setShowNewModal(true);    break;
+      case "bulk":    setShowBulkImport(true);  break;
+      case "figma":   setShowFigmaModal(true);  break;
+      case "github":  setShowGitHubModal(true); break;
+    }
+    setShowImportMenu(false);
+  }
 
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
@@ -1652,10 +1657,10 @@ function MemoryPageInner() {
                   minWidth: "160px",
                   zIndex: 20,
                 }}>
-                  {DROPDOWN_ITEMS.map((item) => (
+                  {TOKEN_IMPORT_OPTIONS.map((option) => (
                     <button
-                      key={item.key}
-                      onClick={item.action}
+                      key={option.id}
+                      onClick={() => handleImportOption(option.id)}
                       style={{
                         display: "block",
                         width: "100%",
@@ -1676,7 +1681,7 @@ function MemoryPageInner() {
                         e.currentTarget.style.background = "transparent";
                       }}
                     >
-                      {item.label}
+                      {option.label}
                     </button>
                   ))}
                 </div>
@@ -1728,20 +1733,28 @@ function MemoryPageInner() {
                 Your design tokens will appear here once you sync from Figma or add them manually.
               </p>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-              <button
-                onClick={() => setShowFigmaModal(true)}
-                style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-              >
-                Sync from Figma →
-              </button>
-              <span style={{ color: "var(--ui-border)" }}>·</span>
-              <button
-                onClick={() => setShowNewModal(true)}
-                style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-              >
-                Add a token manually →
-              </button>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--0-75)", justifyContent: "center" }}>
+              {TOKEN_IMPORT_OPTIONS.map((option) => (
+                <button
+                  key={option.id}
+                  type="button"
+                  onClick={() => handleImportOption(option.id)}
+                  style={{
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-secondary)",
+                    fontWeight: 500,
+                    color: "var(--ui-text-1)",
+                    background: "var(--ui-fill-2)",
+                    border: "1px solid var(--ui-border)",
+                    borderRadius: "var(--radius-pill)",
+                    padding: "var(--0-5) var(--1)",
+                    cursor: "pointer",
+                    lineHeight: "var(--line-height-ui)",
+                  }}
+                >
+                  {option.label}
+                </button>
+              ))}
             </div>
           </div>
         ) : filteredRules.length === 0 ? (

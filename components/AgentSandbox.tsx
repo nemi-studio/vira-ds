@@ -809,6 +809,12 @@ function FixPreviewMessage({
   );
 }
 
+const SUGGESTED_PROMPTS = [
+  "Audit a URL for brand drift",
+  "Check this code against my tokens",
+  "What does my brand health look like?",
+];
+
 // ─── Main component ────────────────────────────────────────────────────────────
 
 export function AgentSandbox() {
@@ -1569,54 +1575,27 @@ export function AgentSandbox() {
             {messages.length === 0 ? (
               <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 20 }}>
                 <img src="/vira-mark.svg" width={24} height={30} alt="Vira" />
-                <p style={{
-                  fontFamily: "var(--font-lora)",
-                  fontSize: "var(--text-section)",
-                  fontWeight: 400,
-                  color: "var(--ui-text-1)",
-                  textAlign: "center",
-                  margin: 0,
-                }}>
-                  Welcome {firstName}. Let&rsquo;s get started.
-                </p>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8, width: "100%" }}>
-                  {[
-                    "Audit a URL for brand drift",
-                    "Check this code against my tokens",
-                    "What does my brand health look like?",
-                  ].map((prompt) => (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--0-5)", justifyContent: "center" }}>
+                  {SUGGESTED_PROMPTS.map((prompt) => (
                     <button
                       key={prompt}
+                      type="button"
                       onClick={() => sendMessage(prompt)}
                       style={{
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-small)",
+                        color: "var(--ui-text-1)",
                         background: "var(--ui-fill-2)",
                         border: "1px solid var(--ui-border)",
-                        borderRadius: 10,
-                        padding: "10px 16px",
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-secondary)",
-                        color: "var(--ui-text-1)",
-                        textAlign: "left",
+                        borderRadius: "var(--radius-pill)",
+                        padding: "var(--0-25) var(--1)",
                         cursor: "pointer",
-                        transition: "background 120ms ease",
                       }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = "var(--ui-fill-2)"; }}
                     >
                       {prompt}
                     </button>
                   ))}
                 </div>
-                <p style={{
-                  fontFamily: "var(--font-lora)",
-                  fontSize: "var(--text-secondary)",
-                  color: "var(--ui-text-2)",
-                  textAlign: "center",
-                  margin: 0,
-                  lineHeight: "var(--line-height-prose)",
-                }}>
-                  Counsel knows your brand rules and audit history. Ask it anything.
-                </p>
               </div>
             ) : (
               <div style={{ width: "100%", maxWidth: "var(--chat-content-max)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>

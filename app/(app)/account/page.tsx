@@ -10,6 +10,7 @@ import { Button, Chip, IconButton } from "@/components/ui";
 import { SettingsSection } from "@/components/SettingsSection";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
 import { STRIPE_PLANS } from "@/lib/stripe-plans";
+import { BRAND } from "@/constants/brand";
 
 // ── Constants & Types ─────────────────────────────────────────────────────────
 
@@ -710,6 +711,32 @@ function IntegrationsSection({
         description="Used to authenticate the Vira Figma plugin."
         action={<Button variant="primary" onClick={() => setShowNewKeyModal(true)}>Generate key</Button>}
       >
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--card-gap)", marginBottom: "var(--section-gap)" }}>
+          <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
+            How to connect
+          </h3>
+          <ol style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", color: "var(--ui-text-2)", lineHeight: 1.5, margin: 0, paddingLeft: "var(--1-25)", display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
+            <li>
+              Install the Vira plugin from Figma Community{" "}
+              <a
+                href={BRAND.figmaPluginUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ color: "var(--primary-500)", textDecoration: "none" }}
+              >
+                Install plugin →
+              </a>
+            </li>
+            <li>Generate a key for your project below</li>
+            <li>
+              In the plugin: paste your API key and Project ID, click{" "}
+              <strong>Collect variables &amp; styles</strong>, then click{" "}
+              <strong>Sync to Vira</strong>
+            </li>
+            <li>Tokens appear in Memory and Vira begins analysing them for suggested relationships</li>
+          </ol>
+        </div>
 
         {generatedKey && (
           <div className="mb-4 p-4 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 space-y-2" style={{ borderRadius: "var(--card-radius-list)" }}>

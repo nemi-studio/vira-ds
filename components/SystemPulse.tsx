@@ -88,7 +88,7 @@ export function SystemPulse() {
             Run a Watch audit to start tracking your brand&apos;s compliance over time.
           </p>
           <a
-            href="/counsel"
+            href="/pulse?tab=watch"
             style={{
               fontFamily: "var(--font-sans)",
               fontSize: "14px",
