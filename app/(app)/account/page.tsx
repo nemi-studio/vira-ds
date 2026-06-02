@@ -804,16 +804,16 @@ function AccountPageInner() {
   }, []);
 
   // One-shot: handle legacy ?section= URLs (e.g. from ProjectSelector "New project" shortcut).
-  // Redirects to the hash form and strips the query param so the hash listener takes over.
-  // Empty deps intentional — must run once on mount, never re-fire.
+  // Reads window.location directly — useSearchParams may not have populated yet on initial mount.
   useEffect(() => {
-    const section = searchParams.get("section");
+    const search = new URLSearchParams(window.location.search);
+    const section = search.get("section");
     if (!section || !(VALID_SECTIONS as string[]).includes(section)) return;
-    const url = new URL(window.location.href);
-    url.searchParams.delete("section");
-    url.hash = `#${section}`;
-    router.replace(url.pathname + url.search + url.hash, { scroll: false });
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    // State first — correct content even if URL write is blocked.
+    setActiveSection(section as ActiveSection);
+    // Hardcoded path guarantees query is stripped; no route through url.search.
+    window.history.replaceState(null, "", `/account#${section}`);
+  }, []);
 
   // GitHub state
   const [githubStatus, setGithubStatus] = useState<{ connected: boolean; username?: string }>({ connected: false });
