@@ -1207,7 +1207,7 @@ function RelTokenRow({
       style={{
         position: "relative",
         display: "flex", alignItems: "center", gap: "var(--0-75)",
-        minHeight: 40, padding: "0 16px 0 40px",
+        minHeight: 64, padding: "0 16px 0 40px",
         background: hovered ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
         transition: "background 100ms ease",
       }}
@@ -1218,18 +1218,18 @@ function RelTokenRow({
         style={{
           position: "absolute",
           left: 0,
-          top: 0,
-          width: "var(--2)",
-          height: "100%",
+          top: "50%",
+          transform: "translateY(-100%)",
+          width: "var(--1)",
+          height: "var(--1-25)",
           pointerEvents: "none",
           zIndex: 0,
         }}
-        viewBox="0 0 32 40"
-        preserveAspectRatio="none"
+        viewBox="0 0 16 20"
         fill="none"
       >
         <path
-          d="M 0 12 Q 0 20 16 20"
+          d="M 0 0 Q 0 20 16 20"
           stroke={lineColor}
           strokeWidth="1.5"
           strokeLinecap="round"
