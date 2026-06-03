@@ -1896,60 +1896,60 @@ export function AgentSandbox() {
           borderBottom: "1px solid var(--ui-border)",
           display: "flex",
           alignItems: "center",
-          gap: "var(--0-75)",
+          justifyContent: "space-between",
           flexShrink: 0,
           borderTopLeftRadius: "var(--card-radius-metric)",
           borderTopRightRadius: "var(--card-radius-metric)",
         }}>
-          <button
-            onClick={togglePanel}
-            title="Collapse panel (⌘\)"
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              padding: "var(--0-5)",
-              background: "transparent",
-              border: "none",
-              cursor: "pointer",
-              color: "var(--ui-text-2)",
-              borderRadius: "var(--radius-sm)",
-              flexShrink: 0,
-            }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-3)"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
-          >
-            <Icon name="chevron_right" size={16} />
-          </button>
-          <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0, flex: 1 }}>
+          <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             Counsel
           </h1>
-          <button
-            type="button"
-            onClick={() => setSessionsListOpen(true)}
-            aria-label="Chat history"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "transparent",
-              border: "none",
-              cursor: "pointer",
-              color: "var(--ui-text-2)",
-              padding: "var(--0-5)",
-              borderRadius: "var(--radius-sm)",
-              flexShrink: 0,
-            }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-3)"; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
-          >
-            <span
-              className="material-symbols-rounded"
-              style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
+            <button
+              type="button"
+              onClick={() => setSessionsListOpen(true)}
+              aria-label="Chat history"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "var(--ui-fill-2)",
+                border: "1px solid var(--ui-border)",
+                borderRadius: "var(--radius-md)",
+                width: "var(--icon-button-size)",
+                height: "var(--icon-button-size)",
+                cursor: "pointer",
+                color: "var(--ui-text-2)",
+                flexShrink: 0,
+              }}
             >
-              history
-            </span>
-          </button>
+              <span
+                className="material-symbols-rounded"
+                style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
+              >
+                forum
+              </span>
+            </button>
+            <button
+              onClick={togglePanel}
+              title="Collapse panel (⌘\)"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                justifyContent: "center",
+                background: "var(--ui-fill-2)",
+                border: "1px solid var(--ui-border)",
+                borderRadius: "var(--radius-md)",
+                width: "var(--icon-button-size)",
+                height: "var(--icon-button-size)",
+                cursor: "pointer",
+                color: "var(--ui-text-2)",
+                flexShrink: 0,
+              }}
+            >
+              <Icon name="chevron_right" size={16} />
+            </button>
+          </div>
         </div>
 
         {/* 650px column */}
