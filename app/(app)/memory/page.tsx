@@ -1955,7 +1955,7 @@ function MemoryPageInner() {
                     onEdit={(rule) => setEditingRule(rule as Rule)}
                   />
                 ) : (
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: "12px", alignContent: "flex-start" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(var(--card-min-width), 1fr))", gap: "12px" }}>
                     {sectionRules.map((rule) => (
                       <RuleCard
                         key={rule._id}
