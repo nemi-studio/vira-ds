@@ -1220,16 +1220,16 @@ function RelTokenRow({
           left: 0,
           top: "50%",
           transform: "translateY(-100%)",
-          width: "var(--1)",
-          height: "var(--1-25)",
+          width: "var(--0-75)",
+          height: "var(--0-75)",
           pointerEvents: "none",
           zIndex: 0,
         }}
-        viewBox="0 0 16 20"
+        viewBox="0 0 12 12"
         fill="none"
       >
         <path
-          d="M 0 0 Q 0 20 16 20"
+          d="M 0 0 Q 0 12 12 12"
           stroke={lineColor}
           strokeWidth="1.5"
           strokeLinecap="round"
