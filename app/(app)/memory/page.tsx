@@ -1492,7 +1492,7 @@ function MemoryPageInner() {
         }
         .memory-card {
           flex: 0 0 calc(25% - 12px);
-          min-width: 200px;
+          min-width: var(--card-min-width);
         }
         @media (max-width: 768px) {
           .memory-card { flex: 0 0 calc(50% - 8px); }

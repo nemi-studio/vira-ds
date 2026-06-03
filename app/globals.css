@@ -290,6 +290,7 @@
   --content-padding: var(--1);        /* 16px */
   --section-gap: var(--1-5);          /* 24px */
   --card-gap: var(--0-75);            /* 12px */
+  --card-min-width: 280px;
   --block-gap: var(--2);              /* 32px */
   --modal-padding: var(--1-5);        /* 24px */
   --modal-radius: 20px;

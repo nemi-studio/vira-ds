@@ -426,7 +426,7 @@ export function ColorGroupedSection({
             {!collapsed && (
               <div style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))",
+                gridTemplateColumns: "repeat(auto-fill, minmax(var(--card-min-width), 1fr))",
                 gap: "var(--card-gap)",
                 alignItems: "start",
                 paddingTop: "var(--0-5)",
