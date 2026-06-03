@@ -281,68 +281,33 @@ function SuggestedRelRow({
 
 function SuggestedRelationshipsTable({
   suggestions,
-  projectId,
   onStartReview,
 }: {
   suggestions: RelationshipSuggestionRecord[];
-  projectId: string;
   onStartReview: () => void;
 }) {
-  const [localActions, setLocalActions] = useState<Record<string, "accepted" | "dismissed">>({});
-  const [expandedId, setExpandedId] = useState<string | null>(null);
-
   if (suggestions.length === 0) return null;
 
-  const pendingCount = suggestions.filter((s) => !localActions[s._id]).length;
-
-  async function act(id: string, action: "accept" | "dismiss") {
-    setLocalActions((prev) => ({ ...prev, [id]: action === "accept" ? "accepted" : "dismissed" }));
-    setExpandedId((prev) => (prev === id ? null : prev));
-    try {
-      await fetch(`/api/projects/${projectId}/relationship-suggestions/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ action }),
-      });
-    } catch {}
-  }
-
   return (
-    <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden", display: "flex", flexDirection: "column", maxHeight: "45vh" }}>
-      {/* Count header */}
-      <div style={{ flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "10px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
-        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
-          {pendingCount} suggested {pendingCount === 1 ? "relationship" : "relationships"} to review
-        </span>
-        <button
-          type="button"
-          onClick={onStartReview}
-          style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
-        >
-          Start review →
-        </button>
-      </div>
-      {/* Column headers */}
-      <div style={{ flexShrink: 0, display: "grid", gridTemplateColumns: "minmax(80px, 140px) minmax(110px, 150px) minmax(80px, 140px) 1fr 90px 24px", gap: "12px", padding: "8px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
-        {["Source", "Relationship", "Target", "Rationale", "Status", ""].map((h) => (
-          <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
-        ))}
-      </div>
-      {/* Scrollable rows */}
-      <div style={{ overflowY: "auto", flex: "1 1 0" }}>
-        {suggestions.map((s, i) => (
-          <SuggestedRelRow
-            key={s._id}
-            suggestion={s}
-            localStatus={localActions[s._id] ?? "pending"}
-            isLast={i === suggestions.length - 1}
-            isExpanded={expandedId === s._id}
-            onToggle={() => setExpandedId((prev) => (prev === s._id ? null : s._id))}
-            onAct={act}
-          />
-        ))}
-      </div>
+    <div style={{
+      background: "var(--ui-fill-2)",
+      border: "1px solid var(--ui-border)",
+      borderRadius: "var(--card-radius-metric)",
+      padding: "var(--card-padding)",
+      display: "flex",
+      alignItems: "center",
+      justifyContent: "space-between",
+    }}>
+      <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
+        {suggestions.length} suggested {suggestions.length === 1 ? "relationship" : "relationships"} to review
+      </span>
+      <button
+        type="button"
+        onClick={onStartReview}
+        style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+      >
+        Start review →
+      </button>
     </div>
   );
 }
@@ -1996,13 +1961,12 @@ export function CompositionTab({
   return (
     <div style={{ padding: "var(--1-5, 24px)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
 
-      <SavedSuggestionsTable suggestions={validSavedSuggestions} onAct={handleSavedAction} />
-
       <SuggestedRelationshipsTable
         suggestions={validSuggestions}
-        projectId={projectId}
         onStartReview={() => setReviewMode(true)}
       />
+
+      <SavedSuggestionsTable suggestions={validSavedSuggestions} onAct={handleSavedAction} />
 
       {tokens.length === 0 ? (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", gap: "12px", border: "1px dashed var(--ui-border)", borderRadius: "var(--card-radius-list)" }}>
