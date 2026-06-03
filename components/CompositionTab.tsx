@@ -1220,30 +1220,24 @@ function RelTokenRow({
           left: 0,
           top: "50%",
           transform: "translateY(-50%)",
-          width: "var(--0-5)",
-          height: "var(--0-5)",
+          width: "var(--1)",
+          height: "var(--1)",
           pointerEvents: "none",
           zIndex: 0,
         }}
-        viewBox="0 0 8 8"
+        viewBox="0 0 16 16"
         fill="none"
       >
         <path
-          d="M 0 0 Q 0 8 8 8"
+          d="M 2 2 Q 2 14 14 14"
           stroke={lineColor}
           strokeWidth={1}
           strokeLinecap="round"
           fill="none"
         />
-        <circle cx="0" cy="0" r="2" fill={lineColor} />
-        <circle cx="8" cy="8" r="2" fill={lineColor} />
+        <circle cx="2" cy="2" r="2" fill={lineColor} />
+        <circle cx="14" cy="14" r="2" fill={lineColor} />
       </svg>
-      {/* Timeline node — sits on the vertical line */}
-      <span style={{
-        position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)",
-        width: 8, height: 8, borderRadius: "50%",
-        background: lineColor, flexShrink: 0, zIndex: 1, pointerEvents: "none",
-      }} />
       <TokenPreview rule={connectedToken} minPx={minPx} maxPx={maxPx} />
       <span style={{
         fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)",
