@@ -22,6 +22,6 @@ const AssetSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 AssetSchema.index({ userId: 1, projectId: 1, category: 1 });
-AssetSchema.index({ userId: 1, projectId: 1, name: 1 });
+AssetSchema.index({ userId: 1, projectId: 1, name: 1 }, { unique: true });
 
 export default mongoose.models.Asset || mongoose.model("Asset", AssetSchema);

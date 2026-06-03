@@ -66,7 +66,7 @@ const RuleSchema = new mongoose.Schema({
   },
 }, { timestamps: true });
 
-RuleSchema.index({ userId: 1, projectId: 1, name: 1 });
+RuleSchema.index({ userId: 1, projectId: 1, name: 1 }, { unique: true });
 RuleSchema.index({ userId: 1, projectId: 1, ruleLayer: 1 });
 
 export default mongoose.models.Rule || mongoose.model("Rule", RuleSchema);

@@ -29,25 +29,26 @@ export async function addRuleToVault(params: {
 
   const category = params.category ?? inferCategory(params.name);
 
-  // Create rule with the correct schema fields
-  const newRule = await Rule.create({
-    userId,
-    projectId,
-    name: params.name,
-    category: category,
-    property: params.name, // Use name as the property to check
-    value: params.value,
-  });
-
-  return {
-    success: true,
-    message: `Added ${params.name} to ${category} vault`,
-    rule: { 
-      name: newRule.name, 
-      value: newRule.value, 
-      category: newRule.category 
+  try {
+    const newRule = await Rule.create({
+      userId,
+      projectId,
+      name: params.name,
+      category: category,
+      property: params.name,
+      value: params.value,
+    });
+    return {
+      success: true,
+      message: `Added ${params.name} to ${category} vault`,
+      rule: { name: newRule.name, value: newRule.value, category: newRule.category }
+    };
+  } catch (err: any) {
+    if (err?.code === 11000) {
+      throw new Error(`A token named "${params.name}" already exists in this project — to change its value, ask me to update it instead`);
     }
-  };
+    throw err;
+  }
 }
 
 // Update an existing rule in the vault

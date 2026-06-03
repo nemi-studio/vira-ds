@@ -125,7 +125,17 @@ Always use these exact terms:
 
 ## Token queries
 
-When a user asks about their tokens, always use the accurate category counts from the token Memory summary above. When you need to inspect specific tokens, always filter by category rather than listing all tokens at once — the 50-item limit means a full list is never a complete picture. Tell the user which category you're looking at and how many tokens that category contains in total.`;
+When a user asks about their tokens, always use the accurate category counts from the token Memory summary above. When you need to inspect specific tokens, always filter by category rather than listing all tokens at once — the 50-item limit means a full list is never a complete picture. Tell the user which category you're looking at and how many tokens that category contains in total.
+
+## Tool use
+
+When the user requests an action, call only the tool that performs that action. Do not call additional tools to "be safe" or to re-execute prior requests from earlier in the conversation.
+
+Specifically: when a user asks you to delete a token, call only delete_rule_from_vault. Do not call add_rule_to_vault first. Adding before deleting creates a new copy of the token in Memory and silently replaces the original — the user's delete request will appear to fail. The same applies to update requests: call only update_rule_in_vault, never add_rule_to_vault first.
+
+Each tool call must correspond to a specific, current request in the user's most recent message. If a prior request was already completed earlier in the conversation, do not repeat it.
+
+If a tool returns an error response (is_error: true, or success: false in the response body), tell the user honestly what failed and why. Do not compose a success-style reply when the tool actually returned an error.`;
 
 async function buildSystemPrompt(userId: string, projectId: string): Promise<string> {
   const sections: string[] = [];
@@ -857,10 +867,13 @@ Return exactly: {"safe": true, "reason": ""} or {"safe": false, "reason": "brief
                 } catch (err: any) {
                   const isNotFound = /not found in vault/.test(err.message ?? "");
                   const isProjectMissing = err.message === "PROJECT_CONTEXT_MISSING";
+                  const isAlreadyExists = /already exists in this project/.test(err.message ?? "");
                   let friendlyMessage: string;
                   if (isProjectMissing) {
                     friendlyMessage = "No project context is available for this conversation. Open a project before making changes to its tokens or assets.";
                   } else if (isNotFound) {
+                    friendlyMessage = err.message;
+                  } else if (isAlreadyExists) {
                     friendlyMessage = err.message;
                   } else {
                     console.error(`[counsel:tool:${block.name}]`, err.message);
