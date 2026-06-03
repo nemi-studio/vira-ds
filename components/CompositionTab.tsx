@@ -1229,7 +1229,7 @@ function RelTokenRow({
         fill="none"
       >
         <path
-          d="M 0 0 V 4 A 16 16 0 0 1 16 20"
+          d="M 0 0 V 4 A 16 16 0 0 0 16 20"
           stroke={lineColor}
           strokeWidth="1.5"
           strokeLinecap="round"
