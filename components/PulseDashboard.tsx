@@ -610,48 +610,11 @@ export function PulseDashboard() {
           background: "var(--ui-fill-2)",
           border: "1px solid var(--ui-border)",
           borderRadius: "var(--card-radius-metric)",
-          padding: "16px",
+          padding: "var(--card-padding)",
           display: "flex",
           flexDirection: "column",
-          gap: "16px",
+          gap: "var(--card-gap)",
         }}>
-          {/* Metric strip */}
-          <div style={{ display: "flex", alignItems: "center", gap: 0 }}>
-            {/* Brand health */}
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--1-5)" }}>
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontWeight: 400 }}>
-                Brand health
-              </span>
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500 }}>
-                {currentScore != null ? `${currentScore}%` : "—"}
-              </span>
-            </div>
-
-            <div style={{ width: "1px", height: "24px", background: "var(--ui-border)", margin: "0 var(--1-5)" }} />
-
-            {/* Since last audit */}
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--1-5)" }}>
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontWeight: 400 }}>
-                Since last audit
-                <InfoTooltip text="Change in compliance score compared to your previous audit." />
-              </span>
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500 }}>
-                {deltaDisplay}
-              </span>
-            </div>
-
-            <div style={{ width: "1px", height: "24px", background: "var(--ui-border)", margin: "0 var(--1-5)" }} />
-
-            {/* Biggest drift */}
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--1-5)" }}>
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontWeight: 400 }}>
-                Biggest drift
-              </span>
-              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-1)", fontWeight: 500 }}>
-                {topCategory ? topCategory.category : "—"}
-              </span>
-            </div>
-          </div>
 
           {/* Chart header row */}
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -665,7 +628,7 @@ export function PulseDashboard() {
               Compliance
             </p>
 
-            <div className="vira-print-hide" style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+            <div className="vira-print-hide" style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
 
               {/* Project selector — local to the chart, does not change global nav */}
               <div ref={projectMenuRef} style={{ position: "relative" }}>
@@ -828,6 +791,61 @@ export function PulseDashboard() {
               ))}
             </div>
           )}
+
+          {/* Metric footer */}
+          <div style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            borderTop: "1px solid var(--ui-border)",
+            paddingTop: "var(--card-padding)",
+          }}>
+            {/* Brand health */}
+            <div style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "var(--0-5)",
+              alignItems: "flex-start",
+            }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontWeight: 400 }}>
+                Brand health
+              </span>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", color: "var(--ui-text-1)", fontWeight: 500 }}>
+                {currentScore != null ? `${currentScore}%` : "—"}
+              </span>
+            </div>
+
+            {/* Since last audit */}
+            <div style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "var(--0-5)",
+              alignItems: "flex-start",
+            }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontWeight: 400 }}>
+                Since last audit
+                <InfoTooltip text="Change in compliance score compared to your previous audit." />
+              </span>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", color: "var(--ui-text-1)", fontWeight: 500 }}>
+                {deltaDisplay}
+              </span>
+            </div>
+
+            {/* Biggest drift */}
+            <div style={{
+              display: "flex",
+              flexDirection: "column",
+              gap: "var(--0-5)",
+              alignItems: "flex-start",
+            }}>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", fontWeight: 400 }}>
+                Biggest drift
+              </span>
+              <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", color: "var(--ui-text-1)", fontWeight: 500 }}>
+                {topCategory ? topCategory.category : "—"}
+              </span>
+            </div>
+          </div>
         </div>
 
         {/* ── Part 3: Top offenders (collapsible) ─────────────────────────── */}
