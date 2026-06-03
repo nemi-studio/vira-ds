@@ -20,20 +20,23 @@ interface ViraPanelContextValue {
 const ViraPanelContext = createContext<ViraPanelContextValue | null>(null);
 
 export function ViraPanelProvider({ children }: { children: ReactNode }) {
-  const [panelState, setPanelStateValue] = useState<PanelState>("expanded");
-  const [panelWidth, setPanelWidthValue] = useState<number>(480);
+  const [panelState, setPanelStateValue] = useState<PanelState>(() => {
+    if (typeof window === "undefined") return "expanded";
+    const saved = localStorage.getItem(STORAGE_KEY);
+    return (saved && VALID_STATES.includes(saved as PanelState))
+      ? (saved as PanelState)
+      : "expanded";
+  });
 
-  useEffect(() => {
-    const savedState = localStorage.getItem(STORAGE_KEY);
-    if (savedState && VALID_STATES.includes(savedState as PanelState)) {
-      setPanelStateValue(savedState as PanelState);
+  const [panelWidth, setPanelWidthValue] = useState<number>(() => {
+    if (typeof window === "undefined") return 480;
+    const saved = localStorage.getItem(WIDTH_KEY);
+    if (saved) {
+      const w = Number(saved);
+      if (!isNaN(w) && w >= 320 && w <= 720) return w;
     }
-    const savedWidth = localStorage.getItem(WIDTH_KEY);
-    if (savedWidth) {
-      const w = Number(savedWidth);
-      if (!isNaN(w) && w >= 320 && w <= 720) setPanelWidthValue(w);
-    }
-  }, []);
+    return 480;
+  });
 
   function setPanelState(state: PanelState) {
     setPanelStateValue(state);
