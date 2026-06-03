@@ -20,9 +20,10 @@ export async function addRuleToVault(params: {
   value: string;
   category?: string;
   description?: string;
-}): Promise<VaultActionResult> {
+}, projectId: string): Promise<VaultActionResult> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  if (!projectId) throw new Error("PROJECT_CONTEXT_MISSING");
 
   await connectToDB();
 
@@ -31,6 +32,7 @@ export async function addRuleToVault(params: {
   // Create rule with the correct schema fields
   const newRule = await Rule.create({
     userId,
+    projectId,
     name: params.name,
     category: category,
     property: params.name, // Use name as the property to check
@@ -54,13 +56,14 @@ export async function updateRuleInVault(params: {
   newValue?: string;
   newCategory?: string;
   newDescription?: string;
-}): Promise<VaultActionResult> {
+}, projectId: string): Promise<VaultActionResult> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  if (!projectId) throw new Error("PROJECT_CONTEXT_MISSING");
 
   await connectToDB();
 
-  const rule = await Rule.findOne({ userId, name: params.name });
+  const rule = await Rule.findOne({ userId, projectId, name: params.name });
   
   if (!rule) {
     throw new Error(`Rule "${params.name}" not found in vault`);
@@ -87,15 +90,16 @@ export async function updateRuleInVault(params: {
 }
 
 // Delete a rule from the vault
-export async function deleteRuleFromVault(params: { 
-  name: string 
-}): Promise<VaultActionResult> {
+export async function deleteRuleFromVault(params: {
+  name: string
+}, projectId: string): Promise<VaultActionResult> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  if (!projectId) throw new Error("PROJECT_CONTEXT_MISSING");
 
   await connectToDB();
 
-  const result = await Rule.deleteOne({ userId, name: params.name });
+  const result = await Rule.deleteOne({ userId, projectId, name: params.name });
   
   if (result.deletedCount === 0) {
     throw new Error(`Rule "${params.name}" not found in vault`);
@@ -108,17 +112,18 @@ export async function deleteRuleFromVault(params: {
 }
 
 // List all rules in the vault (optionally filtered by category)
-export async function listVaultRules(params?: { 
-  category?: string 
-}): Promise<VaultActionResult> {
+export async function listVaultRules(params: {
+  category?: string
+}, projectId: string): Promise<VaultActionResult> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  if (!projectId) throw new Error("PROJECT_CONTEXT_MISSING");
 
   await connectToDB();
 
-  const query: Record<string, any> = { userId };
-  
-  if (params?.category) {
+  const query: Record<string, any> = { userId, projectId };
+
+  if (params.category) {
     query.category = params.category;
   }
 

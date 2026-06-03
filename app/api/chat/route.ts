@@ -821,25 +821,32 @@ Return exactly: {"safe": true, "reason": ""} or {"safe": false, "reason": "brief
 
                   console.log(`Executing tool: ${block.name}`, block.input);
 
-                  switch (block.name) {
-                    case "add_rule_to_vault":
-                      toolResult = await addRuleToVault(block.input);
-                      break;
-                    case "update_rule_in_vault":
-                      toolResult = await updateRuleInVault(block.input);
-                      break;
-                    case "delete_rule_from_vault":
-                      toolResult = await deleteRuleFromVault(block.input);
-                      break;
-                    case "list_vault_rules":
-                      toolResult = await listVaultRules(block.input);
-                      break;
-                    case "list_vault_assets":
-                      toolResult = await listVaultAssets(block.input);
-                      break;
-                    case "get_asset_by_name":
-                      toolResult = await getAssetByName(block.input);
-                      break;
+                  if (!projectId) {
+                    toolResult = {
+                      success: false,
+                      message: "No project context is available for this conversation. Open a project before making changes to its tokens or assets.",
+                    };
+                  } else {
+                    switch (block.name) {
+                      case "add_rule_to_vault":
+                        toolResult = await addRuleToVault(block.input, projectId);
+                        break;
+                      case "update_rule_in_vault":
+                        toolResult = await updateRuleInVault(block.input, projectId);
+                        break;
+                      case "delete_rule_from_vault":
+                        toolResult = await deleteRuleFromVault(block.input, projectId);
+                        break;
+                      case "list_vault_rules":
+                        toolResult = await listVaultRules(block.input, projectId);
+                        break;
+                      case "list_vault_assets":
+                        toolResult = await listVaultAssets(block.input, projectId);
+                        break;
+                      case "get_asset_by_name":
+                        toolResult = await getAssetByName(block.input, projectId);
+                        break;
+                    }
                   }
 
                   toolResults.push({
@@ -848,11 +855,21 @@ Return exactly: {"safe": true, "reason": ""} or {"safe": false, "reason": "brief
                     content: JSON.stringify(toolResult)
                   });
                 } catch (err: any) {
-                  console.error("Tool execution error:", err);
+                  const isNotFound = /not found in vault/.test(err.message ?? "");
+                  const isProjectMissing = err.message === "PROJECT_CONTEXT_MISSING";
+                  let friendlyMessage: string;
+                  if (isProjectMissing) {
+                    friendlyMessage = "No project context is available for this conversation. Open a project before making changes to its tokens or assets.";
+                  } else if (isNotFound) {
+                    friendlyMessage = err.message;
+                  } else {
+                    console.error(`[counsel:tool:${block.name}]`, err.message);
+                    friendlyMessage = "Something went wrong — please try again.";
+                  }
                   toolResults.push({
                     type: "tool_result",
                     tool_use_id: block.id,
-                    content: JSON.stringify({ success: false, message: err.message }),
+                    content: JSON.stringify({ success: false, message: friendlyMessage }),
                     is_error: true
                   });
                 }

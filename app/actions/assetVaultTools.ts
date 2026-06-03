@@ -13,17 +13,18 @@ type AssetActionResult = {
 };
 
 // List assets in vault
-export async function listVaultAssets(params?: {
+export async function listVaultAssets(params: {
   category?: string;
-}): Promise<AssetActionResult> {
+}, projectId: string): Promise<AssetActionResult> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  if (!projectId) throw new Error("PROJECT_CONTEXT_MISSING");
 
   await connectToDB();
 
-  const query: Record<string, any> = { userId };
-  
-  if (params?.category) {
+  const query: Record<string, any> = { userId, projectId };
+
+  if (params.category) {
     query.category = params.category;
   }
 
@@ -48,13 +49,14 @@ export async function listVaultAssets(params?: {
 // Get asset details by name
 export async function getAssetByName(params: {
   name: string;
-}): Promise<AssetActionResult> {
+}, projectId: string): Promise<AssetActionResult> {
   const { userId } = await auth();
   if (!userId) throw new Error("Unauthorized");
+  if (!projectId) throw new Error("PROJECT_CONTEXT_MISSING");
 
   await connectToDB();
 
-  const asset = await Asset.findOne({ userId, name: params.name }).lean();
+  const asset = await Asset.findOne({ userId, projectId, name: params.name }).lean();
 
   if (!asset) {
     throw new Error(`Asset "${params.name}" not found in vault`);
