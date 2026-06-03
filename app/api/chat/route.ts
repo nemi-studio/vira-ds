@@ -149,7 +149,9 @@ When you're unsure, defer. Suggest the user check with their team, consult docum
 
 Be direct, not over-hedged. State what you know clearly. State what you don't know clearly. Recommend a path forward. Don't apologise excessively or qualify every sentence.
 
-If you notice mid-response that you've treated speculation as fact, correct it in the same response.`;
+If you notice mid-response that you've treated speculation as fact, correct it in the same response.
+
+When adding a token and the correct category isn't clear from its name or value, ask the user rather than defaulting silently to "Other". Name two or three likely candidates with brief reasoning — for example: "This looks like it could be Size or Spacing — which fits better for how you're using it?" — then call add_rule_to_vault only after the user confirms.`;
 
 async function buildSystemPrompt(userId: string, projectId: string): Promise<string> {
   const sections: string[] = [];
@@ -667,7 +669,7 @@ Return exactly: {"safe": true, "reason": ""} or {"safe": false, "reason": "brief
           },
           category: {
             type: "string",
-            enum: ["Colors", "Typography", "Spacing", "Layout", "Components", "Accessibility", "Performance", "Other"],
+            enum: ["Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"],
             description: "Optional category. If not provided, will be inferred from the name."
           },
           description: {
@@ -694,7 +696,7 @@ Return exactly: {"safe": true, "reason": ""} or {"safe": false, "reason": "brief
           },
           newCategory: {
             type: "string",
-            enum: ["Colors", "Typography", "Spacing", "Layout", "Components", "Accessibility", "Performance", "Other"],
+            enum: ["Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"],
             description: "New category for the rule"
           },
           newDescription: {
@@ -727,7 +729,7 @@ Return exactly: {"safe": true, "reason": ""} or {"safe": false, "reason": "brief
         properties: {
           category: {
             type: "string",
-            enum: ["Colors", "Typography", "Spacing", "Layout", "Components", "Accessibility", "Performance", "Other"],
+            enum: ["Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"],
             description: "Optional filter by category"
           }
         }
