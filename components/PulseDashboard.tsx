@@ -795,13 +795,14 @@ export function PulseDashboard() {
           {/* Metric footer */}
           <div style={{
             display: "flex",
-            justifyContent: "space-between",
+            gap: "var(--card-gap)",
             alignItems: "flex-start",
             borderTop: "1px solid var(--ui-border)",
             paddingTop: "var(--card-padding)",
           }}>
             {/* Brand health */}
             <div style={{
+              flex: 1,
               display: "flex",
               flexDirection: "column",
               gap: "var(--0-5)",
@@ -817,6 +818,7 @@ export function PulseDashboard() {
 
             {/* Since last audit */}
             <div style={{
+              flex: 1,
               display: "flex",
               flexDirection: "column",
               gap: "var(--0-5)",
@@ -833,6 +835,7 @@ export function PulseDashboard() {
 
             {/* Biggest drift */}
             <div style={{
+              flex: 1,
               display: "flex",
               flexDirection: "column",
               gap: "var(--0-5)",
