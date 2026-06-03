@@ -1219,21 +1219,24 @@ function RelTokenRow({
           position: "absolute",
           left: 0,
           top: "50%",
-          transform: "translateY(-100%)",
-          width: "var(--0-75)",
-          height: "var(--0-75)",
+          transform: "translateY(-50%)",
+          width: "var(--0-5)",
+          height: "var(--0-5)",
           pointerEvents: "none",
           zIndex: 0,
         }}
-        viewBox="0 0 12 12"
+        viewBox="0 0 8 8"
         fill="none"
       >
         <path
-          d="M 0 0 Q 0 12 12 12"
+          d="M 0 0 Q 0 8 8 8"
           stroke={lineColor}
-          strokeWidth="1.5"
+          strokeWidth={1}
           strokeLinecap="round"
+          fill="none"
         />
+        <circle cx="0" cy="0" r="2" fill={lineColor} />
+        <circle cx="8" cy="8" r="2" fill={lineColor} />
       </svg>
       {/* Timeline node — sits on the vertical line */}
       <span style={{
