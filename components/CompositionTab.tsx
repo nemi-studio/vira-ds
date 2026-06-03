@@ -1207,7 +1207,7 @@ function RelTokenRow({
       style={{
         position: "relative",
         display: "flex", alignItems: "center", gap: "var(--0-75)",
-        minHeight: 64, padding: "0 16px 0 40px",
+        padding: "var(--0-75)",
         background: hovered ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
         transition: "background 100ms ease",
       }}
@@ -1216,27 +1216,23 @@ function RelTokenRow({
       <svg
         aria-hidden="true"
         style={{
-          position: "absolute",
-          left: 0,
-          top: "50%",
-          transform: "translateY(-50%)",
-          width: "var(--1)",
-          height: "var(--1)",
+          width: "var(--1-25)",
+          height: "var(--1-25)",
+          flexShrink: 0,
           pointerEvents: "none",
-          zIndex: 0,
         }}
-        viewBox="0 0 16 16"
+        viewBox="0 0 20 20"
         fill="none"
       >
         <path
-          d="M 2 2 Q 2 14 14 14"
+          d="M 2 2 Q 2 18 18 18"
           stroke={lineColor}
           strokeWidth={1}
           strokeLinecap="round"
           fill="none"
         />
         <circle cx="2" cy="2" r="2" fill={lineColor} />
-        <circle cx="14" cy="14" r="2" fill={lineColor} />
+        <circle cx="18" cy="18" r="2" fill={lineColor} />
       </svg>
       <TokenPreview rule={connectedToken} minPx={minPx} maxPx={maxPx} />
       <span style={{
