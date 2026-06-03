@@ -1212,6 +1212,29 @@ function RelTokenRow({
         transition: "background 100ms ease",
       }}
     >
+      {/* Quarter-circle branch connector from row top-left to dot */}
+      <svg
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          left: 0,
+          top: 0,
+          width: "var(--2)",
+          height: "100%",
+          pointerEvents: "none",
+          zIndex: 0,
+        }}
+        viewBox="0 0 32 40"
+        preserveAspectRatio="none"
+        fill="none"
+      >
+        <path
+          d="M 0 0 V 4 A 16 16 0 0 1 16 20"
+          stroke={lineColor}
+          strokeWidth="1.5"
+          strokeLinecap="round"
+        />
+      </svg>
       {/* Timeline node — sits on the vertical line */}
       <span style={{
         position: "absolute", left: 13, top: "50%", transform: "translateY(-50%)",
