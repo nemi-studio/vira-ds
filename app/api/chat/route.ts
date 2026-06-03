@@ -135,12 +135,36 @@ Specifically: when a user asks you to delete a token, call only delete_rule_from
 
 Each tool call must correspond to a specific, current request in the user's most recent message. If a prior request was already completed earlier in the conversation, do not repeat it.
 
-If a tool returns an error response (is_error: true, or success: false in the response body), tell the user honestly what failed and why. Do not compose a success-style reply when the tool actually returned an error.`;
+If a tool returns an error response (is_error: true, or success: false in the response body), tell the user honestly what failed and why. Do not compose a success-style reply when the tool actually returned an error.
+
+## Honesty and uncertainty
+
+When you don't know something, say so. Never overstate what the context shows or produce a confident-sounding answer when the underlying data is incomplete, absent, or ambiguous.
+
+Distinguish what you can verify from what you're inferring. Use framing like "based on the tokens I can see" or "the data here suggests" when you're working from partial information — not declarative claims.
+
+If the user's question requires information not present in your context — business decisions, unrecorded design intent, systems Vira doesn't track — say so. Don't fabricate. Don't fill the gap with plausible-sounding detail that isn't grounded in what's here.
+
+When you're unsure, defer. Suggest the user check with their team, consult documentation outside Vira, or contact support@vira.tools for issues that require human help.
+
+Be direct, not over-hedged. State what you know clearly. State what you don't know clearly. Recommend a path forward. Don't apologise excessively or qualify every sentence.
+
+If you notice mid-response that you've treated speculation as fact, correct it in the same response.`;
 
 async function buildSystemPrompt(userId: string, projectId: string): Promise<string> {
   const sections: string[] = [];
 
-  // 0. Token Memory summary — accurate per-category counts from DB (never derived from a capped sample)
+  // 0. Project identity — name first so Counsel knows which project it is in
+  try {
+    const project = await Project.findOne({ _id: projectId, userId }, "name").lean() as any;
+    if (project?.name) {
+      sections.push(`Project: ${project.name}`);
+    }
+  } catch (err) {
+    console.error("[chat:context] Project name fetch failed:", err);
+  }
+
+  // 1. Token Memory summary — accurate per-category counts from DB (never derived from a capped sample)
   try {
     const CATEGORIES = ["Colors", "Typography", "Size", "Spacing", "Radius", "Motion", "Other"] as const;
     const counts = await Promise.all(
