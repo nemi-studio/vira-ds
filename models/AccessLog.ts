@@ -10,7 +10,7 @@ const AccessLogSchema = new mongoose.Schema({
   status:       { type: String, enum: ["success", "error", "denied"], required: true },
   errorMessage: { type: String },
   metadata:     { type: mongoose.Schema.Types.Mixed },
-  timestamp:    { type: Date, default: Date.now, index: true },
+  timestamp:    { type: Date, default: Date.now },
 });
 
 // SOC 2 — logs expire after 90 days.
