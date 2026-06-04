@@ -96,6 +96,7 @@ function ScanHistoryRow({
   isLast,
   isExpanded,
   expandedFixes,
+  appliedFixes,
   githubConnected,
   onToggle,
   onFixUpdate,
@@ -104,6 +105,7 @@ function ScanHistoryRow({
   isLast: boolean;
   isExpanded: boolean;
   expandedFixes: CounselFix[];
+  appliedFixes: CounselFix[];
   githubConnected: boolean;
   onToggle: () => void;
   onFixUpdate: (id: string, patch: Partial<CounselFix>) => void;
@@ -111,8 +113,6 @@ function ScanHistoryRow({
   const [exportCopied, setExportCopied] = useState(false);
   const [ghInputOpen, setGhInputOpen] = useState(false);
   const [ghRepoUrl, setGhRepoUrl] = useState("");
-  const appliedFixes = expandedFixes.filter((f) => f.status === "applied");
-
   const [closedCategories, setClosedCategories] = useState<Set<string>>(new Set());
 
   const [selectedFixIds, setSelectedFixIds] = useState<Set<string>>(new Set());
@@ -1221,6 +1221,7 @@ export default function RecordDashboard({ userId }: { userId: string }) {
               {scanHistory.map((scan, i) => {
                 const rowFixes = counselFixes.filter((f) => f.auditHistoryId === scan._id);
                 const visibleFixes = filter === "all" ? rowFixes : rowFixes.filter((f) => f.status === filter);
+                const appliedFixesForScan = rowFixes.filter((f) => f.status === "applied");
                 return (
                   <ScanHistoryRow
                     key={scan._id}
@@ -1228,6 +1229,7 @@ export default function RecordDashboard({ userId }: { userId: string }) {
                     isLast={i === scanHistory.length - 1}
                     isExpanded={expandedScanId === scan._id}
                     expandedFixes={visibleFixes}
+                    appliedFixes={appliedFixesForScan}
                     githubConnected={githubConnected}
                     onToggle={() => setExpandedScanId(expandedScanId === scan._id ? null : scan._id)}
                     onFixUpdate={handleCounselFixUpdate}

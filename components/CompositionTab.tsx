@@ -1250,7 +1250,7 @@ function TokenRelationshipView({
                 {entries.map(({ rel, connectedToken }, i) => (
                   <div
                     key={rel._id}
-                    style={{ borderBottom: i < entries.length - 1 ? "1px solid var(--ui-border)" : "none" }}
+                    style={{ position: "relative", borderBottom: i < entries.length - 1 ? "1px solid var(--ui-border)" : "none" }}
                   >
                     <RelTokenRow
                       connectedToken={connectedToken}

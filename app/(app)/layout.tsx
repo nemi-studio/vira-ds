@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, useRef, useEffect } from "react";
+import { Suspense, useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
 import Sidebar from "@/components/Sidebar";
 import SearchOverlay from "@/components/SearchOverlay";
@@ -27,16 +27,17 @@ function AppShell({ children }: { children: React.ReactNode }) {
   const { panelState, setPanelState, setPanelStateEphemeral, panelWidth, setPanelWidth } = useViraPanel();
   const [isDragging, setIsDragging] = useState(false);
   const pathname = usePathname();
-  const previousStateRef = useRef<PanelState | null>(null);
-
   useEffect(() => {
     const isSettings = pathname.startsWith("/account");
     if (isSettings && panelState !== "hidden") {
-      previousStateRef.current = panelState;
+      localStorage.setItem("vira-panel-previous-state", panelState);
       setPanelStateEphemeral("hidden");
-    } else if (!isSettings && previousStateRef.current) {
-      setPanelStateEphemeral(previousStateRef.current);
-      previousStateRef.current = null;
+    } else if (!isSettings) {
+      const previous = localStorage.getItem("vira-panel-previous-state");
+      if (previous) {
+        setPanelStateEphemeral(previous as "expanded" | "hidden");
+        localStorage.removeItem("vira-panel-previous-state");
+      }
     }
   }, [pathname]);
 
