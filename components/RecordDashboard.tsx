@@ -420,7 +420,7 @@ function ScanHistoryRow({
           )}
 
           {appliedFixes.length > 0 && (
-            <div style={{ borderTop: "1px solid var(--ui-border)", padding: "var(--0-5) var(--1)", display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
+            <div style={{ borderTop: "1px solid var(--ui-border)", padding: "var(--0-5) var(--1)", display: "flex", flexDirection: "column", gap: "var(--0-5)", background: "var(--ui-fill-2)" }}>
               {/* Button row */}
               <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "var(--0-5)" }}>
                 <button
