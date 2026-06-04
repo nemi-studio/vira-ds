@@ -115,6 +115,26 @@ function ScanHistoryRow({
 
   const [closedCategories, setClosedCategories] = useState<Set<string>>(new Set());
 
+  const [selectedFixIds, setSelectedFixIds] = useState<Set<string>>(new Set());
+
+  const toggleFixSelection = (fixId: string) => {
+    setSelectedFixIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(fixId)) next.delete(fixId);
+      else next.add(fixId);
+      return next;
+    });
+  };
+
+  const clearSelection = () => setSelectedFixIds(new Set());
+
+  const handleBulkAction = (status: "applied" | "dismissed") => {
+    selectedFixIds.forEach((fixId) => {
+      onFixUpdate(fixId, { status });
+    });
+    setSelectedFixIds(new Set());
+  };
+
   const toggleCategory = (cat: string) => {
     setClosedCategories((prev) => {
       const next = new Set(prev);
@@ -221,6 +241,75 @@ function ScanHistoryRow({
           borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
           background: "var(--ui-fill-1)",
         }}>
+          {selectedFixIds.size > 0 && (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "var(--0-5) var(--1)",
+                background: "var(--ui-fill-3)",
+                borderBottom: "1px solid var(--ui-border)",
+                gap: "var(--0-5)",
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  color: "var(--ui-text-1)",
+                }}
+              >
+                {selectedFixIds.size} selected
+              </span>
+              <div style={{ display: "flex", gap: "var(--0-5)" }}>
+                <button
+                  onClick={() => handleBulkAction("applied")}
+                  style={{
+                    padding: "var(--0-25) var(--0-75)",
+                    background: "var(--primary-500)",
+                    color: "var(--ui-fill-1)",
+                    border: "none",
+                    borderRadius: "var(--radius-pill)",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-small)",
+                    cursor: "pointer",
+                  }}
+                >
+                  Approve {selectedFixIds.size}
+                </button>
+                <button
+                  onClick={() => handleBulkAction("dismissed")}
+                  style={{
+                    padding: "var(--0-25) var(--0-75)",
+                    background: "transparent",
+                    color: "var(--ui-text-1)",
+                    border: "1px solid var(--ui-border)",
+                    borderRadius: "var(--radius-pill)",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-small)",
+                    cursor: "pointer",
+                  }}
+                >
+                  Dismiss {selectedFixIds.size}
+                </button>
+                <button
+                  onClick={clearSelection}
+                  style={{
+                    padding: "var(--0-25) var(--0-75)",
+                    background: "transparent",
+                    color: "var(--ui-text-2)",
+                    border: "none",
+                    cursor: "pointer",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-small)",
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+            </div>
+          )}
           {expandedFixes.length === 0 ? (
             <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "var(--0-75) var(--1)", margin: 0 }}>
               No fixes from this scan. Fixes will appear here after saving from Counsel.
@@ -273,6 +362,8 @@ function ScanHistoryRow({
                         fix={fix}
                         isLast={isLastCategory && i === fixes.length - 1}
                         onUpdate={onFixUpdate}
+                        isSelected={selectedFixIds.has(fix._id)}
+                        onToggleSelect={() => toggleFixSelection(fix._id)}
                       />
                     ))}
                 </div>
@@ -722,10 +813,14 @@ function CounselFixRow({
   fix,
   isLast,
   onUpdate,
+  isSelected,
+  onToggleSelect,
 }: {
   fix: CounselFix;
   isLast: boolean;
   onUpdate: (id: string, patch: Partial<CounselFix>) => void;
+  isSelected: boolean;
+  onToggleSelect: () => void;
 }) {
   return (
     <div
@@ -735,11 +830,24 @@ function CounselFixRow({
         gap: "var(--0-75)",
         padding: "var(--0-5) var(--1)",
         borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
-        background: "var(--ui-fill-2)",
+        background: isSelected ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
         opacity: fix.status === "dismissed" || fix.staleness === "token_removed" ? 0.55 : 1,
         transition: "opacity 150ms ease",
       }}
     >
+      <input
+        type="checkbox"
+        checked={isSelected}
+        onChange={onToggleSelect}
+        style={{
+          flexShrink: 0,
+          accentColor: "var(--primary-500)",
+          cursor: "pointer",
+          margin: 0,
+          width: 16,
+          height: 16,
+        }}
+      />
 
       {/* Token found — reason surfaces as tooltip */}
       <span
