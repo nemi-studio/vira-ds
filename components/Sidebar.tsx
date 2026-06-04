@@ -10,6 +10,8 @@ import { useSearch } from "@/lib/context/SearchContext";
 import ProjectSelector from "@/components/ProjectSelector";
 import { Icon } from "@/components/Icon";
 import { IconButton, NavIcon } from "@/components/ui";
+import { TierPill } from "@/components/TierPill";
+import type { Tier } from "@/lib/getTier";
 
 type SidebarState = "main" | "settings";
 
@@ -407,6 +409,25 @@ export default function Sidebar() {
   const [settingsBtnHovered, setSettingsBtnHovered] = useState(false);
   const [backBtnHovered, setBackBtnHovered] = useState(false);
 
+  const [tier, setTier] = useState<Tier | null>(null);
+
+  useEffect(() => {
+    fetch("/api/subscription")
+      .then(async (res) => {
+        if (!res.ok) { setTier("free"); return; }
+        const data = await res.json();
+        const plan = data?.plan;
+        if (plan === "pro" || plan === "enterprise") {
+          setTier(plan);
+        } else {
+          setTier("free");
+        }
+      })
+      .catch(() => {
+        // Network/server error — leave tier null, render no pill.
+      });
+  }, []);
+
   const prevPathname = useRef(pathname);
 
   // On mount: enter settings panel if page loaded directly at /account.
@@ -459,9 +480,10 @@ export default function Sidebar() {
 
       {/* ZONE 1 — Logo + Search (always visible) */}
       <div style={{ padding: "24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
-        <div>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--0-75)" }}>
           <Image src="/vira-logo-dark.svg" alt="Vira" width={80} height={32} className="dark:hidden" />
           <Image src="/vira-logo-light.svg" alt="Vira" width={80} height={32} className="hidden dark:block" />
+          {tier && <TierPill tier={tier} />}
         </div>
         <button
           type="button"
