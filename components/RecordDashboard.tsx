@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip, PageSection } from "@/components/ui";
@@ -113,6 +113,37 @@ function ScanHistoryRow({
   const [ghRepoUrl, setGhRepoUrl] = useState("");
   const appliedFixes = expandedFixes.filter((f) => f.status === "applied");
 
+  const [closedCategories, setClosedCategories] = useState<Set<string>>(new Set());
+
+  const toggleCategory = (cat: string) => {
+    setClosedCategories((prev) => {
+      const next = new Set(prev);
+      if (next.has(cat)) next.delete(cat);
+      else next.add(cat);
+      return next;
+    });
+  };
+
+  const groupedFixes = useMemo(() => {
+    const groups: Record<string, CounselFix[]> = {};
+    for (const fix of expandedFixes) {
+      const cat = fix.category || "Other";
+      if (!groups[cat]) groups[cat] = [];
+      groups[cat].push(fix);
+    }
+    for (const cat of Object.keys(groups)) {
+      groups[cat].sort((a, b) =>
+        (a.tokenFound || "").localeCompare(b.tokenFound || "")
+      );
+    }
+    return groups;
+  }, [expandedFixes]);
+
+  const categoryOrder = useMemo(
+    () => Object.keys(groupedFixes).sort(),
+    [groupedFixes]
+  );
+
   function handleExport() {
     const date = new Date(scan.createdAt).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" });
     const header = `/* Applied fixes — ${scan.targetIdentifier} ${date} */`;
@@ -175,14 +206,58 @@ function ScanHistoryRow({
               No fixes from this scan. Fixes will appear here after saving from Counsel.
             </p>
           ) : (
-            expandedFixes.map((fix, i) => (
-              <CounselFixRow
-                key={fix._id}
-                fix={fix}
-                isLast={i === expandedFixes.length - 1}
-                onUpdate={onFixUpdate}
-              />
-            ))
+            categoryOrder.map((cat, catIdx) => {
+              const fixes = groupedFixes[cat];
+              const isOpen = !closedCategories.has(cat);
+              const isLastCategory = catIdx === categoryOrder.length - 1;
+              return (
+                <div key={cat}>
+                  <button
+                    onClick={() => toggleCategory(cat)}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      padding: "8px 16px",
+                      background: "var(--ui-fill-2)",
+                      border: "none",
+                      borderBottom: "1px solid var(--ui-border)",
+                      cursor: "pointer",
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-small)",
+                      color: "var(--ui-text-1)",
+                      textAlign: "left",
+                    }}
+                  >
+                    <span>
+                      {cat}{" "}
+                      <span style={{ color: "var(--ui-text-2)" }}>· {fixes.length}</span>
+                    </span>
+                    <span
+                      style={{
+                        display: "inline-block",
+                        transform: isOpen ? "rotate(90deg)" : "rotate(0deg)",
+                        transition: "transform 120ms ease",
+                        color: "var(--ui-text-2)",
+                      }}
+                      aria-hidden
+                    >
+                      ›
+                    </span>
+                  </button>
+                  {isOpen &&
+                    fixes.map((fix, i) => (
+                      <CounselFixRow
+                        key={fix._id}
+                        fix={fix}
+                        isLast={isLastCategory && i === fixes.length - 1}
+                        onUpdate={onFixUpdate}
+                      />
+                    ))}
+                </div>
+              );
+            })
           )}
 
           {appliedFixes.length > 0 && (
@@ -645,23 +720,6 @@ function CounselFixRow({
         transition: "opacity 150ms ease",
       }}
     >
-      {/* Category chip */}
-      <span style={{
-        flexShrink: 0,
-        width: 80,
-        fontFamily: "var(--font-jakarta)",
-        fontSize: "var(--text-small)",
-        color: "var(--ui-text-2)",
-        background: "var(--ui-fill-4)",
-        borderRadius: "var(--radius-pill)",
-        padding: "2px 8px",
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
-        display: "inline-block",
-      }}>
-        {fix.category}
-      </span>
 
       {/* Token found — reason surfaces as tooltip */}
       <span
