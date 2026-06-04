@@ -135,6 +135,21 @@ function ScanHistoryRow({
     setSelectedFixIds(new Set());
   };
 
+  const toggleCategorySelection = (cat: string) => {
+    const fixIds = (groupedFixes[cat] || []).map((f) => f._id);
+    const allSelected =
+      fixIds.length > 0 && fixIds.every((id) => selectedFixIds.has(id));
+    setSelectedFixIds((prev) => {
+      const next = new Set(prev);
+      if (allSelected) {
+        fixIds.forEach((id) => next.delete(id));
+      } else {
+        fixIds.forEach((id) => next.add(id));
+      }
+      return next;
+    });
+  };
+
   const toggleCategory = (cat: string) => {
     setClosedCategories((prev) => {
       const next = new Set(prev);
@@ -319,42 +334,77 @@ function ScanHistoryRow({
               const fixes = groupedFixes[cat];
               const isOpen = !closedCategories.has(cat);
               const isLastCategory = catIdx === categoryOrder.length - 1;
+              const fixIdsInCategory = fixes.map((f) => f._id);
+              const selectedCountInCategory = fixIdsInCategory.filter(
+                (id) => selectedFixIds.has(id)
+              ).length;
+              const allInCategorySelected =
+                selectedCountInCategory === fixIdsInCategory.length &&
+                fixIdsInCategory.length > 0;
+              const someInCategorySelected =
+                selectedCountInCategory > 0 && !allInCategorySelected;
               return (
                 <div key={cat}>
-                  <button
-                    onClick={() => toggleCategory(cat)}
+                  <div
                     style={{
-                      width: "100%",
                       display: "flex",
                       alignItems: "center",
-                      justifyContent: "space-between",
                       padding: "var(--0-5) var(--1)",
                       background: "var(--ui-fill-2)",
-                      border: "none",
                       borderBottom: "1px solid var(--ui-border)",
-                      cursor: "pointer",
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-small)",
-                      color: "var(--ui-text-1)",
-                      textAlign: "left",
+                      gap: "var(--0-5)",
                     }}
                   >
-                    <span>
-                      {cat}{" "}
-                      <span style={{ color: "var(--ui-text-2)" }}>· {fixes.length}</span>
-                    </span>
-                    <span
-                      style={{
-                        display: "inline-block",
-                        transform: isOpen ? "rotate(90deg)" : "rotate(0deg)",
-                        transition: "transform 120ms ease",
-                        color: "var(--ui-text-2)",
+                    <input
+                      type="checkbox"
+                      checked={allInCategorySelected}
+                      ref={(node) => {
+                        if (node) node.indeterminate = someInCategorySelected;
                       }}
-                      aria-hidden
+                      onChange={() => toggleCategorySelection(cat)}
+                      style={{
+                        flexShrink: 0,
+                        accentColor: "var(--primary-500)",
+                        cursor: "pointer",
+                        margin: 0,
+                        width: 16,
+                        height: 16,
+                      }}
+                    />
+                    <button
+                      onClick={() => toggleCategory(cat)}
+                      style={{
+                        flex: 1,
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        background: "transparent",
+                        border: "none",
+                        cursor: "pointer",
+                        padding: 0,
+                        textAlign: "left",
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-small)",
+                        color: "var(--ui-text-1)",
+                      }}
                     >
-                      ›
-                    </span>
-                  </button>
+                      <span>
+                        {cat}{" "}
+                        <span style={{ color: "var(--ui-text-2)" }}>· {fixes.length}</span>
+                      </span>
+                      <span
+                        style={{
+                          display: "inline-block",
+                          transform: isOpen ? "rotate(90deg)" : "rotate(0deg)",
+                          transition: "transform 120ms ease",
+                          color: "var(--ui-text-2)",
+                        }}
+                        aria-hidden
+                      >
+                        ›
+                      </span>
+                    </button>
+                  </div>
                   {isOpen &&
                     fixes.map((fix, i) => (
                       <CounselFixRow
