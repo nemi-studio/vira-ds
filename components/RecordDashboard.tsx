@@ -251,8 +251,6 @@ function ScanHistoryRow({
 
       {isExpanded && (
         <div style={{
-          marginLeft: "var(--1)",
-          borderLeft: "2px solid var(--ui-border)",
           borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
           background: "var(--ui-fill-1)",
         }}>
