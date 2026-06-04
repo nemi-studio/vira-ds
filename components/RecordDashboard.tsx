@@ -163,7 +163,7 @@ function ScanHistoryRow({
     <>
       <div style={{
         display: "grid",
-        gridTemplateColumns: "1fr 70px 55px 80px 90px 90px",
+        gridTemplateColumns: "1fr 70px 55px 80px 90px 36px",
         gap: "var(--0-75)",
         padding: "var(--0-625) var(--1)",
         alignItems: "center",
@@ -188,9 +188,29 @@ function ScanHistoryRow({
         </span>
         <button
           onClick={onToggle}
-          style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: isExpanded ? "var(--ui-text-2)" : "var(--primary-500)", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "right" }}
+          aria-label={isExpanded ? "Hide fixes" : "View fixes"}
+          style={{
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            padding: 0,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "var(--ui-text-2)",
+          }}
         >
-          {isExpanded ? "Hide ↑" : "View fixes →"}
+          <span
+            style={{
+              display: "inline-block",
+              transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)",
+              transition: "transform 120ms ease",
+              fontSize: "var(--text-small)",
+            }}
+            aria-hidden
+          >
+            ›
+          </span>
         </button>
       </div>
 
@@ -1016,7 +1036,7 @@ export default function RecordDashboard({ userId }: { userId: string }) {
         {!loading && scanHistory.length > 0 && (
           <PageSection title="Scan History">
             <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 55px 80px 90px 90px", gap: "12px", padding: "8px 16px", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 55px 80px 90px 36px", gap: "var(--0-75)", padding: "var(--0-5) var(--1)", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
                 {["Source", "Type", "Score", "Issues", "Date", ""].map((h) => (
                   <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
                 ))}
