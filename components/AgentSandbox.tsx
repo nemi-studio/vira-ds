@@ -968,6 +968,30 @@ export function AgentSandbox() {
     return sid;
   }
 
+  async function persistMessageUpdate(
+    messageIndex: number,
+    dataUpdate: Record<string, any>
+  ): Promise<boolean> {
+    const sid = await ensureSession();
+    if (!sid) return false;
+    try {
+      const res = await fetch(`/api/chat-sessions/${sid}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ messageIndex, dataUpdate }),
+      });
+      if (!res.ok) {
+        const body = await res.text().catch(() => "(no body)");
+        console.error(`Failed to update message: ${res.status}`, body);
+        return false;
+      }
+      return true;
+    } catch (err) {
+      console.error("Failed to update message:", err);
+      return false;
+    }
+  }
+
   // Load messages on mount
   useEffect(() => {
     setUptime(new Date().toLocaleTimeString());
@@ -1530,15 +1554,22 @@ export function AgentSandbox() {
         setIsClassifying(true);
         classifyViolations(result.results, projectId)
           .then((classifiedMap) => {
+            if (classifiedMap.size === 0) return;
+            const dataUpdate = { classifiedMap: Array.from(classifiedMap.entries()) };
+            let foundIndex = -1;
             setMessages((prev) => {
+              const idx = prev.findLastIndex((m) => m.type === "audit-report");
+              if (idx === -1) return prev;
+              foundIndex = idx;
               const updated = [...prev];
-              const last = updated[updated.length - 1];
-              if (last?.type === "audit-report" && last.data) {
-                updated[updated.length - 1] = { ...last, data: { ...last.data, classifiedMap: Array.from(classifiedMap.entries()) } };
-              }
+              const target = updated[idx];
+              updated[idx] = { ...target, data: { ...target.data, ...dataUpdate } };
               return updated;
             });
-            if (result.auditHistoryId && classifiedMap.size > 0) {
+            if (foundIndex !== -1) {
+              void persistMessageUpdate(foundIndex, dataUpdate);
+            }
+            if (result.auditHistoryId) {
               patchAuditViolationClassifications(result.auditHistoryId, Array.from(classifiedMap.values())).catch(console.error);
             }
           })
@@ -1582,15 +1613,22 @@ export function AgentSandbox() {
         setIsClassifying(true);
         classifyViolations(result.results, projectId)
           .then((classifiedMap) => {
+            if (classifiedMap.size === 0) return;
+            const dataUpdate = { classifiedMap: Array.from(classifiedMap.entries()) };
+            let foundIndex = -1;
             setMessages((prev) => {
+              const idx = prev.findLastIndex((m) => m.type === "audit-report");
+              if (idx === -1) return prev;
+              foundIndex = idx;
               const updated = [...prev];
-              const last = updated[updated.length - 1];
-              if (last?.type === "audit-report" && last.data) {
-                updated[updated.length - 1] = { ...last, data: { ...last.data, classifiedMap: Array.from(classifiedMap.entries()) } };
-              }
+              const target = updated[idx];
+              updated[idx] = { ...target, data: { ...target.data, ...dataUpdate } };
               return updated;
             });
-            if (result.auditHistoryId && classifiedMap.size > 0) {
+            if (foundIndex !== -1) {
+              void persistMessageUpdate(foundIndex, dataUpdate);
+            }
+            if (result.auditHistoryId) {
               patchAuditViolationClassifications(result.auditHistoryId, Array.from(classifiedMap.values())).catch(console.error);
             }
           })

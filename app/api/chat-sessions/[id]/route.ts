@@ -38,6 +38,29 @@ export async function PATCH(req: NextRequest, { params }: Params) {
     const session = await ChatSession.findOne({ _id: id, userId });
     if (!session) return NextResponse.json({ error: "Session not found" }, { status: 404 });
 
+    // Op — Update existing message's data by index
+    if (typeof body.messageIndex === "number" && body.dataUpdate) {
+      const idx = body.messageIndex;
+      if (idx < 0 || idx >= session.messages.length) {
+        return NextResponse.json({ error: "Invalid messageIndex" }, { status: 400 });
+      }
+      const existing = session.messages[idx];
+      if (!existing) {
+        return NextResponse.json({ error: "Message not found at index" }, { status: 404 });
+      }
+      session.messages[idx].data = { ...(existing.data || {}), ...body.dataUpdate };
+      session.markModified("messages");
+      await session.save();
+      return NextResponse.json({
+        session: {
+          _id: session._id,
+          title: session.title,
+          messageCount: session.messageCount,
+          updatedAt: session.updatedAt,
+        },
+      });
+    }
+
     // Op 1 — Append message
     if (body.message) {
       const msg = body.message;
