@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { auditCode, auditUrl, patchAuditViolationClassifications } from "@/app/actions/audit";
@@ -368,7 +369,7 @@ function AuditReportCard({
           margin: 0,
         }}>
           Nothing to audit yet — your Memory is empty.{" "}
-          <a
+          <Link
             href="/memory"
             style={{
               color: "var(--primary-500)",
@@ -377,7 +378,7 @@ function AuditReportCard({
             }}
           >
             Add tokens →
-          </a>
+          </Link>
         </p>
       </div>
     );
@@ -593,7 +594,7 @@ function AuditReportCard({
       {failedFixes.length > 0 && projectId && (
         <div style={{ padding: "var(--card-padding)", borderTop: "1px solid var(--ui-border)" }}>
           {approveState === "approved" ? (
-            <a
+            <Link
               href="/pulse?tab=record"
               style={{
                 fontFamily: "var(--font-jakarta)",
@@ -604,9 +605,9 @@ function AuditReportCard({
               }}
             >
               All fixes approved — View in Record →
-            </a>
+            </Link>
           ) : saveState === "saved" ? (
-            <a
+            <Link
               href="/pulse?tab=record"
               style={{
                 fontFamily: "var(--font-jakarta)",
@@ -617,7 +618,7 @@ function AuditReportCard({
               }}
             >
               Saved — View in Record →
-            </a>
+            </Link>
           ) : saveState === "duplicate" ? (
             <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
               Already saved
@@ -749,7 +750,7 @@ function AuditReportCard({
                 ) : (
                   <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
                     Connect your GitHub repo to push fixes directly.{" "}
-                    <a href="/account#integrations" style={{ color: "var(--primary-500)", textDecoration: "none" }}>Connect GitHub →</a>
+                    <Link href="/account#integrations" style={{ color: "var(--primary-500)", textDecoration: "none" }}>Connect GitHub →</Link>
                   </p>
                 )
               )}
@@ -2425,7 +2426,7 @@ export function AgentSandbox() {
                       {[
                         {
                           label: "Brand Profile",
-                          onClick: () => { window.location.href = "/memory?tab=brand-profile"; setShowPlusMenu(false); },
+                          onClick: () => { router.push("/memory?tab=brand-profile"); setShowPlusMenu(false); },
                         },
                         {
                           label: "Add files or photos",
