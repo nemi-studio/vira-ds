@@ -33,7 +33,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const deny = await validateProjectAccess(userId, projectId);
   if (deny) return deny;
 
-  const { fixes, batchId } = await req.json();
+  const { fixes, batchId, auditHistoryId } = await req.json();
   if (!batchId || !Array.isArray(fixes) || fixes.length === 0) {
     return NextResponse.json({ error: "Missing fixes or batchId" }, { status: 400 });
   }
@@ -46,6 +46,7 @@ export async function POST(req: NextRequest, { params }: Params) {
   const docs = fixes.map((f: any) => ({
     projectId,
     batchId,
+    auditHistoryId,
     tokenFound:           f.tokenFound ?? "",
     suggestedReplacement: f.suggestedReplacement ?? "",
     reason:               f.reason ?? "",

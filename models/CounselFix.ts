@@ -4,6 +4,7 @@ const CounselFixSchema = new mongoose.Schema(
   {
     projectId:            { type: String, required: true, index: true },
     batchId:              { type: String, required: true, index: true },
+    auditHistoryId:       { type: String, index: true },
     tokenFound:           { type: String, required: true },
     suggestedReplacement: { type: String, default: "" },
     reason:               { type: String, default: "" },

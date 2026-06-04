@@ -50,6 +50,7 @@ type AuditReportData = {
   // Stable per-scan dedup key — generated once when the scan runs and persisted
   // in the message data so remounts/page-reload don't produce a new ID.
   batchId?: string;
+  auditHistoryId?: string;
 };
 
 type Message = {
@@ -392,7 +393,7 @@ function AuditReportCard({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ fixes: failedFixes, batchId }),
+        body: JSON.stringify({ fixes: failedFixes, batchId, auditHistoryId: data.auditHistoryId }),
       });
       if (res.status === 409) { setSaveState("duplicate"); return; }
       if (!res.ok) throw new Error("save failed");
@@ -412,7 +413,7 @@ function AuditReportCard({
           method: "POST",
           headers: { "Content-Type": "application/json" },
           credentials: "include",
-          body: JSON.stringify({ fixes: failedFixes, batchId }),
+          body: JSON.stringify({ fixes: failedFixes, batchId, auditHistoryId: data.auditHistoryId }),
         });
         if (!res.ok && res.status !== 409) throw new Error("save failed");
         setSaveState(res.status === 409 ? "duplicate" : "saved");
@@ -1538,7 +1539,7 @@ export function AgentSandbox() {
     try {
       const result = await auditCode(code, projectId, "Counsel");
       const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: "Code Sandbox", sourceCode: code, latitudeInfo: result.latitudeInfo, batchId };
+      const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: "Code Sandbox", sourceCode: code, latitudeInfo: result.latitudeInfo, batchId, auditHistoryId: result.auditHistoryId };
       setMessages((prev) => {
         const updated = [...prev];
         updated[updated.length - 1] = { role: "assistant", content: generateAuditSummary(result) };
@@ -1560,9 +1561,10 @@ export function AgentSandbox() {
             setMessages((prev) => {
               const idx = prev.findLastIndex((m) => m.type === "audit-report");
               if (idx === -1) return prev;
+              const target = prev[idx];
+              if (!target.data) return prev;
               foundIndex = idx;
               const updated = [...prev];
-              const target = updated[idx];
               updated[idx] = { ...target, data: { ...target.data, ...dataUpdate } };
               return updated;
             });
@@ -1597,7 +1599,7 @@ export function AgentSandbox() {
       if (!projectId) throw new Error("No project selected — please select a project first.");
       const result = await auditUrl(url, projectId);
       const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-      const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: url, latitudeInfo: result.latitudeInfo, batchId };
+      const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: url, latitudeInfo: result.latitudeInfo, batchId, auditHistoryId: result.auditHistoryId };
       setMessages((prev) => {
         const updated = [...prev];
         updated[updated.length - 1] = { role: "assistant", content: generateAuditSummary(result) };
@@ -1619,9 +1621,10 @@ export function AgentSandbox() {
             setMessages((prev) => {
               const idx = prev.findLastIndex((m) => m.type === "audit-report");
               if (idx === -1) return prev;
+              const target = prev[idx];
+              if (!target.data) return prev;
               foundIndex = idx;
               const updated = [...prev];
-              const target = updated[idx];
               updated[idx] = { ...target, data: { ...target.data, ...dataUpdate } };
               return updated;
             });

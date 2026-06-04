@@ -28,6 +28,7 @@ interface CounselFix {
   status: "pending" | "applied" | "dismissed";
   staleness?: "token_removed";
   createdAt: string;
+  auditHistoryId?: string;
 }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -963,8 +964,7 @@ export default function RecordDashboard({ userId }: { userId: string }) {
                 ))}
               </div>
               {scanHistory.map((scan, i) => {
-                const datePrefix = scan.createdAt.split("T")[0];
-                const rowFixes = counselFixes.filter((f) => f.createdAt.split("T")[0] === datePrefix);
+                const rowFixes = counselFixes.filter((f) => f.auditHistoryId === scan._id);
                 const visibleFixes = filter === "all" ? rowFixes : rowFixes.filter((f) => f.status === filter);
                 return (
                   <ScanHistoryRow
