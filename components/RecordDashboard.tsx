@@ -196,13 +196,13 @@ function ScanHistoryRow({
 
       {isExpanded && (
         <div style={{
-          marginLeft: "16px",
+          marginLeft: "var(--1)",
           borderLeft: "2px solid var(--ui-border)",
           borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
           background: "var(--ui-fill-1)",
         }}>
           {expandedFixes.length === 0 ? (
-            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "12px 16px", margin: 0 }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "var(--0-75) var(--1)", margin: 0 }}>
               No fixes from this scan. Fixes will appear here after saving from Counsel.
             </p>
           ) : (
@@ -219,7 +219,7 @@ function ScanHistoryRow({
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "space-between",
-                      padding: "8px 16px",
+                      padding: "var(--0-5) var(--1)",
                       background: "var(--ui-fill-2)",
                       border: "none",
                       borderBottom: "1px solid var(--ui-border)",
@@ -261,9 +261,9 @@ function ScanHistoryRow({
           )}
 
           {appliedFixes.length > 0 && (
-            <div style={{ borderTop: "1px solid var(--ui-border)", padding: "8px 16px", display: "flex", flexDirection: "column", gap: "6px" }}>
+            <div style={{ borderTop: "1px solid var(--ui-border)", padding: "var(--0-5) var(--1)", display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
               {/* Button row */}
-              <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "8px" }}>
+              <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: "var(--0-5)" }}>
                 <button
                   onClick={() => githubConnected && setGhInputOpen((v) => !v)}
                   style={{
@@ -277,7 +277,7 @@ function ScanHistoryRow({
                     background: "var(--ui-fill-1)",
                     border: "1px solid var(--ui-border)",
                     borderRadius: "var(--radius-pill)",
-                    padding: "4px 10px",
+                    padding: "var(--0-25) var(--0-75)",
                     cursor: "pointer",
                   }}
                 >
@@ -296,7 +296,7 @@ function ScanHistoryRow({
                     background: "var(--ui-fill-1)",
                     border: "1px solid var(--ui-border)",
                     borderRadius: "var(--radius-pill)",
-                    padding: "4px 10px",
+                    padding: "var(--0-25) var(--0-75)",
                     cursor: "pointer",
                     transition: "color 150ms ease",
                   }}
@@ -307,7 +307,7 @@ function ScanHistoryRow({
 
               {/* Repo input — only when GitHub connected and toggled */}
               {ghInputOpen && githubConnected && (
-                <div style={{ display: "flex", gap: "8px", alignItems: "center", justifyContent: "flex-end" }}>
+                <div style={{ display: "flex", gap: "var(--0-5)", alignItems: "center", justifyContent: "flex-end" }}>
                   <input
                     type="text"
                     value={ghRepoUrl}
@@ -321,7 +321,7 @@ function ScanHistoryRow({
                       background: "var(--ui-fill-3)",
                       border: "1px solid var(--ui-border)",
                       borderRadius: "var(--radius-pill)",
-                      padding: "4px 10px",
+                      padding: "var(--0-25) var(--0-75)",
                       outline: "none",
                       width: "200px",
                     }}
@@ -712,8 +712,8 @@ function CounselFixRow({
       style={{
         display: "flex",
         alignItems: "center",
-        gap: 12,
-        padding: "8px 16px",
+        gap: "var(--0-75)",
+        padding: "var(--0-5) var(--1)",
         borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
         background: "var(--ui-fill-2)",
         opacity: fix.status === "dismissed" || fix.staleness === "token_removed" ? 0.55 : 1,
