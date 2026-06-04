@@ -1042,9 +1042,21 @@ export function AgentSandbox() {
     }
     setSessionLoading(true);
     fetch(`/api/chat-sessions/${activeSessionId}`)
-      .then((r) => r.json())
+      .then(async (r) => {
+        if (r.status === 404) {
+          localStorage.removeItem("vira-active-session-id");
+          setActiveSessionId(null);
+          setMessages([]);
+          return null;
+        }
+        if (!r.ok) {
+          console.error(`Session load failed: ${r.status}`);
+          return null;
+        }
+        return r.json();
+      })
       .then((data) => {
-        if (data.session) setMessages(data.session.messages || []);
+        if (data?.session) setMessages(data.session.messages || []);
       })
       .catch((err) => console.error("Failed to load session:", err))
       .finally(() => setSessionLoading(false));
