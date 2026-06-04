@@ -16,7 +16,24 @@ export function ProjectProvider({ children }: { children: ReactNode }) {
   const [projectId, setProjectIdState] = useState<string | null>(null);
 
   useEffect(() => {
-    setProjectIdState(localStorage.getItem("currentProjectId"));
+    const stored = localStorage.getItem("currentProjectId");
+    fetch("/api/projects", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((projects: { _id: string; isDefault?: boolean }[]) => {
+        const valid = stored && projects.find((p) => p._id === stored);
+        if (valid) {
+          setProjectIdState(stored);
+        } else {
+          const def = projects.find((p) => p.isDefault);
+          const fallback = def?._id ?? projects[0]?._id ?? null;
+          if (fallback) localStorage.setItem("currentProjectId", fallback);
+          else localStorage.removeItem("currentProjectId");
+          setProjectIdState(fallback ?? null);
+        }
+      })
+      .catch(() => {
+        setProjectIdState(stored);
+      });
   }, []);
 
   function setProjectId(id: string) {

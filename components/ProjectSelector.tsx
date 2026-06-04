@@ -30,24 +30,6 @@ export default function ProjectSelector() {
       const res = await fetch("/api/projects");
       const data: Project[] = await res.json();
       setProjects(data);
-
-      console.log("[projects] fetched:", data.map(p => ({ id: p._id, name: p.name, isDefault: p.isDefault })));
-
-      // Read localStorage directly — context.projectId may still be null at this point
-      // because ProjectProvider's useEffect (which reads localStorage) is async and
-      // may not have committed before this function runs.
-      const stored = localStorage.getItem("currentProjectId");
-      const storedIsValid = stored && data.find((p) => p._id === stored);
-      const defaultProject = data.find((p) => p.isDefault);
-
-      console.log("[projects] stored:", stored, "valid:", !!storedIsValid, "default:", defaultProject?._id);
-
-      if (storedIsValid) {
-        // Ensure context matches localStorage (repairs the race condition)
-        setProjectId(stored);
-      } else if (defaultProject) {
-        setProjectId(defaultProject._id);
-      }
     } catch (err) {
       console.error("Failed to fetch projects:", err);
     } finally {
