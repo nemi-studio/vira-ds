@@ -1025,9 +1025,6 @@ export function AgentSandbox() {
       const stored = localStorage.getItem("vira-active-session-id");
       if (stored) {
         setActiveSessionId(stored);
-        const params = new URLSearchParams(searchParams.toString());
-        params.set("session", stored);
-        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
       }
     }
   }, [searchParams]);
