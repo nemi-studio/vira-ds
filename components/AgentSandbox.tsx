@@ -950,13 +950,19 @@ export function AgentSandbox() {
     const sid = await ensureSession();
     if (!sid) return null;
     try {
-      await fetch(`/api/chat-sessions/${sid}`, {
+      const res = await fetch(`/api/chat-sessions/${sid}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message }),
       });
+      if (!res.ok) {
+        const body = await res.text().catch(() => "(no body)");
+        console.error(`Failed to persist message: ${res.status}`, body);
+        return null;
+      }
     } catch (err) {
       console.error("Failed to persist message:", err);
+      return null;
     }
     return sid;
   }

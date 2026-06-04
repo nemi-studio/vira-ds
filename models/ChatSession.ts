@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 
 const MessageSchema = new mongoose.Schema({
   role:      { type: String, enum: ["user", "assistant", "system"], required: true },
-  content:   { type: String, required: true },
+  content:   { type: String, default: "" },
   type:      { type: String },
   data:      { type: mongoose.Schema.Types.Mixed },
   fixData:   { type: mongoose.Schema.Types.Mixed },
