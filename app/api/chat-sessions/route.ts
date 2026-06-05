@@ -4,7 +4,6 @@ import mongoose from "mongoose";
 import { connectToDB } from "@/lib/mongoose";
 import { validateProjectAccess } from "@/lib/validateProject";
 import { getUserPlan } from "@/lib/getUserPlan";
-import { isOverLimit } from "@/lib/stripe-plans";
 import { logAccess } from "@/lib/accessLog";
 import ChatSession from "@/models/ChatSession";
 import Subscription from "@/models/Subscription";
@@ -44,7 +43,7 @@ export async function GET(req: NextRequest) {
         projectId: objectId,
         archived: { $ne: true },
       });
-      return NextResponse.json({ count, limit: limits.sessionLimitPerProject });
+      return NextResponse.json({ count, limit: null });
     }
 
     const sessions = await ChatSession.find({
@@ -58,7 +57,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       sessions,
-      sessionLimit: limits.sessionLimitPerProject,
+      sessionLimit: null,
       messageLimit: limits.messageLimitPerSession,
       count: sessions.length,
     });
