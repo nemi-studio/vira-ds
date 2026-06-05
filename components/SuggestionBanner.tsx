@@ -136,7 +136,7 @@ export function SuggestionBanner() {
           icon="auto_awesome"
           message={`Vira found ${banner.count} suggested relationship${banner.count === 1 ? "" : "s"} to review`}
           ctaLabel="Review in Composition →"
-          ctaHref="/memory?tab=composition&review=start"
+          ctaHref="/memory/composition?review=start"
           onDismiss={dismiss}
         />
       ) : (

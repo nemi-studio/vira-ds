@@ -118,6 +118,153 @@ function NavLink({
   );
 }
 
+// ── NavGroup ──────────────────────────────────────────────────────────────────
+
+type NavGroupChild = { href: string; label: string };
+
+function NavGroup({
+  href,
+  icon,
+  label,
+  children,
+}: {
+  href: string;
+  icon: string;
+  label: string;
+  children: NavGroupChild[];
+}) {
+  const pathname = usePathname();
+  const isParentActive = children.some(
+    (c) => pathname === c.href || pathname.startsWith(c.href + "/")
+  );
+
+  const storageKey = `vira-nav-${label.toLowerCase()}-expanded`;
+
+  const [expanded, setExpanded] = useState<boolean>(() => {
+    if (typeof window === "undefined") return true;
+    const stored = localStorage.getItem(storageKey);
+    if (stored !== null) return stored === "1";
+    return true;
+  });
+
+  useEffect(() => {
+    if (isParentActive && !expanded) {
+      setExpanded(true);
+      localStorage.setItem(storageKey, "1");
+    }
+  }, [isParentActive]);
+
+  function handleChevronClick() {
+    const next = !expanded;
+    setExpanded(next);
+    localStorage.setItem(storageKey, next ? "1" : "0");
+  }
+
+  return (
+    <div>
+      {/* Parent row — outer div holds border/radius, Link + chevron are siblings */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          paddingLeft: "6px",
+          borderLeft: isParentActive
+            ? "2px solid var(--primary-500)"
+            : "2px solid transparent",
+          borderRadius: "8px",
+          height: "40px",
+          width: "100%",
+          boxSizing: "border-box",
+        }}
+      >
+        <Link
+          href={href}
+          style={{
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+            padding: "8px",
+            flex: 1,
+            height: "100%",
+            textDecoration: "none",
+            color: "var(--ui-text-1)",
+            fontSize: "var(--text-secondary)",
+            fontFamily: "var(--font-jakarta)",
+            fontWeight: isParentActive ? 500 : 400,
+          }}
+        >
+          <NavIcon iconName={icon} isActive={isParentActive} size={20} />
+          <span>{label}</span>
+        </Link>
+        <button
+          onClick={handleChevronClick}
+          aria-expanded={expanded}
+          aria-label={expanded ? `Collapse ${label}` : `Expand ${label}`}
+          style={{
+            background: "none",
+            border: "none",
+            cursor: "pointer",
+            padding: "4px",
+            marginRight: "4px",
+            display: "flex",
+            alignItems: "center",
+            color: "var(--ui-text-2)",
+          }}
+        >
+          <span
+            style={{
+              display: "inline-block",
+              transform: expanded ? "rotate(90deg)" : "rotate(0deg)",
+              transition: "transform 120ms ease",
+              fontSize: "var(--text-small)",
+            }}
+            aria-hidden
+          >
+            ›
+          </span>
+        </button>
+      </div>
+
+      {/* Children — collapsible */}
+      {expanded && (
+        <div
+          role="group"
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            gap: "2px",
+            paddingLeft: "30px",
+            marginTop: "2px",
+          }}
+        >
+          {children.map((child) => {
+            const isChildActive = pathname === child.href;
+            return (
+              <Link
+                key={child.href}
+                href={child.href}
+                style={{
+                  display: "block",
+                  padding: "6px 10px",
+                  borderRadius: "6px",
+                  color: isChildActive ? "var(--ui-text-1)" : "var(--ui-text-2)",
+                  textDecoration: "none",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  fontWeight: isChildActive ? 500 : 400,
+                  background: isChildActive ? "var(--ui-fill-4)" : "transparent",
+                }}
+              >
+                {child.label}
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── SettingsNavLink ───────────────────────────────────────────────────────────
 
 function SettingsNavLink({
@@ -522,8 +669,26 @@ export default function Sidebar() {
         <div style={{ flex: "1 0 0", display: "flex", flexDirection: "column", padding: "8px 24px 0 24px", gap: "24px", overflow: "hidden" }}>
           <ProjectSelector />
           <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
-            <NavLink href="/pulse"     icon="electric_bolt" label="Pulse"   tooltip="Your brand health overview and audit history" />
-            <NavLink href="/memory"    icon="cognition"     label="Memory"  tooltip="Your design tokens and brand rules" />
+            <NavGroup
+              href="/pulse/overview"
+              icon="electric_bolt"
+              label="Pulse"
+              children={[
+                { href: "/pulse/overview", label: "Overview" },
+                { href: "/pulse/watch",    label: "Watch" },
+                { href: "/pulse/record",   label: "Record" },
+              ]}
+            />
+            <NavGroup
+              href="/memory/tokens"
+              icon="cognition"
+              label="Memory"
+              children={[
+                { href: "/memory/tokens",         label: "Tokens" },
+                { href: "/memory/composition",    label: "Composition" },
+                { href: "/memory/design-profile", label: "Design Profile" },
+              ]}
+            />
           </div>
         </div>
 

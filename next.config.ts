@@ -59,6 +59,12 @@ const nextConfig: NextConfig = {
       { source: "/fixes",     destination: "/pulse", permanent: true },
       { source: "/watch",     destination: "/pulse", permanent: true },
       { source: "/record",    destination: "/pulse", permanent: true },
+      { source: "/pulse",  has: [{ type: "query", key: "tab", value: "overview" }], destination: "/pulse/overview", permanent: true },
+      { source: "/pulse",  has: [{ type: "query", key: "tab", value: "watch" }],    destination: "/pulse/watch",    permanent: true },
+      { source: "/pulse",  has: [{ type: "query", key: "tab", value: "record" }],   destination: "/pulse/record",   permanent: true },
+      { source: "/memory", has: [{ type: "query", key: "tab", value: "tokens" }],        destination: "/memory/tokens",         permanent: true },
+      { source: "/memory", has: [{ type: "query", key: "tab", value: "composition" }],   destination: "/memory/composition",    permanent: true },
+      { source: "/memory", has: [{ type: "query", key: "tab", value: "brand-profile" }], destination: "/memory/design-profile", permanent: true },
     ];
   },
 };

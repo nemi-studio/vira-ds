@@ -212,7 +212,7 @@ function ComplianceChart({ data }: { data: TrendPoint[] }) {
         <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", textAlign: "center", maxWidth: "280px", margin: 0 }}>
           Run a Watch audit to start tracking your brand&apos;s compliance over time.
         </p>
-        <Link href="/pulse?tab=watch" style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--primary-500)" }}>
+        <Link href="/pulse/watch" style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--primary-500)" }}>
           Go to Watch →
         </Link>
       </div>

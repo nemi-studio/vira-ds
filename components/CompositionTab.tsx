@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
+import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Button, IconButton, PageSection } from "@/components/ui";
 import { ColorCard } from "@/components/ui/ColorTokenGrid";
@@ -276,13 +277,13 @@ function TypographyCard({
             {fontHint && (
               <p style={{ margin: 0, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
                 {fontHint}{" "}
-                <a
-                  href="/memory?tab=brand-profile"
+                <Link
+                  href="/memory/design-profile"
                   style={{ color: "var(--primary-500)", textDecoration: "none" }}
                   onClick={(e) => e.stopPropagation()}
                 >
                   Upload →
-                </a>
+                </Link>
               </p>
             )}
           </>

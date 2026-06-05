@@ -596,7 +596,7 @@ function AuditReportCard({
         <div style={{ padding: "var(--card-padding)", borderTop: "1px solid var(--ui-border)" }}>
           {approveState === "approved" ? (
             <Link
-              href="/pulse?tab=record"
+              href="/pulse/record"
               style={{
                 fontFamily: "var(--font-jakarta)",
                 fontSize: "var(--text-secondary)",
@@ -609,7 +609,7 @@ function AuditReportCard({
             </Link>
           ) : saveState === "saved" ? (
             <Link
-              href="/pulse?tab=record"
+              href="/pulse/record"
               style={{
                 fontFamily: "var(--font-jakarta)",
                 fontSize: "var(--text-secondary)",
@@ -2480,8 +2480,8 @@ export function AgentSandbox() {
                     <div style={{ ...dropdownStyle, bottom: "calc(100% + 4px)", right: 0 }}>
                       {[
                         {
-                          label: "Brand Profile",
-                          onClick: () => { router.push("/memory?tab=brand-profile"); setShowPlusMenu(false); },
+                          label: "Design Profile",
+                          onClick: () => { router.push("/memory/design-profile"); setShowPlusMenu(false); },
                         },
                         {
                           label: "Add files or photos",

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useUser } from "@clerk/nextjs";
 import { useTheme } from "next-themes";
 import {
@@ -87,8 +88,8 @@ export function SystemPulse() {
           >
             Run a Watch audit to start tracking your brand&apos;s compliance over time.
           </p>
-          <a
-            href="/pulse?tab=watch"
+          <Link
+            href="/pulse/watch"
             style={{
               fontFamily: "var(--font-sans)",
               fontSize: "14px",
@@ -98,7 +99,7 @@ export function SystemPulse() {
             }}
           >
             Go to Watch →
-          </a>
+          </Link>
         </div>
       </div>
     );
