@@ -8,6 +8,7 @@ const isPublicRoute = createRouteMatcher([
   '/api/test-sync',
   '/api/stripe/webhook',
   '/api/cron/(.*)',
+  '/api/admin/users/(.*)',
 ]);
 
 const isOnboardingGatedPage = createRouteMatcher([
