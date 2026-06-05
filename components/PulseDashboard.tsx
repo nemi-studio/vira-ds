@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { Button, Chip, IconButton } from "@/components/ui";
+import { LockedSection } from "@/components/LockedSection";
 import { useProject } from "@/lib/context/ProjectContext";
 
 // ── Interfaces (unchanged) ───────────────────────────────────────────────────
@@ -440,7 +441,7 @@ const DISPLAY_OPTIONS = [
 
 // ── PulseDashboard ────────────────────────────────────────────────────────────
 
-export function PulseDashboard() {
+export function PulseDashboard({ plan = "free" }: { plan?: "free" | "pro" | "enterprise" }) {
   // Data state (unchanged)
   const [data, setData] = useState<PulseData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -592,6 +593,20 @@ export function PulseDashboard() {
     zIndex: 30,
     boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
   };
+
+  async function handleUpgrade() {
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "pro" }),
+      });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+    } catch (err) {
+      console.error("Upgrade error:", err);
+    }
+  }
 
   return (
     <>
@@ -852,6 +867,13 @@ export function PulseDashboard() {
         </div>
 
         {/* ── Part 3: Top offenders (collapsible) ─────────────────────────── */}
+        {plan === "free" ? (
+          <LockedSection
+            title="Top offenders"
+            description="See exactly which tokens are causing the most compliance failures."
+            onUpgrade={handleUpgrade}
+          />
+        ) : (
         <div style={{
           background: "var(--ui-fill-2)",
           border: "1px solid var(--ui-border)",
@@ -988,8 +1010,16 @@ export function PulseDashboard() {
             </div>
           )}
         </div>
+        )}
 
         {/* ── Part 4: Drift by category (collapsible) ──────────────────────── */}
+        {plan === "free" ? (
+          <LockedSection
+            title="Drift by category"
+            description="Understand which design categories need the most attention."
+            onUpgrade={handleUpgrade}
+          />
+        ) : (
         <div style={{
           background: "var(--ui-fill-2)",
           border: "1px solid var(--ui-border)",
@@ -1105,6 +1135,7 @@ export function PulseDashboard() {
             </div>
           )}
         </div>
+        )}
 
         {/* Toast */}
         {toastMsg && (

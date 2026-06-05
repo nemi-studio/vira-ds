@@ -32,7 +32,29 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
+  const [plan, setPlan] = useState<"free" | "pro" | "enterprise">("free");
   const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    fetch("/api/subscription", { credentials: "include" })
+      .then((r) => r.json())
+      .then((data) => { if (data?.plan) setPlan(data.plan); })
+      .catch(() => {});
+  }, []);
+
+  async function handleUpgrade() {
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "pro" }),
+      });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+    } catch (err) {
+      console.error("Upgrade error:", err);
+    }
+  }
 
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -132,7 +154,11 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           {audits.length > 0 && (
-            <Button variant="ghost" onClick={exportToCSV}>Export CSV</Button>
+            plan === "free" ? (
+              <Button variant="ghost" onClick={handleUpgrade}>Export CSV — Pro only</Button>
+            ) : (
+              <Button variant="ghost" onClick={exportToCSV}>Export CSV</Button>
+            )
           )}
           <div ref={menuRef} style={{ position: "relative" }}>
             <IconButton icon="more_horiz" title="More options" onClick={() => setShowMenu((v) => !v)} />

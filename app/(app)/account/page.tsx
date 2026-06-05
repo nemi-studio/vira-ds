@@ -1237,6 +1237,7 @@ function AccountPageInner() {
 
   const atProjectLimit =
     (subscription?.plan ?? "free") === "free" &&
+    STRIPE_PLANS.free.projectLimit !== null &&
     projects.length >= STRIPE_PLANS.free.projectLimit;
 
   return (
