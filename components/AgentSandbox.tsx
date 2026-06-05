@@ -1385,6 +1385,11 @@ export function AgentSandbox() {
           return updated;
         });
       }
+      try {
+        const ch = new BroadcastChannel("vira-memory");
+        ch.postMessage({ type: "memory-changed" });
+        ch.close();
+      } catch {}
       await persistMessage({ role: "assistant", content: fullContent });
     } catch (err: any) {
       console.error("[counsel] sendMessage error:", err);

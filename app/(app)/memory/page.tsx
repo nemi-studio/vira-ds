@@ -1304,6 +1304,17 @@ function MemoryPageInner() {
   }, [projectId]);
 
   useEffect(() => {
+    let channel: BroadcastChannel | null = null;
+    try {
+      channel = new BroadcastChannel("vira-memory");
+      channel.onmessage = () => {
+        if (projectId) fetchRules();
+      };
+    } catch {}
+    return () => { channel?.close(); };
+  }, [projectId]);
+
+  useEffect(() => {
     setFilterText("");
     setActiveCategories(new Set());
   }, [projectId]);
