@@ -1050,15 +1050,14 @@ export function AgentSandbox() {
           return null;
         }
         if (!r.ok) {
-          console.error(`Session load failed: ${r.status}`);
-          return null;
+          throw new Error(`Session load failed with status ${r.status}`);
         }
         return r.json();
       })
       .then((data) => {
         if (data?.session) setMessages(data.session.messages || []);
       })
-      .catch((err) => console.error("Failed to load session:", err))
+      .catch((err) => console.error("Session load error:", err))
       .finally(() => setSessionLoading(false));
   }, [activeSessionId]);
 

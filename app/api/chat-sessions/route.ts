@@ -7,6 +7,13 @@ import { getUserPlan } from "@/lib/getUserPlan";
 import { isOverLimit } from "@/lib/stripe-plans";
 import { logAccess } from "@/lib/accessLog";
 import ChatSession from "@/models/ChatSession";
+import Subscription from "@/models/Subscription";
+import {
+  currentMonthKey,
+  getMonthlyUsage,
+  incrementMonthlySessionCount,
+  isFirstCalendarMonth,
+} from "@/lib/usageCounters";
 
 export async function GET(req: NextRequest) {
   try {
@@ -78,33 +85,49 @@ export async function POST(req: NextRequest) {
     const objectId = new mongoose.Types.ObjectId(projectId);
     const { tier, limits } = await getUserPlan(userId);
 
-    const sessionCount = await ChatSession.countDocuments({
-      userId,
-      projectId: objectId,
-      archived: { $ne: true },
-    });
+    const subscription = await Subscription.findOne({ userId }).lean<{ createdAt?: Date }>();
+    const monthKey = currentMonthKey();
+    const isFirstMonth = subscription?.createdAt
+      ? isFirstCalendarMonth(subscription.createdAt)
+      : true;
 
-    if (isOverLimit(sessionCount, limits.sessionLimitPerProject)) {
-      logAccess({
-        userId,
-        projectId,
-        action: "counsel.session_limit_reached",
-        status: "denied",
-        resource: `project:${projectId}`,
-        metadata: {
-          tier,
-          limit: limits.sessionLimitPerProject,
-          count: sessionCount,
-        },
-      });
-      return NextResponse.json(
-        {
-          error: "SESSION_LIMIT_REACHED",
-          limit: limits.sessionLimitPerProject,
-          upgrade: true,
-        },
-        { status: 403 }
-      );
+    const cap = isFirstMonth ? limits.sessionsFirstMonth : limits.sessionsPerMonth;
+
+    if (cap !== null && cap !== undefined) {
+      const { sessionsCreated } = await getMonthlyUsage(userId, monthKey);
+      if (sessionsCreated >= cap) {
+        const now = new Date();
+        const resetsAt = new Date(Date.UTC(
+          now.getUTCFullYear(),
+          now.getUTCMonth() + 1,
+          1
+        ));
+        logAccess({
+          userId,
+          projectId,
+          action: "counsel.session_limit_reached",
+          status: "denied",
+          resource: `project:${projectId}`,
+          metadata: {
+            tier,
+            cap,
+            used: sessionsCreated,
+            isFirstMonth,
+            resetsAt: resetsAt.toISOString(),
+          },
+        });
+        return NextResponse.json(
+          {
+            error: "SESSION_LIMIT_REACHED",
+            limit: cap,
+            used: sessionsCreated,
+            isFirstMonth,
+            resetsAt: resetsAt.toISOString(),
+            upgrade: true,
+          },
+          { status: 403 }
+        );
+      }
     }
 
     const session = await ChatSession.create({
@@ -115,6 +138,14 @@ export async function POST(req: NextRequest) {
       messages: [],
       messageCount: 0,
     });
+
+    if (cap !== null && cap !== undefined) {
+      try {
+        await incrementMonthlySessionCount(userId, monthKey);
+      } catch (err) {
+        console.error("Failed to increment session counter:", err);
+      }
+    }
 
     return NextResponse.json({
       session: {

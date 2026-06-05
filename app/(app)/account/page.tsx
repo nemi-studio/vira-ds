@@ -221,7 +221,19 @@ function BillingSection({
   router: RouterLike;
 }) {
   const currentPlan = (subscription?.plan ?? "free") as "free" | "pro" | "enterprise";
-  const handleUpgrade = () => router.push("/pricing");
+  const handleUpgrade = async () => {
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "pro" }),
+      });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+    } catch (err) {
+      console.error("Upgrade error:", err);
+    }
+  };
   const handleContactSales = () => { window.location.href = "mailto:sales@vira.tools"; };
 
   return (
@@ -1223,7 +1235,9 @@ function AccountPageInner() {
     navigator.clipboard.writeText(url.toString()).then(() => showPulseExportToast("Link copied"));
   }
 
-  const atProjectLimit = subscription && projects.length >= subscription.projectLimit;
+  const atProjectLimit =
+    (subscription?.plan ?? "free") === "free" &&
+    projects.length >= STRIPE_PLANS.free.projectLimit;
 
   return (
     <div style={{ maxWidth: "720px", marginLeft: "auto", marginRight: "auto", padding: "var(--section-gap)" }}>

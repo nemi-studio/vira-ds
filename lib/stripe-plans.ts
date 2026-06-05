@@ -5,7 +5,8 @@
 
 export interface PlanLimits {
   projectLimit: number | null;
-  sessionLimitPerProject: number | null;
+  sessionsPerMonth: number | null;
+  sessionsFirstMonth: number | null;
   messageLimitPerSession: number | null;
   contextMessageLimit: number | null;
   suggestionsPerSync: number | null;
@@ -20,7 +21,8 @@ export interface PlanLimits {
 export const STRIPE_PLANS: Record<"free" | "pro" | "enterprise", PlanLimits> = {
   free: {
     projectLimit: 1,
-    sessionLimitPerProject: 3,
+    sessionsPerMonth: 5,
+    sessionsFirstMonth: 10,
     messageLimitPerSession: 15,
     contextMessageLimit: 10,
     suggestionsPerSync: 30,
@@ -31,7 +33,8 @@ export const STRIPE_PLANS: Record<"free" | "pro" | "enterprise", PlanLimits> = {
   },
   pro: {
     projectLimit: null,
-    sessionLimitPerProject: null,
+    sessionsPerMonth: null,
+    sessionsFirstMonth: null,
     messageLimitPerSession: 50,
     contextMessageLimit: 20,
     suggestionsPerSync: 300,
@@ -43,7 +46,8 @@ export const STRIPE_PLANS: Record<"free" | "pro" | "enterprise", PlanLimits> = {
   },
   enterprise: {
     projectLimit: null,
-    sessionLimitPerProject: null,
+    sessionsPerMonth: null,
+    sessionsFirstMonth: null,
     messageLimitPerSession: null,
     contextMessageLimit: null,
     suggestionsPerSync: null,

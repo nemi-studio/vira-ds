@@ -10,6 +10,7 @@ import {
 } from "@/lib/relationshipInferencePrompt";
 import { sanitiseText } from "@/lib/sanitise";
 import Anthropic from "@anthropic-ai/sdk";
+import { getUserPlan } from "@/lib/getUserPlan";
 
 export const maxDuration = 300;
 
@@ -61,6 +62,9 @@ export async function GET(req: NextRequest) {
     await SyncMeta.updateOne({ _id }, { $set: { inferenceStatus: "processing" } });
 
     try {
+      const { limits } = await getUserPlan(userId);
+      const cap = limits.suggestionsPerSync ?? Number.MAX_SAFE_INTEGER;
+
       const rules = await Rule.find(
         { userId, projectId: projectId.toString() },
         { _id: 1, name: 1, value: 1, category: 1, properties: 1 }
@@ -145,7 +149,7 @@ export async function GET(req: NextRequest) {
             typeof s.rationale === "string" &&
             s.rationale.length > 0
         )
-        .slice(0, 30)
+        .slice(0, cap)
         .map((s) => ({
           userId,
           projectId: pid,

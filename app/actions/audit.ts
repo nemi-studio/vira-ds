@@ -8,6 +8,7 @@ import { connectToDB } from "@/lib/mongoose";
 import { tailwindSpacingMap } from "@/lib/tailwindMap";
 import { getActiveTolerance } from "@/lib/getActiveTolerance";
 import type { TokenCategory } from "@/lib/inferCategory";
+import { getUserPlan } from "@/lib/getUserPlan";
 
 function normaliseCategory(cat: string): TokenCategory {
   const legacyMap: Record<string, TokenCategory> = {
@@ -438,9 +439,17 @@ export async function getRecentAuditLogs(userId: string) {
 export async function getDetailedAuditHistory(userId: string, projectId?: string, limit = 50) {
   try {
     await connectToDB();
+    const { limits } = await getUserPlan(userId);
+    const cutoffDate = limits.auditHistoryDays
+      ? new Date(Date.now() - limits.auditHistoryDays * 24 * 60 * 60 * 1000)
+      : null;
     const query: any = { userId };
     if (projectId) query.projectId = projectId;
-    const history = await AuditHistory.find(query).sort({ createdAt: -1 }).limit(limit).lean();
+    const dateFilter = cutoffDate ? { createdAt: { $gte: cutoffDate } } : {};
+    const history = await AuditHistory.find({ ...query, ...dateFilter })
+      .sort({ createdAt: -1 })
+      .limit(limit)
+      .lean();
     return JSON.parse(JSON.stringify(history));
   } catch (error: any) {
     console.error("Failed to fetch audit history:", error);

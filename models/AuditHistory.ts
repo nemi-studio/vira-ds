@@ -44,6 +44,6 @@ AuditHistorySchema.index({ userId: 1, createdAt: -1 });
 
 // SOC 2 — data retention policy: audit records expire after
 // 90 days. Update expireAfterSeconds if retention policy changes.
-AuditHistorySchema.index({ createdAt: 1 }, { expireAfterSeconds: 7776000 });
+AuditHistorySchema.index({ createdAt: 1 }, { expireAfterSeconds: 34_128_000 });
 
 export default mongoose.models.AuditHistory || mongoose.model("AuditHistory", AuditHistorySchema);
