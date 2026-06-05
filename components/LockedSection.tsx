@@ -49,9 +49,11 @@ export function LockedSection({ title, description, onUpgrade }: LockedSectionPr
           )}
         </div>
       </div>
-      <Button variant="primary" onClick={onUpgrade} style={{ flexShrink: 0 }}>
-        Upgrade to Pro
-      </Button>
+      <span style={{ flexShrink: 0 }}>
+        <Button variant="primary" onClick={onUpgrade}>
+          Upgrade to Pro
+        </Button>
+      </span>
     </div>
   );
 }
