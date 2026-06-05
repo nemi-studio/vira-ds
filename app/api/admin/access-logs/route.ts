@@ -1,20 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
+import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { connectToDB } from "@/lib/mongoose";
 import AccessLog from "@/models/AccessLog";
 import Membership from "@/models/Membership";
-
-// Platform-level admin override — comma-separated Clerk userIds in the env.
-const ADMIN_IDS = new Set(
-  (process.env.VIRA_ADMIN_USER_IDS ?? "").split(",").filter(Boolean)
-);
-
-async function isAuthorised(userId: string): Promise<boolean> {
-  if (ADMIN_IDS.has(userId)) return true;
-  // Org owner role qualifies to view their own logs via this endpoint.
-  const membership = await Membership.findOne({ userId, role: "owner", status: "active" }).lean();
-  return !!membership;
-}
 
 export async function GET(req: NextRequest) {
   const { userId } = await auth();
@@ -22,14 +11,16 @@ export async function GET(req: NextRequest) {
 
   await connectToDB();
 
-  if (!(await isAuthorised(userId))) {
-    return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+  const admin = await requireAdmin(req);
+  if (!admin.ok) {
+    const membership = await Membership.findOne({ userId, role: "owner", status: "active" }).lean();
+    if (!membership) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
   const { searchParams } = new URL(req.url);
 
   // Non-admins can only query their own logs.
-  const isPlatformAdmin = ADMIN_IDS.has(userId);
+  const isPlatformAdmin = admin.ok;
   const targetUserId = isPlatformAdmin
     ? (searchParams.get("userId") ?? userId)
     : userId;
