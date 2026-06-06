@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 const AuditLogSchema = new mongoose.Schema({
   userId: { type: String, required: true, index: true },
   projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", index: true, required: false },
+  urlId: { type: mongoose.Schema.Types.ObjectId, ref: "UrlTarget", index: true },
   target: { type: String, default: "System" },
   score: { type: Number, required: true },
   passed: { type: Number, required: true },

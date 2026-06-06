@@ -3,7 +3,8 @@ import mongoose from "mongoose";
 const AuditHistorySchema = new mongoose.Schema({
   userId: { type: String, required: true, index: true },
   projectId: { type: mongoose.Schema.Types.ObjectId, ref: "Project", index: true },
-  
+  urlId: { type: mongoose.Schema.Types.ObjectId, ref: "UrlTarget", index: true },
+
   // Audit metadata
   targetType: { 
     type: String, 
