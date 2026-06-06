@@ -4,6 +4,7 @@ import { auth } from "@clerk/nextjs/server";
 import Rule from "@/models/Rule";
 import AuditLog from "@/models/AuditLog";
 import AuditHistory from "@/models/AuditHistory";
+import UrlTarget from "@/models/UrlTarget";
 import { connectToDB } from "@/lib/mongoose";
 import { tailwindSpacingMap } from "@/lib/tailwindMap";
 import { getActiveTolerance } from "@/lib/getActiveTolerance";
@@ -429,7 +430,25 @@ export async function fetchAndAuditUrl(url: string, projectId: string, userId: s
 
 export async function auditUrl(url: string, projectId: string): Promise<AuditSummary> {
   const userId = await requireAuth();
-  return fetchAndAuditUrl(url, projectId, userId);
+  await connectToDB();
+
+  const trimmed = url.trim();
+  let urlTarget = await UrlTarget.findOne({ projectId, url: trimmed, removedAt: null });
+  if (!urlTarget) {
+    urlTarget = await UrlTarget.create({
+      userId,
+      projectId,
+      url: trimmed,
+      label: "",
+      addedAt: new Date(),
+      removedAt: null,
+    });
+  }
+
+  const urlId = urlTarget._id.toString();
+  const result = await fetchAndAuditUrl(trimmed, projectId, userId, urlId);
+  await UrlTarget.updateOne({ _id: urlTarget._id }, { $set: { lastScannedAt: new Date() } });
+  return result;
 }
 
 export async function getRecentAuditLogs(userId: string) {

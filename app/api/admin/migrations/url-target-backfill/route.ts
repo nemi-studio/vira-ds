@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
 
     try {
       // Check if UrlTarget already exists for this (projectId, url)
-      let urlTarget = await UrlTarget.findOne({ projectId, url });
+      let urlTarget = await UrlTarget.findOne({ projectId, url, removedAt: null });
 
       if (!urlTarget) {
         if (!dryRun) {

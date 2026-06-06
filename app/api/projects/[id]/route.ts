@@ -28,44 +28,48 @@ export async function PATCH(
     if (description !== undefined) project.description = description;
 
     if (monitoredUrl !== undefined) {
-      if (monitoredUrl !== "") {
-        try { new URL(monitoredUrl); } catch { return NextResponse.json({ error: "Invalid URL" }, { status: 400 }); }
-        if (!monitoredUrl.startsWith("https://")) return NextResponse.json({ error: "URL must start with https://" }, { status: 400 });
-      }
-      project.monitoredUrl = monitoredUrl;
+      const incoming = monitoredUrl.trim();
+      const current = (project.monitoredUrl || "").trim();
 
-      // ── Transitional UrlTarget sync (removed in Phase C when
-      // WatchDashboard writes directly to UrlTarget endpoints) ──
-      if (monitoredUrl === "") {
-        // URL cleared — soft-delete all active UrlTargets for this project
-        await UrlTarget.updateMany(
-          { projectId: id, removedAt: null },
-          { $set: { removedAt: new Date() } }
-        );
-      } else {
-        const trimmed = monitoredUrl.trim();
-        // Soft-delete other active UrlTargets that don't match the new URL
-        await UrlTarget.updateMany(
-          { projectId: id, url: { $ne: trimmed }, removedAt: null },
-          { $set: { removedAt: new Date() } }
-        );
-        // Find or create active UrlTarget for new URL
-        const existing = await UrlTarget.findOne({
-          projectId: id,
-          url: trimmed,
-          removedAt: null,
-        });
-        if (!existing) {
-          // Either first-time add OR re-add after removal — both create
-          // a fresh UrlTarget per decision #1 (fresh history on re-add).
-          // The partial unique index allows this because old soft-deleted
-          // records have removedAt set.
-          await UrlTarget.create({
-            userId,
+      if (incoming !== current) {
+        if (incoming !== "") {
+          try { new URL(incoming); } catch { return NextResponse.json({ error: "Invalid URL" }, { status: 400 }); }
+          if (!incoming.startsWith("https://")) return NextResponse.json({ error: "URL must start with https://" }, { status: 400 });
+        }
+        project.monitoredUrl = incoming;
+
+        // ── Transitional UrlTarget sync (removed in Phase C when
+        // WatchDashboard writes directly to UrlTarget endpoints) ──
+        if (incoming === "") {
+          // URL cleared — soft-delete all active UrlTargets for this project
+          await UrlTarget.updateMany(
+            { projectId: id, removedAt: null },
+            { $set: { removedAt: new Date() } }
+          );
+        } else {
+          // Soft-delete other active UrlTargets that don't match the new URL
+          await UrlTarget.updateMany(
+            { projectId: id, url: { $ne: incoming }, removedAt: null },
+            { $set: { removedAt: new Date() } }
+          );
+          // Find or create active UrlTarget for new URL
+          const existing = await UrlTarget.findOne({
             projectId: id,
-            url: trimmed,
-            addedAt: new Date(),
+            url: incoming,
+            removedAt: null,
           });
+          if (!existing) {
+            // Either first-time add OR re-add after removal — both create
+            // a fresh UrlTarget per decision #1 (fresh history on re-add).
+            // The partial unique index allows this because old soft-deleted
+            // records have removedAt set.
+            await UrlTarget.create({
+              userId,
+              projectId: id,
+              url: incoming,
+              addedAt: new Date(),
+            });
+          }
         }
       }
     }

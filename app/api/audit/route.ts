@@ -74,6 +74,11 @@ export async function POST(req: NextRequest) {
       urlTarget._id.toString()
     );
 
+    await UrlTarget.updateOne(
+      { _id: urlTarget._id },
+      { $set: { lastScannedAt: new Date() } }
+    );
+
     logAccess({ userId, projectId, action: "scan.run", resource: urlTarget.url, status: "success", ipAddress: extractIp(req.headers), userAgent: req.headers.get("user-agent") ?? undefined });
     return NextResponse.json(summary);
   } catch (err: any) {

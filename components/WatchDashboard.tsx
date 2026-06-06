@@ -85,7 +85,7 @@ export function WatchDashboard({ userId }: { userId: string }) {
 
   async function triggerManualScan() {
     if (!project?.monitoredUrl) return;
-    router.push(`/pulse?scan=${encodeURIComponent(project.monitoredUrl)}`);
+    router.push(`/pulse/overview?scan=${encodeURIComponent(project.monitoredUrl)}`);
   }
 
   async function removeUrl() {
