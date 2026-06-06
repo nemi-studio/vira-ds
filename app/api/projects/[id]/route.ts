@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import Project from "@/models/Project";
+import UrlTarget from "@/models/UrlTarget";
 
 export async function PATCH(
   request: Request,
@@ -32,6 +33,41 @@ export async function PATCH(
         if (!monitoredUrl.startsWith("https://")) return NextResponse.json({ error: "URL must start with https://" }, { status: 400 });
       }
       project.monitoredUrl = monitoredUrl;
+
+      // ── Transitional UrlTarget sync (removed in Phase C when
+      // WatchDashboard writes directly to UrlTarget endpoints) ──
+      if (monitoredUrl === "") {
+        // URL cleared — soft-delete all active UrlTargets for this project
+        await UrlTarget.updateMany(
+          { projectId: id, removedAt: null },
+          { $set: { removedAt: new Date() } }
+        );
+      } else {
+        const trimmed = monitoredUrl.trim();
+        // Soft-delete other active UrlTargets that don't match the new URL
+        await UrlTarget.updateMany(
+          { projectId: id, url: { $ne: trimmed }, removedAt: null },
+          { $set: { removedAt: new Date() } }
+        );
+        // Find or create active UrlTarget for new URL
+        const existing = await UrlTarget.findOne({
+          projectId: id,
+          url: trimmed,
+          removedAt: null,
+        });
+        if (!existing) {
+          // Either first-time add OR re-add after removal — both create
+          // a fresh UrlTarget per decision #1 (fresh history on re-add).
+          // The partial unique index allows this because old soft-deleted
+          // records have removedAt set.
+          await UrlTarget.create({
+            userId,
+            projectId: id,
+            url: trimmed,
+            addedAt: new Date(),
+          });
+        }
+      }
     }
 
     if (scheduleEnabled !== undefined) project.scheduleEnabled = scheduleEnabled;

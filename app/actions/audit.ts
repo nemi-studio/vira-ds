@@ -104,7 +104,8 @@ export async function runAuditInternal(
   code: string,
   projectId: string,
   userId: string,
-  target: string = "Code Sandbox"
+  target: string = "Code Sandbox",
+  urlId?: string
 ): Promise<AuditSummary> {
   await connectToDB();
 
@@ -310,7 +311,15 @@ export async function runAuditInternal(
   }, {});
 
   try {
-    await AuditLog.create({ userId, projectId, target, score, passed, failed });
+    await AuditLog.create({
+      userId,
+      projectId,
+      ...(urlId ? { urlId } : {}),
+      target,
+      score,
+      passed,
+      failed
+    });
   } catch (e) {
     console.error("Failed to save Audit Log", e);
   }
@@ -329,7 +338,7 @@ export async function runAuditInternal(
 
   let auditHistoryId: string | undefined;
   try {
-    const histResult = await saveAuditToHistory(userId, projectId, {
+    const histResult = await saveAuditToHistory(userId, projectId, urlId, {
       targetType,
       targetIdentifier,
       complianceScore: score,
@@ -391,7 +400,7 @@ function extractStylesheetUrls(html: string, baseUrl: string, limit = 3): string
   return urls;
 }
 
-export async function fetchAndAuditUrl(url: string, projectId: string, userId: string): Promise<AuditSummary> {
+export async function fetchAndAuditUrl(url: string, projectId: string, userId: string, urlId?: string): Promise<AuditSummary> {
   const htmlRes = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!htmlRes.ok) throw new Error(`Failed to fetch URL (${htmlRes.status})`);
   const html = await htmlRes.text();
@@ -415,7 +424,7 @@ export async function fetchAndAuditUrl(url: string, projectId: string, userId: s
   const code = css ? `${html}\n\n/* --- External stylesheets (${sheetUrls.length}) --- */\n${css}` : html;
   console.log("[audit] total code length:", code.length);
 
-  return runAuditInternal(code, projectId, userId, `URL: ${url}`);
+  return runAuditInternal(code, projectId, userId, `URL: ${url}`, urlId);
 }
 
 export async function auditUrl(url: string, projectId: string): Promise<AuditSummary> {
@@ -460,6 +469,7 @@ export async function getDetailedAuditHistory(userId: string, projectId?: string
 export async function saveAuditToHistory(
   userId: string,
   projectId: string | undefined,
+  urlId: string | undefined,
   auditData: {
     targetType: "code" | "url" | "file";
     targetIdentifier: string;
@@ -476,6 +486,7 @@ export async function saveAuditToHistory(
     const doc = await AuditHistory.create({
       userId,
       ...(projectId ? { projectId } : {}),
+      ...(urlId ? { urlId } : {}),
       ...auditData,
     });
     return { success: true, id: doc._id.toString() };
