@@ -1355,9 +1355,9 @@ function AccountPageInner() {
           <div className="w-full border" style={{ borderRadius: "var(--modal-radius)", maxWidth: "var(--modal-sm)", padding: "var(--modal-padding)", maxHeight: "var(--modal-max-height)", overflowY: "auto", backgroundColor: "var(--ui-bg-1)", borderColor: "var(--color-border)" }} onClick={(e) => e.stopPropagation()}>
             <div className="text-center mb-6">
               <div className="w-12 h-12 rounded-full bg-vira-primary-100 dark:bg-vira-primary-500/10 flex items-center justify-center mx-auto mb-4">
-                <svg className="w-6 h-6" style={{ color: "var(--primary-500)" }} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
+                <span className="material-symbols-rounded" style={{ color: "var(--primary-500)", fontSize: "24px", fontVariationSettings: "'FILL' 0" }}>
+                  lock
+                </span>
               </div>
               <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", marginBottom: "var(--0-5)" }}>Project Limit Reached</h2>
               <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>

@@ -823,7 +823,9 @@ export function AgentSandbox() {
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [sessionLoading, setSessionLoading] = useState(false);
   const [sessionCount, setSessionCount] = useState<number | null>(null);
-  const [sessionLimit, setSessionLimit] = useState<number | null>(3);
+  const [sessionLimit, setSessionLimit] = useState<number | null>(null);
+  const [sessionUsed, setSessionUsed] = useState<number | null>(null);
+  const [resetsAt, setResetsAt] = useState<string | null>(null);
   const [sessionLimitReached, setSessionLimitReached] = useState(false);
   const [messageLimitServerBlock, setMessageLimitServerBlock] = useState(false);
   const [sendError, setSendError] = useState<string | null>(null);
@@ -937,10 +939,13 @@ export function AgentSandbox() {
       setSessions(fetched);
       if (data.sessionLimit !== undefined) setSessionLimit(data.sessionLimit);
       if (data.messageLimit !== undefined) setMessageLimit(data.messageLimit);
+      if (data.sessionUsed !== undefined) setSessionUsed(data.sessionUsed);
+      if (data.resetsAt !== undefined) setResetsAt(data.resetsAt);
       // Keep sessionCount and sessionLimitReached in sync
       setSessionCount(fetched.length);
       const limit = data.sessionLimit ?? null;
-      setSessionLimitReached(limit !== null && fetched.length >= limit);
+      const used = data.sessionUsed ?? fetched.length;
+      setSessionLimitReached(limit !== null && used >= limit);
     } catch (err) {
       console.error("Failed to fetch sessions:", err);
     } finally {
@@ -1185,10 +1190,13 @@ export function AgentSandbox() {
       .then((r) => r.json())
       .then((data) => {
         const count = typeof data.count === "number" ? data.count : null;
-        const limit = data.limit !== undefined ? data.limit : 3;
+        const limit = data.limit !== undefined ? data.limit : null;
         if (count !== null) setSessionCount(count);
         if (data.limit !== undefined) setSessionLimit(limit);
-        setSessionLimitReached(limit !== null && count !== null && count >= limit);
+        if (data.used !== undefined) setSessionUsed(data.used);
+        if (data.resetsAt !== undefined) setResetsAt(data.resetsAt);
+        const used = typeof data.used === "number" ? data.used : count;
+        setSessionLimitReached(limit !== null && used !== null && used >= limit);
       })
       .catch(() => {});
   }, [projectId]);
@@ -1707,7 +1715,13 @@ export function AgentSandbox() {
     !messageLimitReached;
   const messagesRemaining = messageLimit !== null ? Math.max(0, messageLimit - assistantTurnCount) : 0;
   const sessionLimitSoftWarn =
-    sessionLimit !== null && sessionCount === sessionLimit - 1 && !sessionLimitReached;
+    sessionLimit !== null &&
+    (sessionUsed ?? sessionCount) === sessionLimit - 1 &&
+    !sessionLimitReached;
+
+  const resetsDate = resetsAt
+    ? new Date(resetsAt).toLocaleDateString("en-US", { month: "long", day: "numeric" })
+    : "next month";
 
   // Priority cascade for the single active limit banner. Hard blocks
   // outrank soft warns. Mixed states (one hard + one soft) get
@@ -1717,13 +1731,13 @@ export function AgentSandbox() {
     if (messageLimitReached && sessionLimitReached) {
       return {
         variant: "hard",
-        text: `You've hit both limits — ${messageLimit} messages in this chat and ${sessionLimit} chats in this project. Upgrade to Pro for unlimited.`,
+        text: `You've hit both limits — ${messageLimit} messages in this chat and ${sessionLimit} conversations this month. Upgrade to Pro for unlimited.`,
       };
     }
     if (messageLimitReached && sessionLimitSoftWarn) {
       return {
         variant: "hard",
-        text: `You've reached ${messageLimit} messages in this chat. Start a new chat to continue — one slot left in this project — or upgrade for unlimited.`,
+        text: `You've reached ${messageLimit} messages in this chat. Start a new chat to continue — one conversation left this month — or upgrade for unlimited.`,
       };
     }
     if (messageLimitReached) {
@@ -1735,19 +1749,19 @@ export function AgentSandbox() {
     if (sessionLimitReached && messageLimitSoftWarn) {
       return {
         variant: "hard",
-        text: `You've hit ${sessionLimit} chats in this project, and this chat has ${messagesRemaining} message${messagesRemaining === 1 ? "" : "s"} left. Archive a chat or upgrade for unlimited.`,
+        text: `You've used all ${sessionLimit} conversations this month, and this chat has ${messagesRemaining} message${messagesRemaining === 1 ? "" : "s"} left. Resets ${resetsDate}, or upgrade for unlimited.`,
       };
     }
     if (sessionLimitReached) {
       return {
         variant: "hard",
-        text: `You've hit ${sessionLimit} chats in this project. Archive an old one to start a new chat, or upgrade for unlimited.`,
+        text: `You've used all ${sessionLimit} conversations this month. Resets ${resetsDate}, or upgrade for unlimited.`,
       };
     }
     if (messageLimitSoftWarn && sessionLimitSoftWarn) {
       return {
         variant: "soft",
-        text: `Heads up — ${messagesRemaining} message${messagesRemaining === 1 ? "" : "s"} left in this chat, and you've used ${sessionCount} of ${sessionLimit} chats for this project.`,
+        text: `Heads up — ${messagesRemaining} message${messagesRemaining === 1 ? "" : "s"} left in this chat, and you've used ${sessionUsed ?? sessionCount} of ${sessionLimit} conversations this month.`,
       };
     }
     if (messageLimitSoftWarn) {
@@ -1759,7 +1773,7 @@ export function AgentSandbox() {
     if (sessionLimitSoftWarn) {
       return {
         variant: "soft",
-        text: `Heads up — you've used ${sessionCount} of ${sessionLimit} chats for this project. One left before you'll need to archive an old one.`,
+        text: `Heads up — last conversation this month. Resets ${resetsDate}, or upgrade for unlimited.`,
       };
     }
     return null;
@@ -1897,7 +1911,7 @@ export function AgentSandbox() {
                 borderBottom: "1px solid var(--ui-border)",
                 flexShrink: 0,
               }}>
-                {sessions.length} of {sessionLimit} chats in this project
+                {sessionUsed ?? sessions.length} of {sessionLimit} conversations this month
               </div>
             )}
 

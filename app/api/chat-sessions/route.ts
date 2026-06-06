@@ -33,9 +33,24 @@ export async function GET(req: NextRequest) {
     await connectToDB();
 
     const objectId = new mongoose.Types.ObjectId(projectId);
-
     const countOnly = req.nextUrl.searchParams.get("countOnly") === "true";
-    const { limits } = await getUserPlan(userId);
+    const { tier, limits } = await getUserPlan(userId);
+
+    // Monthly session counter — shared between both response paths
+    const subscription = await Subscription.findOne({ userId }).lean<{ createdAt?: Date }>();
+    const monthKey = currentMonthKey();
+    const isFirstMonth = subscription?.createdAt
+      ? isFirstCalendarMonth(subscription.createdAt)
+      : true;
+    const cap = isFirstMonth ? limits.sessionsFirstMonth : limits.sessionsPerMonth;
+    const { sessionsCreated } = cap !== null
+      ? await getMonthlyUsage(userId, monthKey)
+      : { sessionsCreated: 0 };
+    const resetsAt = new Date(Date.UTC(
+      new Date().getUTCFullYear(),
+      new Date().getUTCMonth() + 1,
+      1
+    )).toISOString();
 
     if (countOnly) {
       const count = await ChatSession.countDocuments({
@@ -43,7 +58,13 @@ export async function GET(req: NextRequest) {
         projectId: objectId,
         archived: { $ne: true },
       });
-      return NextResponse.json({ count, limit: null });
+      return NextResponse.json({
+        count,
+        limit: cap ?? null,
+        used: sessionsCreated,
+        isFirstMonth,
+        resetsAt,
+      });
     }
 
     const sessions = await ChatSession.find({
@@ -57,8 +78,12 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json({
       sessions,
-      sessionLimit: null,
-      messageLimit: limits.messageLimitPerSession,
+      sessionLimit: cap ?? null,
+      sessionUsed: sessionsCreated,
+      isFirstMonth,
+      resetsAt,
+      tier,
+      messageLimit: limits.messageLimitPerSession ?? null,
       count: sessions.length,
     });
   } catch (error: any) {
