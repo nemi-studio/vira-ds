@@ -42,6 +42,7 @@ const AuditHistorySchema = new mongoose.Schema({
 // Indexes for querying
 AuditHistorySchema.index({ userId: 1, projectId: 1, createdAt: -1 });
 AuditHistorySchema.index({ userId: 1, createdAt: -1 });
+AuditHistorySchema.index({ urlId: 1, createdAt: -1 });
 
 // SOC 2 — data retention policy: audit records expire after
 // 90 days. Update expireAfterSeconds if retention policy changes.
