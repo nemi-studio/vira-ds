@@ -18,6 +18,7 @@ interface Scan {
   _id: string;
   targetIdentifier?: string;
   createdAt: string;
+  urlId?: string | null;
   complianceScore: number;
   totalViolations: number;
   violationsByCategory?: Record<string, number>;
@@ -176,7 +177,11 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
       {/* HEADER */}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
         <Link
-          href="/pulse/overview"
+          href={
+            scan.urlId
+              ? `/pulse/targets/${scan.urlId}`
+              : "/pulse/overview"
+          }
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -186,7 +191,7 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
             textDecoration: "none",
           }}
         >
-          ← Overview
+          ← All scans
         </Link>
 
         <h1 style={{
