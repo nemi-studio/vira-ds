@@ -908,6 +908,7 @@ export function AgentSandbox() {
         setActiveSessionId(data.session._id);
         setSessionCount((c) => (c !== null ? c + 1 : c));
         const params = new URLSearchParams(searchParams.toString());
+        params.delete("scan");  // ← prevent reintroducing the scan trigger
         params.set("session", data.session._id);
         router.replace(`${pathname}?${params.toString()}`, { scroll: false });
         return data.session._id;
