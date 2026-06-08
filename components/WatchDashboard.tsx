@@ -1,17 +1,38 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip } from "@/components/ui";
+
+interface LatestScan {
+  _id: string;
+  complianceScore: number;
+  totalViolations: number;
+  createdAt: string;
+}
+
+interface UrlTarget {
+  _id: string;
+  url: string;
+  addedAt: string;
+  lastScannedAt?: string | null;
+  latestScan?: LatestScan | null;
+}
 
 interface Project {
   _id: string;
   name: string;
-  monitoredUrl: string;
   scheduleEnabled: boolean;
   scheduleFrequency: "daily" | "weekly";
   lastAuditedAt?: string;
+}
+
+function scoreColor(score: number): string {
+  if (score >= 80) return "var(--primary-500)";
+  if (score >= 60) return "var(--confidence-medium)";
+  return "var(--relationship-negative)";
 }
 
 function nextScanLabel(lastAuditedAt: string | undefined, frequency: "daily" | "weekly"): string {
@@ -26,36 +47,51 @@ function nextScanLabel(lastAuditedAt: string | undefined, frequency: "daily" | "
   return `in ${Math.floor(hours / 24)}d`;
 }
 
-export function WatchDashboard({ userId }: { userId: string }) {
+export function WatchDashboard() {
   const { projectId } = useProject();
   const router = useRouter();
+
+  const [targets, setTargets] = useState<UrlTarget[]>([]);
+  const [urlCap, setUrlCap] = useState<number | null>(null);
   const [project, setProject] = useState<Project | null>(null);
-  const [loading, setLoading] = useState(false);
   const [urlInput, setUrlInput] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
+  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
-  const [scanning, setScanning] = useState(false);
-  const [scanError, setScanError] = useState<string | null>(null);
-  const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
-  const [removing, setRemoving] = useState(false);
+  const confirmTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const fetchTargets = useCallback(async () => {
+    if (!projectId) return;
+    const res = await fetch(`/api/projects/${projectId}/targets`);
+    if (!res.ok) return;
+    const data = await res.json();
+    setTargets(data.targets ?? []);
+    if (data.monitoredUrlsLimit !== undefined) setUrlCap(data.monitoredUrlsLimit);
+  }, [projectId]);
 
   const fetchProject = useCallback(async () => {
     if (!projectId) return;
-    setLoading(true);
-    try {
-      const res = await fetch("/api/projects");
-      if (!res.ok) return;
-      const projects: Project[] = await res.json();
-      const found = projects.find((p) => p._id === projectId) ?? null;
-      setProject(found);
-      if (found) setUrlInput(found.monitoredUrl || "");
-    } finally {
-      setLoading(false);
-    }
+    const res = await fetch("/api/projects");
+    if (!res.ok) return;
+    const projects: Project[] = await res.json();
+    const found = projects.find((p) => p._id === projectId) ?? null;
+    setProject(found);
   }, [projectId]);
 
-  useEffect(() => { fetchProject(); }, [fetchProject]);
+  useEffect(() => {
+    fetchTargets();
+    fetchProject();
+  }, [fetchTargets, fetchProject]);
 
-  async function patch(body: Partial<Pick<Project, "monitoredUrl" | "scheduleEnabled" | "scheduleFrequency">>) {
+  useEffect(() => {
+    return () => {
+      if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
+    };
+  }, []);
+
+  async function patch(body: Partial<Pick<Project, "scheduleEnabled" | "scheduleFrequency">>) {
     if (!projectId) return;
     setSaving(true);
     try {
@@ -64,193 +100,397 @@ export function WatchDashboard({ userId }: { userId: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
+      if (!res.ok) return;
       const data = await res.json();
-      if (!res.ok) { setScanError(data.error || "Update failed"); return; }
       setProject((prev) => prev ? { ...prev, ...data } : data);
     } finally {
       setSaving(false);
     }
   }
 
-  async function saveUrl() {
+  async function addUrl() {
     const trimmed = urlInput.trim();
-    if (!trimmed) {
-      await patch({ monitoredUrl: "" });
+    if (!trimmed) return;
+    if (!trimmed.startsWith("https://")) {
+      setAddError("URL must start with https://");
       return;
     }
-    if (!trimmed.startsWith("https://")) { setScanError("URL must start with https://"); return; }
-    setScanError(null);
-    await patch({ monitoredUrl: trimmed });
-  }
-
-  async function triggerManualScan() {
-    if (!project?.monitoredUrl) return;
-    router.push(`/pulse/overview?scan=${encodeURIComponent(project.monitoredUrl)}`);
-  }
-
-  async function removeUrl() {
-    if (!projectId) return;
-    setRemoving(true);
+    setAddError(null);
+    setAdding(true);
     try {
-      await patch({ monitoredUrl: "", scheduleEnabled: false });
-      await fetch(`/api/audit/history?projectId=${projectId}`, { method: "DELETE", credentials: "include" });
-      setShowRemoveConfirm(false);
+      const res = await fetch(`/api/projects/${projectId}/targets`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: trimmed }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setAddError(
+          data.code === "URL_CAP_REACHED"
+            ? "URL cap reached for your plan."
+            : (data.error || "Failed to add URL.")
+        );
+        return;
+      }
+      setUrlInput("");
+      await fetchTargets();
+      router.push(`/pulse/overview?scan=${encodeURIComponent(trimmed)}`);
     } finally {
-      setRemoving(false);
+      setAdding(false);
     }
+  }
+
+  function initiateRemove(targetId: string) {
+    if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
+    setConfirmRemoveId(targetId);
+    confirmTimeoutRef.current = setTimeout(() => setConfirmRemoveId(null), 3000);
+  }
+
+  async function executeRemove(targetId: string) {
+    if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
+    setConfirmRemoveId(null);
+    setRemoving((prev) => ({ ...prev, [targetId]: true }));
+    try {
+      const res = await fetch(`/api/targets/${targetId}`, { method: "DELETE" });
+      if (!res.ok) return;
+      setTargets((prev) => prev.filter((t) => t._id !== targetId));
+    } finally {
+      setRemoving((prev) => {
+        const next = { ...prev };
+        delete next[targetId];
+        return next;
+      });
+    }
+  }
+
+  async function handleUpgrade() {
+    try {
+      const res = await fetch("/api/stripe/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: "pro" }),
+      });
+      const data = await res.json();
+      if (data.url) window.location.href = data.url;
+    } catch {}
   }
 
   if (!projectId) {
     return (
-      <div className="flex flex-col items-center justify-center py-20 gap-2" style={{ color: "var(--ui-text-2)" }}>
-        <p style={{ fontSize: "var(--text-secondary)" }}>Select a project to configure Watch.</p>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "var(--section-gap)" }}>
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
+          Select a project to configure Watch.
+        </p>
       </div>
     );
   }
 
-  const isDirty = urlInput !== (project?.monitoredUrl ?? "");
+  const atCap = urlCap !== null && targets.length >= urlCap;
+  const isFree = urlCap !== null && urlCap <= 1;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)", padding: "var(--section-gap)" }}>
-      {/* MonitoringConfig card */}
-      <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", padding: "var(--section-gap)", backgroundColor: "var(--ui-bg-1)", display: "flex", flexDirection: "column", gap: "var(--1-25)" }}>
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", margin: 0 }}>Monitoring</h2>
-            <p className="mt-0.5" style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
-              Vira checks your live URL on schedule and flags when compliance slips.
-            </p>
-          </div>
 
-          {/* Watching/Paused status — only shown when a URL is configured */}
-          {project?.monitoredUrl && (
-            <button
-              disabled={saving}
-              onClick={() => patch({ scheduleEnabled: !project.scheduleEnabled })}
-              className="transition-colors disabled:opacity-40"
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "var(--0-5)",
-                padding: "var(--0-375) var(--0-75)",
-                borderRadius: "var(--radius-pill)",
-                border: "1px solid",
-                fontSize: "var(--text-small)",
-                fontWeight: 600,
-                ...(project.scheduleEnabled
-                  ? { backgroundColor: "color-mix(in srgb, var(--primary-500) 12%, transparent)", borderColor: "var(--primary-500)", color: "var(--primary-500)" }
-                  : { backgroundColor: "var(--ui-bg-2)", borderColor: "var(--color-border)", color: "var(--ui-text-2)" })
-              }}
-            >
-              <span
-                style={{
-                  width: "var(--0-375)",
-                  height: "var(--0-375)",
-                  borderRadius: "var(--radius-pill)",
-                  flexShrink: 0,
-                  opacity: project.scheduleEnabled ? 1 : 0.5,
-                  backgroundColor: project.scheduleEnabled ? "var(--primary-500)" : "currentColor",
-                }}
-              />
-              {project.scheduleEnabled ? "Watching" : "Paused"}
-            </button>
-          )}
+      {/* HEADER */}
+      <div style={{
+        display: "flex",
+        alignItems: "flex-start",
+        justifyContent: "space-between",
+        gap: "var(--section-gap)",
+        padding: "var(--card-padding)",
+        background: "var(--ui-fill-1)",
+        border: "1px solid var(--ui-border)",
+        borderRadius: "var(--card-radius)",
+      }}>
+        <div>
+          <h2 style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-section)",
+            fontWeight: 600,
+            color: "var(--ui-text-1)",
+            margin: 0,
+          }}>
+            Monitoring
+          </h2>
+          <p style={{
+            fontFamily: "var(--font-lora)",
+            fontSize: "var(--text-secondary)",
+            color: "var(--ui-text-2)",
+            margin: "var(--0-25) 0 0 0",
+          }}>
+            Vira checks your live URLs on schedule and flags when compliance slips.
+          </p>
         </div>
 
-        {/* URL input — always visible */}
-        <div className="space-y-2">
-          <div className="flex gap-2">
-            <input
-              value={urlInput}
-              onChange={(e) => { setUrlInput(e.target.value); setScanError(null); }}
-              onKeyDown={(e) => { if (e.key === "Enter") saveUrl(); if (e.key === "Escape") { setUrlInput(project?.monitoredUrl || ""); setScanError(null); } }}
-              placeholder="https://yoursite.com"
-              className="flex-1 px-3 py-2 rounded-lg border"
-              style={{
-                fontSize: "var(--text-secondary)",
-                backgroundColor: "var(--ui-bg-2)",
-                borderColor: "var(--color-border)",
-                color: "var(--ui-text-1)",
-                fontFamily: "var(--font-jetbrains)",
-                outlineColor: "var(--primary-500)",
-              } as React.CSSProperties}
-            />
-            {isDirty ? (
-              <>
-                <Button variant="primary" loading={saving} onClick={saveUrl}>Save</Button>
-                <Button variant="ghost" onClick={() => { setUrlInput(project?.monitoredUrl || ""); setScanError(null); }}>Cancel</Button>
-              </>
-            ) : (
-              project?.monitoredUrl && (
-                <Button variant="text-danger" size="sm" onClick={() => setShowRemoveConfirm(true)}>Remove</Button>
-              )
-            )}
-          </div>
-          {scanError && <p style={{ fontSize: "var(--text-small)", color: "var(--color-destructive)" }}>{scanError}</p>}
-        </div>
-
-        {/* Frequency + trigger row */}
-        {project && (
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <div className="flex items-center gap-2">
-              {(["daily", "weekly"] as const).map((f) => (
-                <Chip
-                  key={f}
-                  variant="category"
-                  active={project.scheduleFrequency === f}
-                  onClick={saving ? undefined : () => patch({ scheduleFrequency: f })}
-                >
-                  {f.charAt(0).toUpperCase() + f.slice(1)}
-                </Chip>
-              ))}
-            </div>
-
-            <Button variant="ghost" loading={scanning} disabled={!project.monitoredUrl} onClick={triggerManualScan}>
-              {scanning ? "Scanning…" : "Scan now →"}
-            </Button>
-          </div>
-        )}
-
-        {/* Footer */}
-        {project && (project.lastAuditedAt || project.scheduleEnabled) && (
-          <div className="flex items-center gap-6 pt-1 border-t" style={{ borderColor: "var(--color-border)" }}>
-            {project.lastAuditedAt && (
-              <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-                Last scan:{" "}
-                <span style={{ color: "var(--ui-text-1)" }}>
-                  {new Date(project.lastAuditedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-                </span>
-              </p>
-            )}
-            {project.scheduleEnabled && (
-              <p style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-                Next scan:{" "}
-                <span style={{ color: "var(--ui-text-1)" }}>
-                  {nextScanLabel(project.lastAuditedAt, project.scheduleFrequency)}
-                </span>
-              </p>
-            )}
-          </div>
+        {project && targets.length > 0 && (
+          <button
+            disabled={saving}
+            onClick={() => patch({ scheduleEnabled: !project.scheduleEnabled })}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "var(--0-375)",
+              padding: "var(--0-375) var(--0-75)",
+              borderRadius: "var(--radius-pill)",
+              border: "1px solid",
+              fontSize: "var(--text-small)",
+              fontFamily: "var(--font-jakarta)",
+              fontWeight: 600,
+              cursor: saving ? "not-allowed" : "pointer",
+              opacity: saving ? 0.4 : 1,
+              background: project.scheduleEnabled
+                ? "color-mix(in srgb, var(--primary-500) 12%, transparent)"
+                : "var(--ui-fill-2)",
+              borderColor: project.scheduleEnabled ? "var(--primary-500)" : "var(--ui-border)",
+              color: project.scheduleEnabled ? "var(--primary-500)" : "var(--ui-text-2)",
+            }}
+          >
+            <span style={{
+              width: "var(--0-375)",
+              height: "var(--0-375)",
+              borderRadius: "var(--radius-pill)",
+              flexShrink: 0,
+              backgroundColor: project.scheduleEnabled ? "var(--primary-500)" : "var(--ui-text-2)",
+              opacity: project.scheduleEnabled ? 1 : 0.5,
+            }} />
+            {project.scheduleEnabled ? "Watching" : "Paused"}
+          </button>
         )}
       </div>
 
-      {/* Remove URL confirmation modal */}
-      {showRemoveConfirm && (
-        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 50, padding: "16px" }} onClick={() => setShowRemoveConfirm(false)}>
-          <div style={{ background: "var(--ui-bg-1)", border: "1px solid var(--color-border)", borderRadius: "16px", padding: "24px", maxWidth: "400px", width: "100%" }} onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
-              Remove monitored URL?
-            </h3>
-            <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 20px 0", lineHeight: "var(--line-height-ui)" }}>
-              This will stop scheduled monitoring and remove your scan history for this URL.
+      {/* URL LIST */}
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-75)" }}>
+        {targets.length === 0 ? (
+          <div style={{
+            padding: "var(--section-gap)",
+            background: "var(--ui-fill-2)",
+            border: "1px solid var(--ui-border)",
+            borderRadius: "var(--card-radius)",
+            display: "flex",
+            justifyContent: "center",
+          }}>
+            <p style={{
+              fontFamily: "var(--font-lora)",
+              fontSize: "var(--text-body)",
+              color: "var(--ui-text-2)",
+              margin: 0,
+            }}>
+              Add a URL to start monitoring.
             </p>
-            <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-              <Button variant="ghost" onClick={() => setShowRemoveConfirm(false)}>Cancel</Button>
-              <Button variant="destructive" loading={removing} onClick={removeUrl}>
-                {removing ? "Removing…" : "Remove"}
+          </div>
+        ) : targets.map((target) => (
+          <div
+            key={target._id}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: "var(--0-75)",
+              padding: "var(--card-padding)",
+              background: "var(--ui-fill-1)",
+              border: "1px solid var(--ui-border)",
+              borderRadius: "var(--card-radius)",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--0-75)", flex: 1, minWidth: 0 }}>
+              <Link
+                href={`/pulse/targets/${target._id}`}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  color: "var(--ui-text-1)",
+                  textDecoration: "none",
+                  flex: 1,
+                  minWidth: 0,
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {target.url}
+              </Link>
+
+              {target.latestScan && (
+                <span style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  fontWeight: 700,
+                  color: scoreColor(target.latestScan.complianceScore),
+                  flexShrink: 0,
+                }}>
+                  {target.latestScan.complianceScore}%
+                </span>
+              )}
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", flexShrink: 0 }}>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => router.push(`/pulse/overview?scan=${encodeURIComponent(target.url)}`)}
+              >
+                Scan now
               </Button>
+
+              {confirmRemoveId === target._id ? (
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  loading={removing[target._id]}
+                  onClick={() => executeRemove(target._id)}
+                >
+                  Confirm remove
+                </Button>
+              ) : (
+                <Button
+                  variant="text-danger"
+                  size="sm"
+                  disabled={!!removing[target._id]}
+                  onClick={() => initiateRemove(target._id)}
+                >
+                  Remove
+                </Button>
+              )}
             </div>
           </div>
+        ))}
+      </div>
+
+      {/* ADD */}
+      <div style={{
+        padding: "var(--card-padding)",
+        background: "var(--ui-fill-1)",
+        border: "1px solid var(--ui-border)",
+        borderRadius: "var(--card-radius)",
+        display: "flex",
+        flexDirection: "column",
+        gap: "var(--0-75)",
+      }}>
+        {atCap ? (
+          isFree ? (
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--section-gap)" }}>
+              <p style={{
+                fontFamily: "var(--font-lora)",
+                fontSize: "var(--text-secondary)",
+                color: "var(--ui-text-2)",
+                margin: 0,
+              }}>
+                Upgrade to Pro for up to 10 monitored URLs.
+              </p>
+              <Button variant="primary" size="sm" onClick={handleUpgrade}>
+                Upgrade to Pro
+              </Button>
+            </div>
+          ) : (
+            <p style={{
+              fontFamily: "var(--font-lora)",
+              fontSize: "var(--text-secondary)",
+              color: "var(--ui-text-2)",
+              margin: 0,
+            }}>
+              Remove a URL to add another.
+            </p>
+          )
+        ) : (
+          <>
+            <div style={{ display: "flex", gap: "var(--0-75)" }}>
+              <input
+                value={urlInput}
+                onChange={(e) => { setUrlInput(e.target.value); setAddError(null); }}
+                onKeyDown={(e) => { if (e.key === "Enter") addUrl(); }}
+                placeholder="https://yoursite.com"
+                style={{
+                  flex: 1,
+                  padding: "var(--0-5) var(--0-75)",
+                  borderRadius: "var(--card-radius)",
+                  border: "1px solid var(--ui-border)",
+                  fontSize: "var(--text-secondary)",
+                  fontFamily: "var(--font-jakarta)",
+                  backgroundColor: "var(--ui-fill-2)",
+                  color: "var(--ui-text-1)",
+                  outlineColor: "var(--primary-500)",
+                } as React.CSSProperties}
+              />
+              <Button variant="primary" loading={adding} onClick={addUrl}>
+                Add
+              </Button>
+            </div>
+            {addError && (
+              <p style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                color: "var(--relationship-negative)",
+                margin: 0,
+              }}>
+                {addError}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+
+      {/* SCHEDULE */}
+      {project && (
+        <div style={{
+          padding: "var(--card-padding)",
+          background: "var(--ui-fill-1)",
+          border: "1px solid var(--ui-border)",
+          borderRadius: "var(--card-radius)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--0-75)",
+        }}>
+          <h3 style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-label)",
+            fontWeight: 600,
+            color: "var(--ui-text-1)",
+            margin: 0,
+          }}>
+            Schedule
+          </h3>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
+            {(["daily", "weekly"] as const).map((f) => (
+              <Chip
+                key={f}
+                variant="category"
+                active={project.scheduleFrequency === f}
+                onClick={saving ? undefined : () => patch({ scheduleFrequency: f })}
+              >
+                {f.charAt(0).toUpperCase() + f.slice(1)}
+              </Chip>
+            ))}
+          </div>
+          {(project.lastAuditedAt || project.scheduleEnabled) && (
+            <div style={{ display: "flex", gap: "var(--section-gap)" }}>
+              {project.lastAuditedAt && (
+                <p style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  color: "var(--ui-text-2)",
+                  margin: 0,
+                }}>
+                  Last scan:{" "}
+                  <span style={{ color: "var(--ui-text-1)" }}>
+                    {new Date(project.lastAuditedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                  </span>
+                </p>
+              )}
+              {project.scheduleEnabled && (
+                <p style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  color: "var(--ui-text-2)",
+                  margin: 0,
+                }}>
+                  Next scan:{" "}
+                  <span style={{ color: "var(--ui-text-1)" }}>
+                    {nextScanLabel(project.lastAuditedAt, project.scheduleFrequency)}
+                  </span>
+                </p>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

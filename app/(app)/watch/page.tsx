@@ -17,7 +17,7 @@ export default async function WatchPage() {
         </p>
       </div>
       <div style={{ flex: "1 0 0", overflow: "auto", padding: "24px" }}>
-        <WatchDashboard userId={userId} />
+        <WatchDashboard />
       </div>
     </div>
   );

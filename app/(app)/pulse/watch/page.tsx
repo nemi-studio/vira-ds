@@ -1,10 +1,9 @@
-"use client";
-
-import { useUser } from "@clerk/nextjs";
+import { auth } from "@clerk/nextjs/server";
+import { redirect } from "next/navigation";
 import { WatchDashboard } from "@/components/WatchDashboard";
 
-export default function WatchPage() {
-  const { user } = useUser();
-  if (!user) return null;
-  return <WatchDashboard userId={user.id} />;
+export default async function WatchPage() {
+  const { userId } = await auth();
+  if (!userId) redirect("/sign-in");
+  return <WatchDashboard />;
 }

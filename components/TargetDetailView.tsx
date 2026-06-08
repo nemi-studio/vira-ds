@@ -87,7 +87,7 @@ export default function TargetDetailView({
       {/* HEADER */}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
         <Link
-          href="/pulse/overview"
+          href="/pulse/watch"
           style={{
             display: "inline-flex",
             alignItems: "center",
@@ -97,7 +97,7 @@ export default function TargetDetailView({
             textDecoration: "none",
           }}
         >
-          ← Overview
+          ← Watch
         </Link>
 
         <h1 style={{

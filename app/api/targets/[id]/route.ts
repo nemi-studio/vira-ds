@@ -30,3 +30,27 @@ export async function GET(
 
   return NextResponse.json({ target, recentScans });
 }
+
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { userId } = await auth();
+  if (!userId) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+
+  await connectToDB();
+
+  const { id } = await params;
+
+  const result = await UrlTarget.findOneAndUpdate(
+    { _id: id, userId, removedAt: null },
+    { $set: { removedAt: new Date() } },
+    { new: true }
+  );
+
+  if (!result) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
+  return NextResponse.json({ success: true });
+}
