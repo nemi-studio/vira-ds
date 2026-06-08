@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip } from "@/components/ui";
+import { Button, Chip, IconButton } from "@/components/ui";
 
 interface LatestScan {
   _id: string;
@@ -19,6 +19,7 @@ interface UrlTarget {
   addedAt: string;
   lastScannedAt?: string | null;
   latestScan?: LatestScan | null;
+  trend?: "up" | "down" | "flat" | null;
 }
 
 interface Project {
@@ -47,6 +48,23 @@ function nextScanLabel(lastAuditedAt: string | undefined, frequency: "daily" | "
   return `in ${Math.floor(hours / 24)}d`;
 }
 
+function getStatusBadge(target: UrlTarget): { label: string; color: string; bg: string } | null {
+  // Priority: Drifting > Stale > Just scanned
+  if (target.trend === "down") {
+    return { label: "Drifting", color: "var(--relationship-negative)", bg: "var(--relationship-negative-subtle)" };
+  }
+  if (target.latestScan) {
+    const age = Date.now() - new Date(target.latestScan.createdAt).getTime();
+    if (age > 7 * 24 * 60 * 60 * 1000) {
+      return { label: "Stale", color: "var(--ui-text-2)", bg: "var(--ui-fill-3)" };
+    }
+    if (age < 60 * 60 * 1000) {
+      return { label: "Just scanned", color: "var(--ui-text-2)", bg: "var(--ui-fill-3)" };
+    }
+  }
+  return null;
+}
+
 export function WatchDashboard() {
   const { projectId } = useProject();
   const router = useRouter();
@@ -57,10 +75,12 @@ export function WatchDashboard() {
   const [urlInput, setUrlInput] = useState("");
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
   const confirmTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const menuContainerRef = useRef<HTMLDivElement | null>(null);
 
   const fetchTargets = useCallback(async () => {
     if (!projectId) return;
@@ -90,6 +110,31 @@ export function WatchDashboard() {
       if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
     };
   }, []);
+
+  // Close menu on outside-click or Escape
+  useEffect(() => {
+    if (!openMenuId) return;
+    function handleMouseDown(e: MouseEvent) {
+      if (menuContainerRef.current && !menuContainerRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
+        setConfirmRemoveId(null);
+        if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
+      }
+    }
+    function handleKeyDown(e: KeyboardEvent) {
+      if (e.key === "Escape") {
+        setOpenMenuId(null);
+        setConfirmRemoveId(null);
+        if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
+      }
+    }
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [openMenuId]);
 
   async function patch(body: Partial<Pick<Project, "scheduleEnabled" | "scheduleFrequency">>) {
     if (!projectId) return;
@@ -134,9 +179,21 @@ export function WatchDashboard() {
       }
       setUrlInput("");
       await fetchTargets();
-      router.push(`/pulse/overview?scan=${encodeURIComponent(trimmed)}`);
+      // No auto-scan — user initiates scan explicitly via row menu
     } finally {
       setAdding(false);
+    }
+  }
+
+  function toggleMenu(targetId: string) {
+    if (openMenuId === targetId) {
+      setOpenMenuId(null);
+      setConfirmRemoveId(null);
+      if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
+    } else {
+      setOpenMenuId(targetId);
+      setConfirmRemoveId(null);
+      if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
     }
   }
 
@@ -148,6 +205,7 @@ export function WatchDashboard() {
 
   async function executeRemove(targetId: string) {
     if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
+    setOpenMenuId(null);
     setConfirmRemoveId(null);
     setRemoving((prev) => ({ ...prev, [targetId]: true }));
     try {
@@ -187,11 +245,24 @@ export function WatchDashboard() {
 
   const atCap = urlCap !== null && targets.length >= urlCap;
   const isFree = urlCap !== null && urlCap <= 1;
+  const hasUrls = targets.length > 0;
+
+  // Sort: lowest score first (worst drift), tie-break addedAt asc. No-scan URLs last.
+  const sortedTargets = [...targets].sort((a, b) => {
+    if (!a.latestScan && !b.latestScan) {
+      return new Date(a.addedAt).getTime() - new Date(b.addedAt).getTime();
+    }
+    if (!a.latestScan) return 1;
+    if (!b.latestScan) return -1;
+    const scoreDiff = a.latestScan.complianceScore - b.latestScan.complianceScore;
+    if (scoreDiff !== 0) return scoreDiff;
+    return new Date(a.addedAt).getTime() - new Date(b.addedAt).getTime();
+  });
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)", padding: "var(--section-gap)" }}>
 
-      {/* HEADER */}
+      {/* HEADER — title + description + schedule controls (controls hidden when no URLs) */}
       <div style={{
         display: "flex",
         alignItems: "flex-start",
@@ -202,7 +273,7 @@ export function WatchDashboard() {
         border: "1px solid var(--ui-border)",
         borderRadius: "var(--card-radius)",
       }}>
-        <div>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
           <h2 style={{
             fontFamily: "var(--font-jakarta)",
             fontSize: "var(--text-section)",
@@ -216,144 +287,283 @@ export function WatchDashboard() {
             fontFamily: "var(--font-lora)",
             fontSize: "var(--text-secondary)",
             color: "var(--ui-text-2)",
-            margin: "var(--0-25) 0 0 0",
+            margin: 0,
           }}>
             Vira checks your live URLs on schedule and flags when compliance slips.
           </p>
+          {project && hasUrls && (project.lastAuditedAt || project.scheduleEnabled) && (
+            <div style={{ display: "flex", gap: "var(--0-75)", marginTop: "var(--0-25)" }}>
+              {project.lastAuditedAt && (
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
+                  Last scan:{" "}
+                  <span style={{ color: "var(--ui-text-1)" }}>
+                    {new Date(project.lastAuditedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                  </span>
+                </p>
+              )}
+              {project.scheduleEnabled && (
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>
+                  Next scan:{" "}
+                  <span style={{ color: "var(--ui-text-1)" }}>
+                    {nextScanLabel(project.lastAuditedAt, project.scheduleFrequency)}
+                  </span>
+                </p>
+              )}
+            </div>
+          )}
         </div>
 
-        {project && targets.length > 0 && (
-          <button
-            disabled={saving}
-            onClick={() => patch({ scheduleEnabled: !project.scheduleEnabled })}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "var(--0-375)",
-              padding: "var(--0-375) var(--0-75)",
-              borderRadius: "var(--radius-pill)",
-              border: "1px solid",
-              fontSize: "var(--text-small)",
-              fontFamily: "var(--font-jakarta)",
-              fontWeight: 600,
-              cursor: saving ? "not-allowed" : "pointer",
-              opacity: saving ? 0.4 : 1,
-              background: project.scheduleEnabled
-                ? "color-mix(in srgb, var(--primary-500) 12%, transparent)"
-                : "var(--ui-fill-2)",
-              borderColor: project.scheduleEnabled ? "var(--primary-500)" : "var(--ui-border)",
-              color: project.scheduleEnabled ? "var(--primary-500)" : "var(--ui-text-2)",
-            }}
-          >
-            <span style={{
-              width: "var(--0-375)",
-              height: "var(--0-375)",
-              borderRadius: "var(--radius-pill)",
-              flexShrink: 0,
-              backgroundColor: project.scheduleEnabled ? "var(--primary-500)" : "var(--ui-text-2)",
-              opacity: project.scheduleEnabled ? 1 : 0.5,
-            }} />
-            {project.scheduleEnabled ? "Watching" : "Paused"}
-          </button>
+        {project && hasUrls && (
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", flexShrink: 0 }}>
+            <button
+              disabled={saving}
+              onClick={() => patch({ scheduleEnabled: !project.scheduleEnabled })}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "var(--0-375)",
+                padding: "var(--0-375) var(--0-75)",
+                borderRadius: "var(--radius-pill)",
+                border: "1px solid",
+                fontSize: "var(--text-small)",
+                fontFamily: "var(--font-jakarta)",
+                fontWeight: 600,
+                cursor: saving ? "not-allowed" : "pointer",
+                opacity: saving ? 0.4 : 1,
+                background: project.scheduleEnabled
+                  ? "color-mix(in srgb, var(--primary-500) 12%, transparent)"
+                  : "var(--ui-fill-2)",
+                borderColor: project.scheduleEnabled ? "var(--primary-500)" : "var(--ui-border)",
+                color: project.scheduleEnabled ? "var(--primary-500)" : "var(--ui-text-2)",
+              }}
+            >
+              <span style={{
+                width: "var(--0-375)",
+                height: "var(--0-375)",
+                borderRadius: "var(--radius-pill)",
+                flexShrink: 0,
+                backgroundColor: project.scheduleEnabled ? "var(--primary-500)" : "var(--ui-text-2)",
+                opacity: project.scheduleEnabled ? 1 : 0.5,
+              }} />
+              {project.scheduleEnabled ? "Watching" : "Paused"}
+            </button>
+
+            {(["daily", "weekly"] as const).map((f) => (
+              <Chip
+                key={f}
+                variant="category"
+                active={project.scheduleFrequency === f}
+                onClick={saving ? undefined : () => patch({ scheduleFrequency: f })}
+              >
+                {f.charAt(0).toUpperCase() + f.slice(1)}
+              </Chip>
+            ))}
+          </div>
         )}
       </div>
 
       {/* URL LIST */}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-75)" }}>
-        {targets.length === 0 ? (
+        {!hasUrls ? (
           <div style={{
-            padding: "var(--section-gap)",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "var(--0-75)",
+            padding: "var(--3) 0",
             background: "var(--ui-fill-2)",
             border: "1px solid var(--ui-border)",
             borderRadius: "var(--card-radius)",
-            display: "flex",
-            justifyContent: "center",
           }}>
+            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+              <circle cx="24" cy="24" r="18" stroke="var(--ui-border)" strokeWidth="1.5" />
+              <circle cx="24" cy="24" r="6" stroke="var(--ui-border)" strokeWidth="1.5" />
+              <line x1="24" y1="6" x2="24" y2="10" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+              <line x1="24" y1="38" x2="24" y2="42" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+              <line x1="6" y1="24" x2="10" y2="24" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+              <line x1="38" y1="24" x2="42" y2="24" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <p style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
+              fontWeight: 500,
+              color: "var(--ui-text-1)",
+              margin: 0,
+            }}>
+              No URLs yet
+            </p>
             <p style={{
               fontFamily: "var(--font-lora)",
-              fontSize: "var(--text-body)",
+              fontSize: "var(--text-secondary)",
               color: "var(--ui-text-2)",
+              textAlign: "center",
+              maxWidth: "280px",
               margin: 0,
             }}>
               Add a URL to start monitoring.
             </p>
           </div>
-        ) : targets.map((target) => (
-          <div
-            key={target._id}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              gap: "var(--0-75)",
-              padding: "var(--card-padding)",
-              background: "var(--ui-fill-1)",
-              border: "1px solid var(--ui-border)",
-              borderRadius: "var(--card-radius)",
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--0-75)", flex: 1, minWidth: 0 }}>
-              <Link
-                href={`/pulse/targets/${target._id}`}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  color: "var(--ui-text-1)",
-                  textDecoration: "none",
-                  flex: 1,
-                  minWidth: 0,
-                  overflow: "hidden",
-                  textOverflow: "ellipsis",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {target.url}
-              </Link>
+        ) : sortedTargets.map((target) => {
+          const badge = getStatusBadge(target);
+          const isMenuOpen = openMenuId === target._id;
+          const isConfirming = confirmRemoveId === target._id;
 
-              {target.latestScan && (
-                <span style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  fontWeight: 700,
-                  color: scoreColor(target.latestScan.complianceScore),
-                  flexShrink: 0,
-                }}>
-                  {target.latestScan.complianceScore}%
-                </span>
-              )}
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", flexShrink: 0 }}>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => router.push(`/pulse/overview?scan=${encodeURIComponent(target.url)}`)}
-              >
-                Scan now
-              </Button>
-
-              {confirmRemoveId === target._id ? (
-                <Button
-                  variant="destructive"
-                  size="sm"
-                  loading={removing[target._id]}
-                  onClick={() => executeRemove(target._id)}
+          return (
+            <div
+              key={target._id}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "var(--0-75)",
+                padding: "var(--card-padding)",
+                background: "var(--ui-fill-1)",
+                border: "1px solid var(--ui-border)",
+                borderRadius: "var(--card-radius)",
+              }}
+            >
+              {/* URL link */}
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--0-75)", flex: 1, minWidth: 0 }}>
+                <Link
+                  href={`/pulse/targets/${target._id}`}
+                  style={{
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-secondary)",
+                    color: "var(--ui-text-1)",
+                    textDecoration: "none",
+                    flex: 1,
+                    minWidth: 0,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
+                  }}
                 >
-                  Confirm remove
-                </Button>
-              ) : (
-                <Button
-                  variant="text-danger"
-                  size="sm"
-                  disabled={!!removing[target._id]}
-                  onClick={() => initiateRemove(target._id)}
+                  {target.url}
+                </Link>
+              </div>
+
+              {/* Status badge · score · trend · menu */}
+              <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", flexShrink: 0 }}>
+                {badge && (
+                  <span style={{
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-small)",
+                    fontWeight: 500,
+                    color: badge.color,
+                    backgroundColor: badge.bg,
+                    padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
+                    borderRadius: "var(--radius-s)",
+                    flexShrink: 0,
+                  }}>
+                    {badge.label}
+                  </span>
+                )}
+
+                {target.latestScan && (
+                  <span style={{
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-small)",
+                    fontWeight: 700,
+                    color: scoreColor(target.latestScan.complianceScore),
+                    flexShrink: 0,
+                  }}>
+                    {target.latestScan.complianceScore}%
+                  </span>
+                )}
+
+                {target.trend && (
+                  <span style={{
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-small)",
+                    color: target.trend === "up"
+                      ? "var(--relationship-positive)"
+                      : target.trend === "down"
+                      ? "var(--relationship-negative)"
+                      : "var(--ui-text-2)",
+                    flexShrink: 0,
+                  }}>
+                    {target.trend === "up" ? "↗" : target.trend === "down" ? "↘" : "─"}
+                  </span>
+                )}
+
+                {/* "..." menu */}
+                <div
+                  ref={isMenuOpen ? menuContainerRef : null}
+                  style={{ position: "relative", flexShrink: 0 }}
                 >
-                  Remove
-                </Button>
-              )}
+                  <IconButton
+                    icon="more_horiz"
+                    size="sm"
+                    onClick={() => toggleMenu(target._id)}
+                    title="More actions"
+                  />
+
+                  {isMenuOpen && (
+                    <div style={{
+                      position: "absolute",
+                      right: 0,
+                      top: "calc(100% + var(--0-25))",
+                      background: "var(--ui-fill-1)",
+                      border: "1px solid var(--ui-border)",
+                      borderRadius: "var(--card-radius)",
+                      padding: "var(--0-25) 0",
+                      zIndex: 10,
+                    }}>
+                      <button
+                        onClick={() => {
+                          setOpenMenuId(null);
+                          router.push(`/pulse/overview?scan=${encodeURIComponent(target.url)}`);
+                        }}
+                        style={{
+                          display: "block",
+                          width: "100%",
+                          textAlign: "left",
+                          padding: "var(--0-5) var(--0-75)",
+                          background: "transparent",
+                          border: "none",
+                          fontFamily: "var(--font-jakarta)",
+                          fontSize: "var(--text-secondary)",
+                          color: "var(--ui-text-1)",
+                          cursor: "pointer",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        Scan now
+                      </button>
+
+                      <button
+                        onClick={() => {
+                          if (isConfirming) {
+                            executeRemove(target._id);
+                          } else {
+                            initiateRemove(target._id);
+                          }
+                        }}
+                        disabled={!!removing[target._id]}
+                        style={{
+                          display: "block",
+                          width: "100%",
+                          textAlign: "left",
+                          padding: "var(--0-5) var(--0-75)",
+                          background: "transparent",
+                          border: "none",
+                          fontFamily: "var(--font-jakarta)",
+                          fontSize: "var(--text-secondary)",
+                          color: isConfirming ? "var(--relationship-negative)" : "var(--color-destructive)",
+                          cursor: removing[target._id] ? "not-allowed" : "pointer",
+                          opacity: removing[target._id] ? 0.4 : 1,
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        {isConfirming ? "Confirm remove" : "Remove"}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       {/* ADD */}
@@ -369,12 +579,7 @@ export function WatchDashboard() {
         {atCap ? (
           isFree ? (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "var(--section-gap)" }}>
-              <p style={{
-                fontFamily: "var(--font-lora)",
-                fontSize: "var(--text-secondary)",
-                color: "var(--ui-text-2)",
-                margin: 0,
-              }}>
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
                 Upgrade to Pro for up to 10 monitored URLs.
               </p>
               <Button variant="primary" size="sm" onClick={handleUpgrade}>
@@ -382,12 +587,7 @@ export function WatchDashboard() {
               </Button>
             </div>
           ) : (
-            <p style={{
-              fontFamily: "var(--font-lora)",
-              fontSize: "var(--text-secondary)",
-              color: "var(--ui-text-2)",
-              margin: 0,
-            }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
               Remove a URL to add another.
             </p>
           )
@@ -416,83 +616,13 @@ export function WatchDashboard() {
               </Button>
             </div>
             {addError && (
-              <p style={{
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-small)",
-                color: "var(--relationship-negative)",
-                margin: 0,
-              }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--relationship-negative)", margin: 0 }}>
                 {addError}
               </p>
             )}
           </>
         )}
       </div>
-
-      {/* SCHEDULE */}
-      {project && (
-        <div style={{
-          padding: "var(--card-padding)",
-          background: "var(--ui-fill-1)",
-          border: "1px solid var(--ui-border)",
-          borderRadius: "var(--card-radius)",
-          display: "flex",
-          flexDirection: "column",
-          gap: "var(--0-75)",
-        }}>
-          <h3 style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-label)",
-            fontWeight: 600,
-            color: "var(--ui-text-1)",
-            margin: 0,
-          }}>
-            Schedule
-          </h3>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
-            {(["daily", "weekly"] as const).map((f) => (
-              <Chip
-                key={f}
-                variant="category"
-                active={project.scheduleFrequency === f}
-                onClick={saving ? undefined : () => patch({ scheduleFrequency: f })}
-              >
-                {f.charAt(0).toUpperCase() + f.slice(1)}
-              </Chip>
-            ))}
-          </div>
-          {(project.lastAuditedAt || project.scheduleEnabled) && (
-            <div style={{ display: "flex", gap: "var(--section-gap)" }}>
-              {project.lastAuditedAt && (
-                <p style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  color: "var(--ui-text-2)",
-                  margin: 0,
-                }}>
-                  Last scan:{" "}
-                  <span style={{ color: "var(--ui-text-1)" }}>
-                    {new Date(project.lastAuditedAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
-                  </span>
-                </p>
-              )}
-              {project.scheduleEnabled && (
-                <p style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  color: "var(--ui-text-2)",
-                  margin: 0,
-                }}>
-                  Next scan:{" "}
-                  <span style={{ color: "var(--ui-text-1)" }}>
-                    {nextScanLabel(project.lastAuditedAt, project.scheduleFrequency)}
-                  </span>
-                </p>
-              )}
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }

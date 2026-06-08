@@ -24,19 +24,26 @@ export async function GET(
   }).sort({ addedAt: 1 }).lean();
 
   // N+1 is fine for the 10-URL Pro cap. Optimize with $lookup aggregation if scale demands.
-  const latestScans = await Promise.all(
+  const recentScanPairs = await Promise.all(
     targets.map(t =>
-      AuditHistory.findOne({ urlId: t._id })
+      AuditHistory.find({ urlId: t._id })
         .sort({ createdAt: -1 })
+        .limit(2)
         .select("complianceScore totalViolations createdAt")
         .lean()
     )
   );
 
-  const targetsWithScan = targets.map((t, i) => ({
-    ...t,
-    latestScan: latestScans[i],
-  }));
+  const targetsWithScan = targets.map((t, i) => {
+    const pair = recentScanPairs[i];
+    const latestScan = pair[0] ?? null;
+    let trend: "up" | "down" | "flat" | null = null;
+    if (pair.length >= 2) {
+      const diff = pair[0].complianceScore - pair[1].complianceScore;
+      trend = diff > 0 ? "up" : diff < 0 ? "down" : "flat";
+    }
+    return { ...t, latestScan, trend };
+  });
 
   const { limits } = await getUserPlan(userId);
 
