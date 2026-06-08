@@ -1622,7 +1622,7 @@ export function AgentSandbox() {
         type: "scan-summary" as const,
         content: "",
         scanSummary: {
-          url: auditData.source,
+          url: auditData.source ?? "Code Sandbox",
           score: auditData.score,
           violations: auditData.failed,
           scanId: auditData.auditHistoryId,
