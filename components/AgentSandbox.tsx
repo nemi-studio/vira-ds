@@ -56,9 +56,10 @@ type AuditReportData = {
 type Message = {
   role: string;
   content: string;
-  type?: "project-switch" | "audit-report" | "fix-preview";
+  type?: "project-switch" | "audit-report" | "fix-preview" | "scan-summary";
   data?: AuditReportData;
   fixData?: FixPreviewData;
+  scanSummary?: { url: string; score: number; violations: number; scanId?: string };
   imageUrl?: string;
   // Hidden from the UI but included in the API payload for model context.
   hidden?: boolean;
@@ -292,6 +293,60 @@ function ProjectSwitchDivider({ content }: { content: string }) {
         {content}
       </span>
       <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
+    </div>
+  );
+}
+
+// ─── Scan summary card ─────────────────────────────────────────────────────────
+
+function ScanSummaryCard({
+  url,
+  score,
+  violations,
+  scanId,
+}: {
+  url: string;
+  score: number;
+  violations: number;
+  scanId?: string;
+}) {
+  return (
+    <div style={{
+      padding: "var(--card-padding)",
+      background: "var(--ui-fill-1)",
+      border: "1px solid var(--ui-border)",
+      borderRadius: "var(--card-radius)",
+      display: "flex",
+      flexDirection: "column",
+      gap: "var(--0-25)",
+    }}>
+      <span style={{
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-secondary)",
+        color: "var(--ui-text-1)",
+      }}>
+        Scanned {url}
+      </span>
+      <span style={{
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-small)",
+        color: "var(--ui-text-2)",
+      }}>
+        {violations} violation{violations !== 1 ? "s" : ""} · score {score}
+      </span>
+      {scanId && (
+        <Link
+          href={`/pulse/scans/${scanId}`}
+          style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-small)",
+            color: "var(--primary-500)",
+            textDecoration: "none",
+          }}
+        >
+          View scan →
+        </Link>
+      )}
     </div>
   );
 }
@@ -1562,42 +1617,31 @@ export function AgentSandbox() {
       const result = await auditCode(code, projectId, "Counsel");
       const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: "Code Sandbox", sourceCode: code, latitudeInfo: result.latitudeInfo, batchId, auditHistoryId: result.auditHistoryId };
+      const scanSummaryMsg: Message = {
+        role: "assistant",
+        type: "scan-summary" as const,
+        content: "",
+        scanSummary: {
+          url: auditData.source,
+          score: auditData.score,
+          violations: auditData.failed,
+          scanId: auditData.auditHistoryId,
+        },
+      };
+      const hiddenContextMsg: Message = { role: "assistant", content: buildAuditContextText(auditData), hidden: true };
       setMessages((prev) => {
         const updated = [...prev];
-        updated[updated.length - 1] = { role: "assistant", content: generateAuditSummary(result) };
-        return [...updated,
-          { role: "assistant", type: "audit-report" as const, content: "", data: auditData },
-          { role: "assistant", content: buildAuditContextText(auditData), hidden: true },
-        ];
+        updated[updated.length - 1] = scanSummaryMsg;
+        return [...updated, hiddenContextMsg];
       });
-      await persistMessage({ role: "assistant", content: generateAuditSummary(result) });
-      await persistMessage({ role: "assistant", type: "audit-report" as const, content: "", data: auditData });
-      await persistMessage({ role: "assistant", content: buildAuditContextText(auditData), hidden: true });
-      if (result.failed > 0) {
-        setIsClassifying(true);
+      await persistMessage(scanSummaryMsg);
+      await persistMessage(hiddenContextMsg);
+      if (result.failed > 0 && result.auditHistoryId) {
         classifyViolations(result.results, projectId)
           .then((classifiedMap) => {
             if (classifiedMap.size === 0) return;
-            const dataUpdate = { classifiedMap: Array.from(classifiedMap.entries()) };
-            let foundIndex = -1;
-            setMessages((prev) => {
-              const idx = prev.findLastIndex((m) => m.type === "audit-report");
-              if (idx === -1) return prev;
-              const target = prev[idx];
-              if (!target.data) return prev;
-              foundIndex = idx;
-              const updated = [...prev];
-              updated[idx] = { ...target, data: { ...target.data, ...dataUpdate } };
-              return updated;
-            });
-            if (foundIndex !== -1) {
-              void persistMessageUpdate(foundIndex, dataUpdate);
-            }
-            if (result.auditHistoryId) {
-              patchAuditViolationClassifications(result.auditHistoryId, Array.from(classifiedMap.values())).catch(console.error);
-            }
-          })
-          .finally(() => setIsClassifying(false));
+            patchAuditViolationClassifications(result.auditHistoryId!, Array.from(classifiedMap.values())).catch(console.error);
+          });
       }
     } catch (err: any) {
       setMessages((prev) => {
@@ -1622,42 +1666,31 @@ export function AgentSandbox() {
       const result = await auditUrl(url, projectId);
       const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: url, latitudeInfo: result.latitudeInfo, batchId, auditHistoryId: result.auditHistoryId };
+      const scanSummaryMsg: Message = {
+        role: "assistant",
+        type: "scan-summary" as const,
+        content: "",
+        scanSummary: {
+          url: auditData.source ?? url,
+          score: auditData.score,
+          violations: auditData.failed,
+          scanId: auditData.auditHistoryId,
+        },
+      };
+      const hiddenContextMsg: Message = { role: "assistant", content: buildAuditContextText(auditData), hidden: true };
       setMessages((prev) => {
         const updated = [...prev];
-        updated[updated.length - 1] = { role: "assistant", content: generateAuditSummary(result) };
-        return [...updated,
-          { role: "assistant", type: "audit-report" as const, content: "", data: auditData },
-          { role: "assistant", content: buildAuditContextText(auditData), hidden: true },
-        ];
+        updated[updated.length - 1] = scanSummaryMsg;
+        return [...updated, hiddenContextMsg];
       });
-      await persistMessage({ role: "assistant", content: generateAuditSummary(result) });
-      await persistMessage({ role: "assistant", type: "audit-report" as const, content: "", data: auditData });
-      await persistMessage({ role: "assistant", content: buildAuditContextText(auditData), hidden: true });
-      if (result.failed > 0) {
-        setIsClassifying(true);
+      await persistMessage(scanSummaryMsg);
+      await persistMessage(hiddenContextMsg);
+      if (result.failed > 0 && result.auditHistoryId) {
         classifyViolations(result.results, projectId)
           .then((classifiedMap) => {
             if (classifiedMap.size === 0) return;
-            const dataUpdate = { classifiedMap: Array.from(classifiedMap.entries()) };
-            let foundIndex = -1;
-            setMessages((prev) => {
-              const idx = prev.findLastIndex((m) => m.type === "audit-report");
-              if (idx === -1) return prev;
-              const target = prev[idx];
-              if (!target.data) return prev;
-              foundIndex = idx;
-              const updated = [...prev];
-              updated[idx] = { ...target, data: { ...target.data, ...dataUpdate } };
-              return updated;
-            });
-            if (foundIndex !== -1) {
-              void persistMessageUpdate(foundIndex, dataUpdate);
-            }
-            if (result.auditHistoryId) {
-              patchAuditViolationClassifications(result.auditHistoryId, Array.from(classifiedMap.values())).catch(console.error);
-            }
-          })
-          .finally(() => setIsClassifying(false));
+            patchAuditViolationClassifications(result.auditHistoryId!, Array.from(classifiedMap.values())).catch(console.error);
+          });
       }
     } catch (err: any) {
       setMessages((prev) => {
@@ -2187,16 +2220,20 @@ export function AgentSandbox() {
                   return (
                     <div key={i} style={{ display: "flex", justifyContent: "flex-start" }}>
                       <div style={{ width: "100%" }}>
-                        {m.type === "audit-report" && m.data ? (
-                          <div>
-                            <AuditReportCard data={m.data} projectId={projectId ?? undefined} githubConnected={githubConnected} />
-                            {isClassifying && i === messages.length - 1 && (
-                              <div style={{ display: "flex", alignItems: "center", gap: 8, paddingTop: 8, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-                                <span style={{ width: 6, height: 6, borderRadius: "50%", background: "var(--primary-500)", animation: "viraThinkPulse 1.4s ease-in-out infinite", flexShrink: 0 }} />
-                                Vira is reviewing violations...
-                              </div>
-                            )}
-                          </div>
+                        {m.type === "scan-summary" && m.scanSummary ? (
+                          <ScanSummaryCard
+                            url={m.scanSummary.url}
+                            score={m.scanSummary.score}
+                            violations={m.scanSummary.violations}
+                            scanId={m.scanSummary.scanId}
+                          />
+                        ) : m.type === "audit-report" && m.data ? (
+                          <ScanSummaryCard
+                            url={m.data.source ?? "Unknown"}
+                            score={m.data.score}
+                            violations={m.data.failed}
+                            scanId={m.data.auditHistoryId}
+                          />
                         ) : m.type === "fix-preview" && m.fixData ? (
                           <div style={{ padding: 16, borderRadius: 16, border: "1px solid var(--ui-border)", background: "var(--ui-fill-2)" }}>
                             <FixPreviewMessage fixData={m.fixData} onOpenPR={handleOpenPR} githubConnected={githubConnected} />
