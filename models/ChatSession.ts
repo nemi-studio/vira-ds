@@ -6,6 +6,7 @@ const MessageSchema = new mongoose.Schema({
   type:      { type: String },
   data:      { type: mongoose.Schema.Types.Mixed },
   fixData:   { type: mongoose.Schema.Types.Mixed },
+  scanSummary: { type: mongoose.Schema.Types.Mixed },
   hidden:    { type: Boolean },
   createdAt: { type: Date, default: Date.now },
 });
