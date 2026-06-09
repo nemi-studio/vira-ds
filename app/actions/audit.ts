@@ -345,6 +345,7 @@ export async function runAuditInternal(
       complianceScore: score,
       totalViolations: failed,
       violationsByCategory,
+      tolerancesAtScan: activeTolerance,
       violations: results
         .filter((r) => r.status === "fail")
         .map((r) => ({
@@ -353,6 +354,8 @@ export async function runAuditInternal(
           severity: "medium" as const,
           message: r.detail,
           suggestion: r.suggestion,
+          deviation: r.deviation ?? null,
+          foundValue: r.foundValue ?? null,
         })),
       aiSummary: "",
       aiRecommendations: [],
@@ -495,6 +498,7 @@ export async function saveAuditToHistory(
     complianceScore: number;
     totalViolations: number;
     violationsByCategory: Record<string, number>;
+    tolerancesAtScan?: Record<string, number>;
     violations: any[];
     aiSummary: string;
     aiRecommendations: string[];

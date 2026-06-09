@@ -17,7 +17,8 @@ const AuditHistorySchema = new mongoose.Schema({
   complianceScore: { type: Number, required: true }, // 0-100
   totalViolations: { type: Number, required: true },
   violationsByCategory: { type: Map, of: Number }, // { "Colors": 5, "Typography": 2 }
-  
+  tolerancesAtScan: { type: Map, of: Number },     // activeTolerance snapshot at scan time
+
   // Detailed findings
   violations: [{
     rule: { type: String },
@@ -28,6 +29,8 @@ const AuditHistorySchema = new mongoose.Schema({
     lineNumber: { type: Number },
     confidence: { type: Number },
     fixType: { type: String },
+    deviation: { type: Number },
+    foundValue: { type: String },
     // reasoning intentionally excluded from persistence —
     // free-text classifier output may contain reflected
     // customer CSS content. Display only, not stored.
