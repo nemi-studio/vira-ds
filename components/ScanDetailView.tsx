@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
+import { Chip, Input } from "@/components/ui";
 
 interface Violation {
   _id?: string;
@@ -66,6 +68,13 @@ function deriveTitle(identifier: string): string {
   } catch {
     return identifier;
   }
+}
+
+function toggleSet<T>(set: Set<T>, value: T): Set<T> {
+  const next = new Set(set);
+  if (next.has(value)) next.delete(value);
+  else next.add(value);
+  return next;
 }
 
 const SEVERITY_MAP: Record<string, { color: string; bg: string; label: string }> = {
@@ -184,15 +193,27 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
   const violations = scan.violations ?? [];
   const categoryMap = scan.violationsByCategory ?? {};
 
+  const [severityFilter, setSeverityFilter] = useState<Set<string>>(new Set());
+  const [categoryFilter, setCategoryFilter] = useState<Set<string>>(new Set());
+  const [searchQuery, setSearchQuery] = useState("");
+  const [collapsedCategories, setCollapsedCategories] = useState<Set<string>>(new Set());
+
   function onFixWithCounsel(v: Violation) {
     const promptText = `Help me fix this violation: ${v.rule ?? "Unknown rule"} — ${v.message ?? ""}. Suggested: ${v.suggestion ?? "no suggestion"}. From scan: /pulse/scans/${scan._id}`;
     router.replace(`${pathname}?prompt=${encodeURIComponent(promptText)}`);
   }
 
-  const categories =
+  const allCategories =
     Object.keys(categoryMap).length > 0
       ? Object.keys(categoryMap)
       : [...new Set(violations.map(v => v.category ?? "Other"))];
+
+  const filteredViolations = violations.filter(v => {
+    if (severityFilter.size > 0 && !severityFilter.has(v.severity ?? "")) return false;
+    if (categoryFilter.size > 0 && !categoryFilter.has(v.category ?? "")) return false;
+    if (searchQuery.trim() && !v.rule?.toLowerCase().includes(searchQuery.toLowerCase().trim())) return false;
+    return true;
+  });
 
   return (
     <div style={{
@@ -243,18 +264,22 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
           </span>
         </div>
 
-        <code style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: "var(--text-small)",
-          color: "var(--ui-text-2)",
-          backgroundColor: "var(--ui-fill-3)",
-          borderRadius: "var(--radius-s)",
-          padding: "var(--0-5)",
-          display: "block",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}>
+        <code
+          title={scan.targetIdentifier}
+          style={{
+            fontFamily: "var(--font-mono)",
+            fontSize: "var(--text-small)",
+            color: "var(--ui-text-2)",
+            backgroundColor: "var(--ui-fill-3)",
+            borderRadius: "var(--radius-s)",
+            padding: "var(--0-5)",
+            display: "inline-block",
+            maxWidth: "100%",
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
+          }}
+        >
           {scan.targetIdentifier ?? ""}
         </code>
       </div>
@@ -399,49 +424,149 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
           </p>
         </div>
       ) : (
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
-          {categories.map(category => {
-            const categoryViolations = violations.filter(v => v.category === category);
-            if (categoryViolations.length === 0) return null;
-            return (
-              <div key={category}>
-                <div style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "var(--0-75)",
-                  marginBottom: "var(--0-75)",
-                }}>
-                  <h2 style={{
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-section)",
-                    fontWeight: 600,
-                    color: "var(--ui-text-1)",
-                    margin: 0,
-                  }}>
-                    {category}
-                  </h2>
-                  <span style={{
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    fontWeight: 600,
-                    color: "var(--ui-text-2)",
-                    backgroundColor: "var(--ui-fill-3)",
-                    padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
-                    borderRadius: "var(--radius-s)",
-                  }}>
-                    {categoryViolations.length}
-                  </span>
-                </div>
+        <>
+          {/* FILTER BAR */}
+          <div style={{ padding: "var(--0-5) 0", display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
+            {/* Row 1 — search */}
+            <div style={{ maxWidth: "var(--filter-input-max-width)" }}>
+              <Input
+                placeholder="Search rules..."
+                value={searchQuery}
+                onChange={setSearchQuery}
+              />
+            </div>
+            {/* Row 2 — severity + category chips */}
+            <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: "var(--0-5)" }}>
+              {(["high", "medium", "low"] as const).map(sev => (
+                <Chip
+                  key={sev}
+                  variant="filter"
+                  active={severityFilter.has(sev)}
+                  onClick={() => setSeverityFilter(toggleSet(severityFilter, sev))}
+                >
+                  {SEVERITY_MAP[sev].label}
+                </Chip>
+              ))}
+              <span style={{
+                borderLeft: "1px solid var(--ui-border)",
+                alignSelf: "stretch",
+                marginLeft: "var(--0-5)",
+                marginRight: "var(--0-5)",
+              }} />
+              {allCategories.map(cat => (
+                <Chip
+                  key={cat}
+                  variant="filter"
+                  active={categoryFilter.has(cat)}
+                  onClick={() => setCategoryFilter(toggleSet(categoryFilter, cat))}
+                >
+                  {cat}
+                </Chip>
+              ))}
+            </div>
+          </div>
 
-                <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-75)" }}>
-                  {categoryViolations.map((v, i) => (
-                    <ViolationCard key={v._id ?? i} v={v} onFixWithCounsel={onFixWithCounsel} />
-                  ))}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+          {/* VIOLATION GROUPS or zero-match state */}
+          {filteredViolations.length === 0 ? (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--0-25)" }}>
+              <p style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-secondary)",
+                fontWeight: 400,
+                color: "var(--ui-text-2)",
+                margin: 0,
+              }}>
+                No violations match your filters.
+              </p>
+              <button
+                onClick={() => {
+                  setSeverityFilter(new Set());
+                  setCategoryFilter(new Set());
+                  setSearchQuery("");
+                }}
+                style={{
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  color: "var(--primary-500)",
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  padding: 0,
+                }}
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
+              {allCategories.map(category => {
+                const categoryViolations = filteredViolations.filter(v => v.category === category);
+                if (categoryViolations.length === 0) return null;
+                const isCollapsed = collapsedCategories.has(category);
+                return (
+                  <div key={category}>
+                    <div
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setCollapsedCategories(toggleSet(collapsedCategories, category))}
+                      onKeyDown={(e) => e.key === "Enter" && setCollapsedCategories(toggleSet(collapsedCategories, category))}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "var(--0-5)",
+                        marginBottom: "var(--0-75)",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <span
+                        className="material-symbols-rounded"
+                        style={{
+                          fontSize: 18,
+                          color: "var(--ui-text-2)",
+                          transform: isCollapsed ? "rotate(-90deg)" : "rotate(0deg)",
+                          transition: "transform 150ms ease",
+                          userSelect: "none",
+                          lineHeight: 1,
+                        }}
+                      >
+                        expand_more
+                      </span>
+                      <h2 style={{
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-section)",
+                        fontWeight: 600,
+                        color: "var(--ui-text-1)",
+                        margin: 0,
+                      }}>
+                        {category}
+                      </h2>
+                      <span style={{
+                        fontFamily: "var(--font-jakarta)",
+                        fontSize: "var(--text-small)",
+                        fontWeight: 600,
+                        color: "var(--ui-text-2)",
+                        backgroundColor: "var(--ui-fill-3)",
+                        padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
+                        borderRadius: "var(--radius-s)",
+                      }}>
+                        {categoryViolations.length}
+                      </span>
+                    </div>
+
+                    {!isCollapsed && (
+                      <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-75)" }}>
+                        {categoryViolations.map((v, i) => (
+                          <ViolationCard key={v._id ?? i} v={v} onFixWithCounsel={onFixWithCounsel} />
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </>
       )}
     </div>
   );

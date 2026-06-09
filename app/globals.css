@@ -300,6 +300,7 @@
   --modal-md: 480px;
   --modal-lg: 520px;
   --settings-max-width: 800px;
+  --filter-input-max-width: 400px;
   --card-radius-metric: var(--radius-s);   /* 16px */
   --card-radius-list: var(--radius-xs);    /* 12px */
 }
