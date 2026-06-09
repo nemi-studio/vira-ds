@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   const auditLogFilter = projectId ? { userId, projectId } : { userId };
   const historyFilter = projectId ? { userId, projectId } : { userId };
 
-  const [rawTrend, recentHistory, twoRecent] = await Promise.all([
+  const [rawTrend, recentHistory, twoRecent, recentScansRaw] = await Promise.all([
     AuditLog.find(auditLogFilter)
       .sort({ timestamp: -1 })
       .limit(14)
@@ -31,6 +31,11 @@ export async function GET(request: NextRequest) {
       .sort({ timestamp: -1 })
       .limit(2)
       .select("score timestamp")
+      .lean(),
+    AuditHistory.find(historyFilter)
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .select("_id targetIdentifier complianceScore totalViolations createdAt")
       .lean(),
   ]);
 
@@ -106,5 +111,12 @@ export async function GET(request: NextRequest) {
     categoryBreakdown,
     lastAuditDelta,
     lastAuditAt: (twoRecent[0] as any)?.timestamp ?? null,
+    recentScans: (recentScansRaw as any[]).map((s) => ({
+      _id: String(s._id),
+      targetIdentifier: s.targetIdentifier ?? "",
+      complianceScore: s.complianceScore,
+      totalViolations: s.totalViolations,
+      createdAt: s.createdAt,
+    })),
   });
 }

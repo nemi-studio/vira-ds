@@ -34,6 +34,13 @@ interface PulseData {
   categoryBreakdown: CategoryItem[];
   lastAuditDelta: { current: number; previous: number | null; delta: number | null } | null;
   lastAuditAt: string | null;
+  recentScans?: Array<{
+    _id: string;
+    targetIdentifier: string;
+    complianceScore: number;
+    totalViolations: number;
+    createdAt: string;
+  }>;
 }
 
 interface Project {
@@ -419,6 +426,62 @@ function Skeleton() {
   );
 }
 
+// ── RecentScanRow ─────────────────────────────────────────────────────────────
+
+function RecentScanRow({
+  scan,
+  isLast,
+}: {
+  scan: {
+    _id: string;
+    targetIdentifier: string;
+    complianceScore: number;
+    totalViolations: number;
+    createdAt: string;
+  };
+  isLast: boolean;
+}) {
+  return (
+    <Link
+      href={`/pulse/scans/${scan._id}`}
+      style={{
+        display: "flex",
+        alignItems: "center",
+        gap: "12px",
+        padding: "12px 0",
+        borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
+        textDecoration: "none",
+        color: "inherit",
+      }}
+    >
+      <p style={{
+        flex: 1,
+        minWidth: 0,
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-secondary)",
+        fontWeight: 500,
+        color: "var(--ui-text-1)",
+        margin: 0,
+      }}>
+        {scan.targetIdentifier}
+      </p>
+      <p style={{
+        flexShrink: 0,
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-secondary)",
+        color: "var(--ui-text-2)",
+        margin: 0,
+        whiteSpace: "nowrap",
+      }}>
+        {timeAgo(scan.createdAt)} · {scan.totalViolations} violation{scan.totalViolations !== 1 ? "s" : ""} · score {scan.complianceScore}
+      </p>
+    </Link>
+  );
+}
+
 // ── Constants ─────────────────────────────────────────────────────────────────
 
 const PERIOD_OPTIONS: Array<{ label: string; value: string }> = [
@@ -462,6 +525,7 @@ export function PulseDashboard({ plan = "free" }: { plan?: "free" | "pro" | "ent
   const [offendersOpen, setOffendersOpen] = useState(false);
   const offendersInitialised = useRef(false);
   const [categoryOpen, setCategoryOpen] = useState(false);
+  const [recentScansOpen, setRecentScansOpen] = useState(true);
   const [showProjectMenu, setShowProjectMenu] = useState(false);
   const [showPeriodMenu, setShowPeriodMenu] = useState(false);
   const [showDisplayMenu, setShowDisplayMenu] = useState(false);
@@ -554,7 +618,7 @@ export function PulseDashboard({ plan = "free" }: { plan?: "free" | "pro" | "ent
     );
   }
 
-  const { trend, health, topOffenders, categoryBreakdown, lastAuditDelta, lastAuditAt } = data;
+  const { trend, health, topOffenders, categoryBreakdown, lastAuditDelta, lastAuditAt, recentScans } = data;
   const topCategory = categoryBreakdown[0] ?? null;
   const totalViolations = categoryBreakdown.reduce((sum, c) => sum + c.count, 0);
   const filteredTrend = filterByPeriod(chartTrend, chartPeriod);
@@ -1136,6 +1200,59 @@ export function PulseDashboard({ plan = "free" }: { plan?: "free" | "pro" | "ent
           )}
         </div>
         )}
+
+        {/* ── Part 5: Recent scans ────────────────────────────────────────── */}
+        <div style={{
+          background: "var(--ui-fill-2)",
+          border: "1px solid var(--ui-border)",
+          borderRadius: "var(--card-radius-metric)",
+          overflow: "hidden",
+        }}>
+          <div style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "12px 16px",
+          }}>
+            <span style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
+              fontWeight: 500,
+              color: "var(--ui-text-2)",
+            }}>
+              Recent scans
+            </span>
+            <IconButton
+              icon={recentScansOpen ? "expand_less" : "expand_more"}
+              onClick={() => setRecentScansOpen((v) => !v)}
+            />
+          </div>
+
+          {recentScansOpen && (
+            <div style={{ padding: "0 16px 16px" }}>
+              {!recentScans || recentScans.length === 0 ? (
+                <div style={{ padding: "16px 0", textAlign: "center" }}>
+                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
+                    No scans yet
+                  </p>
+                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
+                    Add a URL in Watch to start monitoring.
+                  </p>
+                </div>
+              ) : (
+                <div>
+                  {recentScans.map((scan, i) => (
+                    <RecentScanRow
+                      key={scan._id}
+                      scan={scan}
+                      isLast={i === recentScans.length - 1}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         {/* Toast */}
         {toastMsg && (
