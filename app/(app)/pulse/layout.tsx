@@ -76,7 +76,6 @@ export default function PulseLayout({ children }: { children: React.ReactNode })
         flexDirection: "column",
         flex: "1 0 0",
         overflow: "auto",
-        borderTop: "1px solid var(--ui-border)",
       }}>
         {children}
       </div>

@@ -289,7 +289,7 @@ function ViolationCard({
             }}
           >
             <span className="material-symbols-rounded" style={{ fontSize: 18, color: "var(--primary-500)", lineHeight: 1 }}>
-              chat_bubble
+              psychology
             </span>
           </button>
         </div>
@@ -336,43 +336,49 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
 
       {/* HEADER */}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
-        <Link
-          href={
-            scan.urlId
-              ? `/pulse/targets/${scan.urlId}`
-              : "/pulse/overview"
-          }
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-secondary)",
-            color: "var(--ui-text-2)",
-            textDecoration: "none",
-          }}
-        >
-          ← All scans
-        </Link>
+        {/* Title row: back arrow + baseline-aligned title group */}
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
+          <Link
+            href={
+              scan.urlId
+                ? `/pulse/targets/${scan.urlId}`
+                : "/pulse/overview"
+            }
+            title="Back to all scans"
+            aria-label="Back to all scans"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              color: "var(--ui-text-2)",
+              textDecoration: "none",
+              padding: "var(--0-25)",
+            }}
+          >
+            <span className="material-symbols-rounded" style={{ fontSize: 18, color: "var(--ui-text-2)", lineHeight: 1 }}>
+              arrow_back
+            </span>
+          </Link>
 
-        <div style={{ display: "flex", alignItems: "baseline", gap: "var(--0-25)" }}>
-          <h1 style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-section)",
-            fontWeight: 600,
-            color: "var(--ui-text-1)",
-            margin: 0,
-          }}>
-            {deriveTitle(scan.targetIdentifier ?? "")}
-          </h1>
-          <span style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-secondary)",
-            fontWeight: 400,
-            color: "var(--ui-text-2)",
-            flexShrink: 0,
-          }}>
-            · {formatTimestamp(scan.createdAt)}
-          </span>
+          <div style={{ display: "flex", alignItems: "baseline", gap: "var(--0-25)" }}>
+            <h1 style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-section)",
+              fontWeight: 600,
+              color: "var(--ui-text-1)",
+              margin: 0,
+            }}>
+              {deriveTitle(scan.targetIdentifier ?? "")}
+            </h1>
+            <span style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
+              fontWeight: 400,
+              color: "var(--ui-text-2)",
+              flexShrink: 0,
+            }}>
+              · {formatTimestamp(scan.createdAt)}
+            </span>
+          </div>
         </div>
 
         <code
