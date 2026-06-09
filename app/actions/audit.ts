@@ -339,6 +339,16 @@ export async function runAuditInternal(
 
   let auditHistoryId: string | undefined;
   try {
+    console.log("[2c-debug] payload:", JSON.stringify({
+      activeToleranceType: typeof activeTolerance,
+      activeToleranceConstructor: activeTolerance?.constructor?.name,
+      activeToleranceKeys: activeTolerance ? Object.keys(activeTolerance) : null,
+      activeToleranceValue: activeTolerance,
+      sampleFailViolation: (() => {
+        const v = results.find(r => r.status === "fail");
+        return v ? { rule: v.rule, category: v.category, deviation: v.deviation, foundValue: v.foundValue } : null;
+      })(),
+    }, null, 2));
     const histResult = await saveAuditToHistory(userId, projectId, urlId, {
       targetType,
       targetIdentifier,
