@@ -49,6 +49,25 @@ function scoreColor(score: number): string {
   return "var(--relationship-negative)";
 }
 
+function deriveTitle(identifier: string): string {
+  if (!identifier) return "Untitled scan";
+  try {
+    const url = new URL(identifier);
+    const segments = url.pathname
+      .split("/")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (segments.length === 0) return url.hostname;
+    const last = segments[segments.length - 1];
+    const noExt = last.replace(/\.[^./]+$/, "");
+    return noExt
+      .replace(/[-_]+/g, " ")
+      .replace(/\b\w/g, (c) => c.toUpperCase());
+  } catch {
+    return identifier;
+  }
+}
+
 const SEVERITY_MAP: Record<string, { color: string; bg: string; label: string }> = {
   high:   { color: "var(--relationship-negative)", bg: "var(--relationship-negative-subtle)", label: "High"   },
   medium: { color: "var(--confidence-medium)",     bg: "var(--confidence-medium-subtle)",     label: "Medium" },
@@ -184,7 +203,7 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
     }}>
 
       {/* HEADER */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
         <Link
           href={
             scan.urlId
@@ -203,24 +222,41 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
           ← All scans
         </Link>
 
-        <h1 style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-section)",
-          fontWeight: 600,
-          color: "var(--ui-text-1)",
-          margin: 0,
-          wordBreak: "break-all",
-        }}>
-          {scan.targetIdentifier ?? "Untitled scan"}
+        <div style={{ display: "flex", alignItems: "baseline", gap: "var(--0-25)" }}>
+          <h1 style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-section)",
+            fontWeight: 600,
+            color: "var(--ui-text-1)",
+            margin: 0,
+          }}>
+            {deriveTitle(scan.targetIdentifier ?? "")}
+          </h1>
           <span style={{
             fontFamily: "var(--font-jakarta)",
             fontSize: "var(--text-secondary)",
             fontWeight: 400,
             color: "var(--ui-text-2)",
+            flexShrink: 0,
           }}>
-            {" · "}{formatTimestamp(scan.createdAt)}
+            · {formatTimestamp(scan.createdAt)}
           </span>
-        </h1>
+        </div>
+
+        <code style={{
+          fontFamily: "var(--font-mono)",
+          fontSize: "var(--text-small)",
+          color: "var(--ui-text-2)",
+          backgroundColor: "var(--ui-fill-3)",
+          borderRadius: "var(--radius-s)",
+          padding: "var(--0-5)",
+          display: "block",
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
+        }}>
+          {scan.targetIdentifier ?? ""}
+        </code>
       </div>
 
       {/* METRICS */}
@@ -242,8 +278,8 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
           </span>
           <span style={{
             fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-page-title)",
-            fontWeight: 700,
+            fontSize: "var(--text-section)",
+            fontWeight: 500,
             color: "var(--ui-text-1)",
           }}>
             {scan.complianceScore}%
@@ -263,8 +299,8 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
           </span>
           <span style={{
             fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-page-title)",
-            fontWeight: 700,
+            fontSize: "var(--text-section)",
+            fontWeight: 500,
             color: "var(--ui-text-1)",
           }}>
             {scan.totalViolations}
