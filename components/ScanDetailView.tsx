@@ -15,6 +15,8 @@ interface Violation {
   lineNumber?: number | null;
   confidence?: number | null;
   fixType?: string;
+  deviation?: number | null;
+  foundValue?: string | null;
 }
 
 interface Scan {
@@ -28,6 +30,7 @@ interface Scan {
   violations?: Violation[];
   aiSummary?: string;
   aiRecommendations?: string[];
+  tolerancesAtScan?: Record<string, number>;
 }
 
 function formatTimestamp(iso: string): string {
@@ -83,106 +86,175 @@ const SEVERITY_MAP: Record<string, { color: string; bg: string; label: string }>
   low:    { color: "var(--relationship-neutral)",  bg: "var(--relationship-neutral-subtle)",  label: "Low"    },
 };
 
-function ViolationCard({ v, onFixWithCounsel }: { v: Violation; onFixWithCounsel: (v: Violation) => void }) {
+function ViolationCard({
+  v,
+  onFixWithCounsel,
+  tolerances,
+}: {
+  v: Violation;
+  onFixWithCounsel: (v: Violation) => void;
+  tolerances?: Record<string, number>;
+}) {
+  const [expanded, setExpanded] = useState(false);
   const sev = SEVERITY_MAP[v.severity ?? "low"] ?? SEVERITY_MAP.low;
+
+  const tolerance = v.category && tolerances ? tolerances[v.category] : undefined;
+  const showDeviationPill = v.deviation != null && tolerance != null;
+  const overage = showDeviationPill ? v.deviation! - tolerance! : 0;
+
+  const codeStyle = {
+    fontFamily: "var(--font-mono)",
+    fontSize: "var(--text-small)",
+    color: "var(--ui-text-1)",
+    backgroundColor: "var(--ui-fill-3)",
+    borderRadius: "var(--radius-s)",
+    padding: "var(--0-25) var(--0-5)",
+    lineHeight: 1.4,
+  };
+
+  const metaParts: string[] = [];
+  if (v.confidence != null) metaParts.push(`${Math.round(v.confidence * 100)}% confidence`);
+  if (v.lineNumber != null) metaParts.push(`Line ${v.lineNumber}`);
+  if (v.deviation != null) metaParts.push(`Raw deviation ${v.deviation.toFixed(2)}%`);
 
   return (
     <div style={{
-      padding: "var(--card-padding)",
       background: "var(--ui-fill-1)",
       border: "1px solid var(--ui-border)",
       borderRadius: "var(--card-radius)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "var(--0-75)",
+      overflow: "hidden",
     }}>
-      {/* Rule name + badges row */}
-      <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", flexWrap: "wrap" }}>
-        <span style={{
-          fontFamily: "var(--font-mono)",
-          fontSize: "var(--text-small)",
-          fontWeight: 500,
-          color: "var(--ui-text-1)",
-        }}>
-          {v.rule}
-        </span>
-
-        <span style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-small)",
-          fontWeight: 600,
-          color: sev.color,
-          backgroundColor: sev.bg,
-          padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
-          borderRadius: "var(--radius-s)",
-          lineHeight: 1,
-        }}>
-          {sev.label}
-        </span>
-
-        {v.lineNumber != null && (
-          <span style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-micro)",
-            color: "var(--ui-text-2)",
-          }}>
-            L{v.lineNumber}
-          </span>
-        )}
-      </div>
-
-      {v.message && (
-        <p style={{
-          fontFamily: "var(--font-lora)",
-          fontSize: "var(--text-secondary)",
-          color: "var(--ui-text-1)",
-          margin: 0,
-          lineHeight: 1.5,
-        }}>
-          {v.message}
-        </p>
-      )}
-
-      {v.suggestion && (
-        <code style={{
-          display: "block",
-          fontFamily: "var(--font-mono)",
-          fontSize: "var(--text-small)",
-          color: "var(--ui-text-1)",
-          backgroundColor: "var(--ui-fill-3)",
-          padding: "var(--0-5) var(--0-75)",
-          borderRadius: "var(--card-radius)",
-          wordBreak: "break-all",
-        }}>
-          {v.suggestion}
-        </code>
-      )}
-
-      {v.confidence != null && (
-        <span style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-small)",
-          color: "var(--ui-text-2)",
-        }}>
-          {Math.round(v.confidence * 100)}% confidence
-        </span>
-      )}
-
-      <button
-        onClick={() => onFixWithCounsel(v)}
+      {/* Collapsed header row — full row clickable */}
+      <div
+        onClick={() => setExpanded(prev => !prev)}
         style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-small)",
-          color: "var(--primary-500)",
-          background: "transparent",
-          border: "none",
+          padding: "var(--card-padding)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "var(--0-5)",
           cursor: "pointer",
-          padding: 0,
-          alignSelf: "flex-start",
         }}
       >
-        Fix with Counsel
-      </button>
+        {/* Left: two-section frame or suggestion-only */}
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "var(--0-5)",
+          flexWrap: "wrap",
+          flex: 1,
+          minWidth: 0,
+        }}>
+          {v.foundValue ? (
+            <>
+              <code style={codeStyle}>{v.foundValue}</code>
+              <span
+                className="material-symbols-rounded"
+                style={{ fontSize: 14, color: "var(--ui-text-2)", flexShrink: 0, lineHeight: 1 }}
+              >
+                arrow_forward
+              </span>
+              {v.suggestion && <code style={codeStyle}>{v.suggestion}</code>}
+            </>
+          ) : v.suggestion ? (
+            <code style={codeStyle}>{v.suggestion}</code>
+          ) : null}
+        </div>
+
+        {/* Right: signal badge + chevron */}
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", flexShrink: 0 }}>
+          {showDeviationPill ? (
+            <span style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+              fontWeight: 500,
+              color: "var(--ui-text-1)",
+              backgroundColor: "var(--ui-fill-3)",
+              padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
+              borderRadius: "var(--radius-s)",
+              lineHeight: 1,
+              whiteSpace: "nowrap",
+            }}>
+              +{overage.toFixed(1)}% over tolerance
+            </span>
+          ) : (
+            <span style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+              fontWeight: 600,
+              color: sev.color,
+              backgroundColor: sev.bg,
+              padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
+              borderRadius: "var(--radius-s)",
+              lineHeight: 1,
+            }}>
+              {sev.label}
+            </span>
+          )}
+          <span
+            className="material-symbols-rounded"
+            style={{
+              fontSize: 18,
+              color: "var(--ui-text-2)",
+              transform: expanded ? "rotate(0deg)" : "rotate(-90deg)",
+              transition: "transform 150ms ease",
+              userSelect: "none",
+              lineHeight: 1,
+            }}
+          >
+            expand_more
+          </span>
+        </div>
+      </div>
+
+      {/* Expanded section */}
+      {expanded && (
+        <div style={{
+          borderTop: "1px solid var(--ui-border)",
+          padding: "var(--0-75) var(--card-padding) var(--card-padding)",
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--0-5)",
+        }}>
+          {v.message && (
+            <p style={{
+              fontFamily: "var(--font-lora)",
+              fontSize: "var(--text-secondary)",
+              color: "var(--ui-text-1)",
+              margin: 0,
+              lineHeight: 1.5,
+            }}>
+              {v.message}
+            </p>
+          )}
+
+          {metaParts.length > 0 && (
+            <span style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+              color: "var(--ui-text-2)",
+            }}>
+              {metaParts.join(" · ")}
+            </span>
+          )}
+
+          <button
+            onClick={(e) => { e.stopPropagation(); onFixWithCounsel(v); }}
+            style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+              color: "var(--primary-500)",
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              padding: 0,
+              alignSelf: "flex-start",
+            }}
+          >
+            Fix with Counsel
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -557,7 +629,12 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
                     {!isCollapsed && (
                       <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-75)" }}>
                         {categoryViolations.map((v, i) => (
-                          <ViolationCard key={v._id ?? i} v={v} onFixWithCounsel={onFixWithCounsel} />
+                          <ViolationCard
+                            key={v._id ?? i}
+                            v={v}
+                            onFixWithCounsel={onFixWithCounsel}
+                            tolerances={scan.tolerancesAtScan}
+                          />
                         ))}
                       </div>
                     )}

@@ -339,16 +339,6 @@ export async function runAuditInternal(
 
   let auditHistoryId: string | undefined;
   try {
-    console.log("[2c-debug] payload:", JSON.stringify({
-      activeToleranceType: typeof activeTolerance,
-      activeToleranceConstructor: activeTolerance?.constructor?.name,
-      activeToleranceKeys: activeTolerance ? Object.keys(activeTolerance) : null,
-      activeToleranceValue: activeTolerance,
-      sampleFailViolation: (() => {
-        const v = results.find(r => r.status === "fail");
-        return v ? { rule: v.rule, category: v.category, deviation: v.deviation, foundValue: v.foundValue } : null;
-      })(),
-    }, null, 2));
     const histResult = await saveAuditToHistory(userId, projectId, urlId, {
       targetType,
       targetIdentifier,
@@ -371,15 +361,6 @@ export async function runAuditInternal(
       aiRecommendations: [],
     });
     auditHistoryId = histResult.id;
-    if (auditHistoryId) {
-      const savedDoc = await AuditHistory.findById(auditHistoryId).lean();
-      console.log("[2c-debug] persisted doc:", JSON.stringify({
-        topLevelKeys: savedDoc ? Object.keys(savedDoc) : null,
-        hasTolerancesAtScan: savedDoc ? "tolerancesAtScan" in (savedDoc as any) : false,
-        tolerancesAtScanValue: (savedDoc as any)?.tolerancesAtScan,
-        sampleViolation: (savedDoc as any)?.violations?.[0],
-      }, null, 2));
-    }
   } catch (e) {
     console.error("Failed to save audit history", e);
   }
