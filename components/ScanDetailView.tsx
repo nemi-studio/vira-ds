@@ -402,6 +402,24 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
             }}>
               · {formatTimestamp(scan.createdAt)}
             </span>
+            <span style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
+              fontWeight: 400,
+              color: "var(--ui-text-2)",
+              flexShrink: 0,
+            }}>
+              · {scan.complianceScore}% compliance
+            </span>
+            <span style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
+              fontWeight: 400,
+              color: "var(--ui-text-2)",
+              flexShrink: 0,
+            }}>
+              · {scan.totalViolations} violations
+            </span>
           </div>
         </div>
 
@@ -419,59 +437,11 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
             overflow: "hidden",
             textOverflow: "ellipsis",
             whiteSpace: "nowrap",
+            alignSelf: "flex-start",
           }}
         >
           {scan.targetIdentifier ?? ""}
         </code>
-      </div>
-
-      {/* METRICS */}
-      <div style={{
-        display: "flex",
-        gap: "var(--card-gap)",
-        padding: "var(--0-5) 0",
-      }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
-          <span style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-small)",
-            fontWeight: 600,
-            color: "var(--ui-text-2)",
-            textTransform: "uppercase",
-            letterSpacing: "0.06em",
-          }}>
-            Compliance
-          </span>
-          <span style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-section)",
-            fontWeight: 500,
-            color: "var(--ui-text-1)",
-          }}>
-            {scan.complianceScore}%
-          </span>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
-          <span style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-small)",
-            fontWeight: 600,
-            color: "var(--ui-text-2)",
-            textTransform: "uppercase",
-            letterSpacing: "0.06em",
-          }}>
-            Violations
-          </span>
-          <span style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-section)",
-            fontWeight: 500,
-            color: "var(--ui-text-1)",
-          }}>
-            {scan.totalViolations}
-          </span>
-        </div>
       </div>
 
       {/* AI SUMMARY — omit when empty */}
