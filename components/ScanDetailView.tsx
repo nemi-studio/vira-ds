@@ -567,7 +567,7 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
       ) : (
         <>
           {/* FILTER BAR */}
-          <div style={{ padding: "var(--0-5) 0", display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
+          <div style={{ padding: "var(--0-5) 0", display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
             {/* Row 1 — search */}
             <div style={{ maxWidth: "var(--filter-input-max-width)" }}>
               <Input
