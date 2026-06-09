@@ -86,6 +86,18 @@ const SEVERITY_MAP: Record<string, { color: string; bg: string; label: string }>
   low:    { color: "var(--relationship-neutral)",  bg: "var(--relationship-neutral-subtle)",  label: "Low"    },
 };
 
+const CATEGORY_ICONS: Record<string, string> = {
+  Colors:     "colors",
+  Typography: "title",
+  Size:       "height",
+  Spacing:    "align_justify_space_between",
+  Radius:     "line_curve",
+  Motion:     "animation",
+  Other:      "adjust",
+};
+
+const HEX_PATTERN = /^#[0-9a-f]{3,8}$/i;
+
 function ViolationCard({
   v,
   onFixWithCounsel,
@@ -96,11 +108,14 @@ function ViolationCard({
   tolerances?: Record<string, number>;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
   const sev = SEVERITY_MAP[v.severity ?? "low"] ?? SEVERITY_MAP.low;
 
   const tolerance = v.category && tolerances ? tolerances[v.category] : undefined;
   const showDeviationPill = v.deviation != null && tolerance != null;
   const overage = showDeviationPill ? v.deviation! - tolerance! : 0;
+  const isHex = v.foundValue ? HEX_PATTERN.test(v.foundValue) : false;
+  const categoryIcon = CATEGORY_ICONS[v.category ?? "Other"] ?? "adjust";
 
   const codeStyle = {
     fontFamily: "var(--font-mono)",
@@ -127,6 +142,8 @@ function ViolationCard({
       {/* Collapsed header row — full row clickable */}
       <div
         onClick={() => setExpanded(prev => !prev)}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
         style={{
           padding: "var(--card-padding)",
           display: "flex",
@@ -134,9 +151,11 @@ function ViolationCard({
           justifyContent: "space-between",
           gap: "var(--0-5)",
           cursor: "pointer",
+          backgroundColor: isHovered ? "var(--ui-fill-2)" : "transparent",
+          transition: "background-color 150ms ease",
         }}
       >
-        {/* Left: two-section frame or suggestion-only */}
+        {/* Left: category icon + two-section frame or suggestion-only */}
         <div style={{
           display: "flex",
           alignItems: "center",
@@ -145,8 +164,25 @@ function ViolationCard({
           flex: 1,
           minWidth: 0,
         }}>
+          <span
+            className="material-symbols-rounded"
+            style={{ fontSize: 14, color: "var(--ui-text-2)", flexShrink: 0, lineHeight: 1 }}
+          >
+            {categoryIcon}
+          </span>
           {v.foundValue ? (
             <>
+              {isHex && (
+                <span style={{
+                  display: "inline-block",
+                  width: 14,
+                  height: 14,
+                  borderRadius: "var(--radius-xs)",
+                  background: v.foundValue,
+                  border: "1px solid var(--ui-border)",
+                  flexShrink: 0,
+                }} />
+              )}
               <code style={codeStyle}>{v.foundValue}</code>
               <span
                 className="material-symbols-rounded"
@@ -240,18 +276,21 @@ function ViolationCard({
 
           <button
             onClick={(e) => { e.stopPropagation(); onFixWithCounsel(v); }}
+            title="Fix with Counsel"
+            aria-label="Fix with Counsel"
             style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-small)",
-              color: "var(--primary-500)",
+              display: "inline-flex",
+              alignItems: "center",
               background: "transparent",
               border: "none",
               cursor: "pointer",
-              padding: 0,
+              padding: "var(--0-25)",
               alignSelf: "flex-start",
             }}
           >
-            Fix with Counsel
+            <span className="material-symbols-rounded" style={{ fontSize: 18, color: "var(--primary-500)", lineHeight: 1 }}>
+              chat_bubble
+            </span>
           </button>
         </div>
       )}
