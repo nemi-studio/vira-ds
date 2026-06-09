@@ -1091,6 +1091,17 @@ export function AgentSandbox() {
   }, [searchParams]);
 
   useEffect(() => {
+    const promptParam = searchParams.get("prompt");
+    if (promptParam) {
+      setInput(promptParam);
+      const params = new URLSearchParams(searchParams.toString());
+      params.delete("prompt");
+      const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname;
+      router.replace(newUrl, { scroll: false });
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     setMessageLimitServerBlock(false);
     setSendError(null);
     if (!activeSessionId) {

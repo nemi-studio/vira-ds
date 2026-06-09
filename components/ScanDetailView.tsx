@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 
 interface Violation {
@@ -54,7 +55,7 @@ const SEVERITY_MAP: Record<string, { color: string; bg: string; label: string }>
   low:    { color: "var(--relationship-neutral)",  bg: "var(--relationship-neutral-subtle)",  label: "Low"    },
 };
 
-function ViolationCard({ v }: { v: Violation }) {
+function ViolationCard({ v, onFixWithCounsel }: { v: Violation; onFixWithCounsel: (v: Violation) => void }) {
   const sev = SEVERITY_MAP[v.severity ?? "low"] ?? SEVERITY_MAP.low;
 
   return (
@@ -153,13 +154,36 @@ function ViolationCard({ v }: { v: Violation }) {
           {Math.round(v.confidence * 100)}% confidence
         </span>
       )}
+
+      <button
+        onClick={() => onFixWithCounsel(v)}
+        style={{
+          fontFamily: "var(--font-jakarta)",
+          fontSize: "var(--text-small)",
+          color: "var(--primary-500)",
+          background: "transparent",
+          border: "none",
+          cursor: "pointer",
+          padding: 0,
+          alignSelf: "flex-start",
+        }}
+      >
+        Fix with Counsel
+      </button>
     </div>
   );
 }
 
 export default function ScanDetailView({ scan }: { scan: Scan }) {
+  const router = useRouter();
+  const pathname = usePathname();
   const violations = scan.violations ?? [];
   const categoryMap = scan.violationsByCategory ?? {};
+
+  function onFixWithCounsel(v: Violation) {
+    const promptText = `Help me fix this violation: ${v.rule ?? "Unknown rule"} — ${v.message ?? ""}. Suggested: ${v.suggestion ?? "no suggestion"}. From scan: /pulse/scans/${scan._id}`;
+    router.replace(`${pathname}?prompt=${encodeURIComponent(promptText)}`);
+  }
 
   const categories =
     Object.keys(categoryMap).length > 0
@@ -397,7 +421,7 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-75)" }}>
                   {categoryViolations.map((v, i) => (
-                    <ViolationCard key={v._id ?? i} v={v} />
+                    <ViolationCard key={v._id ?? i} v={v} onFixWithCounsel={onFixWithCounsel} />
                   ))}
                 </div>
               </div>
