@@ -71,7 +71,7 @@ function ViolationCard({ v, onFixWithCounsel }: { v: Violation; onFixWithCounsel
       {/* Rule name + badges row */}
       <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", flexWrap: "wrap" }}>
         <span style={{
-          fontFamily: "monospace",
+          fontFamily: "var(--font-mono)",
           fontSize: "var(--text-small)",
           fontWeight: 500,
           color: "var(--ui-text-1)",
@@ -91,21 +91,6 @@ function ViolationCard({ v, onFixWithCounsel }: { v: Violation; onFixWithCounsel
         }}>
           {sev.label}
         </span>
-
-        {v.fixType && (
-          <span style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-small)",
-            fontWeight: 500,
-            color: "var(--ui-text-2)",
-            backgroundColor: "var(--ui-fill-3)",
-            padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
-            borderRadius: "var(--radius-s)",
-            lineHeight: 1,
-          }}>
-            {v.fixType}
-          </span>
-        )}
 
         {v.lineNumber != null && (
           <span style={{
@@ -133,7 +118,7 @@ function ViolationCard({ v, onFixWithCounsel }: { v: Violation; onFixWithCounsel
       {v.suggestion && (
         <code style={{
           display: "block",
-          fontFamily: "monospace",
+          fontFamily: "var(--font-mono)",
           fontSize: "var(--text-small)",
           color: "var(--ui-text-1)",
           backgroundColor: "var(--ui-fill-3)",
@@ -199,7 +184,7 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
     }}>
 
       {/* HEADER */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
         <Link
           href={
             scan.urlId
@@ -220,34 +205,29 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
 
         <h1 style={{
           fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-page-title)",
+          fontSize: "var(--text-section)",
           fontWeight: 600,
           color: "var(--ui-text-1)",
           margin: 0,
           wordBreak: "break-all",
         }}>
           {scan.targetIdentifier ?? "Untitled scan"}
+          <span style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-secondary)",
+            fontWeight: 400,
+            color: "var(--ui-text-2)",
+          }}>
+            {" · "}{formatTimestamp(scan.createdAt)}
+          </span>
         </h1>
-
-        <p style={{
-          fontFamily: "var(--font-lora)",
-          fontSize: "var(--text-secondary)",
-          color: "var(--ui-text-2)",
-          margin: 0,
-        }}>
-          {formatTimestamp(scan.createdAt)}
-        </p>
       </div>
 
       {/* METRICS */}
       <div style={{
         display: "flex",
-        gap: "var(--section-gap)",
-        padding: "var(--card-padding)",
-        background: "var(--ui-fill-2)",
-        border: "1px solid var(--ui-border)",
-        borderRadius: "var(--card-radius)",
-        alignItems: "flex-start",
+        gap: "var(--card-gap)",
+        padding: "var(--0-5) 0",
       }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
           <span style={{
@@ -264,13 +244,11 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
             fontFamily: "var(--font-jakarta)",
             fontSize: "var(--text-page-title)",
             fontWeight: 700,
-            color: scoreColor(scan.complianceScore),
+            color: "var(--ui-text-1)",
           }}>
             {scan.complianceScore}%
           </span>
         </div>
-
-        <div style={{ alignSelf: "stretch", borderLeft: "1px solid var(--ui-border)" }} />
 
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
           <span style={{
