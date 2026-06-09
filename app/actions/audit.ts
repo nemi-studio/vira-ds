@@ -371,6 +371,15 @@ export async function runAuditInternal(
       aiRecommendations: [],
     });
     auditHistoryId = histResult.id;
+    if (auditHistoryId) {
+      const savedDoc = await AuditHistory.findById(auditHistoryId).lean();
+      console.log("[2c-debug] persisted doc:", JSON.stringify({
+        topLevelKeys: savedDoc ? Object.keys(savedDoc) : null,
+        hasTolerancesAtScan: savedDoc ? "tolerancesAtScan" in (savedDoc as any) : false,
+        tolerancesAtScanValue: (savedDoc as any)?.tolerancesAtScan,
+        sampleViolation: (savedDoc as any)?.violations?.[0],
+      }, null, 2));
+    }
   } catch (e) {
     console.error("Failed to save audit history", e);
   }
