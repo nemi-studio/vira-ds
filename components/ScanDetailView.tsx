@@ -348,7 +348,121 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
 
   return (
     <>
-      <PageHeader primary="Pulse" secondary="Scan" backTo="/pulse/scans" />
+      <PageHeader
+        primary="Pulse"
+        secondary="Scan"
+        backTo="/pulse/scans"
+        searchSlot={violations.length > 0 ? (
+          <div style={{ maxWidth: "var(--filter-input-max-width)" }}>
+            <Input placeholder="Search rules..." value={searchQuery} onChange={setSearchQuery} />
+          </div>
+        ) : undefined}
+        filterSlot={violations.length > 0 ? (
+          <FilterControl
+            activeCount={severityFilter.size + categoryFilter.size}
+            align="right"
+          >
+            <p style={filterSectionHeader}>Severity</p>
+            {SEVERITY_ITEMS.map(({ id, label, icon }) => {
+              const checked = severityFilter.has(id);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={checked}
+                  onClick={() => setSeverityFilter(toggleSet(severityFilter, id))}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "var(--0-75)",
+                    padding: "var(--0-5) var(--0-75)",
+                    background: checked ? "var(--ui-fill-3)" : "transparent",
+                    border: "none",
+                    borderRadius: "var(--radius-sm)",
+                    cursor: "pointer",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-secondary)",
+                    color: "var(--ui-text-1)",
+                    textAlign: "left",
+                  }}
+                >
+                  <span
+                    className="material-symbols-rounded"
+                    style={{
+                      fontVariationSettings: checked ? "'FILL' 1" : "'FILL' 0",
+                      fontSize: "var(--text-body)",
+                      transition: "font-variation-settings 150ms ease",
+                    }}
+                  >
+                    {icon}
+                  </span>
+                  <span style={{ flex: 1 }}>{label}</span>
+                </button>
+              );
+            })}
+            <div style={{ height: "1px", background: "var(--ui-border)", margin: "var(--0-25) 0" }} />
+            <p style={filterSectionHeader}>Category</p>
+            {allCategories.map(cat => {
+              const checked = categoryFilter.has(cat);
+              return (
+                <button
+                  key={cat}
+                  type="button"
+                  role="menuitemcheckbox"
+                  aria-checked={checked}
+                  onClick={() => setCategoryFilter(toggleSet(categoryFilter, cat))}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "var(--0-75)",
+                    padding: "var(--0-5) var(--0-75)",
+                    background: checked ? "var(--ui-fill-3)" : "transparent",
+                    border: "none",
+                    borderRadius: "var(--radius-sm)",
+                    cursor: "pointer",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-secondary)",
+                    color: "var(--ui-text-1)",
+                    textAlign: "left",
+                  }}
+                >
+                  <span
+                    className="material-symbols-rounded"
+                    style={{
+                      fontVariationSettings: checked ? "'FILL' 1" : "'FILL' 0",
+                      fontSize: "var(--text-body)",
+                      transition: "font-variation-settings 150ms ease",
+                    }}
+                  >
+                    {CATEGORY_ICONS[cat] ?? "adjust"}
+                  </span>
+                  <span style={{ flex: 1 }}>{cat}</span>
+                </button>
+              );
+            })}
+            {(severityFilter.size + categoryFilter.size) > 0 && (
+              <button
+                type="button"
+                onClick={() => { setSeverityFilter(new Set()); setCategoryFilter(new Set()); }}
+                style={{
+                  padding: "var(--0-5) var(--0-75)",
+                  background: "transparent",
+                  border: "none",
+                  borderRadius: "var(--radius-sm)",
+                  cursor: "pointer",
+                  fontFamily: "var(--font-jakarta)",
+                  fontSize: "var(--text-small)",
+                  color: "var(--ui-text-2)",
+                  textAlign: "left",
+                }}
+              >
+                Clear filters
+              </button>
+            )}
+          </FilterControl>
+        ) : undefined}
+      />
       <div style={{
         padding: "var(--section-gap)",
         display: "flex",
@@ -511,125 +625,6 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
         </div>
       ) : (
         <>
-          {/* FILTER BAR */}
-          <div style={{ padding: "var(--0-5) 0", display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
-            {/* Row 1 — search */}
-            <div style={{ maxWidth: "var(--filter-input-max-width)" }}>
-              <Input
-                placeholder="Search rules..."
-                value={searchQuery}
-                onChange={setSearchQuery}
-              />
-            </div>
-            {/* Row 2 — filter trigger */}
-            <FilterControl
-              activeCount={severityFilter.size + categoryFilter.size}
-              align="left"
-            >
-              <p style={filterSectionHeader}>Severity</p>
-              {SEVERITY_ITEMS.map(({ id, label, icon }) => {
-                const checked = severityFilter.has(id);
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={checked}
-                    onClick={() => setSeverityFilter(toggleSet(severityFilter, id))}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "var(--0-75)",
-                      padding: "var(--0-5) var(--0-75)",
-                      background: checked ? "var(--ui-fill-3)" : "transparent",
-                      border: "none",
-                      borderRadius: "var(--radius-sm)",
-                      cursor: "pointer",
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-secondary)",
-                      color: "var(--ui-text-1)",
-                      textAlign: "left",
-                    }}
-                  >
-                    <span
-                      className="material-symbols-rounded"
-                      style={{
-                        fontVariationSettings: checked ? "'FILL' 1" : "'FILL' 0",
-                        fontSize: "var(--text-body)",
-                        transition: "font-variation-settings 150ms ease",
-                      }}
-                    >
-                      {icon}
-                    </span>
-                    <span style={{ flex: 1 }}>{label}</span>
-                  </button>
-                );
-              })}
-
-              <div style={{ height: "1px", background: "var(--ui-border)", margin: "var(--0-25) 0" }} />
-
-              <p style={filterSectionHeader}>Category</p>
-              {allCategories.map(cat => {
-                const checked = categoryFilter.has(cat);
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={checked}
-                    onClick={() => setCategoryFilter(toggleSet(categoryFilter, cat))}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "var(--0-75)",
-                      padding: "var(--0-5) var(--0-75)",
-                      background: checked ? "var(--ui-fill-3)" : "transparent",
-                      border: "none",
-                      borderRadius: "var(--radius-sm)",
-                      cursor: "pointer",
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-secondary)",
-                      color: "var(--ui-text-1)",
-                      textAlign: "left",
-                    }}
-                  >
-                    <span
-                      className="material-symbols-rounded"
-                      style={{
-                        fontVariationSettings: checked ? "'FILL' 1" : "'FILL' 0",
-                        fontSize: "var(--text-body)",
-                        transition: "font-variation-settings 150ms ease",
-                      }}
-                    >
-                      {CATEGORY_ICONS[cat] ?? "adjust"}
-                    </span>
-                    <span style={{ flex: 1 }}>{cat}</span>
-                  </button>
-                );
-              })}
-
-              {(severityFilter.size + categoryFilter.size) > 0 && (
-                <button
-                  type="button"
-                  onClick={() => { setSeverityFilter(new Set()); setCategoryFilter(new Set()); }}
-                  style={{
-                    padding: "var(--0-5) var(--0-75)",
-                    background: "transparent",
-                    border: "none",
-                    borderRadius: "var(--radius-sm)",
-                    cursor: "pointer",
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    color: "var(--ui-text-2)",
-                    textAlign: "left",
-                  }}
-                >
-                  Clear filters
-                </button>
-              )}
-            </FilterControl>
-          </div>
-
           {/* VIOLATION GROUPS or zero-match state */}
           {filteredViolations.length === 0 ? (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: "var(--0-25)" }}>

@@ -82,7 +82,8 @@ function AppShell({ children }: { children: React.ReactNode }) {
                 title="Expand Counsel panel (⌘\)"
                 style={{
                   position: "absolute",
-                  top: "var(--1)",
+                  top: "50%",
+                  transform: "translateY(-50%)",
                   right: "calc(var(--content-padding) + var(--1))",
                   display: "flex",
                   alignItems: "center",
