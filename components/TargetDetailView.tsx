@@ -9,6 +9,8 @@ import {
 } from "recharts";
 import { BRAND } from "@/constants/brand";
 import PageHeader from "@/components/PageHeader";
+import { formatTimestamp } from "@/lib/format";
+import { descriptionTextStyle } from "@/lib/styles";
 
 interface ScanSummary {
   _id: string;
@@ -25,12 +27,7 @@ interface Target {
   lastScannedAt?: string | null;
 }
 
-function formatTimestamp(iso: string): string {
-  const d = new Date(iso);
-  const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
-  return `${date} · ${time}`;
-}
+
 
 function formatShortDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -198,10 +195,10 @@ export default function TargetDetailView({
           {target.url}
         </h1>
 
-        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
+        <p style={descriptionTextStyle}>
           Tracking since {formatTimestamp(target.addedAt)}
         </p>
-        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
+        <p style={descriptionTextStyle}>
           {target.lastScannedAt ? `Last scanned ${formatTimestamp(target.lastScannedAt)}` : "Never scanned"}
         </p>
       </div>

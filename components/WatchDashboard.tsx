@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { Button, Chip, IconButton } from "@/components/ui";
+import { descriptionTextStyle } from "@/lib/styles";
 
 interface LatestScan {
   _id: string;
@@ -274,12 +275,7 @@ export function WatchDashboard() {
         borderRadius: "var(--card-radius)",
       }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
-          <p style={{
-            fontFamily: "var(--font-lora)",
-            fontSize: "var(--text-secondary)",
-            color: "var(--ui-text-2)",
-            margin: 0,
-          }}>
+          <p style={descriptionTextStyle}>
             Vira checks your live URLs on schedule and flags when compliance slips.
           </p>
           {project && hasUrls && (project.lastAuditedAt || project.scheduleEnabled) && (

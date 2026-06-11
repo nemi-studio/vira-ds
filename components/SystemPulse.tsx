@@ -9,6 +9,7 @@ import {
   ResponsiveContainer, CartesianGrid,
 } from "recharts";
 import { getRecentAuditLogs } from "@/app/actions/audit";
+import { BRAND } from "@/constants/brand";
 
 export function SystemPulse() {
   const { user, isLoaded } = useUser();
@@ -165,8 +166,8 @@ export function SystemPulse() {
           <AreaChart data={data} margin={{ top: 10, right: 0, left: -20, bottom: 0 }}>
             <defs>
               <linearGradient id="colorScore" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#74C69D" stopOpacity={dark ? 0.2 : 0.3} />
-                <stop offset="95%" stopColor="#74C69D" stopOpacity={0} />
+                <stop offset="5%" stopColor={BRAND.green} stopOpacity={dark ? 0.2 : 0.3} />
+                <stop offset="95%" stopColor={BRAND.green} stopOpacity={0} />
               </linearGradient>
             </defs>
 
@@ -195,11 +196,11 @@ export function SystemPulse() {
             <Area
               type="monotone"
               dataKey="score"
-              stroke="#74C69D"
+              stroke={BRAND.green}
               strokeWidth={4}
               fillOpacity={1}
               fill="url(#colorScore)"
-              activeDot={{ r: 6, fill: dark ? "#18181b" : "#fff", stroke: "#74C69D", strokeWidth: 3 }}
+              activeDot={{ r: 6, fill: dark ? "#18181b" : "#fff", stroke: BRAND.green, strokeWidth: 3 }}
             />
           </AreaChart>
         </ResponsiveContainer>

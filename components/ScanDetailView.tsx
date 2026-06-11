@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Input } from "@/components/ui";
 import PageHeader from "@/components/PageHeader";
 import FilterControl from "@/components/FilterControl";
+import { formatTimestamp } from "@/lib/format";
 
 interface Violation {
   _id?: string;
@@ -35,20 +36,7 @@ interface Scan {
   tolerancesAtScan?: Record<string, number>;
 }
 
-function formatTimestamp(iso: string): string {
-  const d = new Date(iso);
-  const date = d.toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  });
-  const time = d.toLocaleTimeString("en-US", {
-    hour: "numeric",
-    minute: "2-digit",
-    hour12: true,
-  });
-  return `${date} · ${time}`;
-}
+
 
 function scoreColor(score: number): string {
   if (score >= 80) return "var(--primary-500)";

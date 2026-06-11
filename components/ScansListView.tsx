@@ -8,6 +8,8 @@ import { getDetailedAuditHistory } from "@/app/actions/audit";
 import ProvenanceBadge from "@/components/ProvenanceBadge";
 import PageHeader from "@/components/PageHeader";
 import FilterControl from "@/components/FilterControl";
+import { formatTimestamp } from "@/lib/format";
+import { descriptionTextStyle } from "@/lib/styles";
 
 interface ScanRow {
   _id: string;
@@ -85,13 +87,6 @@ function menuItemStyle(checked: boolean): React.CSSProperties {
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function formatTimestamp(iso: string): string {
-  const d = new Date(iso);
-  const date = d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true });
-  return `${date} · ${time}`;
-}
 
 function scoreColor(score: number): string {
   if (score >= 80) return "var(--primary-500)";
@@ -346,7 +341,7 @@ export default function ScansListView({ userId }: { userId: string }) {
               </div>
             ) : (
               <>
-                <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 var(--1)" }}>
+                <p style={{ ...descriptionTextStyle, margin: "0 0 var(--1)" }}>
                   {subtitle}
                 </p>
                 <div style={{ borderTop: "1px solid var(--ui-border)" }}>
