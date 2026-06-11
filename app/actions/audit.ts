@@ -477,7 +477,14 @@ export async function getRecentAuditLogs(userId: string) {
   }));
 }
 
-export async function getDetailedAuditHistory(userId: string, projectId?: string, limit = 50, urlId?: string) {
+export async function getDetailedAuditHistory(
+  userId: string,
+  projectId?: string,
+  limit = 50,
+  urlId?: string,
+  sources?: string[],
+  dateRange?: "24h" | "7d" | "30d"
+) {
   try {
     await connectToDB();
     const { limits } = await getUserPlan(userId);
@@ -487,7 +494,28 @@ export async function getDetailedAuditHistory(userId: string, projectId?: string
     const query: any = { userId };
     if (projectId) query.projectId = projectId;
     if (urlId) query.urlId = urlId;
-    const dateFilter = cutoffDate ? { createdAt: { $gte: cutoffDate } } : {};
+
+    if (sources && sources.length > 0) {
+      const known = sources.filter(s => s !== "unknown");
+      const includeUnknown = sources.includes("unknown");
+      if (known.length > 0 && includeUnknown) {
+        query.$or = [{ source: { $in: known } }, { source: { $exists: false } }];
+      } else if (known.length > 0) {
+        query.source = { $in: known };
+      } else {
+        query.source = { $exists: false };
+      }
+    }
+
+    let effectiveStart = cutoffDate;
+    if (dateRange) {
+      const ms = dateRange === "24h" ? 86_400_000
+               : dateRange === "7d"  ? 604_800_000
+               :                       2_592_000_000;
+      const rangeStart = new Date(Date.now() - ms);
+      effectiveStart = cutoffDate && cutoffDate > rangeStart ? cutoffDate : rangeStart;
+    }
+    const dateFilter = effectiveStart ? { createdAt: { $gte: effectiveStart } } : {};
     const history = await AuditHistory.find({ ...query, ...dateFilter })
       .sort({ createdAt: -1 })
       .limit(limit)
