@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
+import { DataRow } from "@/components/ui";
 import ProvenanceBadge from "@/components/ProvenanceBadge";
 import PageHeader from "@/components/PageHeader";
 import FilterControl from "@/components/FilterControl";
@@ -92,84 +93,6 @@ function scoreColor(score: number): string {
   if (score >= 80) return "var(--primary-500)";
   if (score >= 60) return "var(--confidence-medium)";
   return "var(--relationship-negative)";
-}
-
-// ── ScanRow ───────────────────────────────────────────────────────────────────
-
-function ScanRow({ scan }: { scan: ScanRow }) {
-  const router = useRouter();
-  const [hovered, setHovered] = useState(false);
-
-  return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={() => router.push(`/pulse/scans/${scan._id}`)}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") router.push(`/pulse/scans/${scan._id}`); }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "var(--0-75)",
-        padding: "var(--0-75) var(--1)",
-        background: hovered ? "var(--ui-fill-2)" : "transparent",
-        transition: "background 150ms ease",
-        cursor: "pointer",
-        borderBottom: "1px solid var(--ui-border)",
-      }}
-    >
-      <ProvenanceBadge source={scan.source} />
-
-      <span style={{
-        flex: 1,
-        fontFamily: "var(--font-mono)",
-        fontSize: "var(--text-small)",
-        color: "var(--ui-text-1)",
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
-        minWidth: 0,
-      }}>
-        {scan.targetIdentifier ?? "—"}
-      </span>
-
-      <span style={{
-        fontFamily: "var(--font-jakarta)",
-        fontSize: "var(--text-small)",
-        color: "var(--ui-text-2)",
-        whiteSpace: "nowrap",
-        flexShrink: 0,
-      }}>
-        {formatTimestamp(scan.createdAt)}
-      </span>
-
-      <span style={{
-        fontFamily: "var(--font-jakarta)",
-        fontSize: "var(--text-small)",
-        fontWeight: 500,
-        color: scoreColor(scan.complianceScore),
-        whiteSpace: "nowrap",
-        flexShrink: 0,
-        minWidth: "3ch",
-        textAlign: "right",
-      }}>
-        {scan.complianceScore}%
-      </span>
-
-      <span style={{
-        fontFamily: "var(--font-jakarta)",
-        fontSize: "var(--text-small)",
-        color: "var(--ui-text-2)",
-        whiteSpace: "nowrap",
-        flexShrink: 0,
-        minWidth: "7ch",
-        textAlign: "right",
-      }}>
-        {scan.totalViolations} {scan.totalViolations === 1 ? "violation" : "violations"}
-      </span>
-    </div>
-  );
 }
 
 // ── ScansListView ─────────────────────────────────────────────────────────────
@@ -346,7 +269,37 @@ export default function ScansListView({ userId }: { userId: string }) {
                 </p>
                 <div style={{ borderTop: "1px solid var(--ui-border)" }}>
                   {scans.map((scan) => (
-                    <ScanRow key={scan._id} scan={scan} />
+                    <DataRow
+                      key={scan._id}
+                      href={`/pulse/scans/${scan._id}`}
+                      leading={<ProvenanceBadge source={scan.source} />}
+                      primary={
+                        <span style={{
+                          fontFamily: "var(--font-mono)",
+                          fontSize: "var(--text-small)",
+                          color: "var(--ui-text-1)",
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          width: "100%",
+                        }}>
+                          {scan.targetIdentifier ?? "—"}
+                        </span>
+                      }
+                      trailing={
+                        <>
+                          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", whiteSpace: "nowrap" }}>
+                            {formatTimestamp(scan.createdAt)}
+                          </span>
+                          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: scoreColor(scan.complianceScore), whiteSpace: "nowrap", minWidth: "3ch", textAlign: "right" }}>
+                            {scan.complianceScore}%
+                          </span>
+                          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", whiteSpace: "nowrap", minWidth: "7ch", textAlign: "right" }}>
+                            {scan.totalViolations} {scan.totalViolations === 1 ? "violation" : "violations"}
+                          </span>
+                        </>
+                      }
+                    />
                   ))}
                 </div>
               </>
