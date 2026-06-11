@@ -113,8 +113,7 @@ function ScanRow({ scan }: { scan: ScanRow }) {
 }
 
 export default function ScansListView({ userId }: { userId: string }) {
-  const { project } = useProject();
-  const projectId = project?._id as string | undefined;
+  const { projectId } = useProject();
   const [scans, setScans] = useState<ScanRow[]>([]);
   const [loading, setLoading] = useState(false);
 
