@@ -1217,6 +1217,7 @@ export function PulseDashboard({ plan = "free" }: { plan?: "free" | "pro" | "ent
                       }
                       isLast={i === recentScans.length - 1}
                       noPaddingX
+                      hoverBg="var(--ui-fill-3)"
                     />
                   ))}
                 </div>

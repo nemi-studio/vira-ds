@@ -13,6 +13,7 @@ interface DataRowProps {
   isLast?: boolean;
   compact?: boolean;
   noPaddingX?: boolean;
+  hoverBg?: string;
 }
 
 export function DataRow({
@@ -24,6 +25,7 @@ export function DataRow({
   isLast = false,
   compact = false,
   noPaddingX = false,
+  hoverBg = "var(--ui-fill-2)",
 }: DataRowProps) {
   const [hovered, setHovered] = useState(false);
   const isInteractive = !!(onClick || href);
@@ -37,7 +39,7 @@ export function DataRow({
     gap: "var(--0-75)",
     padding: `${paddingV} ${paddingH}`,
     borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
-    background: isInteractive && hovered ? "var(--ui-fill-2)" : "transparent",
+    background: isInteractive && hovered ? hoverBg : "transparent",
     transition: isInteractive ? "background 150ms ease" : undefined,
     cursor: isInteractive ? "pointer" : undefined,
     textDecoration: "none",
