@@ -346,7 +346,7 @@ export default function ScansListView({ userId }: { userId: string }) {
               </div>
             ) : (
               <>
-                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 var(--1)" }}>
+                <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 var(--1)" }}>
                   {subtitle}
                 </p>
                 <div style={{ borderTop: "1px solid var(--ui-border)" }}>

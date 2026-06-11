@@ -274,15 +274,6 @@ export function WatchDashboard() {
         borderRadius: "var(--card-radius)",
       }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
-          <h2 style={{
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-section)",
-            fontWeight: 600,
-            color: "var(--ui-text-1)",
-            margin: 0,
-          }}>
-            Monitoring
-          </h2>
           <p style={{
             fontFamily: "var(--font-lora)",
             fontSize: "var(--text-secondary)",

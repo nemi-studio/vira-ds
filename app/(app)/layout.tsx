@@ -72,7 +72,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
         <main style={{ flex: "1 0 0", background: "var(--ui-fill-3)", padding: "var(--content-padding)", display: "flex", flexDirection: "column", minWidth: 0 }}>
           <SuggestionBanner />
-          <div style={{ position: "relative", display: "flex", gap: "var(--content-padding)", flex: "1 0 0", minHeight: 0 }}>
+          <div style={{ position: "relative", display: "flex", gap: "var(--content-padding)", flex: "1 0 0", minHeight: 0, "--counsel-toggle-reserve": panelState === "hidden" ? "var(--2)" : "0px" } as React.CSSProperties}>
             <div style={{ background: "var(--ui-fill-1)", borderRadius: "var(--card-radius-metric)", flex: "1 0 0", overflow: "auto", border: "0.5px solid var(--ui-border)" }}>
               {children}
             </div>
@@ -82,8 +82,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
                 title="Expand Counsel panel (⌘\)"
                 style={{
                   position: "absolute",
-                  top: "50%",
-                  transform: "translateY(-50%)",
+                  top: "var(--1)",
                   right: "calc(var(--content-padding) + var(--1))",
                   display: "flex",
                   alignItems: "center",

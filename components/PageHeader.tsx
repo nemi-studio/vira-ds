@@ -95,7 +95,7 @@ export default function PageHeader({
 
       {/* Right: search + filter slots */}
       {(filterSlot || searchSlot) && (
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", flexShrink: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", flexShrink: 0, marginRight: "var(--counsel-toggle-reserve, 0px)", transition: "margin-right 200ms ease" }}>
           {searchSlot}
           {filterSlot}
         </div>

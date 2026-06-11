@@ -1211,8 +1211,7 @@ export default function PulseFixesDashboard({ userId }: { userId: string }) {
 
         {/* Scan History */}
         {!loading && scanHistory.length > 0 && (
-          <PageSection title="Scan History">
-            <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden" }}>
+          <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden" }}>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 55px 80px 90px 36px", gap: "var(--0-75)", padding: "var(--0-5) var(--1)", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
                 {["Source", "Type", "Score", "Issues", "Date", ""].map((h) => (
                   <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
@@ -1237,7 +1236,7 @@ export default function PulseFixesDashboard({ userId }: { userId: string }) {
                 );
               })}
             </div>
-          </PageSection>
+          </div>
         )}
 
         {/* SuggestedFix cards */}
