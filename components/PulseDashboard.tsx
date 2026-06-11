@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Button, Chip, IconButton } from "@/components/ui";
+import { Button, Chip, DataRow, IconButton } from "@/components/ui";
 import { LockedSection } from "@/components/LockedSection";
 import { useProject } from "@/lib/context/ProjectContext";
 
@@ -423,62 +423,6 @@ function Skeleton() {
         <div key={i} style={{ height: `${h}px`, background: "var(--ui-fill-3)", borderRadius: "var(--card-radius-metric)" }} />
       ))}
     </div>
-  );
-}
-
-// ── RecentScanRow ─────────────────────────────────────────────────────────────
-
-function RecentScanRow({
-  scan,
-  isLast,
-}: {
-  scan: {
-    _id: string;
-    targetIdentifier: string;
-    complianceScore: number;
-    totalViolations: number;
-    createdAt: string;
-  };
-  isLast: boolean;
-}) {
-  return (
-    <Link
-      href={`/pulse/scans/${scan._id}`}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "12px",
-        padding: "12px 0",
-        borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
-        textDecoration: "none",
-        color: "inherit",
-      }}
-    >
-      <p style={{
-        flex: 1,
-        minWidth: 0,
-        overflow: "hidden",
-        textOverflow: "ellipsis",
-        whiteSpace: "nowrap",
-        fontFamily: "var(--font-jakarta)",
-        fontSize: "var(--text-secondary)",
-        fontWeight: 500,
-        color: "var(--ui-text-1)",
-        margin: 0,
-      }}>
-        {scan.targetIdentifier}
-      </p>
-      <p style={{
-        flexShrink: 0,
-        fontFamily: "var(--font-jakarta)",
-        fontSize: "var(--text-secondary)",
-        color: "var(--ui-text-2)",
-        margin: 0,
-        whiteSpace: "nowrap",
-      }}>
-        {timeAgo(scan.createdAt)} · {scan.totalViolations} violation{scan.totalViolations !== 1 ? "s" : ""} · score {scan.complianceScore}
-      </p>
-    </Link>
   );
 }
 
@@ -991,63 +935,63 @@ export function PulseDashboard({ plan = "free" }: { plan?: "free" | "pro" | "ent
               ) : (
                 <div>
                   {topOffenders.slice(0, 10).map((o, i) => (
-                    <div
+                    <DataRow
                       key={o.rule}
-                      style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "12px",
-                        padding: "12px 0",
-                        borderBottom: i < Math.min(topOffenders.length, 10) - 1 ? "1px solid var(--ui-border)" : "none",
-                      }}
-                    >
-                      <div style={{
-                        width: "6px",
-                        height: "6px",
-                        borderRadius: "50%",
-                        flexShrink: 0,
-                        backgroundColor:
-                          o.latestSeverity === "high"
-                            ? "var(--primary-500)"
-                            : o.latestSeverity === "medium"
-                            ? "var(--ui-text-2)"
-                            : "var(--ui-border)",
-                      }} />
-                      <p style={{
-                        flex: 1,
-                        minWidth: 0,
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        whiteSpace: "nowrap",
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-secondary)",
-                        fontWeight: 500,
-                        color: "var(--ui-text-1)",
-                        margin: 0,
-                      }}>
-                        {o.rule}
-                      </p>
-                      <span style={{
-                        flexShrink: 0,
-                        padding: "2px 8px",
-                        borderRadius: "4px",
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-small)",
-                        backgroundColor: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
-                        color: "var(--primary-500)",
-                      }}>
-                        {o.category}
-                      </span>
-                      <p style={{
-                        flexShrink: 0,
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-secondary)",
-                        color: "var(--ui-text-2)",
-                        margin: 0,
-                      }}>
-                        {o.count} violations
-                      </p>
-                    </div>
+                      leading={
+                        <div style={{
+                          width: "6px",
+                          height: "6px",
+                          borderRadius: "50%",
+                          flexShrink: 0,
+                          backgroundColor:
+                            o.latestSeverity === "high"
+                              ? "var(--primary-500)"
+                              : o.latestSeverity === "medium"
+                              ? "var(--ui-text-2)"
+                              : "var(--ui-border)",
+                        }} />
+                      }
+                      primary={
+                        <p style={{
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          fontFamily: "var(--font-jakarta)",
+                          fontSize: "var(--text-secondary)",
+                          fontWeight: 500,
+                          color: "var(--ui-text-1)",
+                          margin: 0,
+                          width: "100%",
+                        }}>
+                          {o.rule}
+                        </p>
+                      }
+                      trailing={
+                        <>
+                          <span style={{
+                            padding: "2px 8px",
+                            borderRadius: "4px",
+                            fontFamily: "var(--font-jakarta)",
+                            fontSize: "var(--text-small)",
+                            backgroundColor: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
+                            color: "var(--primary-500)",
+                          }}>
+                            {o.category}
+                          </span>
+                          <p style={{
+                            fontFamily: "var(--font-jakarta)",
+                            fontSize: "var(--text-secondary)",
+                            color: "var(--ui-text-2)",
+                            margin: 0,
+                            whiteSpace: "nowrap",
+                          }}>
+                            {o.count} violations
+                          </p>
+                        </>
+                      }
+                      isLast={i === Math.min(topOffenders.length, 10) - 1}
+                      noPaddingX
+                    />
                   ))}
                   {topOffenders.length > 10 && (
                     <button
@@ -1242,10 +1186,37 @@ export function PulseDashboard({ plan = "free" }: { plan?: "free" | "pro" | "ent
               ) : (
                 <div>
                   {recentScans.map((scan, i) => (
-                    <RecentScanRow
+                    <DataRow
                       key={scan._id}
-                      scan={scan}
+                      href={`/pulse/scans/${scan._id}`}
+                      primary={
+                        <p style={{
+                          fontFamily: "var(--font-jakarta)",
+                          fontSize: "var(--text-secondary)",
+                          fontWeight: 500,
+                          color: "var(--ui-text-1)",
+                          margin: 0,
+                          overflow: "hidden",
+                          textOverflow: "ellipsis",
+                          whiteSpace: "nowrap",
+                          width: "100%",
+                        }}>
+                          {scan.targetIdentifier}
+                        </p>
+                      }
+                      trailing={
+                        <p style={{
+                          fontFamily: "var(--font-jakarta)",
+                          fontSize: "var(--text-secondary)",
+                          color: "var(--ui-text-2)",
+                          margin: 0,
+                          whiteSpace: "nowrap",
+                        }}>
+                          {timeAgo(scan.createdAt)} · {scan.totalViolations} violation{scan.totalViolations !== 1 ? "s" : ""} · score {scan.complianceScore}
+                        </p>
+                      }
                       isLast={i === recentScans.length - 1}
+                      noPaddingX
                     />
                   ))}
                 </div>

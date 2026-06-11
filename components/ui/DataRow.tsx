@@ -12,6 +12,7 @@ interface DataRowProps {
   href?: string;
   isLast?: boolean;
   compact?: boolean;
+  noPaddingX?: boolean;
 }
 
 export function DataRow({
@@ -22,12 +23,13 @@ export function DataRow({
   href,
   isLast = false,
   compact = false,
+  noPaddingX = false,
 }: DataRowProps) {
   const [hovered, setHovered] = useState(false);
   const isInteractive = !!(onClick || href);
 
   const paddingV = compact ? "var(--0-5)" : "var(--0-75)";
-  const paddingH = compact ? "var(--0-75)" : "var(--1)";
+  const paddingH = noPaddingX ? "0" : (compact ? "var(--0-75)" : "var(--1)");
 
   const rowStyle: React.CSSProperties = {
     display: "flex",
