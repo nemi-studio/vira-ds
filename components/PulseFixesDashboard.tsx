@@ -1236,7 +1236,6 @@ export default function PulseFixesDashboard({ userId }: { userId: string }) {
                 );
               })}
             </div>
-          </div>
         )}
 
         {/* SuggestedFix cards */}
