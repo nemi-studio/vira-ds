@@ -171,34 +171,42 @@ export default function ScansListView({ userId }: { userId: string }) {
           </div>
         ) : (
           <>
-            <p style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-secondary)",
-              color: "var(--ui-text-2)",
-              margin: "0 0 var(--1)",
-            }}>
-              {subtitle}
-            </p>
             {scans.length === 0 ? (
               <div style={{
                 display: "flex",
+                flexDirection: "column",
                 alignItems: "center",
-                justifyContent: "center",
-                padding: "var(--2) var(--1)",
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-secondary)",
-                color: "var(--ui-text-2)",
+                gap: "var(--0-75)",
+                padding: "var(--3) var(--1-5)",
               }}>
-                {urlFilter
-                  ? "No scans found for this URL"
-                  : "No scans yet — run a scan from Watch or Counsel"}
+                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                  <rect x="7" y="4" width="26" height="32" rx="3" stroke="var(--ui-border)" strokeWidth="1.5" />
+                  <line x1="12" y1="13" x2="28" y2="13" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+                  <line x1="12" y1="19" x2="28" y2="19" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+                  <line x1="12" y1="25" x2="22" y2="25" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+                <div style={{ textAlign: "center" }}>
+                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 var(--0-5)" }}>
+                    {urlFilter ? "No scans for this URL" : "No scans yet"}
+                  </p>
+                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", maxWidth: "280px", textAlign: "center", margin: 0 }}>
+                    {urlFilter
+                      ? "This URL hasn't been scanned yet."
+                      : "Run a scan from Watch or Counsel to start tracking compliance."}
+                  </p>
+                </div>
               </div>
             ) : (
-              <div style={{ borderTop: "1px solid var(--ui-border)" }}>
-                {scans.map((scan) => (
-                  <ScanRow key={scan._id} scan={scan} />
-                ))}
-              </div>
+              <>
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 var(--1)" }}>
+                  {subtitle}
+                </p>
+                <div style={{ borderTop: "1px solid var(--ui-border)" }}>
+                  {scans.map((scan) => (
+                    <ScanRow key={scan._id} scan={scan} />
+                  ))}
+                </div>
+              </>
             )}
           </>
         )}

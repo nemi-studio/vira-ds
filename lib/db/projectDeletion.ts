@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import AuditHistory from "@/models/AuditHistory";
+import UrlTarget from "@/models/UrlTarget";
 import SuggestedFix from "@/models/SuggestedFix";
 import RelationshipSuggestion from "@/models/RelationshipSuggestion";
 import SyncMeta from "@/models/SyncMeta";
@@ -26,6 +27,7 @@ export async function deleteProjectChildren({
 
   const results = await Promise.all([
     AuditHistory.deleteMany({ projectId: objectId }),
+    UrlTarget.deleteMany({ projectId: objectId }),
     SuggestedFix.deleteMany({ projectId: objectId }),
     RelationshipSuggestion.deleteMany({ projectId: objectId }),
     SyncMeta.deleteMany({ projectId: objectId }),
