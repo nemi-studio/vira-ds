@@ -1,3 +1,4 @@
+export { DataCard } from "./DataCard";
 export { DataRow } from "./DataRow";
 export { Button } from "./Button";
 export { Chip } from "./Chip";

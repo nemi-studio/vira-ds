@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip, IconButton } from "@/components/ui";
+import { Button, Chip, DataCard, IconButton } from "@/components/ui";
 import { descriptionTextStyle } from "@/lib/styles";
 
 interface LatestScan {
@@ -396,30 +396,17 @@ export function WatchDashboard() {
           const isConfirming = confirmRemoveId === target._id;
 
           return (
-            <div
+            <DataCard
               key={target._id}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "var(--0-75)",
-                padding: "var(--card-padding)",
-                background: "var(--ui-fill-1)",
-                border: "1px solid var(--ui-border)",
-                borderRadius: "var(--card-radius)",
-              }}
-            >
-              {/* URL link */}
-              <div style={{ display: "flex", alignItems: "center", gap: "var(--0-75)", flex: 1, minWidth: 0 }}>
+              primary={
                 <Link
                   href={`/pulse/targets/${target._id}`}
                   style={{
+                    display: "block",
                     fontFamily: "var(--font-jakarta)",
                     fontSize: "var(--text-secondary)",
                     color: "var(--ui-text-1)",
                     textDecoration: "none",
-                    flex: 1,
-                    minWidth: 0,
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
@@ -427,128 +414,127 @@ export function WatchDashboard() {
                 >
                   {target.url}
                 </Link>
-              </div>
-
-              {/* Status badge · score · trend · menu */}
-              <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", flexShrink: 0 }}>
-                {badge && (
-                  <span style={{
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    fontWeight: 500,
-                    color: badge.color,
-                    backgroundColor: badge.bg,
-                    padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
-                    borderRadius: "var(--radius-s)",
-                    flexShrink: 0,
-                  }}>
-                    {badge.label}
-                  </span>
-                )}
-
-                {target.latestScan && (
-                  <span style={{
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    fontWeight: 700,
-                    color: scoreColor(target.latestScan.complianceScore),
-                    flexShrink: 0,
-                  }}>
-                    {target.latestScan.complianceScore}%
-                  </span>
-                )}
-
-                {target.trend && (
-                  <span style={{
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    color: target.trend === "up"
-                      ? "var(--relationship-positive)"
-                      : target.trend === "down"
-                      ? "var(--relationship-negative)"
-                      : "var(--ui-text-2)",
-                    flexShrink: 0,
-                  }}>
-                    {target.trend === "up" ? "↗" : target.trend === "down" ? "↘" : "─"}
-                  </span>
-                )}
-
-                {/* "..." menu */}
-                <div
-                  ref={isMenuOpen ? menuContainerRef : null}
-                  style={{ position: "relative", flexShrink: 0 }}
-                >
-                  <IconButton
-                    icon="more_horiz"
-                    size="sm"
-                    onClick={() => toggleMenu(target._id)}
-                    title="More actions"
-                  />
-
-                  {isMenuOpen && (
-                    <div style={{
-                      position: "absolute",
-                      right: 0,
-                      top: "calc(100% + var(--0-25))",
-                      background: "var(--ui-fill-1)",
-                      border: "1px solid var(--ui-border)",
-                      borderRadius: "var(--card-radius)",
-                      padding: "var(--0-25) 0",
-                      zIndex: 10,
+              }
+              trailing={
+                <>
+                  {badge && (
+                    <span style={{
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-small)",
+                      fontWeight: 500,
+                      color: badge.color,
+                      backgroundColor: badge.bg,
+                      padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
+                      borderRadius: "var(--radius-s)",
+                      flexShrink: 0,
                     }}>
-                      <button
-                        onClick={() => {
-                          setOpenMenuId(null);
-                          router.push(`/pulse/targets/${target._id}?scan=${encodeURIComponent(target.url)}`);
-                        }}
-                        style={{
-                          display: "block",
-                          width: "100%",
-                          textAlign: "left",
-                          padding: "var(--0-5) var(--0-75)",
-                          background: "transparent",
-                          border: "none",
-                          fontFamily: "var(--font-jakarta)",
-                          fontSize: "var(--text-secondary)",
-                          color: "var(--ui-text-1)",
-                          cursor: "pointer",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        Scan now
-                      </button>
-
-                      <button
-                        onClick={() => {
-                          if (isConfirming) {
-                            executeRemove(target._id);
-                          } else {
-                            initiateRemove(target._id);
-                          }
-                        }}
-                        disabled={!!removing[target._id]}
-                        style={{
-                          display: "block",
-                          width: "100%",
-                          textAlign: "left",
-                          padding: "var(--0-5) var(--0-75)",
-                          background: "transparent",
-                          border: "none",
-                          fontFamily: "var(--font-jakarta)",
-                          fontSize: "var(--text-secondary)",
-                          color: isConfirming ? "var(--relationship-negative)" : "var(--color-destructive)",
-                          cursor: removing[target._id] ? "not-allowed" : "pointer",
-                          opacity: removing[target._id] ? 0.4 : 1,
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {isConfirming ? "Confirm remove" : "Remove"}
-                      </button>
-                    </div>
+                      {badge.label}
+                    </span>
                   )}
-                </div>
-              </div>
-            </div>
+
+                  {target.latestScan && (
+                    <span style={{
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-small)",
+                      fontWeight: 700,
+                      color: scoreColor(target.latestScan.complianceScore),
+                      flexShrink: 0,
+                    }}>
+                      {target.latestScan.complianceScore}%
+                    </span>
+                  )}
+
+                  {target.trend && (
+                    <span style={{
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-small)",
+                      color: target.trend === "up"
+                        ? "var(--relationship-positive)"
+                        : target.trend === "down"
+                        ? "var(--relationship-negative)"
+                        : "var(--ui-text-2)",
+                      flexShrink: 0,
+                    }}>
+                      {target.trend === "up" ? "↗" : target.trend === "down" ? "↘" : "─"}
+                    </span>
+                  )}
+
+                  <div
+                    ref={isMenuOpen ? menuContainerRef : null}
+                    style={{ position: "relative", flexShrink: 0 }}
+                  >
+                    <IconButton
+                      icon="more_horiz"
+                      size="sm"
+                      onClick={() => toggleMenu(target._id)}
+                      title="More actions"
+                    />
+
+                    {isMenuOpen && (
+                      <div style={{
+                        position: "absolute",
+                        right: 0,
+                        top: "calc(100% + var(--0-25))",
+                        background: "var(--ui-fill-1)",
+                        border: "1px solid var(--ui-border)",
+                        borderRadius: "var(--card-radius)",
+                        padding: "var(--0-25) 0",
+                        zIndex: 10,
+                      }}>
+                        <button
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            router.push(`/pulse/targets/${target._id}?scan=${encodeURIComponent(target.url)}`);
+                          }}
+                          style={{
+                            display: "block",
+                            width: "100%",
+                            textAlign: "left",
+                            padding: "var(--0-5) var(--0-75)",
+                            background: "transparent",
+                            border: "none",
+                            fontFamily: "var(--font-jakarta)",
+                            fontSize: "var(--text-secondary)",
+                            color: "var(--ui-text-1)",
+                            cursor: "pointer",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          Scan now
+                        </button>
+
+                        <button
+                          onClick={() => {
+                            if (isConfirming) {
+                              executeRemove(target._id);
+                            } else {
+                              initiateRemove(target._id);
+                            }
+                          }}
+                          disabled={!!removing[target._id]}
+                          style={{
+                            display: "block",
+                            width: "100%",
+                            textAlign: "left",
+                            padding: "var(--0-5) var(--0-75)",
+                            background: "transparent",
+                            border: "none",
+                            fontFamily: "var(--font-jakarta)",
+                            fontSize: "var(--text-secondary)",
+                            color: isConfirming ? "var(--relationship-negative)" : "var(--color-destructive)",
+                            cursor: removing[target._id] ? "not-allowed" : "pointer",
+                            opacity: removing[target._id] ? 0.4 : 1,
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {isConfirming ? "Confirm remove" : "Remove"}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </>
+              }
+            />
           );
         })}
       </div>
