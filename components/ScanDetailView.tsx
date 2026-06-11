@@ -4,6 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
 import { Input } from "@/components/ui";
+import PageHeader from "@/components/PageHeader";
 
 interface Violation {
   _id?: string;
@@ -351,35 +352,19 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
   });
 
   return (
-    <div style={{
-      padding: "var(--section-gap)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "var(--section-gap)",
-    }}>
+    <>
+      <PageHeader primary="Pulse" secondary="Scan" backTo="/pulse/scans" />
+      <div style={{
+        padding: "var(--section-gap)",
+        display: "flex",
+        flexDirection: "column",
+        gap: "var(--section-gap)",
+      }}>
 
       {/* HEADER */}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
-        {/* Title row: back arrow + baseline-aligned title group */}
-        <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
-          <Link
-            href="/pulse/scans"
-            title="Back to all scans"
-            aria-label="Back to all scans"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              color: "var(--ui-text-2)",
-              textDecoration: "none",
-              padding: "var(--0-25)",
-            }}
-          >
-            <span className="material-symbols-rounded" style={{ fontSize: 18, color: "var(--ui-text-2)", lineHeight: 1 }}>
-              arrow_back
-            </span>
-          </Link>
-
-          <div style={{ display: "flex", alignItems: "baseline", gap: "var(--0-25)" }}>
+        {/* Title row: baseline-aligned title group */}
+        <div style={{ display: "flex", alignItems: "baseline", gap: "var(--0-25)" }}>
             <h1 style={{
               fontFamily: "var(--font-jakarta)",
               fontSize: "var(--text-section)",
@@ -417,7 +402,6 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
               · {scan.totalViolations} violations
             </span>
           </div>
-        </div>
 
         <code
           title={scan.targetIdentifier}
@@ -835,6 +819,7 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
           )}
         </>
       )}
-    </div>
+      </div>
+    </>
   );
 }

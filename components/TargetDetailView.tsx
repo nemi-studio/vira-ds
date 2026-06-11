@@ -8,6 +8,7 @@ import {
   ResponsiveContainer, CartesianGrid,
 } from "recharts";
 import { BRAND } from "@/constants/brand";
+import PageHeader from "@/components/PageHeader";
 
 interface ScanSummary {
   _id: string;
@@ -155,7 +156,7 @@ function ComplianceChart({ scans }: { scans: ScanSummary[] }) {
             stroke={colors.stroke}
             strokeWidth={2}
             fill="url(#complianceGradient)"
-            dot={false}
+            dot={{ r: 3, fill: BRAND.green, strokeWidth: 0 }}
             activeDot={{ r: 4, fill: colors.stroke, strokeWidth: 0 }}
           />
         </AreaChart>
@@ -175,29 +176,17 @@ export default function TargetDetailView({
   const scanCount = scans.length;
 
   return (
-    <div style={{
-      padding: "var(--section-gap)",
-      display: "flex",
-      flexDirection: "column",
-      gap: "var(--section-gap)",
-    }}>
+    <>
+      <PageHeader primary="Pulse" secondary="Target" backTo="/pulse/watch" />
+      <div style={{
+        padding: "var(--section-gap)",
+        display: "flex",
+        flexDirection: "column",
+        gap: "var(--section-gap)",
+      }}>
 
       {/* HEADER */}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
-        <Link
-          href="/pulse/watch"
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            fontFamily: "var(--font-jakarta)",
-            fontSize: "var(--text-secondary)",
-            color: "var(--ui-text-2)",
-            textDecoration: "none",
-          }}
-        >
-          ← Watch
-        </Link>
-
         <h1 style={{
           fontFamily: "var(--font-jakarta)",
           fontSize: "var(--text-page-title)",
@@ -273,6 +262,7 @@ export default function TargetDetailView({
         </Link>
       </div>
 
-    </div>
+      </div>
+    </>
   );
 }

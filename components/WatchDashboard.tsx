@@ -512,7 +512,7 @@ export function WatchDashboard() {
                       <button
                         onClick={() => {
                           setOpenMenuId(null);
-                          router.push(`/pulse/overview?scan=${encodeURIComponent(target.url)}`);
+                          router.push(`/pulse/targets/${target._id}?scan=${encodeURIComponent(target.url)}`);
                         }}
                         style={{
                           display: "block",

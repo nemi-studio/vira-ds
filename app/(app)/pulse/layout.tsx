@@ -25,24 +25,6 @@ export default function PulseLayout({ children }: { children: React.ReactNode })
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
 
-      {/* Page title */}
-      <div style={{
-        display: "flex",
-        padding: "16px 24px 12px 24px",
-        alignItems: "center",
-        borderBottom: "1px solid var(--ui-border)",
-      }}>
-        <h1 style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-page-title)",
-          fontWeight: 500,
-          color: "var(--ui-text-1)",
-          margin: 0,
-        }}>
-          Pulse
-        </h1>
-      </div>
-
       {/* Welcome banner */}
       {showWelcome && (
         <div style={{
