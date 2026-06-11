@@ -363,11 +363,7 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
         {/* Title row: back arrow + baseline-aligned title group */}
         <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
           <Link
-            href={
-              scan.urlId
-                ? `/pulse/targets/${scan.urlId}`
-                : "/pulse/overview"
-            }
+            href="/pulse/scans"
             title="Back to all scans"
             aria-label="Back to all scans"
             style={{

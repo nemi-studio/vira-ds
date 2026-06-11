@@ -438,21 +438,29 @@ export async function auditUrl(url: string, projectId: string, source?: "watch" 
   await connectToDB();
 
   const trimmed = url.trim();
-  let urlTarget = await UrlTarget.findOne({ projectId, url: trimmed, removedAt: null });
-  if (!urlTarget) {
-    urlTarget = await UrlTarget.create({
-      userId,
-      projectId,
-      url: trimmed,
-      label: "",
-      addedAt: new Date(),
-      removedAt: null,
-    });
+  let urlId: string | undefined;
+
+  if (source !== "counsel") {
+    let urlTarget = await UrlTarget.findOne({ projectId, url: trimmed, removedAt: null });
+    if (!urlTarget) {
+      urlTarget = await UrlTarget.create({
+        userId,
+        projectId,
+        url: trimmed,
+        label: "",
+        addedAt: new Date(),
+        removedAt: null,
+      });
+    }
+    urlId = urlTarget._id.toString();
   }
 
-  const urlId = urlTarget._id.toString();
   const result = await fetchAndAuditUrl(trimmed, projectId, userId, urlId, source);
-  await UrlTarget.updateOne({ _id: urlTarget._id }, { $set: { lastScannedAt: new Date() } });
+
+  if (urlId) {
+    await UrlTarget.updateOne({ _id: urlId }, { $set: { lastScannedAt: new Date() } });
+  }
+
   return result;
 }
 
