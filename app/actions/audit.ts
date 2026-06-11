@@ -477,7 +477,7 @@ export async function getRecentAuditLogs(userId: string) {
   }));
 }
 
-export async function getDetailedAuditHistory(userId: string, projectId?: string, limit = 50) {
+export async function getDetailedAuditHistory(userId: string, projectId?: string, limit = 50, urlId?: string) {
   try {
     await connectToDB();
     const { limits } = await getUserPlan(userId);
@@ -486,6 +486,7 @@ export async function getDetailedAuditHistory(userId: string, projectId?: string
       : null;
     const query: any = { userId };
     if (projectId) query.projectId = projectId;
+    if (urlId) query.urlId = urlId;
     const dateFilter = cutoffDate ? { createdAt: { $gte: cutoffDate } } : {};
     const history = await AuditHistory.find({ ...query, ...dateFilter })
       .sort({ createdAt: -1 })

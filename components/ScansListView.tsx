@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
 import ProvenanceBadge from "@/components/ProvenanceBadge";
@@ -114,17 +115,19 @@ function ScanRow({ scan }: { scan: ScanRow }) {
 
 export default function ScansListView({ userId }: { userId: string }) {
   const { projectId } = useProject();
+  const searchParams = useSearchParams();
+  const urlFilter = searchParams.get("url") ?? undefined;
   const [scans, setScans] = useState<ScanRow[]>([]);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!projectId) return;
     setLoading(true);
-    getDetailedAuditHistory(userId, projectId, 50)
+    getDetailedAuditHistory(userId, projectId, 50, urlFilter)
       .then((data) => setScans(data as ScanRow[]))
       .catch(console.error)
       .finally(() => setLoading(false));
-  }, [userId, projectId]);
+  }, [userId, projectId, urlFilter]);
 
   if (!projectId) {
     return (
@@ -134,25 +137,49 @@ export default function ScansListView({ userId }: { userId: string }) {
     );
   }
 
+  const subtitle = urlFilter
+    ? (scans[0]?.targetIdentifier ? `Scans for ${scans[0].targetIdentifier}` : "Scans for this URL")
+    : "All scans for this project, latest first.";
+
   return (
     <div style={{ padding: "var(--1) var(--1-5)" }}>
       <div style={{ marginBottom: "var(--1)" }}>
-        <h2 style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-section-title)",
-          fontWeight: 500,
-          color: "var(--ui-text-1)",
-          margin: 0,
-        }}>
-          Scans
-        </h2>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--0-75)", flexWrap: "wrap" }}>
+          <h2 style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-section)",
+            fontWeight: 500,
+            color: "var(--ui-text-1)",
+            margin: 0,
+          }}>
+            Scans
+          </h2>
+          {urlFilter && (
+            <Link
+              href="/pulse/scans"
+              style={{
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                color: "var(--ui-text-2)",
+                textDecoration: "none",
+                background: "var(--ui-fill-3)",
+                border: "1px solid var(--ui-border)",
+                borderRadius: "var(--radius-s)",
+                padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
+                lineHeight: 1,
+              }}
+            >
+              Clear filter ×
+            </Link>
+          )}
+        </div>
         <p style={{
           fontFamily: "var(--font-jakarta)",
           fontSize: "var(--text-secondary)",
           color: "var(--ui-text-2)",
           margin: "var(--0-25) 0 0",
         }}>
-          All scans for this project, latest first.
+          {subtitle}
         </p>
       </div>
 
@@ -170,7 +197,9 @@ export default function ScansListView({ userId }: { userId: string }) {
           fontSize: "var(--text-secondary)",
           color: "var(--ui-text-2)",
         }}>
-          No scans yet — run a scan from Watch or Counsel
+          {urlFilter
+            ? "No scans found for this URL"
+            : "No scans yet — run a scan from Watch or Counsel"}
         </div>
       ) : (
         <div style={{ borderTop: "1px solid var(--ui-border)" }}>
