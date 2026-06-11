@@ -676,7 +676,8 @@ export default function Sidebar() {
               children={[
                 { href: "/pulse/overview", label: "Overview" },
                 { href: "/pulse/watch",    label: "Watch" },
-                { href: "/pulse/record",   label: "Record" },
+                { href: "/pulse/scans",    label: "Scans" },
+                { href: "/pulse/fixes",    label: "Fixes" },
               ]}
             />
             <NavGroup

@@ -39,7 +39,10 @@ const AuditHistorySchema = new mongoose.Schema({
   // AI suggestions
   aiSummary: { type: String },
   aiRecommendations: [{ type: String }],
-  
+
+  // Scan provenance
+  source: { type: String, enum: ["watch", "counsel", "manual"] },
+
 }, { timestamps: true });
 
 // Indexes for querying

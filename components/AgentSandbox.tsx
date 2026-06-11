@@ -440,7 +440,7 @@ function AuditReportCard({
     );
   }
 
-  async function saveToRecord() {
+  async function saveToFixes() {
     if (!projectId || saveState !== "idle" || failedFixes.length === 0) return;
     setSaveState("saving");
     try {
@@ -651,7 +651,7 @@ function AuditReportCard({
         <div style={{ padding: "var(--card-padding)", borderTop: "1px solid var(--ui-border)" }}>
           {approveState === "approved" ? (
             <Link
-              href="/pulse/record"
+              href="/pulse/fixes"
               style={{
                 fontFamily: "var(--font-jakarta)",
                 fontSize: "var(--text-secondary)",
@@ -660,11 +660,11 @@ function AuditReportCard({
                 textDecoration: "none",
               }}
             >
-              All fixes approved — View in Record →
+              All fixes approved — View in Fixes →
             </Link>
           ) : saveState === "saved" ? (
             <Link
-              href="/pulse/record"
+              href="/pulse/fixes"
               style={{
                 fontFamily: "var(--font-jakarta)",
                 fontSize: "var(--text-secondary)",
@@ -673,7 +673,7 @@ function AuditReportCard({
                 textDecoration: "none",
               }}
             >
-              Saved — View in Record →
+              Saved — View in Fixes →
             </Link>
           ) : saveState === "duplicate" ? (
             <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
@@ -682,7 +682,7 @@ function AuditReportCard({
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
               <button
-                onClick={saveToRecord}
+                onClick={saveToFixes}
                 disabled={saveState === "saving" || approveState === "approving"}
                 style={{
                   display: "flex",
@@ -705,7 +705,7 @@ function AuditReportCard({
                 <span className="material-symbols-rounded" style={{ fontSize: 16, flexShrink: 0 }}>
                   {saveState === "saving" ? "hourglass_empty" : "save"}
                 </span>
-                {saveState === "saving" ? "Saving…" : `Save ${failedFixes.length} fix${failedFixes.length === 1 ? "" : "es"} to Record`}
+                {saveState === "saving" ? "Saving…" : `Save ${failedFixes.length} fix${failedFixes.length === 1 ? "" : "es"} to Fixes`}
               </button>
               <button
                 onClick={approveAll}
@@ -811,7 +811,7 @@ function AuditReportCard({
                 )
               )}
               <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0, lineHeight: "var(--line-height-ui)" }}>
-                Record is your fix queue in Pulse — review, approve, and export fixes from there.
+                Fixes is your fix queue in Pulse — review, approve, and export fixes from there.
               </p>
             </div>
           )}
@@ -1068,7 +1068,7 @@ export function AgentSandbox() {
   useEffect(() => {
     const scanUrl = searchParams.get("scan");
     if (scanUrl) {
-      handleInspect(decodeURIComponent(scanUrl));
+      handleInspect(decodeURIComponent(scanUrl), "manual");
       const params = new URLSearchParams(searchParams.toString());
       params.delete("scan");
       const newUrl = params.toString() ? `${pathname}?${params.toString()}` : pathname;
@@ -1625,7 +1625,7 @@ export function AgentSandbox() {
     setMessages((prev) => [...prev, userMsg, { role: "assistant", content: "⚙ Running Watch against Memory rules..." }]);
     setIsLoading(true);
     try {
-      const result = await auditCode(code, projectId, "Counsel");
+      const result = await auditCode(code, projectId, "Counsel", "counsel");
       const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: "Code Sandbox", sourceCode: code, latitudeInfo: result.latitudeInfo, batchId, auditHistoryId: result.auditHistoryId };
       const scanSummaryMsg: Message = {
@@ -1666,7 +1666,7 @@ export function AgentSandbox() {
     }
   }
 
-  async function handleInspect(url: string) {
+  async function handleInspect(url: string, source: "watch" | "counsel" | "manual" = "counsel") {
     const userMsg: Message = { role: "user", content: `/scan ${url}` };
     await persistMessage(userMsg);
     setMessages((prev) => [...prev, userMsg, { role: "assistant", content: "🔍 Inspecting live URL..." }]);
@@ -1674,7 +1674,7 @@ export function AgentSandbox() {
     setIsLoading(true);
     try {
       if (!projectId) throw new Error("No project selected — please select a project first.");
-      const result = await auditUrl(url, projectId);
+      const result = await auditUrl(url, projectId, source);
       const batchId = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const auditData: AuditReportData = { score: result.score, passed: result.passed, total: result.total, failed: result.failed, categories: result.categories, classifiedMap: [], source: url, latitudeInfo: result.latitudeInfo, batchId, auditHistoryId: result.auditHistoryId };
       const scanSummaryMsg: Message = {

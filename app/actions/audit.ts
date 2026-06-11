@@ -106,7 +106,8 @@ export async function runAuditInternal(
   projectId: string,
   userId: string,
   target: string = "Code Sandbox",
-  urlId?: string
+  urlId?: string,
+  source?: "watch" | "counsel" | "manual"
 ): Promise<AuditSummary> {
   await connectToDB();
 
@@ -359,7 +360,7 @@ export async function runAuditInternal(
         })),
       aiSummary: "",
       aiRecommendations: [],
-    });
+    }, source);
     auditHistoryId = histResult.id;
   } catch (e) {
     console.error("Failed to save audit history", e);
@@ -374,10 +375,11 @@ export async function runAuditInternal(
 export async function auditCode(
   code: string,
   projectId: string,
-  target: string = "Code Sandbox"
+  target: string = "Code Sandbox",
+  source?: "watch" | "counsel" | "manual"
 ): Promise<AuditSummary> {
   const userId = await requireAuth();
-  return runAuditInternal(code, projectId, userId, target);
+  return runAuditInternal(code, projectId, userId, target, undefined, source);
 }
 
 function resolveHref(href: string, baseUrl: string): string | null {
@@ -404,7 +406,7 @@ function extractStylesheetUrls(html: string, baseUrl: string, limit = 3): string
   return urls;
 }
 
-export async function fetchAndAuditUrl(url: string, projectId: string, userId: string, urlId?: string): Promise<AuditSummary> {
+export async function fetchAndAuditUrl(url: string, projectId: string, userId: string, urlId?: string, source?: "watch" | "counsel" | "manual"): Promise<AuditSummary> {
   const htmlRes = await fetch(url, { signal: AbortSignal.timeout(10_000) });
   if (!htmlRes.ok) throw new Error(`Failed to fetch URL (${htmlRes.status})`);
   const html = await htmlRes.text();
@@ -428,10 +430,10 @@ export async function fetchAndAuditUrl(url: string, projectId: string, userId: s
   const code = css ? `${html}\n\n/* --- External stylesheets (${sheetUrls.length}) --- */\n${css}` : html;
   console.log("[audit] total code length:", code.length);
 
-  return runAuditInternal(code, projectId, userId, `URL: ${url}`, urlId);
+  return runAuditInternal(code, projectId, userId, `URL: ${url}`, urlId, source);
 }
 
-export async function auditUrl(url: string, projectId: string): Promise<AuditSummary> {
+export async function auditUrl(url: string, projectId: string, source?: "watch" | "counsel" | "manual"): Promise<AuditSummary> {
   const userId = await requireAuth();
   await connectToDB();
 
@@ -449,7 +451,7 @@ export async function auditUrl(url: string, projectId: string): Promise<AuditSum
   }
 
   const urlId = urlTarget._id.toString();
-  const result = await fetchAndAuditUrl(trimmed, projectId, userId, urlId);
+  const result = await fetchAndAuditUrl(trimmed, projectId, userId, urlId, source);
   await UrlTarget.updateOne({ _id: urlTarget._id }, { $set: { lastScannedAt: new Date() } });
   return result;
 }
@@ -502,7 +504,8 @@ export async function saveAuditToHistory(
     violations: any[];
     aiSummary: string;
     aiRecommendations: string[];
-  }
+  },
+  source?: "watch" | "counsel" | "manual"
 ): Promise<{ success: boolean; id?: string }> {
   try {
     await connectToDB();
@@ -511,6 +514,7 @@ export async function saveAuditToHistory(
       ...(projectId ? { projectId } : {}),
       ...(urlId ? { urlId } : {}),
       ...auditData,
+      ...(source ? { source } : {}),
     });
     return { success: true, id: doc._id.toString() };
   } catch (error: any) {

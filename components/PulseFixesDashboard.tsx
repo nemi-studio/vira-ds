@@ -576,7 +576,7 @@ function DiffBlock({ diff }: { diff: string }) {
               borderRadius: "2px",
             }}
           >
-            {line || " "}
+            {line || " "}
           </span>
         );
       })}
@@ -1016,7 +1016,7 @@ function CounselFixRow({
 
 // ── Main dashboard ────────────────────────────────────────────────────────────
 
-export default function RecordDashboard({ userId }: { userId: string }) {
+export default function PulseFixesDashboard({ userId }: { userId: string }) {
   const { projectId } = useProject();
   const [fixes, setFixes]                   = useState<FixItem[]>([]);
   const [loading, setLoading]               = useState(true);

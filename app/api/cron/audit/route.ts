@@ -41,7 +41,7 @@ export async function GET(req: NextRequest) {
       const url = urlTarget.url;
       try {
         console.log(`[cron/audit] auditing project=${projectId} url=${url}`);
-        const summary = await fetchAndAuditUrl(url, projectId, userId, urlTarget._id.toString());
+        const summary = await fetchAndAuditUrl(url, projectId, userId, urlTarget._id.toString(), "watch");
         await UrlTarget.updateOne(
           { _id: urlTarget._id },
           { $set: { lastScannedAt: new Date() } }
