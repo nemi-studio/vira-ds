@@ -112,9 +112,10 @@ export function WatchDashboard() {
   // Close menu on outside-click, Escape, scroll, or resize
   useEffect(() => {
     if (!openMenuId) return;
+    const activeMenuId = openMenuId;
     function handleMouseDown(e: MouseEvent) {
       const target = e.target as Node;
-      const triggerEl = menuButtonElsRef.current.get(openMenuId) ?? null;
+      const triggerEl = menuButtonElsRef.current.get(activeMenuId) ?? null;
       if (
         (!triggerEl || !triggerEl.contains(target)) &&
         (!portalMenuRef.current || !portalMenuRef.current.contains(target))
