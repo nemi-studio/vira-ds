@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { MetaChip } from "./MetaChip";
-import type { Severity } from "./MetaChip";
+import type { Severity, Tone } from "./MetaChip";
 import ProvenanceBadge from "@/components/ProvenanceBadge";
 import { formatTimestamp, formatRelativeTime, formatScore, formatCount } from "@/lib/format";
 
@@ -17,6 +17,7 @@ export type Column<T> =
   | { type: "count";      key: string; header?: string; width?: string; singular: string; plural?: string; value: (row: T) => number }
   | { type: "provenance"; key: string; header?: string; width?: string;                                    value: (row: T) => "watch" | "counsel" | "manual" | "unknown" }
   | { type: "severity";   key: string; header?: string; width?: string;                                    value: (row: T) => { severity: Severity; label?: string } }
+  | { type: "tone";       key: string; header?: string; width?: string;                                    value: (row: T) => { tone: Tone; label?: string } }
   | { type: "label";      key: string; header?: string; width?: string; accent?: boolean;                  value: (row: T) => string }
   | { type: "code";       key: string; header?: string; width?: string;                                    value: (row: T) => string }
   | { type: "custom";     key: string; header?: string; width?: string; align?: "left" | "right";         render: (row: T) => ReactNode };
@@ -135,6 +136,17 @@ function renderCell<T,>(col: Column<T>, row: T, textSize: string): ReactNode {
           variant="severity"
           severity={severity}
           label={label ?? capitalize(severity)}
+        />
+      );
+    }
+
+    case "tone": {
+      const { tone, label } = col.value(row);
+      return (
+        <MetaChip
+          variant="tone"
+          tone={tone}
+          label={label ?? capitalize(tone)}
         />
       );
     }
