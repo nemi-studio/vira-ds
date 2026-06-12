@@ -1,5 +1,7 @@
 export { DataCard } from "./DataCard";
 export { DataRow } from "./DataRow";
+export { MetaChip } from "./MetaChip";
+export type { Severity } from "./MetaChip";
 export { Button } from "./Button";
 export { Chip } from "./Chip";
 export { IconButton } from "./IconButton";
@@ -7,3 +9,5 @@ export { Input } from "./Input";
 export { NavIcon } from "./NavIcon";
 export { NotificationBanner } from "./NotificationBanner";
 export { PageSection } from "./PageSection";
+export { Table } from "./Table";
+export type { Column, TableProps } from "./Table";

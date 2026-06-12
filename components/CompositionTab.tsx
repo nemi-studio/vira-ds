@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Button, IconButton, PageSection } from "@/components/ui";
+import { Button, IconButton, MetaChip, PageSection } from "@/components/ui";
 import { ColorCard } from "@/components/ui/ColorTokenGrid";
 
 // ── Font detection constants ──────────────────────────────────────────────────
@@ -152,30 +152,6 @@ const REL_STYLES: Record<RelType, { label: string; color: string; dasharray: str
   doesnt_work_with: { label: "Doesn't work with", color: "var(--relationship-negative)", dasharray: "6 4"  },
   derived_from:     { label: "Derived from",       color: "var(--relationship-neutral)",  dasharray: "none" },
 };
-
-// ── MetaChip ──────────────────────────────────────────────────────────────────
-
-function MetaChip({ label, accent }: { label: string; accent?: boolean }) {
-  return (
-    <span
-      style={{
-        fontFamily: "var(--font-jakarta)",
-        fontSize: "var(--text-micro)",
-        fontWeight: 500,
-        padding: "2px 8px",
-        borderRadius: "999px",
-        background: accent
-          ? "color-mix(in srgb, var(--primary-500) 12%, transparent)"
-          : "var(--ui-fill-3)",
-        color: accent ? "var(--primary-500)" : "var(--ui-text-2)",
-        whiteSpace: "nowrap",
-        flexShrink: 0,
-      }}
-    >
-      {label}
-    </span>
-  );
-}
 
 // ── TypographyCard ────────────────────────────────────────────────────────────
 

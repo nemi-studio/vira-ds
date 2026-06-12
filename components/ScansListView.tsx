@@ -5,11 +5,10 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
-import { DataRow } from "@/components/ui";
-import ProvenanceBadge from "@/components/ProvenanceBadge";
+import { Table } from "@/components/ui";
+import type { Column } from "@/components/ui";
 import PageHeader from "@/components/PageHeader";
 import FilterControl from "@/components/FilterControl";
-import { formatTimestamp } from "@/lib/format";
 import { descriptionTextStyle } from "@/lib/styles";
 
 interface ScanRow {
@@ -87,13 +86,13 @@ function menuItemStyle(checked: boolean): React.CSSProperties {
   };
 }
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-
-function scoreColor(score: number): string {
-  if (score >= 80) return "var(--primary-500)";
-  if (score >= 60) return "var(--confidence-medium)";
-  return "var(--relationship-negative)";
-}
+const SCAN_COLUMNS: Column<ScanRow>[] = [
+  { type: "provenance", key: "source",  width: "auto",  header: "",        value: (s) => s.source ?? "unknown" },
+  { type: "url",        key: "url",     width: "1fr",   header: "URL",     mono: true, value: (s) => s.targetIdentifier ?? "—" },
+  { type: "timestamp",  key: "date",    width: "180px", header: "Date",    format: "absolute", value: (s) => s.createdAt },
+  { type: "score",      key: "score",   width: "70px",  header: "Score",   value: (s) => s.complianceScore },
+  { type: "count",      key: "issues",  width: "100px", header: "Issues",  singular: "violation", value: (s) => s.totalViolations },
+];
 
 // ── ScansListView ─────────────────────────────────────────────────────────────
 
@@ -127,6 +126,19 @@ export default function ScansListView({ userId }: { userId: string }) {
     (urlFilter ? 1 : 0) +
     sourceFilter.size +
     (dateRange !== "all" ? 1 : 0);
+
+  const emptyStateIcon = (
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+      <rect x="7" y="4" width="26" height="32" rx="3" stroke="var(--ui-border)" strokeWidth="1.5" />
+      <line x1="12" y1="13" x2="28" y2="13" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+      <line x1="12" y1="19" x2="28" y2="19" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+      <line x1="12" y1="25" x2="22" y2="25" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+
+  const emptyState = filterActiveCount > 0
+    ? { icon: emptyStateIcon, headline: "No scans match these filters", subtext: "Try clearing or adjusting your filters." }
+    : { icon: emptyStateIcon, headline: "No scans yet", subtext: "Run a scan from Watch or Counsel to start tracking compliance." };
 
   const subtitle = urlFilter
     ? (scans[0]?.targetIdentifier ? `Scans for ${scans[0].targetIdentifier}` : "Scans for this URL")
@@ -237,73 +249,20 @@ export default function ScansListView({ userId }: { userId: string }) {
           </div>
         ) : (
           <>
-            {scans.length === 0 ? (
-              <div style={{
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "var(--0-75)",
-                padding: "var(--3) var(--1-5)",
-              }}>
-                <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-                  <rect x="7" y="4" width="26" height="32" rx="3" stroke="var(--ui-border)" strokeWidth="1.5" />
-                  <line x1="12" y1="13" x2="28" y2="13" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
-                  <line x1="12" y1="19" x2="28" y2="19" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
-                  <line x1="12" y1="25" x2="22" y2="25" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-                <div style={{ textAlign: "center" }}>
-                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 var(--0-5)" }}>
-                    {urlFilter ? "No scans for this URL" : "No scans yet"}
-                  </p>
-                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", maxWidth: "280px", textAlign: "center", margin: 0 }}>
-                    {urlFilter
-                      ? "This URL hasn't been scanned yet."
-                      : "Run a scan from Watch or Counsel to start tracking compliance."}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              <>
-                <p style={{ ...descriptionTextStyle, margin: "0 0 var(--1)" }}>
-                  {subtitle}
-                </p>
-                <div style={{ borderTop: "1px solid var(--ui-border)" }}>
-                  {scans.map((scan) => (
-                    <DataRow
-                      key={scan._id}
-                      href={`/pulse/scans/${scan._id}`}
-                      leading={<ProvenanceBadge source={scan.source} />}
-                      primary={
-                        <span style={{
-                          fontFamily: "var(--font-mono)",
-                          fontSize: "var(--text-small)",
-                          color: "var(--ui-text-1)",
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          width: "100%",
-                        }}>
-                          {scan.targetIdentifier ?? "—"}
-                        </span>
-                      }
-                      trailing={
-                        <>
-                          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", whiteSpace: "nowrap" }}>
-                            {formatTimestamp(scan.createdAt)}
-                          </span>
-                          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: scoreColor(scan.complianceScore), whiteSpace: "nowrap", minWidth: "3ch", textAlign: "right" }}>
-                            {scan.complianceScore}%
-                          </span>
-                          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", whiteSpace: "nowrap", minWidth: "7ch", textAlign: "right" }}>
-                            {scan.totalViolations} {scan.totalViolations === 1 ? "violation" : "violations"}
-                          </span>
-                        </>
-                      }
-                    />
-                  ))}
-                </div>
-              </>
+            {scans.length > 0 && (
+              <p style={{ ...descriptionTextStyle, margin: "0 0 var(--1)" }}>
+                {subtitle}
+              </p>
             )}
+            <Table
+              columns={SCAN_COLUMNS}
+              rows={scans}
+              rowKey={(s) => s._id}
+              rowHref={(s) => `/pulse/scans/${s._id}`}
+              density="compact"
+              showHeader
+              emptyState={emptyState}
+            />
           </>
         )}
       </div>
