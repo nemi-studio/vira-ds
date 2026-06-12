@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip, IconButton, MetaChip, Table } from "@/components/ui";
+import { Button, Chip, MetaChip, Table } from "@/components/ui";
 import type { Column, Tone } from "@/components/ui";
 import { descriptionTextStyle } from "@/lib/styles";
 import { formatScore } from "@/lib/format";
@@ -351,13 +351,18 @@ export function WatchDashboard() {
             if (el) menuButtonElsRef.current.set(t._id, el as HTMLDivElement);
             else menuButtonElsRef.current.delete(t._id);
           }}
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          }}
           style={{ display: "flex", justifyContent: "flex-end" }}
         >
-          <IconButton
-            icon="more_horiz"
-            size="sm"
-            title="More actions"
-            onClick={() => {
+          <button
+            type="button"
+            aria-label="More actions"
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
               if (openMenuId === t._id) {
                 setOpenMenuId(null);
                 setMenuPosition(null);
@@ -373,7 +378,25 @@ export function WatchDashboard() {
                 if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
               }
             }}
-          />
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              justifyContent: "center",
+              width: 30,
+              height: 30,
+              background: openMenuId === t._id ? "var(--ui-fill-3)" : "transparent",
+              border: "1px solid var(--ui-border)",
+              borderRadius: "var(--radius-md)",
+              cursor: "pointer",
+              color: "var(--ui-text-1)",
+              transition: "background 150ms ease",
+              flexShrink: 0,
+            }}
+          >
+            <span className="material-symbols-rounded" style={{ fontSize: "var(--text-body)" }}>
+              more_horiz
+            </span>
+          </button>
         </div>
       ),
     },
