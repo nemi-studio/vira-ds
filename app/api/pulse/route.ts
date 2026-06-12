@@ -35,7 +35,7 @@ export async function GET(request: NextRequest) {
     AuditHistory.find(historyFilter)
       .sort({ createdAt: -1 })
       .limit(10)
-      .select("_id targetIdentifier complianceScore totalViolations createdAt")
+      .select("_id targetIdentifier complianceScore totalViolations createdAt source")
       .lean(),
   ]);
 
@@ -117,6 +117,7 @@ export async function GET(request: NextRequest) {
       complianceScore: s.complianceScore,
       totalViolations: s.totalViolations,
       createdAt: s.createdAt,
+      source: s.source ?? null,
     })),
   });
 }
