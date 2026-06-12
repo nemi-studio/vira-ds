@@ -393,22 +393,20 @@ export function Table<T,>({
           {groups.map((group, groupIndex) => {
             const isLastGroup = groupIndex === groups.length - 1;
             return (
-              <div key={group.key}>
+              <div key={group.key} style={{ marginTop: groupIndex > 0 ? "var(--0-75)" : 0 }}>
                 {groupBy && (
                   <div style={{
                     display: "grid",
                     gridTemplateColumns: gridTemplate,
                     padding: "var(--0-5) var(--1)",
-                    background: "var(--ui-fill-2)",
-                    borderBottom: "1px solid var(--ui-border)",
                     alignItems: "center",
                   }}>
                     <span style={{
                       gridColumn: "1 / -1",
                       fontFamily: "var(--font-jakarta)",
                       fontWeight: 500,
-                      fontSize: "var(--text-section)",
-                      color: "var(--ui-text-2)",
+                      fontSize: "var(--text-small)",
+                      color: "color-mix(in srgb, var(--ui-text-2) 70%, transparent)",
                       textTransform: "uppercase",
                       letterSpacing: "0.04em",
                     }}>
@@ -420,7 +418,7 @@ export function Table<T,>({
                   const key = rowKey(row);
                   const isLastRowInGroup = rowIndex === group.rows.length - 1;
                   const isLastRowInTable = isLastGroup && isLastRowInGroup;
-                  const showDivider = groupBy ? !isLastRowInGroup : !isLastRowInTable;
+                  const showDivider = !isLastRowInTable;
                   const isExpanded = expandedKeys.has(key);
                   const canExpand = expandable ? expandable.canExpand?.(row) !== false : false;
 
