@@ -7,6 +7,9 @@ import { Button, Chip, PageSection, Table } from "@/components/ui";
 import type { Column } from "@/components/ui";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
 import { formatDateBucket, dateBucketOrder, formatRelativeTime } from "@/lib/format";
+import PageHeader from "@/components/PageHeader";
+import FilterControl from "@/components/FilterControl";
+import { SECTION_HEADER, DIVIDER, CLEAR_ITEM, menuItemStyle } from "@/lib/styles";
 
 // ── Types (scan history) ──────────────────────────────────────────────────────
 
@@ -1058,35 +1061,43 @@ export default function PulseFixesDashboard({ userId }: { userId: string }) {
     { key: "dismissed", label: "Dismissed" },
   ];
 
+  const filterActiveCount = filter !== "all" ? 1 : 0;
+
+  const filterControl = (
+    <FilterControl activeCount={filterActiveCount}>
+      <p style={SECTION_HEADER}>Status</p>
+      {FILTER_TABS.map(({ key, label }) => (
+        <button
+          key={key}
+          type="button"
+          role="menuitemradio"
+          aria-checked={filter === key}
+          onClick={() => setFilter(key)}
+          style={menuItemStyle(filter === key)}
+        >
+          <span style={{ flex: 1 }}>{label}</span>
+          <span style={{ color: "var(--ui-text-2)", fontSize: "var(--text-small)" }}>{TAB_COUNT[key]}</span>
+        </button>
+      ))}
+      {dismissed > 0 && (
+        <>
+          <div style={DIVIDER} />
+          <button
+            type="button"
+            onClick={() => setShowClearConfirm(true)}
+            style={{ ...CLEAR_ITEM, color: "var(--color-destructive)" }}
+          >
+            Clear dismissed
+          </button>
+        </>
+      )}
+    </FilterControl>
+  );
+
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
 
-      {/* ── Header ──────────────────────────────────────────────────────── */}
-      <div style={{
-        padding: "var(--section-gap) var(--section-gap) 0",
-        borderBottom: "1px solid var(--ui-border)",
-        background: "var(--ui-fill-1)",
-        position: "sticky",
-        top: 0,
-        zIndex: 10,
-        flexShrink: 0,
-      }}>
-        {/* Single row: filter tabs with inline counts + Clear dismissed */}
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", paddingBottom: "var(--section-gap)" }}>
-          <div style={{ display: "flex", gap: "8px" }}>
-            {FILTER_TABS.map(({ key, label }) => (
-              <Chip key={key} variant="filter" active={filter === key} onClick={() => setFilter(key)}>
-                {label} {TAB_COUNT[key]}
-              </Chip>
-            ))}
-          </div>
-          {dismissed > 0 && (
-            <span style={{ opacity: 0.7 }}>
-              <Button variant="text-danger" size="sm" onClick={() => setShowClearConfirm(true)}>Clear dismissed</Button>
-            </span>
-          )}
-        </div>
-      </div>
+      <PageHeader primary="Pulse" secondary="Fixes" filterSlot={filterControl} />
 
       {/* ── Content ──────────────────────────────────────────────────────── */}
       <div style={{ flex: "1 0 0", overflowY: "auto", padding: "var(--section-gap)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>

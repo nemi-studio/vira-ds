@@ -10,7 +10,7 @@ import type { Column } from "@/components/ui";
 import PageHeader from "@/components/PageHeader";
 import FilterControl from "@/components/FilterControl";
 import { formatDateBucket, dateBucketOrder } from "@/lib/format";
-import { descriptionTextStyle } from "@/lib/styles";
+import { descriptionTextStyle, SECTION_HEADER, DIVIDER, CLEAR_ITEM, menuItemStyle } from "@/lib/styles";
 
 interface ScanRow {
   _id: string;
@@ -37,55 +37,6 @@ const DATE_RANGE_ITEMS = [
   { id: "24h" as const, label: "Last 24 hours" },
 ] as const;
 
-const SECTION_HEADER: React.CSSProperties = {
-  fontFamily: "var(--font-jakarta)",
-  fontSize: "var(--text-small)",
-  fontWeight: 500,
-  color: "var(--ui-text-2)",
-  textTransform: "uppercase",
-  letterSpacing: "0.04em",
-  padding: "var(--0-5) var(--0-75) var(--0-25) var(--0-75)",
-  margin: 0,
-};
-
-const DIVIDER: React.CSSProperties = {
-  height: "1px",
-  background: "var(--ui-border)",
-  margin: "var(--0-25) 0",
-};
-
-const CLEAR_ITEM: React.CSSProperties = {
-  display: "block",
-  width: "100%",
-  padding: "var(--0-5) var(--0-75)",
-  background: "transparent",
-  border: "none",
-  borderRadius: "var(--radius-sm)",
-  cursor: "pointer",
-  fontFamily: "var(--font-jakarta)",
-  fontSize: "var(--text-small)",
-  color: "var(--ui-text-2)",
-  textAlign: "left",
-  textDecoration: "none",
-};
-
-function menuItemStyle(checked: boolean): React.CSSProperties {
-  return {
-    display: "flex",
-    alignItems: "center",
-    gap: "var(--0-75)",
-    padding: "var(--0-5) var(--0-75)",
-    background: checked ? "var(--ui-fill-3)" : "transparent",
-    border: "none",
-    borderRadius: "var(--radius-sm)",
-    cursor: "pointer",
-    fontFamily: "var(--font-jakarta)",
-    fontSize: "var(--text-secondary)",
-    color: "var(--ui-text-1)",
-    textAlign: "left",
-    width: "100%",
-  };
-}
 
 const SCAN_COLUMNS: Column<ScanRow>[] = [
   { type: "provenance", key: "source",  width: "auto",  header: "",        value: (s) => s.source ?? "unknown" },
