@@ -3,8 +3,10 @@
 import { useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip, PageSection } from "@/components/ui";
+import { Button, Chip, PageSection, Table } from "@/components/ui";
+import type { Column } from "@/components/ui";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
+import { formatDateBucket, dateBucketOrder, formatRelativeTime } from "@/lib/format";
 
 // ── Types (scan history) ──────────────────────────────────────────────────────
 
@@ -15,6 +17,7 @@ interface AuditRecord {
   complianceScore: number;
   totalViolations: number;
   createdAt: string;
+  source?: "watch" | "counsel" | "manual";
 }
 
 // ── Types (counsel fixes) ─────────────────────────────────────────────────────
@@ -62,25 +65,12 @@ const SOURCE_LABELS: Record<string, string> = {
   file: "Inspect",
 };
 
-function relativeTime(date: string | Date): string {
-  const diff = Date.now() - new Date(date).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 1) return "just now";
-  if (m < 60) return `${m}m ago`;
-  const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return `${Math.floor(h / 24)}d ago`;
-}
+const TARGET_TYPE_LABEL: Record<string, string> = {
+  code: "Code",
+  url:  "URL",
+  file: "File",
+};
 
-function scoreColor(score: number): string {
-  return score >= 80
-    ? "var(--primary-500)"
-    : score >= 60
-    ? "var(--color-vira-accent-500)"
-    : "var(--color-destructive)";
-}
-
-// ── Scan history row ──────────────────────────────────────────────────────────
 
 function buildGitHubPRUrl(repoUrl: string, fixes: CounselFix[]): string | null {
   const match = repoUrl.replace(/\.git$/, "").match(/(?:github\.com\/)?([^/]+)\/([^/]+)$/);
@@ -91,30 +81,36 @@ function buildGitHubPRUrl(repoUrl: string, fixes: CounselFix[]): string | null {
   return `https://github.com/${owner}/${repo}/compare?quick_pull=1&title=${encodeURIComponent("Vira: apply token fixes")}&body=${encodeURIComponent(body)}`;
 }
 
-function ScanHistoryRow({
+// ── Scan history columns ──────────────────────────────────────────────────────
+
+const SCAN_HISTORY_COLUMNS: Column<AuditRecord>[] = [
+  { type: "provenance", key: "source",  width: "auto",  header: "",        value: (s) => s.source ?? "unknown" },
+  { type: "url",        key: "url",     width: "1fr",   header: "URL",     mono: true, value: (s) => s.targetIdentifier ?? "—" },
+  { type: "label",      key: "type",    width: "70px",  header: "Type",    value: (s) => TARGET_TYPE_LABEL[s.targetType] ?? s.targetType },
+  { type: "score",      key: "score",   width: "55px",  header: "Score",   value: (s) => s.complianceScore },
+  { type: "count",      key: "issues",  width: "80px",  header: "Issues",  singular: "issue", value: (s) => s.totalViolations },
+  { type: "timestamp",  key: "date",    width: "180px", header: "Date",    format: "absolute", value: (s) => s.createdAt },
+];
+
+// ── ScanFixList ───────────────────────────────────────────────────────────────
+
+function ScanFixList({
   scan,
-  isLast,
-  isExpanded,
   expandedFixes,
   appliedFixes,
   githubConnected,
-  onToggle,
   onFixUpdate,
 }: {
   scan: AuditRecord;
-  isLast: boolean;
-  isExpanded: boolean;
   expandedFixes: CounselFix[];
   appliedFixes: CounselFix[];
   githubConnected: boolean;
-  onToggle: () => void;
   onFixUpdate: (id: string, patch: Partial<CounselFix>) => void;
 }) {
   const [exportCopied, setExportCopied] = useState(false);
   const [ghInputOpen, setGhInputOpen] = useState(false);
   const [ghRepoUrl, setGhRepoUrl] = useState("");
   const [closedCategories, setClosedCategories] = useState<Set<string>>(new Set());
-
   const [selectedFixIds, setSelectedFixIds] = useState<Set<string>>(new Set());
 
   const toggleFixSelection = (fixId: string) => {
@@ -129,23 +125,17 @@ function ScanHistoryRow({
   const clearSelection = () => setSelectedFixIds(new Set());
 
   const handleBulkAction = (status: "applied" | "dismissed") => {
-    selectedFixIds.forEach((fixId) => {
-      onFixUpdate(fixId, { status });
-    });
+    selectedFixIds.forEach((fixId) => { onFixUpdate(fixId, { status }); });
     setSelectedFixIds(new Set());
   };
 
   const toggleCategorySelection = (cat: string) => {
     const fixIds = (groupedFixes[cat] || []).map((f) => f._id);
-    const allSelected =
-      fixIds.length > 0 && fixIds.every((id) => selectedFixIds.has(id));
+    const allSelected = fixIds.length > 0 && fixIds.every((id) => selectedFixIds.has(id));
     setSelectedFixIds((prev) => {
       const next = new Set(prev);
-      if (allSelected) {
-        fixIds.forEach((id) => next.delete(id));
-      } else {
-        fixIds.forEach((id) => next.add(id));
-      }
+      if (allSelected) { fixIds.forEach((id) => next.delete(id)); }
+      else { fixIds.forEach((id) => next.add(id)); }
       return next;
     });
   };
@@ -167,17 +157,12 @@ function ScanHistoryRow({
       groups[cat].push(fix);
     }
     for (const cat of Object.keys(groups)) {
-      groups[cat].sort((a, b) =>
-        (a.tokenFound || "").localeCompare(b.tokenFound || "")
-      );
+      groups[cat].sort((a, b) => (a.tokenFound || "").localeCompare(b.tokenFound || ""));
     }
     return groups;
   }, [expandedFixes]);
 
-  const categoryOrder = useMemo(
-    () => Object.keys(groupedFixes).sort(),
-    [groupedFixes]
-  );
+  const categoryOrder = useMemo(() => Object.keys(groupedFixes).sort(), [groupedFixes]);
 
   function handleExport() {
     const date = new Date(scan.createdAt).toLocaleDateString("en-GB", { year: "numeric", month: "short", day: "numeric" });
@@ -195,350 +180,271 @@ function ScanHistoryRow({
   }
 
   return (
-    <>
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "1fr 70px 55px 80px 90px 36px",
-        gap: "var(--0-75)",
-        padding: "var(--0-625) var(--1)",
-        alignItems: "center",
-        borderBottom: isExpanded || !isLast ? "1px solid var(--ui-border)" : "none",
-        background: isExpanded ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
-        transition: "background 100ms ease",
-      }}>
-        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-          {scan.targetIdentifier}
-        </span>
-        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", background: "var(--ui-fill-4)", borderRadius: "var(--radius-pill)", padding: "2px 8px", display: "inline-block", textAlign: "center" }}>
-          {scan.targetType}
-        </span>
-        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 600, color: scoreColor(scan.complianceScore) }}>
-          {scan.complianceScore}%
-        </span>
-        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-          {scan.totalViolations} issues
-        </span>
-        <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
-          {relativeTime(scan.createdAt)}
-        </span>
-        <button
-          onClick={onToggle}
-          aria-label={isExpanded ? "Hide fixes" : "View fixes"}
+    <div>
+      {appliedFixes.length > 0 && (
+        <div
           style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            padding: 0,
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
-            color: "var(--ui-text-2)",
+            justifyContent: "space-between",
+            padding: "var(--0-5) var(--1)",
+            background: "var(--ui-fill-3)",
+            borderBottom: "1px solid var(--ui-border)",
+            gap: "var(--0-5)",
           }}
         >
-          <span
-            style={{
-              display: "inline-block",
-              transform: isExpanded ? "rotate(90deg)" : "rotate(0deg)",
-              transition: "transform 120ms ease",
-              fontSize: "var(--text-small)",
-            }}
-            aria-hidden
-          >
-            ›
+          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)" }}>
+            {appliedFixes.length} approved · ready to ship
           </span>
-        </button>
-      </div>
-
-      {isExpanded && (
-        <div style={{
-          borderBottom: isLast ? "none" : "1px solid var(--ui-border)",
-          background: "var(--ui-fill-1)",
-        }}>
-          {appliedFixes.length > 0 && (
-            <div
+          <div style={{ display: "flex", gap: "var(--0-5)" }}>
+            <button
+              onClick={() => githubConnected ? setGhInputOpen((v) => !v) : (window.location.href = "/account#integrations")}
+              title={!githubConnected ? "Connect GitHub to enable PR creation" : undefined}
               style={{
-                display: "flex",
+                display: "inline-flex",
                 alignItems: "center",
-                justifyContent: "space-between",
-                padding: "var(--0-5) var(--1)",
-                background: "var(--ui-fill-2)",
-                borderBottom: "1px solid var(--ui-border)",
-                gap: "var(--0-5)",
+                gap: "4px",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                fontWeight: 500,
+                color: githubConnected ? "var(--ui-text-1)" : "var(--ui-text-2)",
+                background: "var(--ui-fill-1)",
+                border: "1px solid var(--ui-border)",
+                borderRadius: "var(--radius-pill)",
+                padding: "var(--0-25) var(--0-75)",
+                cursor: "pointer",
               }}
             >
-              <span
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  color: "var(--ui-text-1)",
-                }}
-              >
-                {appliedFixes.length} approved · ready to ship
-              </span>
-              <div style={{ display: "flex", gap: "var(--0-5)" }}>
-                <button
-                  onClick={() => githubConnected ? setGhInputOpen((v) => !v) : (window.location.href = "/account#integrations")}
-                  title={!githubConnected ? "Connect GitHub to enable PR creation" : undefined}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    fontWeight: 500,
-                    color: githubConnected ? "var(--ui-text-1)" : "var(--ui-text-2)",
-                    background: "var(--ui-fill-1)",
-                    border: "1px solid var(--ui-border)",
-                    borderRadius: "var(--radius-pill)",
-                    padding: "var(--0-25) var(--0-75)",
-                    cursor: "pointer",
-                  }}
-                >
-                  <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1 }}>merge</span>
-                  Open as GitHub PR
-                </button>
-                <button
-                  onClick={handleExport}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    fontWeight: 500,
-                    color: exportCopied ? "var(--relationship-positive)" : "var(--ui-text-2)",
-                    background: "var(--ui-fill-1)",
-                    border: "1px solid var(--ui-border)",
-                    borderRadius: "var(--radius-pill)",
-                    padding: "var(--0-25) var(--0-75)",
-                    cursor: "pointer",
-                    transition: "color 150ms ease",
-                  }}
-                >
-                  {exportCopied ? "Copied ✓" : "Export approved fixes"}
-                </button>
-              </div>
-            </div>
-          )}
-
-          {ghInputOpen && githubConnected && (
-            <div
+              <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1 }}>merge</span>
+              Open as GitHub PR
+            </button>
+            <button
+              onClick={handleExport}
               style={{
-                display: "flex",
-                gap: "var(--0-5)",
+                display: "inline-flex",
                 alignItems: "center",
-                justifyContent: "flex-end",
-                padding: "var(--0-5) var(--1)",
-                background: "var(--ui-fill-2)",
-                borderBottom: "1px solid var(--ui-border)",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                fontWeight: 500,
+                color: exportCopied ? "var(--relationship-positive)" : "var(--ui-text-2)",
+                background: "var(--ui-fill-1)",
+                border: "1px solid var(--ui-border)",
+                borderRadius: "var(--radius-pill)",
+                padding: "var(--0-25) var(--0-75)",
+                cursor: "pointer",
+                transition: "color 150ms ease",
               }}
             >
-              <input
-                type="text"
-                value={ghRepoUrl}
-                onChange={(e) => setGhRepoUrl(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter") handleOpenGitHubPR(); }}
-                placeholder="github.com/owner/repo"
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  color: "var(--ui-text-1)",
-                  background: "var(--ui-fill-3)",
-                  border: "1px solid var(--ui-border)",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--0-25) var(--0-75)",
-                  outline: "none",
-                  width: "200px",
-                }}
-              />
-              <button
-                onClick={handleOpenGitHubPR}
-                disabled={!ghRepoUrl.trim()}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  fontWeight: 500,
-                  color: "var(--primary-500)",
-                  background: "none",
-                  border: "none",
-                  cursor: ghRepoUrl.trim() ? "pointer" : "default",
-                  opacity: ghRepoUrl.trim() ? 1 : 0.4,
-                  padding: 0,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                Open PR →
-              </button>
-            </div>
-          )}
-
-          {selectedFixIds.size > 0 && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                padding: "var(--0-5) var(--1)",
-                background: "var(--ui-fill-3)",
-                borderBottom: "1px solid var(--ui-border)",
-                gap: "var(--0-5)",
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  color: "var(--ui-text-1)",
-                }}
-              >
-                {selectedFixIds.size} selected
-              </span>
-              <div style={{ display: "flex", gap: "var(--0-5)" }}>
-                <button
-                  onClick={() => handleBulkAction("applied")}
-                  style={{
-                    padding: "var(--0-25) var(--0-75)",
-                    background: "var(--primary-500)",
-                    color: "var(--ui-fill-1)",
-                    border: "none",
-                    borderRadius: "var(--radius-pill)",
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    cursor: "pointer",
-                  }}
-                >
-                  Approve {selectedFixIds.size}
-                </button>
-                <button
-                  onClick={() => handleBulkAction("dismissed")}
-                  style={{
-                    padding: "var(--0-25) var(--0-75)",
-                    background: "transparent",
-                    color: "var(--ui-text-1)",
-                    border: "1px solid var(--ui-border)",
-                    borderRadius: "var(--radius-pill)",
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    cursor: "pointer",
-                  }}
-                >
-                  Dismiss {selectedFixIds.size}
-                </button>
-                <button
-                  onClick={clearSelection}
-                  style={{
-                    padding: "var(--0-25) var(--0-75)",
-                    background: "transparent",
-                    color: "var(--ui-text-2)",
-                    border: "none",
-                    cursor: "pointer",
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                  }}
-                >
-                  Clear
-                </button>
-              </div>
-            </div>
-          )}
-          {expandedFixes.length === 0 ? (
-            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "var(--0-75) var(--1)", margin: 0 }}>
-              No fixes from this scan. Fixes will appear here after saving from Counsel.
-            </p>
-          ) : (
-            categoryOrder.map((cat, catIdx) => {
-              const fixes = groupedFixes[cat];
-              const isOpen = !closedCategories.has(cat);
-              const isLastCategory = catIdx === categoryOrder.length - 1;
-              const fixIdsInCategory = fixes.map((f) => f._id);
-              const selectedCountInCategory = fixIdsInCategory.filter(
-                (id) => selectedFixIds.has(id)
-              ).length;
-              const allInCategorySelected =
-                selectedCountInCategory === fixIdsInCategory.length &&
-                fixIdsInCategory.length > 0;
-              const someInCategorySelected =
-                selectedCountInCategory > 0 && !allInCategorySelected;
-              return (
-                <div key={cat}>
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      padding: "var(--0-5) var(--1)",
-                      background: "var(--ui-fill-2)",
-                      borderBottom: "1px solid var(--ui-border)",
-                      gap: "var(--0-5)",
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={allInCategorySelected}
-                      ref={(node) => {
-                        if (node) node.indeterminate = someInCategorySelected;
-                      }}
-                      onChange={() => toggleCategorySelection(cat)}
-                      style={{
-                        flexShrink: 0,
-                        accentColor: "var(--primary-500)",
-                        cursor: "pointer",
-                        margin: 0,
-                        width: 16,
-                        height: 16,
-                      }}
-                    />
-                    <button
-                      onClick={() => toggleCategory(cat)}
-                      style={{
-                        flex: 1,
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "space-between",
-                        background: "transparent",
-                        border: "none",
-                        cursor: "pointer",
-                        padding: 0,
-                        textAlign: "left",
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-small)",
-                        color: "var(--ui-text-1)",
-                      }}
-                    >
-                      <span>
-                        {cat}{" "}
-                        <span style={{ color: "var(--ui-text-2)" }}>· {fixes.length}</span>
-                      </span>
-                      <span
-                        style={{
-                          display: "inline-block",
-                          transform: isOpen ? "rotate(90deg)" : "rotate(0deg)",
-                          transition: "transform 120ms ease",
-                          color: "var(--ui-text-2)",
-                        }}
-                        aria-hidden
-                      >
-                        ›
-                      </span>
-                    </button>
-                  </div>
-                  {isOpen &&
-                    fixes.map((fix, i) => (
-                      <CounselFixRow
-                        key={fix._id}
-                        fix={fix}
-                        isLast={isLastCategory && i === fixes.length - 1}
-                        onUpdate={onFixUpdate}
-                        isSelected={selectedFixIds.has(fix._id)}
-                        onToggleSelect={() => toggleFixSelection(fix._id)}
-                      />
-                    ))}
-                </div>
-              );
-            })
-          )}
-
+              {exportCopied ? "Copied ✓" : "Export approved fixes"}
+            </button>
+          </div>
         </div>
       )}
-    </>
+
+      {ghInputOpen && githubConnected && (
+        <div
+          style={{
+            display: "flex",
+            gap: "var(--0-5)",
+            alignItems: "center",
+            justifyContent: "flex-end",
+            padding: "var(--0-5) var(--1)",
+            background: "var(--ui-fill-3)",
+            borderBottom: "1px solid var(--ui-border)",
+          }}
+        >
+          <input
+            type="text"
+            value={ghRepoUrl}
+            onChange={(e) => setGhRepoUrl(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") handleOpenGitHubPR(); }}
+            placeholder="github.com/owner/repo"
+            style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+              color: "var(--ui-text-1)",
+              background: "var(--ui-fill-3)",
+              border: "1px solid var(--ui-border)",
+              borderRadius: "var(--radius-pill)",
+              padding: "var(--0-25) var(--0-75)",
+              outline: "none",
+              width: "200px",
+            }}
+          />
+          <button
+            onClick={handleOpenGitHubPR}
+            disabled={!ghRepoUrl.trim()}
+            style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+              fontWeight: 500,
+              color: "var(--primary-500)",
+              background: "none",
+              border: "none",
+              cursor: ghRepoUrl.trim() ? "pointer" : "default",
+              opacity: ghRepoUrl.trim() ? 1 : 0.4,
+              padding: 0,
+              whiteSpace: "nowrap",
+            }}
+          >
+            Open PR →
+          </button>
+        </div>
+      )}
+
+      {selectedFixIds.size > 0 && (
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            padding: "var(--0-5) var(--1)",
+            background: "var(--ui-fill-3)",
+            borderBottom: "1px solid var(--ui-border)",
+            gap: "var(--0-5)",
+          }}
+        >
+          <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-1)" }}>
+            {selectedFixIds.size} selected
+          </span>
+          <div style={{ display: "flex", gap: "var(--0-5)" }}>
+            <button
+              onClick={() => handleBulkAction("applied")}
+              style={{
+                padding: "var(--0-25) var(--0-75)",
+                background: "var(--primary-500)",
+                color: "var(--ui-fill-1)",
+                border: "none",
+                borderRadius: "var(--radius-pill)",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                cursor: "pointer",
+              }}
+            >
+              Approve {selectedFixIds.size}
+            </button>
+            <button
+              onClick={() => handleBulkAction("dismissed")}
+              style={{
+                padding: "var(--0-25) var(--0-75)",
+                background: "transparent",
+                color: "var(--ui-text-1)",
+                border: "1px solid var(--ui-border)",
+                borderRadius: "var(--radius-pill)",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+                cursor: "pointer",
+              }}
+            >
+              Dismiss {selectedFixIds.size}
+            </button>
+            <button
+              onClick={clearSelection}
+              style={{
+                padding: "var(--0-25) var(--0-75)",
+                background: "transparent",
+                color: "var(--ui-text-2)",
+                border: "none",
+                cursor: "pointer",
+                fontFamily: "var(--font-jakarta)",
+                fontSize: "var(--text-small)",
+              }}
+            >
+              Clear
+            </button>
+          </div>
+        </div>
+      )}
+
+      {expandedFixes.length === 0 ? (
+        <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "var(--0-75) var(--1)", margin: 0 }}>
+          No fixes from this scan. Fixes will appear here after saving from Counsel.
+        </p>
+      ) : (
+        categoryOrder.map((cat, catIdx) => {
+          const fixes = groupedFixes[cat];
+          const isOpen = !closedCategories.has(cat);
+          const isLastCategory = catIdx === categoryOrder.length - 1;
+          const fixIdsInCategory = fixes.map((f) => f._id);
+          const selectedCountInCategory = fixIdsInCategory.filter((id) => selectedFixIds.has(id)).length;
+          const allInCategorySelected = selectedCountInCategory === fixIdsInCategory.length && fixIdsInCategory.length > 0;
+          const someInCategorySelected = selectedCountInCategory > 0 && !allInCategorySelected;
+          return (
+            <div key={cat}>
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  padding: "var(--0-5) var(--1)",
+                  background: "var(--ui-fill-3)",
+                  borderBottom: "1px solid var(--ui-border)",
+                  gap: "var(--0-5)",
+                }}
+              >
+                <input
+                  type="checkbox"
+                  checked={allInCategorySelected}
+                  ref={(node) => { if (node) node.indeterminate = someInCategorySelected; }}
+                  onChange={() => toggleCategorySelection(cat)}
+                  style={{
+                    flexShrink: 0,
+                    accentColor: "var(--primary-500)",
+                    cursor: "pointer",
+                    margin: 0,
+                    width: 16,
+                    height: 16,
+                  }}
+                />
+                <button
+                  onClick={() => toggleCategory(cat)}
+                  style={{
+                    flex: 1,
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    background: "transparent",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: 0,
+                    textAlign: "left",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-small)",
+                    color: "var(--ui-text-1)",
+                  }}
+                >
+                  <span>
+                    {cat}{" "}
+                    <span style={{ color: "var(--ui-text-2)" }}>· {fixes.length}</span>
+                  </span>
+                  <span
+                    style={{
+                      display: "inline-block",
+                      transform: isOpen ? "rotate(90deg)" : "rotate(0deg)",
+                      transition: "transform 120ms ease",
+                      color: "var(--ui-text-2)",
+                    }}
+                    aria-hidden
+                  >
+                    ›
+                  </span>
+                </button>
+              </div>
+              {isOpen &&
+                fixes.map((fix, i) => (
+                  <CounselFixRow
+                    key={fix._id}
+                    fix={fix}
+                    isLast={isLastCategory && i === fixes.length - 1}
+                    onUpdate={onFixUpdate}
+                    isSelected={selectedFixIds.has(fix._id)}
+                    onToggleSelect={() => toggleFixSelection(fix._id)}
+                  />
+                ))}
+            </div>
+          );
+        })
+      )}
+    </div>
   );
 }
 
@@ -728,7 +634,7 @@ function FixCard({
           </span>
         </div>
         <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", flexShrink: 0 }}>
-          {relativeTime(fix.createdAt)}
+          {formatRelativeTime(fix.createdAt)}
         </span>
       </div>
 
@@ -1027,7 +933,6 @@ export default function PulseFixesDashboard({ userId }: { userId: string }) {
   const [clearing, setClearing]             = useState(false);
   const [counselFixes, setCounselFixes] = useState<CounselFix[]>([]);
   const [scanHistory, setScanHistory] = useState<AuditRecord[]>([]);
-  const [expandedScanId, setExpandedScanId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch("/api/github/status", { credentials: "include" })
@@ -1211,31 +1116,34 @@ export default function PulseFixesDashboard({ userId }: { userId: string }) {
 
         {/* Scan History */}
         {!loading && scanHistory.length > 0 && (
-          <div style={{ border: "1px solid var(--ui-border)", borderRadius: "var(--card-radius-list)", overflow: "hidden" }}>
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 70px 55px 80px 90px 36px", gap: "var(--0-75)", padding: "var(--0-5) var(--1)", background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)" }}>
-                {["Source", "Type", "Score", "Issues", "Date", ""].map((h) => (
-                  <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
-                ))}
-              </div>
-              {scanHistory.map((scan, i) => {
-                const rowFixes = counselFixes.filter((f) => f.auditHistoryId === scan._id);
+          <Table
+            columns={SCAN_HISTORY_COLUMNS}
+            rows={scanHistory}
+            rowKey={(s) => s._id}
+            density="compact"
+            showHeader
+            groupBy={{
+              value: (s) => formatDateBucket(s.createdAt),
+              order: dateBucketOrder,
+            }}
+            expandable={{
+              renderExpanded: (s) => {
+                const rowFixes = counselFixes.filter((f) => f.auditHistoryId === s._id);
                 const visibleFixes = filter === "all" ? rowFixes : rowFixes.filter((f) => f.status === filter);
                 const appliedFixesForScan = rowFixes.filter((f) => f.status === "applied");
                 return (
-                  <ScanHistoryRow
-                    key={scan._id}
-                    scan={scan}
-                    isLast={i === scanHistory.length - 1}
-                    isExpanded={expandedScanId === scan._id}
+                  <ScanFixList
+                    scan={s}
                     expandedFixes={visibleFixes}
                     appliedFixes={appliedFixesForScan}
                     githubConnected={githubConnected}
-                    onToggle={() => setExpandedScanId(expandedScanId === scan._id ? null : scan._id)}
                     onFixUpdate={handleCounselFixUpdate}
                   />
                 );
-              })}
-            </div>
+              },
+            }}
+            emptyState={{ headline: "No scan history" }}
+          />
         )}
 
         {/* SuggestedFix cards */}
