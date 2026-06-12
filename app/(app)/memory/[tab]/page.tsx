@@ -13,6 +13,7 @@ import GitHubImportModal from "@/components/GitHubImportModal";
 import { ImportModalShell } from "@/components/ImportModalShell";
 import CompositionTab from "@/components/CompositionTab";
 import BrandProfileTab from "@/components/BrandProfileTab";
+import PageHeader from "@/components/PageHeader";
 import { BRAND } from "@/constants/brand";
 import { TOKEN_IMPORT_OPTIONS, type TokenImportOptionId } from "@/lib/tokenImportOptions";
 
@@ -1541,23 +1542,15 @@ function MemoryTabPage() {
         }
       `}</style>
 
-      {/* Level 3 — view controls + add token (tokens tab only) */}
-      {tab === "tokens" && (
-        <div style={{
-          position: "sticky",
-          top: 0,
-          zIndex: 10,
-          background: "var(--ui-fill-1)",
-          borderBottom: "0.8px solid var(--ui-border)",
-          flexShrink: 0,
-        }}>
-          <div style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "var(--0-75)",
-            padding: "var(--0-75) var(--1-5)",
-          }}>
-            {/* View-controls icon + consolidated panel */}
+      <PageHeader
+        primary="Memory"
+        secondary={
+          tab === "design-profile"
+            ? "Design Profile"
+            : (tab as string).charAt(0).toUpperCase() + (tab as string).slice(1)
+        }
+        filterSlot={
+          tab === "tokens" ? (
             <div ref={viewControlsRef} style={{ position: "relative", flexShrink: 0 }}>
               <button
                 type="button"
@@ -1780,8 +1773,10 @@ function MemoryTabPage() {
                 );
               })()}
             </div>
-
-            {/* Add token dropdown — rightmost */}
+          ) : undefined
+        }
+        actionSlot={
+          tab === "tokens" ? (
             <div style={{ position: "relative", flexShrink: 0 }} ref={importMenuRef}>
               <button
                 type="button"
@@ -1855,9 +1850,9 @@ function MemoryTabPage() {
                 </div>
               )}
             </div>
-          </div>
-        </div>
-      )}
+          ) : undefined
+        }
+      />
 
       {/* ── Composition tab */}
       {tab === "composition" && projectId && (
