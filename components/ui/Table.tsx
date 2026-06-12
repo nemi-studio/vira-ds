@@ -203,7 +203,7 @@ function TableRow<T,>({
     alignItems: "center",
     gap: "var(--0-75)",
     padding,
-    borderBottom: (isExpanded || showDivider) ? "1px solid var(--ui-border)" : "none",
+    borderBottom: (!isExpanded && showDivider) ? "1px solid var(--ui-border)" : "none",
     background: isInteractive && hovered ? "var(--ui-fill-2)" : "transparent",
     transition: isInteractive ? "background 150ms ease" : undefined,
     cursor: isInteractive ? "pointer" : undefined,
@@ -277,7 +277,6 @@ function TableRow<T,>({
       {rowNode}
       {isExpanded && renderExpanded && (
         <div style={{
-          background: "var(--ui-fill-2)",
           borderBottom: showDivider ? "1px solid var(--ui-border)" : "none",
         }}>
           {renderExpanded()}
