@@ -411,10 +411,6 @@ export function WatchDashboard() {
         alignItems: "flex-start",
         justifyContent: "space-between",
         gap: "var(--section-gap)",
-        padding: "var(--card-padding)",
-        background: "var(--ui-fill-1)",
-        border: "1px solid var(--ui-border)",
-        borderRadius: "var(--card-radius)",
       }}>
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-25)" }}>
           <p style={descriptionTextStyle}>
@@ -571,10 +567,6 @@ export function WatchDashboard() {
 
       {/* ADD */}
       <div style={{
-        padding: "var(--card-padding)",
-        background: "var(--ui-fill-1)",
-        border: "1px solid var(--ui-border)",
-        borderRadius: "var(--card-radius)",
         display: "flex",
         flexDirection: "column",
         gap: "var(--0-75)",
