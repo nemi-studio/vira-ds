@@ -6,13 +6,41 @@ export const SEVERITY_CHIP: Record<Severity, { bg: string; color: string }> = {
   low:    { bg: "var(--relationship-neutral-subtle)",  color: "var(--relationship-neutral)"  },
 };
 
+export type Tone = "positive" | "negative" | "neutral";
+
+export const TONE_CHIP: Record<Tone, { bg: string; color: string }> = {
+  positive: { bg: "var(--relationship-positive-subtle)", color: "var(--relationship-positive)" },
+  negative: { bg: "var(--relationship-negative-subtle)", color: "var(--relationship-negative)" },
+  neutral:  { bg: "var(--ui-fill-3)",                    color: "var(--ui-text-2)"             },
+};
+
 type MetaChipProps =
   | { variant?: "default"; label: string; accent?: boolean }
-  | { variant: "severity"; label: string; severity: Severity };
+  | { variant: "severity"; label: string; severity: Severity }
+  | { variant: "tone";     label: string; tone: Tone };
 
 export function MetaChip(props: MetaChipProps) {
   if (props.variant === "severity") {
     const { bg, color } = SEVERITY_CHIP[props.severity];
+    return (
+      <span style={{
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-small)",
+        fontWeight: 600,
+        padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
+        borderRadius: "var(--radius-s)",
+        background: bg,
+        color,
+        whiteSpace: "nowrap",
+        flexShrink: 0,
+      }}>
+        {props.label}
+      </span>
+    );
+  }
+
+  if (props.variant === "tone") {
+    const { bg, color } = TONE_CHIP[props.tone];
     return (
       <span style={{
         fontFamily: "var(--font-jakarta)",

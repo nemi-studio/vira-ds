@@ -2,6 +2,7 @@ export { DataCard } from "./DataCard";
 export { DataRow } from "./DataRow";
 export { MetaChip } from "./MetaChip";
 export type { Severity } from "./MetaChip";
+export type { Tone } from "./MetaChip";
 export { Button } from "./Button";
 export { Chip } from "./Chip";
 export { IconButton } from "./IconButton";
