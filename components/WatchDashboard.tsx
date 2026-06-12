@@ -1,11 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip, DataCard, IconButton } from "@/components/ui";
+import { Button, Chip, IconButton, MetaChip, Table } from "@/components/ui";
+import type { Column, Tone } from "@/components/ui";
 import { descriptionTextStyle } from "@/lib/styles";
+import { formatScore } from "@/lib/format";
 
 interface LatestScan {
   _id: string;
@@ -31,12 +33,6 @@ interface Project {
   lastAuditedAt?: string;
 }
 
-function scoreColor(score: number): string {
-  if (score >= 80) return "var(--primary-500)";
-  if (score >= 60) return "var(--confidence-medium)";
-  return "var(--relationship-negative)";
-}
-
 function nextScanLabel(lastAuditedAt: string | undefined, frequency: "daily" | "weekly"): string {
   if (!lastAuditedAt) return "Not yet scheduled";
   const last = new Date(lastAuditedAt);
@@ -49,18 +45,17 @@ function nextScanLabel(lastAuditedAt: string | undefined, frequency: "daily" | "
   return `in ${Math.floor(hours / 24)}d`;
 }
 
-function getStatusBadge(target: UrlTarget): { label: string; color: string; bg: string } | null {
-  // Priority: Drifting > Stale > Just scanned
+function getStatusBadge(target: UrlTarget): { tone: Tone; label: string } | null {
   if (target.trend === "down") {
-    return { label: "Drifting", color: "var(--relationship-negative)", bg: "var(--relationship-negative-subtle)" };
+    return { tone: "negative", label: "Drifting" };
   }
   if (target.latestScan) {
     const age = Date.now() - new Date(target.latestScan.createdAt).getTime();
     if (age > 7 * 24 * 60 * 60 * 1000) {
-      return { label: "Stale", color: "var(--ui-text-2)", bg: "var(--ui-fill-3)" };
+      return { tone: "neutral", label: "Stale" };
     }
     if (age < 60 * 60 * 1000) {
-      return { label: "Just scanned", color: "var(--ui-text-2)", bg: "var(--ui-fill-3)" };
+      return { tone: "positive", label: "Just scanned" };
     }
   }
   return null;
@@ -80,8 +75,10 @@ export function WatchDashboard() {
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
+  const [menuPosition, setMenuPosition] = useState<{ top: number; right: number } | null>(null);
   const confirmTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const menuContainerRef = useRef<HTMLDivElement | null>(null);
+  const menuButtonElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
+  const portalMenuRef = useRef<HTMLDivElement | null>(null);
 
   const fetchTargets = useCallback(async () => {
     if (!projectId) return;
@@ -112,12 +109,18 @@ export function WatchDashboard() {
     };
   }, []);
 
-  // Close menu on outside-click or Escape
+  // Close menu on outside-click, Escape, scroll, or resize
   useEffect(() => {
     if (!openMenuId) return;
     function handleMouseDown(e: MouseEvent) {
-      if (menuContainerRef.current && !menuContainerRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const triggerEl = menuButtonElsRef.current.get(openMenuId) ?? null;
+      if (
+        (!triggerEl || !triggerEl.contains(target)) &&
+        (!portalMenuRef.current || !portalMenuRef.current.contains(target))
+      ) {
         setOpenMenuId(null);
+        setMenuPosition(null);
         setConfirmRemoveId(null);
         if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
       }
@@ -125,15 +128,26 @@ export function WatchDashboard() {
     function handleKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape") {
         setOpenMenuId(null);
+        setMenuPosition(null);
         setConfirmRemoveId(null);
         if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
       }
     }
+    function handleScrollOrResize() {
+      setOpenMenuId(null);
+      setMenuPosition(null);
+      setConfirmRemoveId(null);
+      if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
+    }
     document.addEventListener("mousedown", handleMouseDown);
     document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("resize", handleScrollOrResize);
+    window.addEventListener("scroll", handleScrollOrResize, true);
     return () => {
       document.removeEventListener("mousedown", handleMouseDown);
       document.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("resize", handleScrollOrResize);
+      window.removeEventListener("scroll", handleScrollOrResize, true);
     };
   }, [openMenuId]);
 
@@ -186,18 +200,6 @@ export function WatchDashboard() {
     }
   }
 
-  function toggleMenu(targetId: string) {
-    if (openMenuId === targetId) {
-      setOpenMenuId(null);
-      setConfirmRemoveId(null);
-      if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
-    } else {
-      setOpenMenuId(targetId);
-      setConfirmRemoveId(null);
-      if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
-    }
-  }
-
   function initiateRemove(targetId: string) {
     if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
     setConfirmRemoveId(targetId);
@@ -207,6 +209,7 @@ export function WatchDashboard() {
   async function executeRemove(targetId: string) {
     if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
     setOpenMenuId(null);
+    setMenuPosition(null);
     setConfirmRemoveId(null);
     setRemoving((prev) => ({ ...prev, [targetId]: true }));
     try {
@@ -259,6 +262,121 @@ export function WatchDashboard() {
     if (scoreDiff !== 0) return scoreDiff;
     return new Date(a.addedAt).getTime() - new Date(b.addedAt).getTime();
   });
+
+  const emptyState = {
+    icon: (
+      <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
+        <circle cx="24" cy="24" r="18" stroke="var(--ui-border)" strokeWidth="1.5" />
+        <circle cx="24" cy="24" r="6" stroke="var(--ui-border)" strokeWidth="1.5" />
+        <line x1="24" y1="6" x2="24" y2="10" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+        <line x1="24" y1="38" x2="24" y2="42" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+        <line x1="6" y1="24" x2="10" y2="24" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+        <line x1="38" y1="24" x2="42" y2="24" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+      </svg>
+    ),
+    headline: "No URLs yet",
+    subtext: "Add a URL to start monitoring.",
+  };
+
+  const menuTarget = sortedTargets.find((t) => t._id === openMenuId) ?? null;
+
+  const watchColumns: Column<UrlTarget>[] = [
+    {
+      type: "url",
+      key: "url",
+      width: "1fr",
+      header: "URL",
+      mono: true,
+      value: (t) => t.url,
+    },
+    {
+      type: "custom",
+      key: "status",
+      width: "auto",
+      render: (t) => {
+        const badge = getStatusBadge(t);
+        if (!badge) return null;
+        return <MetaChip variant="tone" tone={badge.tone} label={badge.label} />;
+      },
+    },
+    {
+      type: "custom",
+      key: "score",
+      width: "70px",
+      align: "right",
+      header: "Score",
+      render: (t) => {
+        if (!t.latestScan) return null;
+        const { display, color } = formatScore(t.latestScan.complianceScore);
+        return (
+          <span style={{
+            fontFamily: "var(--font-jakarta)",
+            fontSize: "var(--text-secondary)",
+            fontWeight: 600,
+            color,
+            whiteSpace: "nowrap",
+          }}>
+            {display}
+          </span>
+        );
+      },
+    },
+    {
+      type: "custom",
+      key: "trend",
+      width: "40px",
+      align: "right",
+      render: (t) => {
+        if (!t.trend) return null;
+        const color = t.trend === "up"   ? "var(--relationship-positive)"
+                    : t.trend === "down" ? "var(--relationship-negative)"
+                    : "var(--ui-text-2)";
+        const glyph = t.trend === "up" ? "↗" : t.trend === "down" ? "↘" : "─";
+        return (
+          <span style={{ color, fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)" }}>
+            {glyph}
+          </span>
+        );
+      },
+    },
+    {
+      type: "custom",
+      key: "menu",
+      width: "40px",
+      align: "right",
+      render: (t) => (
+        <div
+          ref={(el) => {
+            if (el) menuButtonElsRef.current.set(t._id, el as HTMLDivElement);
+            else menuButtonElsRef.current.delete(t._id);
+          }}
+          style={{ display: "flex", justifyContent: "flex-end" }}
+        >
+          <IconButton
+            icon="more_horiz"
+            size="sm"
+            title="More actions"
+            onClick={() => {
+              if (openMenuId === t._id) {
+                setOpenMenuId(null);
+                setMenuPosition(null);
+                setConfirmRemoveId(null);
+              } else {
+                const el = menuButtonElsRef.current.get(t._id);
+                if (el) {
+                  const rect = el.getBoundingClientRect();
+                  setMenuPosition({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+                }
+                setOpenMenuId(t._id);
+                setConfirmRemoveId(null);
+                if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
+              }
+            }}
+          />
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--section-gap)", padding: "var(--section-gap)" }}>
@@ -350,194 +468,82 @@ export function WatchDashboard() {
       </div>
 
       {/* URL LIST */}
-      <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-75)" }}>
-        {!hasUrls ? (
-          <div style={{
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "var(--0-75)",
-            padding: "var(--3) 0",
-            background: "var(--ui-fill-2)",
+      <Table
+        columns={watchColumns}
+        rows={sortedTargets}
+        rowKey={(t) => t._id}
+        rowHref={(t) => `/pulse/targets/${t._id}`}
+        density="comfortable"
+        showHeader
+        emptyState={emptyState}
+      />
+
+      {menuTarget && menuPosition && createPortal(
+        <div
+          ref={portalMenuRef}
+          style={{
+            position: "fixed",
+            top: menuPosition.top,
+            right: menuPosition.right,
+            background: "var(--ui-fill-1)",
             border: "1px solid var(--ui-border)",
             borderRadius: "var(--card-radius)",
-          }}>
-            <svg width="48" height="48" viewBox="0 0 48 48" fill="none">
-              <circle cx="24" cy="24" r="18" stroke="var(--ui-border)" strokeWidth="1.5" />
-              <circle cx="24" cy="24" r="6" stroke="var(--ui-border)" strokeWidth="1.5" />
-              <line x1="24" y1="6" x2="24" y2="10" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
-              <line x1="24" y1="38" x2="24" y2="42" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
-              <line x1="6" y1="24" x2="10" y2="24" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
-              <line x1="38" y1="24" x2="42" y2="24" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            <p style={{
+            padding: "var(--0-25) 0",
+            zIndex: 50,
+            minWidth: "140px",
+          }}
+        >
+          <button
+            onClick={() => {
+              setOpenMenuId(null);
+              setMenuPosition(null);
+              router.push(`/pulse/targets/${menuTarget._id}?scan=${encodeURIComponent(menuTarget.url)}`);
+            }}
+            style={{
+              display: "block",
+              width: "100%",
+              textAlign: "left",
+              padding: "var(--0-5) var(--0-75)",
+              background: "transparent",
+              border: "none",
               fontFamily: "var(--font-jakarta)",
               fontSize: "var(--text-secondary)",
-              fontWeight: 500,
               color: "var(--ui-text-1)",
-              margin: 0,
-            }}>
-              No URLs yet
-            </p>
-            <p style={{
-              fontFamily: "var(--font-lora)",
+              cursor: "pointer",
+              whiteSpace: "nowrap",
+            }}
+          >
+            Scan now
+          </button>
+          <button
+            onClick={() => {
+              if (confirmRemoveId === menuTarget._id) {
+                executeRemove(menuTarget._id);
+              } else {
+                initiateRemove(menuTarget._id);
+              }
+            }}
+            disabled={!!removing[menuTarget._id]}
+            style={{
+              display: "block",
+              width: "100%",
+              textAlign: "left",
+              padding: "var(--0-5) var(--0-75)",
+              background: "transparent",
+              border: "none",
+              fontFamily: "var(--font-jakarta)",
               fontSize: "var(--text-secondary)",
-              color: "var(--ui-text-2)",
-              textAlign: "center",
-              maxWidth: "280px",
-              margin: 0,
-            }}>
-              Add a URL to start monitoring.
-            </p>
-          </div>
-        ) : sortedTargets.map((target) => {
-          const badge = getStatusBadge(target);
-          const isMenuOpen = openMenuId === target._id;
-          const isConfirming = confirmRemoveId === target._id;
-
-          return (
-            <DataCard
-              key={target._id}
-              primary={
-                <Link
-                  href={`/pulse/targets/${target._id}`}
-                  style={{
-                    display: "block",
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-secondary)",
-                    color: "var(--ui-text-1)",
-                    textDecoration: "none",
-                    overflow: "hidden",
-                    textOverflow: "ellipsis",
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {target.url}
-                </Link>
-              }
-              trailing={
-                <>
-                  {badge && (
-                    <span style={{
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-small)",
-                      fontWeight: 500,
-                      color: badge.color,
-                      backgroundColor: badge.bg,
-                      padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
-                      borderRadius: "var(--radius-s)",
-                      flexShrink: 0,
-                    }}>
-                      {badge.label}
-                    </span>
-                  )}
-
-                  {target.latestScan && (
-                    <span style={{
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-small)",
-                      fontWeight: 700,
-                      color: scoreColor(target.latestScan.complianceScore),
-                      flexShrink: 0,
-                    }}>
-                      {target.latestScan.complianceScore}%
-                    </span>
-                  )}
-
-                  {target.trend && (
-                    <span style={{
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-small)",
-                      color: target.trend === "up"
-                        ? "var(--relationship-positive)"
-                        : target.trend === "down"
-                        ? "var(--relationship-negative)"
-                        : "var(--ui-text-2)",
-                      flexShrink: 0,
-                    }}>
-                      {target.trend === "up" ? "↗" : target.trend === "down" ? "↘" : "─"}
-                    </span>
-                  )}
-
-                  <div
-                    ref={isMenuOpen ? menuContainerRef : null}
-                    style={{ position: "relative", flexShrink: 0 }}
-                  >
-                    <IconButton
-                      icon="more_horiz"
-                      size="sm"
-                      onClick={() => toggleMenu(target._id)}
-                      title="More actions"
-                    />
-
-                    {isMenuOpen && (
-                      <div style={{
-                        position: "absolute",
-                        right: 0,
-                        top: "calc(100% + var(--0-25))",
-                        background: "var(--ui-fill-1)",
-                        border: "1px solid var(--ui-border)",
-                        borderRadius: "var(--card-radius)",
-                        padding: "var(--0-25) 0",
-                        zIndex: 10,
-                      }}>
-                        <button
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            router.push(`/pulse/targets/${target._id}?scan=${encodeURIComponent(target.url)}`);
-                          }}
-                          style={{
-                            display: "block",
-                            width: "100%",
-                            textAlign: "left",
-                            padding: "var(--0-5) var(--0-75)",
-                            background: "transparent",
-                            border: "none",
-                            fontFamily: "var(--font-jakarta)",
-                            fontSize: "var(--text-secondary)",
-                            color: "var(--ui-text-1)",
-                            cursor: "pointer",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          Scan now
-                        </button>
-
-                        <button
-                          onClick={() => {
-                            if (isConfirming) {
-                              executeRemove(target._id);
-                            } else {
-                              initiateRemove(target._id);
-                            }
-                          }}
-                          disabled={!!removing[target._id]}
-                          style={{
-                            display: "block",
-                            width: "100%",
-                            textAlign: "left",
-                            padding: "var(--0-5) var(--0-75)",
-                            background: "transparent",
-                            border: "none",
-                            fontFamily: "var(--font-jakarta)",
-                            fontSize: "var(--text-secondary)",
-                            color: isConfirming ? "var(--relationship-negative)" : "var(--color-destructive)",
-                            cursor: removing[target._id] ? "not-allowed" : "pointer",
-                            opacity: removing[target._id] ? 0.4 : 1,
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {isConfirming ? "Confirm remove" : "Remove"}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </>
-              }
-            />
-          );
-        })}
-      </div>
+              color: confirmRemoveId === menuTarget._id ? "var(--relationship-negative)" : "var(--color-destructive)",
+              cursor: removing[menuTarget._id] ? "not-allowed" : "pointer",
+              opacity: removing[menuTarget._id] ? 0.4 : 1,
+              whiteSpace: "nowrap",
+            }}
+          >
+            {confirmRemoveId === menuTarget._id ? "Confirm remove" : "Remove"}
+          </button>
+        </div>,
+        document.body
+      )}
 
       {/* ADD */}
       <div style={{
