@@ -1198,28 +1198,105 @@ const TOKEN_COLUMNS: Column<Rule>[] = [
     width: "180px",
     header: "Value",
     render: (r) => {
-      const isColor = r.category === "Colors" && isHex(r.value);
+      const preview = (() => {
+        switch (r.category) {
+          case "Colors": {
+            if (!isHex(r.value)) return null;
+            return (
+              <span style={{
+                width: 14, height: 14, flexShrink: 0,
+                borderRadius: "var(--radius-xs)",
+                background: r.value,
+                border: "1px solid var(--ui-border)",
+              }} />
+            );
+          }
+          case "Typography": {
+            const family = getProp(r, "font-family") || "inherit";
+            return (
+              <span style={{
+                display: "inline-flex", alignItems: "center", justifyContent: "center",
+                width: 14, height: 14, flexShrink: 0,
+                fontFamily: family,
+                fontSize: 13, lineHeight: 1,
+                color: "var(--ui-text-1)",
+                userSelect: "none",
+              }}>
+                Aa
+              </span>
+            );
+          }
+          case "Size": {
+            const px = parsePx(r.value);
+            const widthPct = Math.min(px / 32, 1) * 100;
+            return (
+              <span style={{
+                display: "inline-flex", alignItems: "center",
+                width: 14, height: 14, flexShrink: 0,
+              }}>
+                <span style={{
+                  display: "block", width: "100%", height: 4,
+                  borderRadius: 2,
+                  background: "var(--ui-fill-3)",
+                  overflow: "hidden",
+                }}>
+                  <span style={{
+                    display: "block", height: "100%", width: `${widthPct}%`,
+                    backgroundColor: "var(--primary-500)",
+                    opacity: 0.65,
+                  }} />
+                </span>
+              </span>
+            );
+          }
+          case "Spacing": {
+            const px = parsePx(r.value);
+            const widthPct = Math.min(px / 32, 1) * 100;
+            return (
+              <span style={{
+                display: "inline-flex", alignItems: "center",
+                width: 14, height: 14, flexShrink: 0,
+              }}>
+                <span style={{
+                  display: "block", height: 6, width: `${widthPct}%`,
+                  borderRadius: 1,
+                  backgroundColor: "color-mix(in srgb, var(--primary-500) 40%, transparent)",
+                  border: "1px solid color-mix(in srgb, var(--primary-500) 60%, transparent)",
+                  minWidth: 2,
+                }} />
+              </span>
+            );
+          }
+          case "Radius": {
+            const px = parsePx(r.value);
+            const clampedRadius = Math.min(px, 7);
+            return (
+              <span style={{
+                width: 14, height: 14, flexShrink: 0,
+                display: "inline-block",
+                borderRadius: `${clampedRadius}px`,
+                border: "1px solid var(--primary-500)",
+                opacity: 0.7,
+                backgroundColor: "color-mix(in srgb, var(--primary-500) 10%, transparent)",
+              }} />
+            );
+          }
+          case "Motion":
+          case "Other":
+          default:
+            return null;
+        }
+      })();
+
       return (
         <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", overflow: "hidden" }}>
-          {isColor && (
-            <span style={{
-              width: 10,
-              height: 10,
-              borderRadius: "50%",
-              background: r.value,
-              border: "1px solid color-mix(in srgb, var(--ui-border) 60%, transparent)",
-              flexShrink: 0,
-            }} />
-          )}
+          {preview}
           <span style={{
             fontFamily: "var(--font-jetbrains)",
             fontSize: "var(--text-small)",
             color: "var(--ui-text-1)",
-            minWidth: 0,
-            flex: 1,
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            whiteSpace: "nowrap",
+            minWidth: 0, flex: 1,
+            overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
           }}>
             {r.value || "—"}
           </span>
