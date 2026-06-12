@@ -2,7 +2,8 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { Button, Chip, DataRow, IconButton } from "@/components/ui";
+import { Button, Chip, IconButton, Table } from "@/components/ui";
+import type { Column } from "@/components/ui";
 import { LockedSection } from "@/components/LockedSection";
 import { useProject } from "@/lib/context/ProjectContext";
 
@@ -22,6 +23,15 @@ interface Offender {
   latestSeverity: string;
 }
 
+type RecentScan = {
+  _id: string;
+  targetIdentifier: string;
+  complianceScore: number;
+  totalViolations: number;
+  createdAt: string;
+  source?: "watch" | "counsel" | "manual";
+};
+
 interface CategoryItem {
   category: string;
   count: number;
@@ -34,13 +44,7 @@ interface PulseData {
   categoryBreakdown: CategoryItem[];
   lastAuditDelta: { current: number; previous: number | null; delta: number | null } | null;
   lastAuditAt: string | null;
-  recentScans?: Array<{
-    _id: string;
-    targetIdentifier: string;
-    complianceScore: number;
-    totalViolations: number;
-    createdAt: string;
-  }>;
+  recentScans?: RecentScan[];
 }
 
 interface Project {
@@ -51,15 +55,40 @@ interface Project {
 
 // ── Helpers (unchanged) ──────────────────────────────────────────────────────
 
-function timeAgo(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60_000);
-  if (mins < 1) return "just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  return `${Math.floor(hrs / 24)}d ago`;
+function offenderDotColor(severity: string): string {
+  if (severity === "high") return "var(--primary-500)";
+  if (severity === "medium") return "var(--ui-text-2)";
+  return "var(--ui-border)";
 }
+
+const RECENT_SCANS_COLUMNS: Column<RecentScan>[] = [
+  { type: "provenance", key: "source",  width: "auto",  header: "",       value: (s) => s.source ?? "unknown" },
+  { type: "url",        key: "url",     width: "1fr",   header: "URL",    mono: true, value: (s) => s.targetIdentifier ?? "—" },
+  { type: "timestamp",  key: "date",    width: "180px", header: "Date",   format: "absolute", value: (s) => s.createdAt },
+  { type: "score",      key: "score",   width: "70px",  header: "Score",  value: (s) => s.complianceScore },
+  { type: "count",      key: "issues",  width: "100px", header: "Issues", singular: "violation", value: (s) => s.totalViolations },
+];
+
+const TOP_OFFENDERS_COLUMNS: Column<Offender>[] = [
+  {
+    type: "custom",
+    key: "severity",
+    width: "16px",
+    render: (o) => (
+      <span style={{
+        display: "inline-block",
+        width: 6,
+        height: 6,
+        borderRadius: "50%",
+        background: offenderDotColor(o.latestSeverity),
+        flexShrink: 0,
+      }} />
+    ),
+  },
+  { type: "url",   key: "rule",     width: "1fr",  header: "Rule", value: (o) => o.rule },
+  { type: "label", key: "category", width: "auto", header: "",     accent: true, value: (o) => o.category },
+  { type: "count", key: "count",    width: "auto", header: "",     singular: "violation", value: (o) => o.count },
+];
 
 function formatDelta(delta: number | null): string {
   if (delta === null) return "—";
@@ -923,97 +952,32 @@ export function PulseDashboard({ plan = "free" }: { plan?: "free" | "pro" | "ent
 
           {offendersOpen && (
             <div className="vira-print-expand" style={{ padding: "0 16px 16px" }}>
-              {topOffenders.length === 0 ? (
-                <div style={{ padding: "16px 0", textAlign: "center" }}>
-                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-                    No offenders detected
-                  </p>
-                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
-                    Your last audit found no repeated violations. Keep it up.
-                  </p>
-                </div>
-              ) : (
-                <div>
-                  {topOffenders.slice(0, 10).map((o, i) => (
-                    <DataRow
-                      key={o.rule}
-                      leading={
-                        <div style={{
-                          width: "6px",
-                          height: "6px",
-                          borderRadius: "50%",
-                          flexShrink: 0,
-                          backgroundColor:
-                            o.latestSeverity === "high"
-                              ? "var(--primary-500)"
-                              : o.latestSeverity === "medium"
-                              ? "var(--ui-text-2)"
-                              : "var(--ui-border)",
-                        }} />
-                      }
-                      primary={
-                        <p style={{
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          fontFamily: "var(--font-jakarta)",
-                          fontSize: "var(--text-secondary)",
-                          fontWeight: 500,
-                          color: "var(--ui-text-1)",
-                          margin: 0,
-                          width: "100%",
-                        }}>
-                          {o.rule}
-                        </p>
-                      }
-                      trailing={
-                        <>
-                          <span style={{
-                            padding: "2px 8px",
-                            borderRadius: "4px",
-                            fontFamily: "var(--font-jakarta)",
-                            fontSize: "var(--text-small)",
-                            backgroundColor: "color-mix(in srgb, var(--primary-500) 15%, transparent)",
-                            color: "var(--primary-500)",
-                          }}>
-                            {o.category}
-                          </span>
-                          <p style={{
-                            fontFamily: "var(--font-jakarta)",
-                            fontSize: "var(--text-secondary)",
-                            color: "var(--ui-text-2)",
-                            margin: 0,
-                            whiteSpace: "nowrap",
-                          }}>
-                            {o.count} violations
-                          </p>
-                        </>
-                      }
-                      isLast={i === Math.min(topOffenders.length, 10) - 1}
-                      noPaddingX
-                    />
-                  ))}
-                  {topOffenders.length > 10 && (
-                    <button
-                      type="button"
-                      style={{
-                        display: "block",
-                        width: "100%",
-                        textAlign: "center",
-                        padding: "10px",
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-secondary)",
-                        color: "var(--primary-500)",
-                        background: "transparent",
-                        border: "none",
-                        cursor: "pointer",
-                        marginTop: "4px",
-                      }}
-                    >
-                      Show {topOffenders.length - 10} more
-                    </button>
-                  )}
-                </div>
+              <Table
+                columns={TOP_OFFENDERS_COLUMNS}
+                rows={topOffenders.slice(0, 10)}
+                rowKey={(o) => o.rule}
+                density="compact"
+                showHeader={false}
+                emptyState={{ headline: "No offenders detected", subtext: "Your last audit found no repeated violations. Keep it up." }}
+              />
+              {topOffenders.length > 10 && (
+                <button
+                  type="button"
+                  style={{
+                    display: "block",
+                    width: "100%",
+                    textAlign: "center",
+                    padding: "10px 16px",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-secondary)",
+                    color: "var(--primary-500)",
+                    background: "transparent",
+                    border: "none",
+                    cursor: "pointer",
+                  }}
+                >
+                  Show {topOffenders.length - 10} more
+                </button>
               )}
             </div>
           )}
@@ -1174,54 +1138,15 @@ export function PulseDashboard({ plan = "free" }: { plan?: "free" | "pro" | "ent
 
           {recentScansOpen && (
             <div style={{ padding: "0 16px 16px" }}>
-              {!recentScans || recentScans.length === 0 ? (
-                <div style={{ padding: "16px 0", textAlign: "center" }}>
-                  <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 4px 0" }}>
-                    No scans yet
-                  </p>
-                  <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
-                    Add a URL in Watch to start monitoring.
-                  </p>
-                </div>
-              ) : (
-                <div>
-                  {recentScans.map((scan, i) => (
-                    <DataRow
-                      key={scan._id}
-                      href={`/pulse/scans/${scan._id}`}
-                      primary={
-                        <p style={{
-                          fontFamily: "var(--font-jakarta)",
-                          fontSize: "var(--text-secondary)",
-                          fontWeight: 500,
-                          color: "var(--ui-text-1)",
-                          margin: 0,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                          width: "100%",
-                        }}>
-                          {scan.targetIdentifier}
-                        </p>
-                      }
-                      trailing={
-                        <p style={{
-                          fontFamily: "var(--font-jakarta)",
-                          fontSize: "var(--text-secondary)",
-                          color: "var(--ui-text-2)",
-                          margin: 0,
-                          whiteSpace: "nowrap",
-                        }}>
-                          {timeAgo(scan.createdAt)} · {scan.totalViolations} violation{scan.totalViolations !== 1 ? "s" : ""} · score {scan.complianceScore}
-                        </p>
-                      }
-                      isLast={i === recentScans.length - 1}
-                      noPaddingX
-                      hoverBg="var(--ui-fill-3)"
-                    />
-                  ))}
-                </div>
-              )}
+              <Table
+                columns={RECENT_SCANS_COLUMNS}
+                rows={recentScans ?? []}
+                rowKey={(s) => s._id}
+                rowHref={(s) => `/pulse/scans/${s._id}`}
+                density="compact"
+                showHeader={false}
+                emptyState={{ headline: "No scans yet", subtext: "Add a URL in Watch to start monitoring." }}
+              />
             </div>
           )}
         </div>
