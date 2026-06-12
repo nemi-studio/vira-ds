@@ -1618,7 +1618,7 @@ function MemoryTabPage() {
                     style={{
                       position: "absolute",
                       top: "100%",
-                      left: 0,
+                      right: 0,
                       marginTop: "var(--0-5)",
                       background: "var(--ui-fill-1)",
                       border: "1px solid var(--ui-border)",
