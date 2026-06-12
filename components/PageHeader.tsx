@@ -8,6 +8,7 @@ interface PageHeaderProps {
   primary: string;
   secondary?: string;
   backTo?: string;
+  actionSlot?: ReactNode;
   filterSlot?: ReactNode;
   searchSlot?: ReactNode;
 }
@@ -16,6 +17,7 @@ export default function PageHeader({
   primary,
   secondary,
   backTo,
+  actionSlot,
   filterSlot,
   searchSlot,
 }: PageHeaderProps) {
@@ -94,10 +96,11 @@ export default function PageHeader({
       </div>
 
       {/* Right: search + filter slots */}
-      {(filterSlot || searchSlot) && (
+      {(filterSlot || searchSlot || actionSlot) && (
         <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", flexShrink: 0, marginRight: "var(--counsel-toggle-reserve, 0px)", transition: "margin-right 200ms ease" }}>
           {searchSlot}
           {filterSlot}
+          {actionSlot}
         </div>
       )}
 
