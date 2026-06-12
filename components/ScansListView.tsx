@@ -9,6 +9,7 @@ import { Table } from "@/components/ui";
 import type { Column } from "@/components/ui";
 import PageHeader from "@/components/PageHeader";
 import FilterControl from "@/components/FilterControl";
+import { formatDateBucket, dateBucketOrder } from "@/lib/format";
 import { descriptionTextStyle } from "@/lib/styles";
 
 interface ScanRow {
@@ -261,6 +262,10 @@ export default function ScansListView({ userId }: { userId: string }) {
               rowHref={(s) => `/pulse/scans/${s._id}`}
               density="compact"
               showHeader
+              groupBy={{
+                value: (s) => formatDateBucket(s.createdAt),
+                order: dateBucketOrder,
+              }}
               emptyState={emptyState}
             />
           </>

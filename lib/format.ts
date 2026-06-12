@@ -31,3 +31,26 @@ export function formatScore(score: number): { display: string; color: string } {
 export function formatCount(count: number, singular: string, plural?: string): string {
   return `${count} ${count === 1 ? singular : (plural ?? `${singular}s`)}`;
 }
+
+export const DATE_BUCKETS = ["Today", "Yesterday", "Last 7 days", "Last 30 days", "Older"] as const;
+export type DateBucket = (typeof DATE_BUCKETS)[number];
+
+export function formatDateBucket(date: Date | string | number): DateBucket {
+  const d = date instanceof Date ? date : new Date(date);
+  const now = new Date();
+
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yesterdayStart = new Date(todayStart.getTime() - 86_400_000);
+  const sevenDaysAgoStart = new Date(todayStart.getTime() - 6 * 86_400_000);
+  const thirtyDaysAgoStart = new Date(todayStart.getTime() - 29 * 86_400_000);
+
+  if (d >= todayStart) return "Today";
+  if (d >= yesterdayStart) return "Yesterday";
+  if (d >= sevenDaysAgoStart) return "Last 7 days";
+  if (d >= thirtyDaysAgoStart) return "Last 30 days";
+  return "Older";
+}
+
+export function dateBucketOrder(a: string, b: string): number {
+  return DATE_BUCKETS.indexOf(a as DateBucket) - DATE_BUCKETS.indexOf(b as DateBucket);
+}
