@@ -1269,10 +1269,44 @@ const TOKEN_COLUMNS: Column<Rule>[] = [
   },
 ];
 
-function TokenTableView({ rules, onEdit }: { rules: Rule[]; onEdit: (rule: Rule) => void }) {
+function TokenTableView({
+  rules,
+  onEdit,
+  selectedRules,
+  onToggle,
+}: {
+  rules: Rule[];
+  onEdit: (rule: Rule) => void;
+  selectedRules: Set<string>;
+  onToggle: (id: string) => void;
+}) {
+  const columns: Column<Rule>[] = [
+    {
+      type: "custom",
+      key: "selection",
+      width: "32px",
+      render: (rule) => (
+        <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>
+          <input
+            type="checkbox"
+            checked={selectedRules.has(rule._id)}
+            onChange={(e) => {
+              e.stopPropagation();
+              onToggle(rule._id);
+            }}
+            onClick={(e) => e.stopPropagation()}
+            style={{ cursor: "pointer", margin: 0, accentColor: "var(--primary-500)" }}
+            aria-label={`Select ${rule.name || "token"}`}
+          />
+        </div>
+      ),
+    },
+    ...TOKEN_COLUMNS,
+  ];
+
   return (
     <Table
-      columns={TOKEN_COLUMNS}
+      columns={columns}
       rows={rules}
       rowKey={(r) => r._id}
       onRowClick={(r) => onEdit(r)}
@@ -1740,6 +1774,34 @@ function MemoryTabPage() {
 
                     {/* MANAGE */}
                     <p style={sectionHeaderStyle}>Manage</p>
+                    {selectedRules.size > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setViewControlsOpen(false);
+                          deleteSelected();
+                        }}
+                        style={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "var(--0-75)",
+                          padding: "var(--0-5) var(--0-75)",
+                          background: "transparent",
+                          border: "none",
+                          borderRadius: "var(--radius-sm)",
+                          cursor: "pointer",
+                          fontFamily: "var(--font-jakarta)",
+                          fontSize: "var(--text-secondary)",
+                          color: "var(--color-destructive)",
+                          textAlign: "left",
+                        }}
+                      >
+                        <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}>
+                          delete
+                        </span>
+                        Delete selected ({selectedRules.size})
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={deleteAll}
@@ -1928,7 +1990,12 @@ function MemoryTabPage() {
           </div>
         ) : tokensView === "list" ? (
           <div style={{ padding: "var(--section-gap)" }}>
-            <TokenTableView rules={filteredRules} onEdit={(rule) => setEditingRule(rule)} />
+            <TokenTableView
+              rules={filteredRules}
+              onEdit={(rule) => setEditingRule(rule)}
+              selectedRules={selectedRules}
+              onToggle={toggleRule}
+            />
             {lastSynced && (
               <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", textAlign: "center", opacity: 0.6, margin: "var(--block-gap) 0 0" }}>
                 Last updated {lastSynced}
