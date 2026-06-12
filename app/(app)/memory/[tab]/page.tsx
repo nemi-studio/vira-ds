@@ -6,7 +6,8 @@ import { useParams, notFound } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
-import { Button, Chip, IconButton, Input, PageSection } from "@/components/ui";
+import { Button, Chip, IconButton, Input, PageSection, Table } from "@/components/ui";
+import type { Column } from "@/components/ui";
 import { ColorCard, ColorGroupedSection } from "@/components/ui/ColorTokenGrid";
 import GitHubImportModal from "@/components/GitHubImportModal";
 import { ImportModalShell } from "@/components/ImportModalShell";
@@ -1181,69 +1182,107 @@ function getTokenNamespace(name: string): string {
   return idx > 0 ? name.slice(0, idx) : name;
 }
 
-function TokenTableView({ rules, onEdit }: { rules: Rule[]; onEdit: (rule: Rule) => void }) {
-  return (
-    <div style={{ borderRadius: "var(--card-radius-list)", border: "1px solid var(--ui-border)", overflow: "hidden" }}>
-      {/* Column headers */}
-      <div style={{
-        display: "grid", gridTemplateColumns: "1fr 180px 110px 110px",
-        padding: "0 16px", minHeight: 32, alignItems: "center",
-        background: "var(--ui-fill-3)", borderBottom: "1px solid var(--ui-border)",
-      }}>
-        {["Token name", "Value", "Category", "Namespace"].map((h) => (
-          <span key={h} style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, color: "var(--ui-text-2)" }}>{h}</span>
-        ))}
-      </div>
-      {rules.map((rule, i) => (
-        <div
-          key={rule._id}
-          onClick={() => onEdit(rule)}
-          style={{
-            display: "grid", gridTemplateColumns: "1fr 180px 110px 110px",
-            padding: "0 16px", minHeight: 40, alignItems: "center",
-            background: "var(--ui-fill-2)",
-            borderBottom: i < rules.length - 1 ? "1px solid var(--ui-border)" : "none",
-            cursor: "pointer",
-          }}
-          onMouseEnter={(e) => { (e.currentTarget as HTMLDivElement).style.background = "var(--ui-fill-3)"; }}
-          onMouseLeave={(e) => { (e.currentTarget as HTMLDivElement).style.background = "var(--ui-fill-2)"; }}
-        >
-          <span style={{
-            fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)",
-            color: "var(--ui-text-1)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-          }}>
-            {rule.name}
-          </span>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", minWidth: 0, overflow: "hidden" }}>
-            {rule.category === "Colors" && isHex(rule.value) && (
-              <span style={{
-                flexShrink: 0, width: 10, height: 10, borderRadius: "50%",
-                background: rule.value,
-                border: "1px solid color-mix(in srgb, var(--ui-border) 60%, transparent)",
-              }} />
-            )}
+const TOKEN_COLUMNS: Column<Rule>[] = [
+  {
+    type: "url",
+    key: "name",
+    width: "1fr",
+    header: "Token name",
+    mono: true,
+    value: (r) => r.name,
+  },
+  {
+    type: "custom",
+    key: "value",
+    width: "180px",
+    header: "Value",
+    render: (r) => {
+      const isColor = r.category === "Colors" && isHex(r.value);
+      return (
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)", overflow: "hidden" }}>
+          {isColor && (
             <span style={{
-              fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-secondary)",
-              color: "var(--ui-text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-            }}>
-              {rule.value || "—"}
-            </span>
-          </div>
+              width: 10,
+              height: 10,
+              borderRadius: "50%",
+              background: r.value,
+              border: "1px solid color-mix(in srgb, var(--ui-border) 60%, transparent)",
+              flexShrink: 0,
+            }} />
+          )}
           <span style={{
-            fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)",
-            color: "var(--ui-text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
+            fontFamily: "var(--font-jetbrains)",
+            fontSize: "var(--text-small)",
+            color: "var(--ui-text-1)",
+            minWidth: 0,
+            flex: 1,
+            overflow: "hidden",
+            textOverflow: "ellipsis",
+            whiteSpace: "nowrap",
           }}>
-            {rule.category}
-          </span>
-          <span style={{
-            fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)",
-            color: "var(--ui-text-2)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap",
-          }}>
-            {getTokenNamespace(rule.name)}
+            {r.value || "—"}
           </span>
         </div>
-      ))}
-    </div>
+      );
+    },
+  },
+  {
+    type: "custom",
+    key: "category",
+    width: "110px",
+    header: "Category",
+    render: (r) => (
+      <span style={{
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-small)",
+        color: "var(--ui-text-2)",
+        display: "block",
+        width: "100%",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+      }}>
+        {r.category}
+      </span>
+    ),
+  },
+  {
+    type: "custom",
+    key: "namespace",
+    width: "110px",
+    header: "Namespace",
+    render: (r) => (
+      <span style={{
+        fontFamily: "var(--font-jetbrains)",
+        fontSize: "var(--text-small)",
+        color: "var(--ui-text-2)",
+        display: "block",
+        width: "100%",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+      }}>
+        {getTokenNamespace(r.name)}
+      </span>
+    ),
+  },
+];
+
+function TokenTableView({ rules, onEdit }: { rules: Rule[]; onEdit: (rule: Rule) => void }) {
+  return (
+    <Table
+      columns={TOKEN_COLUMNS}
+      rows={rules}
+      rowKey={(r) => r._id}
+      onRowClick={(r) => onEdit(r)}
+      density="compact"
+      showHeader
+      groupBy={{
+        value: (r) => r.category,
+        order: (a, b) => ALL_CATEGORIES.indexOf(a) - ALL_CATEGORIES.indexOf(b),
+      }}
+      emptyState={{ headline: "No tokens yet", subtext: "Sync from Figma or add tokens manually to build your library." }}
+    />
   );
 }
 
