@@ -14,10 +14,25 @@ export const TONE_CHIP: Record<Tone, { bg: string; color: string }> = {
   neutral:  { bg: "var(--ui-fill-3)",                    color: "var(--ui-text-2)"             },
 };
 
+export type Relationship = "works_well_with" | "doesnt_work_with" | "derived_from";
+
+export const RELATIONSHIP_CHIP: Record<Relationship, { color: string; bg: string; border: string }> = {
+  works_well_with:  { color: "var(--relationship-positive)", bg: "var(--relationship-positive-subtle)", border: "1px solid var(--relationship-positive)" },
+  doesnt_work_with: { color: "var(--relationship-negative)", bg: "var(--relationship-negative-subtle)", border: "1px solid var(--relationship-negative)" },
+  derived_from:     { color: "var(--relationship-neutral)",  bg: "var(--relationship-neutral-subtle)",  border: "1px solid var(--relationship-neutral)"  },
+};
+
+export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
+  works_well_with:  "Works well with",
+  doesnt_work_with: "Doesn't work with",
+  derived_from:     "Derived from",
+};
+
 type MetaChipProps =
   | { variant?: "default"; label: string; accent?: boolean }
   | { variant: "severity"; label: string; severity: Severity }
-  | { variant: "tone";     label: string; tone: Tone };
+  | { variant: "tone";     label: string; tone: Tone }
+  | { variant: "relationship"; relationship: Relationship; label?: string };
 
 export function MetaChip(props: MetaChipProps) {
   if (props.variant === "severity") {
@@ -54,6 +69,27 @@ export function MetaChip(props: MetaChipProps) {
         flexShrink: 0,
       }}>
         {props.label}
+      </span>
+    );
+  }
+
+  if (props.variant === "relationship") {
+    const { color, bg, border } = RELATIONSHIP_CHIP[props.relationship];
+    const label = props.label ?? RELATIONSHIP_LABELS[props.relationship];
+    return (
+      <span style={{
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-small)",
+        fontWeight: 500,
+        padding: "2px 8px",
+        borderRadius: "var(--radius-pill)",
+        background: bg,
+        color,
+        border,
+        whiteSpace: "nowrap",
+        flexShrink: 0,
+      }}>
+        {label}
       </span>
     );
   }

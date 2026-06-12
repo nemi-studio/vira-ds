@@ -73,11 +73,6 @@ const LAYER_LABELS: Record<number, string> = { 1: "Core", 2: "System", 3: "Expre
 
 // ── Suggestion table styles ───────────────────────────────────────────────────
 
-const REL_CHIP_STYLE: Record<RelType, React.CSSProperties> = {
-  works_well_with:  { color: "var(--relationship-positive)", background: "var(--relationship-positive-subtle)", border: "1px solid var(--relationship-positive)" },
-  doesnt_work_with: { color: "var(--relationship-negative)", background: "var(--relationship-negative-subtle)", border: "1px solid var(--relationship-negative)" },
-  derived_from:     { color: "var(--relationship-neutral)",  background: "var(--relationship-neutral-subtle)",  border: "1px solid var(--relationship-neutral)" },
-};
 
 const SUGG_TOKEN_CHIP: React.CSSProperties = {
   fontFamily: "var(--font-jetbrains)",
@@ -364,11 +359,6 @@ function TokenCard({
 
 // ── ConfidenceDot ─────────────────────────────────────────────────────────────
 
-const REL_TOKEN: Record<string, { color: string; bg: string; border: string }> = {
-  works_well_with:  { color: "var(--relationship-positive)", bg: "var(--relationship-positive-subtle)", border: "1px solid var(--relationship-positive)" },
-  doesnt_work_with: { color: "var(--relationship-negative)", bg: "var(--relationship-negative-subtle)", border: "1px solid var(--relationship-negative)" },
-  derived_from:     { color: "var(--relationship-neutral)",  bg: "var(--relationship-neutral-subtle)",  border: "1px solid var(--relationship-neutral)" },
-};
 
 const CONFIDENCE_TOKEN: Record<string, { color: string; bg: string; border: string }> = {
   high:   { color: "var(--confidence-high)",   bg: "var(--confidence-high-subtle)",   border: "1px solid var(--confidence-high)" },
@@ -603,30 +593,11 @@ function SuggestionReviewFlow({
           </div>
 
           {/* Connector */}
-          {(() => {
-            const rt = REL_TOKEN[current!.relationshipType] ?? REL_TOKEN.derived_from;
-            return (
-              <div style={{ flexShrink: 0, width: "160px", display: "flex", alignItems: "center" }}>
-                <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
-                <span
-                  style={{
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    color: rt.color,
-                    background: rt.bg,
-                    border: rt.border,
-                    padding: "var(--0-25) var(--0-5)",
-                    borderRadius: "var(--radius-pill)",
-                    whiteSpace: "nowrap",
-                    flexShrink: 0,
-                  }}
-                >
-                  {relStyle.label.toLowerCase()}
-                </span>
-                <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
-              </div>
-            );
-          })()}
+          <div style={{ flexShrink: 0, width: "160px", display: "flex", alignItems: "center" }}>
+            <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
+            <MetaChip variant="relationship" relationship={current!.relationshipType} label={relStyle.label.toLowerCase()} />
+            <div style={{ flex: 1, height: "1px", background: "var(--ui-border)" }} />
+          </div>
 
           <div style={{ flex: "1 1 0", minWidth: 0, maxWidth: "420px" }}>
             {current!.targetToken ? (
@@ -1475,8 +1446,6 @@ function SavedSuggestionsTable({
           const isLast = i === suggestions.length - 1;
           const isExpanded = expandedId === s._id;
           const isActing = actingId === s._id;
-          const relChip = REL_CHIP_STYLE[s.relationshipType];
-          const relLabel = REL_STYLES[s.relationshipType].label;
           const ct = CONFIDENCE_TOKEN[s.confidence] ?? CONFIDENCE_TOKEN.low;
           return (
             <div key={s._id}>
@@ -1495,9 +1464,7 @@ function SavedSuggestionsTable({
                 }}
               >
                 <TokenSwatchChip token={s.sourceToken} />
-                <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, borderRadius: "var(--radius-pill)", padding: "2px 8px", display: "inline-block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%", ...relChip }}>
-                  {relLabel}
-                </span>
+                <MetaChip variant="relationship" relationship={s.relationshipType} />
                 <TokenSwatchChip token={s.targetToken} />
                 <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, borderRadius: "var(--radius-pill)", padding: "2px 8px", display: "inline-block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "100%", color: "var(--ui-text-2)", background: "var(--ui-fill-3)", border: "1px solid var(--ui-border)" }}>
                   Saved
