@@ -1754,13 +1754,15 @@ export function CompositionTab({
   }
 
   // ── Overview ──
+  const matchingRelationships = filterRelationshipTypes?.size
+    ? relationships.filter((r) => filterRelationshipTypes.has(r.relationshipType))
+    : relationships;
+
   const matchedTokenIds = !filterRelationshipTypes?.size
     ? null
-    : new Set(
-        relationships
-          .filter((r) => filterRelationshipTypes.has(r.relationshipType))
-          .flatMap((r) => [r.sourceTokenId, r.targetTokenId])
-      );
+    : new Set(matchingRelationships.flatMap((r) => [r.sourceTokenId, r.targetTokenId]));
+
+  const hasActiveFilter = !!(filterRelationshipTypes?.size || filterCategories?.size);
 
   const categoryGroups = COMPOSITION_CATEGORIES
     .filter((cat) => !filterCategories?.size || filterCategories.has(cat))
@@ -1790,13 +1792,57 @@ export function CompositionTab({
           <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-2)", margin: 0, textAlign: "center" }}>No tokens yet</p>
           <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0, textAlign: "center", maxWidth: "400px" }}>Add tokens in the Tokens tab to see them here.</p>
         </div>
+      ) : categoryGroups.length === 0 && hasActiveFilter ? (
+        <div
+          style={{
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "40px 24px",
+            gap: "12px",
+            border: "1px dashed var(--ui-border)",
+            borderRadius: "var(--card-radius-list)",
+          }}
+        >
+          <span
+            className="material-symbols-rounded"
+            style={{ fontSize: "var(--text-section)", color: "var(--ui-text-2)" }}
+          >
+            filter_alt_off
+          </span>
+          <p
+            style={{
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-secondary)",
+              fontWeight: 500,
+              color: "var(--ui-text-2)",
+              margin: 0,
+              textAlign: "center",
+            }}
+          >
+            No tokens match these filters
+          </p>
+          <p
+            style={{
+              fontFamily: "var(--font-lora)",
+              fontSize: "var(--text-secondary)",
+              color: "var(--ui-text-2)",
+              margin: 0,
+              textAlign: "center",
+              maxWidth: "400px",
+            }}
+          >
+            Try clearing or adjusting your filters above.
+          </p>
+        </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
           {categoryGroups.map(({ cat, sectionTokens }) => (
             <PageSection key={cat} title={cat} borderBottom={false}>
               <CategoryTokenList
                 tokens={sectionTokens}
-                relationships={relationships}
+                relationships={matchingRelationships}
                 onSelect={(t) => setSelectedToken(t)}
               />
             </PageSection>
