@@ -16,6 +16,10 @@ import BrandProfileTab from "@/components/BrandProfileTab";
 import PageHeader from "@/components/PageHeader";
 import { BRAND } from "@/constants/brand";
 import { TOKEN_IMPORT_OPTIONS, type TokenImportOptionId } from "@/lib/tokenImportOptions";
+import { type Relationship, RELATIONSHIP_LABELS } from "@/components/ui";
+import { COMPOSITION_CATEGORIES } from "@/components/CompositionTab";
+import FilterControl from "@/components/FilterControl";
+import { SECTION_HEADER, DIVIDER, menuItemStyle } from "@/lib/styles";
 
 type ActiveTab = "tokens" | "composition" | "design-profile";
 
@@ -1400,6 +1404,12 @@ function TokenTableView({
 
 // ── Main page ─────────────────────────────────────────────────────────────────
 
+function toggle<T>(set: Set<T>, val: T): Set<T> {
+  const next = new Set(set);
+  next.has(val) ? next.delete(val) : next.add(val);
+  return next;
+}
+
 const VALID_TABS = ["tokens", "composition", "design-profile"] as const;
 
 function MemoryTabPage() {
@@ -1412,6 +1422,9 @@ function MemoryTabPage() {
   const { projectId } = useProject();
 
   const [compAddTriggered, setCompAddTriggered] = useState(false);
+  const [compRelTypes, setCompRelTypes] = useState<Set<Relationship>>(new Set());
+  const [compConfidences, setCompConfidences] = useState<Set<"high" | "medium" | "low">>(new Set());
+  const [compCategories, setCompCategories] = useState<Set<string>>(new Set());
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
@@ -1912,6 +1925,62 @@ function MemoryTabPage() {
                 );
               })()}
             </div>
+          ) : tab === "composition" ? (
+            <FilterControl activeCount={compRelTypes.size + compConfidences.size + compCategories.size}>
+              <p style={SECTION_HEADER}>Relationship</p>
+              {(["works_well_with", "doesnt_work_with", "derived_from"] as const).map((rel) => {
+                const checked = compRelTypes.has(rel);
+                return (
+                  <button
+                    key={rel}
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={checked}
+                    onClick={() => setCompRelTypes((prev) => toggle(prev, rel))}
+                    style={menuItemStyle(checked)}
+                  >
+                    <input type="checkbox" checked={checked} readOnly tabIndex={-1} style={{ accentColor: "var(--primary-500)", pointerEvents: "none", flexShrink: 0 }} />
+                    <span style={{ flex: 1 }}>{RELATIONSHIP_LABELS[rel]}</span>
+                  </button>
+                );
+              })}
+              <div style={DIVIDER} />
+              <p style={SECTION_HEADER}>Confidence</p>
+              {(["high", "medium", "low"] as const).map((conf) => {
+                const checked = compConfidences.has(conf);
+                return (
+                  <button
+                    key={conf}
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={checked}
+                    onClick={() => setCompConfidences((prev) => toggle(prev, conf))}
+                    style={menuItemStyle(checked)}
+                  >
+                    <input type="checkbox" checked={checked} readOnly tabIndex={-1} style={{ accentColor: "var(--primary-500)", pointerEvents: "none", flexShrink: 0 }} />
+                    <span style={{ flex: 1 }}>{conf.charAt(0).toUpperCase() + conf.slice(1)}</span>
+                  </button>
+                );
+              })}
+              <div style={DIVIDER} />
+              <p style={SECTION_HEADER}>Category</p>
+              {COMPOSITION_CATEGORIES.map((cat) => {
+                const checked = compCategories.has(cat);
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={checked}
+                    onClick={() => setCompCategories((prev) => toggle(prev, cat))}
+                    style={menuItemStyle(checked)}
+                  >
+                    <input type="checkbox" checked={checked} readOnly tabIndex={-1} style={{ accentColor: "var(--primary-500)", pointerEvents: "none", flexShrink: 0 }} />
+                    <span style={{ flex: 1 }}>{cat}</span>
+                  </button>
+                );
+              })}
+            </FilterControl>
           ) : undefined
         }
         actionSlot={
@@ -2001,6 +2070,9 @@ function MemoryTabPage() {
             addTriggered={compAddTriggered}
             onAddHandled={() => setCompAddTriggered(false)}
             showToast={showToast}
+            filterRelationshipTypes={compRelTypes}
+            filterConfidences={compConfidences}
+            filterCategories={compCategories}
           />
         </div>
       )}

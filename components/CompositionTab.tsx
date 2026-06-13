@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Button, IconButton, MetaChip, PageSection, Table, type Column } from "@/components/ui";
+import { Button, IconButton, MetaChip, PageSection, Table, type Column, type Relationship } from "@/components/ui";
 import { ColorCard } from "@/components/ui/ColorTokenGrid";
 
 // ── Font detection constants ──────────────────────────────────────────────────
@@ -1230,7 +1230,7 @@ function TokenRelationshipView({
 
 // ── Category grouping ─────────────────────────────────────────────────────────
 
-const COMPOSITION_CATEGORIES = ["Typography", "Colors", "Size", "Spacing", "Radius", "Other"] as const;
+export const COMPOSITION_CATEGORIES = ["Typography", "Colors", "Size", "Spacing", "Radius", "Other"] as const;
 
 function parsePx(v: string): number {
   const n = parseFloat(v);
@@ -1544,11 +1544,17 @@ export function CompositionTab({
   addTriggered,
   onAddHandled,
   showToast,
+  filterRelationshipTypes,
+  filterConfidences,
+  filterCategories,
 }: {
   projectId: string;
   addTriggered: boolean;
   onAddHandled: () => void;
   showToast: (msg: string) => void;
+  filterRelationshipTypes?: Set<Relationship>;
+  filterConfidences?: Set<"high" | "medium" | "low">;
+  filterCategories?: Set<string>;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -1712,6 +1718,16 @@ export function CompositionTab({
     (s) => s.sourceToken !== null && s.targetToken !== null
   );
 
+  const filteredSaved = validSavedSuggestions.filter((s) => {
+    const relOk = !filterRelationshipTypes?.size || filterRelationshipTypes.has(s.relationshipType);
+    const confOk = !filterConfidences?.size || filterConfidences.has(s.confidence);
+    const catOk =
+      !filterCategories?.size ||
+      filterCategories.has(s.sourceToken!.category) ||
+      filterCategories.has(s.targetToken!.category);
+    return relOk && confOk && catOk;
+  });
+
   async function handleReviewComplete() {
     setReviewMode(false);
     await refetchPendingSuggestions();
@@ -1765,7 +1781,7 @@ export function CompositionTab({
         onStartReview={() => setReviewMode(true)}
       />
 
-      <SavedSuggestionsTable suggestions={validSavedSuggestions} onAct={handleSavedAction} />
+      <SavedSuggestionsTable suggestions={filteredSaved} onAct={handleSavedAction} />
 
       {tokens.length === 0 ? (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", gap: "12px", border: "1px dashed var(--ui-border)", borderRadius: "var(--card-radius-list)" }}>
