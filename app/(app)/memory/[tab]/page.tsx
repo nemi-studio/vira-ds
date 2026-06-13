@@ -19,7 +19,8 @@ import { TOKEN_IMPORT_OPTIONS, type TokenImportOptionId } from "@/lib/tokenImpor
 import { type Relationship, RELATIONSHIP_LABELS } from "@/components/ui";
 import { COMPOSITION_CATEGORIES } from "@/components/CompositionTab";
 import FilterControl from "@/components/FilterControl";
-import { SECTION_HEADER, DIVIDER, menuItemStyle } from "@/lib/styles";
+import { SECTION_HEADER, DIVIDER, menuItemStyle, CLEAR_ITEM } from "@/lib/styles";
+import { CATEGORY_ICONS, RELATIONSHIP_ICONS } from "@/constants/categoryIcons";
 
 type ActiveTab = "tokens" | "composition" | "design-profile";
 
@@ -1938,7 +1939,17 @@ function MemoryTabPage() {
                     onClick={() => setCompRelTypes((prev) => toggle(prev, rel))}
                     style={menuItemStyle(checked)}
                   >
-                    <input type="checkbox" checked={checked} readOnly tabIndex={-1} style={{ accentColor: "var(--primary-500)", pointerEvents: "none", flexShrink: 0 }} />
+                    <span
+                      className="material-symbols-rounded"
+                      style={{
+                        fontVariationSettings: checked ? "'FILL' 1" : "'FILL' 0",
+                        fontSize: "var(--text-body)",
+                        transition: "font-variation-settings 150ms ease",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {RELATIONSHIP_ICONS[rel]}
+                    </span>
                     <span style={{ flex: 1 }}>{RELATIONSHIP_LABELS[rel]}</span>
                   </button>
                 );
@@ -1956,11 +1967,33 @@ function MemoryTabPage() {
                     onClick={() => setCompCategories((prev) => toggle(prev, cat))}
                     style={menuItemStyle(checked)}
                   >
-                    <input type="checkbox" checked={checked} readOnly tabIndex={-1} style={{ accentColor: "var(--primary-500)", pointerEvents: "none", flexShrink: 0 }} />
+                    <span
+                      className="material-symbols-rounded"
+                      style={{
+                        fontVariationSettings: checked ? "'FILL' 1" : "'FILL' 0",
+                        fontSize: "var(--text-body)",
+                        transition: "font-variation-settings 150ms ease",
+                        flexShrink: 0,
+                      }}
+                    >
+                      {CATEGORY_ICONS[cat] ?? "adjust"}
+                    </span>
                     <span style={{ flex: 1 }}>{cat}</span>
                   </button>
                 );
               })}
+              {(compRelTypes.size + compCategories.size) > 0 && (
+                <button
+                  type="button"
+                  style={CLEAR_ITEM}
+                  onClick={() => {
+                    setCompRelTypes(new Set());
+                    setCompCategories(new Set());
+                  }}
+                >
+                  Clear filters
+                </button>
+              )}
             </FilterControl>
           ) : undefined
         }
