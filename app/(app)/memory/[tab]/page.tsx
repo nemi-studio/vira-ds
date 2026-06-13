@@ -1423,7 +1423,6 @@ function MemoryTabPage() {
 
   const [compAddTriggered, setCompAddTriggered] = useState(false);
   const [compRelTypes, setCompRelTypes] = useState<Set<Relationship>>(new Set());
-  const [compConfidences, setCompConfidences] = useState<Set<"high" | "medium" | "low">>(new Set());
   const [compCategories, setCompCategories] = useState<Set<string>>(new Set());
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
@@ -1926,7 +1925,7 @@ function MemoryTabPage() {
               })()}
             </div>
           ) : tab === "composition" ? (
-            <FilterControl activeCount={compRelTypes.size + compConfidences.size + compCategories.size}>
+            <FilterControl activeCount={compRelTypes.size + compCategories.size}>
               <p style={SECTION_HEADER}>Relationship</p>
               {(["works_well_with", "doesnt_work_with", "derived_from"] as const).map((rel) => {
                 const checked = compRelTypes.has(rel);
@@ -1941,24 +1940,6 @@ function MemoryTabPage() {
                   >
                     <input type="checkbox" checked={checked} readOnly tabIndex={-1} style={{ accentColor: "var(--primary-500)", pointerEvents: "none", flexShrink: 0 }} />
                     <span style={{ flex: 1 }}>{RELATIONSHIP_LABELS[rel]}</span>
-                  </button>
-                );
-              })}
-              <div style={DIVIDER} />
-              <p style={SECTION_HEADER}>Confidence</p>
-              {(["high", "medium", "low"] as const).map((conf) => {
-                const checked = compConfidences.has(conf);
-                return (
-                  <button
-                    key={conf}
-                    type="button"
-                    role="menuitemcheckbox"
-                    aria-checked={checked}
-                    onClick={() => setCompConfidences((prev) => toggle(prev, conf))}
-                    style={menuItemStyle(checked)}
-                  >
-                    <input type="checkbox" checked={checked} readOnly tabIndex={-1} style={{ accentColor: "var(--primary-500)", pointerEvents: "none", flexShrink: 0 }} />
-                    <span style={{ flex: 1 }}>{conf.charAt(0).toUpperCase() + conf.slice(1)}</span>
                   </button>
                 );
               })}
@@ -2071,7 +2052,6 @@ function MemoryTabPage() {
             onAddHandled={() => setCompAddTriggered(false)}
             showToast={showToast}
             filterRelationshipTypes={compRelTypes}
-            filterConfidences={compConfidences}
             filterCategories={compCategories}
           />
         </div>

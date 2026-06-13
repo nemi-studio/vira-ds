@@ -1545,7 +1545,6 @@ export function CompositionTab({
   onAddHandled,
   showToast,
   filterRelationshipTypes,
-  filterConfidences,
   filterCategories,
 }: {
   projectId: string;
@@ -1553,7 +1552,6 @@ export function CompositionTab({
   onAddHandled: () => void;
   showToast: (msg: string) => void;
   filterRelationshipTypes?: Set<Relationship>;
-  filterConfidences?: Set<"high" | "medium" | "low">;
   filterCategories?: Set<string>;
 }) {
   const searchParams = useSearchParams();
@@ -1718,16 +1716,6 @@ export function CompositionTab({
     (s) => s.sourceToken !== null && s.targetToken !== null
   );
 
-  const filteredSaved = validSavedSuggestions.filter((s) => {
-    const relOk = !filterRelationshipTypes?.size || filterRelationshipTypes.has(s.relationshipType);
-    const confOk = !filterConfidences?.size || filterConfidences.has(s.confidence);
-    const catOk =
-      !filterCategories?.size ||
-      filterCategories.has(s.sourceToken!.category) ||
-      filterCategories.has(s.targetToken!.category);
-    return relOk && confOk && catOk;
-  });
-
   async function handleReviewComplete() {
     setReviewMode(false);
     await refetchPendingSuggestions();
@@ -1766,12 +1754,25 @@ export function CompositionTab({
   }
 
   // ── Overview ──
-  const categoryGroups = COMPOSITION_CATEGORIES.map((cat) => ({
-    cat,
-    sectionTokens: cat === "Other"
-      ? tokens.filter((t) => !["Typography", "Colors", "Size", "Spacing", "Radius"].includes(t.category))
-      : tokens.filter((t) => t.category === cat),
-  })).filter(({ sectionTokens }) => sectionTokens.length > 0);
+  const matchedTokenIds = !filterRelationshipTypes?.size
+    ? null
+    : new Set(
+        relationships
+          .filter((r) => filterRelationshipTypes.has(r.relationshipType))
+          .flatMap((r) => [r.sourceTokenId, r.targetTokenId])
+      );
+
+  const categoryGroups = COMPOSITION_CATEGORIES
+    .filter((cat) => !filterCategories?.size || filterCategories.has(cat))
+    .map((cat) => ({
+      cat,
+      sectionTokens: (
+        cat === "Other"
+          ? tokens.filter((t) => !["Typography", "Colors", "Size", "Spacing", "Radius"].includes(t.category))
+          : tokens.filter((t) => t.category === cat)
+      ).filter((t) => matchedTokenIds === null || matchedTokenIds.has(t._id)),
+    }))
+    .filter(({ sectionTokens }) => sectionTokens.length > 0);
 
   return (
     <div style={{ padding: "var(--1-5, 24px)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
@@ -1781,7 +1782,7 @@ export function CompositionTab({
         onStartReview={() => setReviewMode(true)}
       />
 
-      <SavedSuggestionsTable suggestions={filteredSaved} onAct={handleSavedAction} />
+      <SavedSuggestionsTable suggestions={validSavedSuggestions} onAct={handleSavedAction} />
 
       {tokens.length === 0 ? (
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "40px 24px", gap: "12px", border: "1px dashed var(--ui-border)", borderRadius: "var(--card-radius-list)" }}>
