@@ -20,7 +20,7 @@ export type Column<T> =
   | { type: "tone";       key: string; header?: string; width?: string;                                    value: (row: T) => { tone: Tone; label?: string } }
   | { type: "label";      key: string; header?: string; width?: string; accent?: boolean;                  value: (row: T) => string }
   | { type: "code";       key: string; header?: string; width?: string;                                    value: (row: T) => string }
-  | { type: "custom";     key: string; header?: string; width?: string; align?: "left" | "right";         render: (row: T) => ReactNode };
+  | { type: "custom";     key: string; header?: string; width?: string; align?: "left" | "right" | "center"; render: (row: T) => ReactNode };
 
 export type TableProps<T> = {
   columns: Column<T>[];
@@ -52,7 +52,7 @@ function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function cellAlign<T,>(col: Column<T>): "left" | "right" {
+function cellAlign<T,>(col: Column<T>): "left" | "right" | "center" {
   if (col.type === "custom") return col.align ?? "left";
   if (col.type === "score" || col.type === "count") return "right";
   return "left";
@@ -239,7 +239,10 @@ function TableRow<T,>({
             minWidth: 0,
             display: "flex",
             alignItems: "center",
-            justifyContent: cellAlign(col) === "right" ? "flex-end" : "flex-start",
+            justifyContent:
+              cellAlign(col) === "right"  ? "flex-end" :
+              cellAlign(col) === "center" ? "center" :
+              "flex-start",
           }}
         >
           {renderCell(col, row, textSize)}

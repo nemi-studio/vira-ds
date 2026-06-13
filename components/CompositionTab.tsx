@@ -1476,28 +1476,28 @@ function SavedSuggestionsTable({
       type: "custom",
       key: "source",
       header: "Source",
-      align: "left",
+      align: "center",
       render: (s) => <TokenSwatchChip token={s.sourceToken} />,
     },
     {
       type: "custom",
       key: "relationship",
       header: "Relationship",
-      align: "left",
+      align: "center",
       render: (s) => <MetaChip variant="relationship" relationship={s.relationshipType} />,
     },
     {
       type: "custom",
       key: "target",
       header: "Target",
-      align: "left",
+      align: "center",
       render: (s) => <TokenSwatchChip token={s.targetToken} />,
     },
     {
       type: "custom",
       key: "status",
       header: "Status",
-      align: "left",
+      align: "center",
       render: () => (
         <span style={{
           fontFamily: "var(--font-jakarta)",
