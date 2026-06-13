@@ -265,7 +265,7 @@
   --relationship-positive-subtle: var(--primary-100);
   --relationship-negative:        #C0392B;              /* doesn't work with — warm red */
   --relationship-negative-subtle: rgba(192, 57, 43, 0.08);
-  --relationship-neutral:         var(--neutral-400);   /* derived from — neutral grey */
+  --relationship-neutral:         var(--neutral-800);   /* derived from — neutral grey */
   --relationship-neutral-subtle:  var(--neutral-100);
 
   /* Confidence levels */
@@ -364,6 +364,7 @@
   --relationship-negative-subtle: rgba(231, 76, 60, 0.15);
   --relationship-positive-subtle: color-mix(in srgb, var(--primary-500) 15%, transparent);
   --relationship-neutral-subtle:  color-mix(in srgb, var(--neutral-400) 15%, transparent);
+  --relationship-neutral:         var(--neutral-300);
   --confidence-high-subtle:       color-mix(in srgb, var(--primary-500) 15%, transparent);
   --confidence-medium-subtle:     rgba(230, 126, 34, 0.15);
   --confidence-low-subtle:        color-mix(in srgb, var(--neutral-400) 15%, transparent);
