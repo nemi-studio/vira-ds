@@ -6,7 +6,7 @@ import { useParams, notFound } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
-import { Button, Chip, IconButton, Input, MenuPopover, PageSection, Table } from "@/components/ui";
+import { Button, Chip, Input, MenuPopover, PageSection, Table } from "@/components/ui";
 import type { Column } from "@/components/ui";
 import { ColorCard, ColorGroupedSection } from "@/components/ui/ColorTokenGrid";
 import GitHubImportModal from "@/components/GitHubImportModal";
@@ -1404,6 +1404,78 @@ function toggle<T>(set: Set<T>, val: T): Set<T> {
 
 const VALID_TABS = ["tokens", "composition", "design-profile"] as const;
 
+function ManagePopoverContent({
+  close,
+  selectedCount,
+  onAddOption,
+  onDeleteSelected,
+  onDeleteAll,
+}: {
+  close: () => void;
+  selectedCount: number;
+  onAddOption: (id: TokenImportOptionId) => void;
+  onDeleteSelected: () => void;
+  onDeleteAll: () => void;
+}) {
+  const [submenu, setSubmenu] = useState<"root" | "add">("root");
+
+  if (submenu === "add") {
+    return (
+      <>
+        <button type="button" onClick={() => setSubmenu("root")} style={menuItemStyle(false)}>
+          <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)", flexShrink: 0 }}>
+            arrow_back
+          </span>
+          <span style={{ flex: 1 }}>Add tokens</span>
+        </button>
+        <div style={DIVIDER} />
+        {TOKEN_IMPORT_OPTIONS.map((option) => (
+          <button
+            key={option.id}
+            type="button"
+            onClick={() => { close(); onAddOption(option.id); }}
+            style={menuItemStyle(false)}
+          >
+            {option.label}
+          </button>
+        ))}
+      </>
+    );
+  }
+
+  return (
+    <>
+      <button type="button" onClick={() => setSubmenu("add")} style={menuItemStyle(false)}>
+        <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)", flexShrink: 0 }}>
+          add
+        </span>
+        <span style={{ flex: 1 }}>Add tokens</span>
+        <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)", color: "var(--ui-text-2)", flexShrink: 0 }}>
+          chevron_right
+        </span>
+      </button>
+      {selectedCount > 0 && (
+        <button
+          type="button"
+          onClick={() => { close(); onDeleteSelected(); }}
+          style={{ ...menuItemStyle(false), color: "var(--color-destructive)" }}
+        >
+          <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)", flexShrink: 0 }}>delete</span>
+          <span style={{ flex: 1 }}>Delete selected ({selectedCount})</span>
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => { close(); onDeleteAll(); }}
+        style={{ ...menuItemStyle(false), color: "var(--color-destructive)" }}
+      >
+        <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)", flexShrink: 0 }}>delete</span>
+        <span style={{ flex: 1 }}>Delete all tokens</span>
+      </button>
+    </>
+  );
+}
+
 function MemoryTabPage() {
   const params = useParams<{ tab: string }>();
   const tab = params.tab;
@@ -1433,11 +1505,13 @@ function MemoryTabPage() {
   const [bulkText, setBulkText] = useState("");
   const [filterText, setFilterText] = useState("");
   const [activeCategories, setActiveCategories] = useState<Set<string>>(new Set());
-  const [tokensView, setTokensView] = useState<"grid" | "list">(() => {
-    if (typeof window === "undefined") return "grid";
+  const [tokensView, setTokensView] = useState<"grid" | "list">("grid");
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     const stored = window.localStorage.getItem("vira:tokensView");
-    return stored === "grid" || stored === "list" ? stored : "grid";
-  });
+    if (stored === "grid" || stored === "list") setTokensView(stored);
+  }, []);
 
   useEffect(() => {
     if (projectId) fetchRules();
@@ -1668,6 +1742,45 @@ function MemoryTabPage() {
                   Clear filters
                 </button>
               )}
+              <div style={DIVIDER} />
+              <p style={SECTION_HEADER}>View</p>
+              <div style={{ display: "flex", gap: "var(--0-25)", padding: "var(--0-25) var(--0-75)" }}>
+                {(["grid", "list"] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setTokensView(v)}
+                    aria-pressed={tokensView === v}
+                    style={{
+                      flex: 1,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: "var(--0-5)",
+                      padding: "var(--0-5)",
+                      background: tokensView === v ? "var(--ui-fill-3)" : "transparent",
+                      border: "1px solid var(--ui-border)",
+                      borderRadius: "var(--radius-sm)",
+                      cursor: "pointer",
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-small)",
+                      color: "var(--ui-text-1)",
+                    }}
+                  >
+                    <span
+                      className="material-symbols-rounded"
+                      style={{
+                        fontVariationSettings: tokensView === v ? "'FILL' 1" : "'FILL' 0",
+                        fontSize: "var(--text-body)",
+                        transition: "font-variation-settings 150ms ease",
+                      }}
+                    >
+                      {v === "grid" ? "grid_view" : "table_rows"}
+                    </span>
+                    {v === "grid" ? "Grid" : "List"}
+                  </button>
+                ))}
+              </div>
             </FilterControl>
           ) : tab === "composition" ? (
             <FilterControl activeCount={compRelTypes.size + compCategories.size}>
@@ -1743,113 +1856,45 @@ function MemoryTabPage() {
         }
         actionSlot={
           tab === "tokens" ? (
-            <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
-              {/* VIEW toggle */}
-              <IconButton
-                icon="grid_view"
-                selected={tokensView === "grid"}
-                onClick={() => setTokensView("grid")}
-                title="Grid view"
-              />
-              <IconButton
-                icon="table_rows"
-                selected={tokensView === "list"}
-                onClick={() => setTokensView("list")}
-                title="List view"
-              />
-
-              {/* MANAGE overflow */}
-              <MenuPopover
-                align="right"
-                trigger={({ toggle: toggleMenu }) => (
-                  <IconButton icon="more_horiz" onClick={toggleMenu} title="More actions" />
-                )}
-              >
-                {({ close }) => (
-                  <>
-                    {selectedRules.size > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => { close(); deleteSelected(); }}
-                        style={{ ...menuItemStyle(false), color: "var(--color-destructive)" }}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                      >
-                        <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)", flexShrink: 0 }}>
-                          delete
-                        </span>
-                        <span style={{ flex: 1 }}>Delete selected ({selectedRules.size})</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => { close(); deleteAll(); }}
-                      style={{ ...menuItemStyle(false), color: "var(--color-destructive)" }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                    >
-                      <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)", flexShrink: 0 }}>
-                        delete
-                      </span>
-                      <span style={{ flex: 1 }}>Delete all tokens</span>
-                    </button>
-                  </>
-                )}
-              </MenuPopover>
-
-              {/* Add token */}
-              <MenuPopover
-                align="right"
-                minWidth={160}
-                trigger={({ toggle: toggleMenu }) => (
-                  <button
-                    type="button"
-                    onClick={toggleMenu}
-                    style={{
-                      display: "inline-flex",
-                      alignItems: "center",
-                      gap: "var(--0-5)",
-                      background: "var(--ui-fill-2)",
-                      border: "1px solid var(--ui-border)",
-                      borderRadius: "var(--radius-pill)",
-                      padding: "var(--0-25) var(--0-75)",
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-small)",
-                      color: "var(--ui-text-1)",
-                      cursor: "pointer",
-                    }}
+            <MenuPopover
+              align="right"
+              trigger={({ open, toggle: toggleMenu }) => (
+                <button
+                  type="button"
+                  onClick={toggleMenu}
+                  aria-label="Manage tokens"
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    background: open ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
+                    border: "1px solid var(--ui-border)",
+                    borderRadius: "var(--radius-md)",
+                    width: 30,
+                    height: 30,
+                    cursor: "pointer",
+                    color: "var(--ui-text-1)",
+                  }}
+                >
+                  <span
+                    className="material-symbols-rounded"
+                    style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
                   >
-                    <span
-                      className="material-symbols-rounded"
-                      style={{
-                        fontVariationSettings: "'FILL' 0",
-                        fontSize: "var(--text-body)",
-                      }}
-                    >
-                      add
-                    </span>
-                    Add token
-                  </button>
-                )}
-              >
-                {({ close }) => (
-                  <>
-                    {TOKEN_IMPORT_OPTIONS.map((option) => (
-                      <button
-                        key={option.id}
-                        type="button"
-                        onClick={() => { close(); handleImportOption(option.id); }}
-                        style={menuItemStyle(false)}
-                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
-                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
-                      >
-                        {option.label}
-                      </button>
-                    ))}
-                  </>
-                )}
-              </MenuPopover>
-            </div>
+                    widgets
+                  </span>
+                </button>
+              )}
+            >
+              {({ close }) => (
+                <ManagePopoverContent
+                  close={close}
+                  selectedCount={selectedRules.size}
+                  onAddOption={handleImportOption}
+                  onDeleteSelected={deleteSelected}
+                  onDeleteAll={deleteAll}
+                />
+              )}
+            </MenuPopover>
           ) : undefined
         }
       />
