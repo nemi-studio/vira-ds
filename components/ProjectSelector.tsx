@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
 import type { Project } from "@/types/project";
+import { Chip, NavIcon } from "@/components/ui";
 
 export default function ProjectSelector() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -86,7 +87,7 @@ export default function ProjectSelector() {
   const currentProject = projects.find(p => p._id === currentProjectId);
 
   if (loading) {
-    return <div className="h-10 w-full bg-vira-neutral-100 dark:bg-zinc-800 rounded-lg animate-pulse" />;
+    return <div className="h-10 w-full animate-pulse" style={{ background: "var(--ui-fill-3)", borderRadius: "var(--radius-sm)" }} />;
   }
 
   if (projects.length === 0 || !currentProject) {
@@ -97,63 +98,98 @@ export default function ProjectSelector() {
     <div className="relative">
       <button
         onClick={() => setShowDropdown(!showDropdown)}
-        className="flex items-center justify-between w-full px-3 py-2
-          bg-vira-neutral-100 dark:bg-zinc-800
-          hover:bg-vira-neutral-200 dark:hover:bg-zinc-700
-          border border-vira-neutral-200 dark:border-white/10
-          transition-colors"
-        style={{ borderRadius: "var(--radius-sm)" }}
+        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+        onMouseLeave={(e) => { e.currentTarget.style.background = "var(--ui-fill-2)"; }}
+        className="flex items-center justify-between w-full"
+        style={{
+          padding: "var(--0-5) var(--0-75)",
+          background: "var(--ui-fill-2)",
+          border: "1px solid var(--ui-border)",
+          borderRadius: "var(--radius-sm)",
+          cursor: "pointer",
+          transition: "background 120ms ease",
+        }}
       >
-        <span style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", fontWeight: 500 }} className="truncate">
+        <span className="truncate" style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)" }}>
           {currentProject.name}
         </span>
-        <svg className="w-4 h-4 text-vira-neutral-600 dark:text-zinc-400 shrink-0 ml-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-        </svg>
+        <span style={{ display: "inline-flex", color: "var(--ui-text-2)", flexShrink: 0 }}>
+          <NavIcon iconName="expand_more" isActive={false} size={16} />
+        </span>
       </button>
 
       {showDropdown && (
         <>
           <div className="fixed inset-0 z-10" onClick={() => setShowDropdown(false)} />
-          <div className="absolute top-full left-0 mt-2 w-full bg-white dark:bg-zinc-900
-            border border-vira-neutral-200 dark:border-white/10 z-20 overflow-hidden"
-            style={{ borderRadius: "var(--radius-sm)" }}>
-            <div className="p-2 space-y-1 max-h-64 overflow-y-auto">
-              {projects.map((project) => (
-                <button
-                  key={project._id}
-                  onClick={() => switchProject(project._id)}
-                  className={`w-full text-left px-3 py-2 rounded-lg transition-colors ${
-                    project._id === currentProjectId
-                      ? "bg-vira-primary-50 dark:bg-vira-primary-500/10"
-                      : "hover:bg-vira-neutral-50 dark:hover:bg-zinc-800"
-                  }`}
-                  style={{
-                    fontSize: "var(--text-secondary)",
-                    fontWeight: project._id === currentProjectId ? 600 : 400,
-                    color: project._id === currentProjectId ? "var(--primary-500)" : "var(--ui-text-1)",
-                  }}
-                >
-                  <div className="flex items-center justify-between">
-                    <span style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-body)", fontWeight: 500, color: "var(--ui-text-1)" }} className="truncate">{project.name}</span>
-                    {project.isDefault && (
-                      <span className="shrink-0 ml-2" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>Default</span>
-                    )}
-                  </div>
-                </button>
-              ))}
+          <div
+            className="absolute top-full left-0 w-full z-20 overflow-hidden"
+            style={{
+              marginTop: "var(--0-5)",
+              background: "var(--ui-fill-1)",
+              border: "1px solid var(--ui-border)",
+              borderRadius: "var(--radius-sm)",
+              boxShadow: "var(--shadow-popover)",
+            }}
+          >
+            <div className="max-h-64 overflow-y-auto" style={{ padding: "var(--0-25)" }}>
+              {projects.map((project) => {
+                const isActive = project._id === currentProjectId;
+                return (
+                  <button
+                    key={project._id}
+                    onClick={() => switchProject(project._id)}
+                    aria-current={isActive ? "page" : undefined}
+                    onMouseEnter={(e) => { if (!isActive) e.currentTarget.style.background = "var(--ui-fill-2)"; }}
+                    onMouseLeave={(e) => { if (!isActive) e.currentTarget.style.background = "transparent"; }}
+                    className="w-full"
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "var(--0-5)",
+                      padding: "var(--0-375) var(--0-5)",
+                      borderRadius: "var(--radius-sm)",
+                      background: isActive ? "var(--ui-fill-4)" : "transparent",
+                      border: "none",
+                      cursor: "pointer",
+                      textAlign: "left",
+                      transition: "background 120ms ease",
+                    }}
+                  >
+                    <span className="truncate" style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", fontWeight: 500, color: isActive ? "var(--ui-text-1)" : "var(--ui-text-2)" }}>
+                      {project.name}
+                    </span>
+                    {project.isDefault && <Chip variant="badge">Default</Chip>}
+                  </button>
+                );
+              })}
             </div>
-            
-            <div className="border-t border-vira-neutral-200 dark:border-white/10 p-2 space-y-1">
+
+            <div style={{ borderTop: "1px solid var(--ui-border)", padding: "var(--0-25)" }}>
               <button
-                onClick={() => {
-                  setShowDropdown(false);
-                  router.push("/account?section=projects");
+                onClick={() => { setShowDropdown(false); router.push("/account?section=projects"); }}
+                onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-2)"; }}
+                onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                className="w-full"
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "var(--0-5)",
+                  padding: "var(--0-375) var(--0-5)",
+                  borderRadius: "var(--radius-sm)",
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  textAlign: "left",
+                  color: "var(--primary-500)",
+                  fontFamily: "var(--font-lora)",
+                  fontSize: "var(--text-secondary)",
+                  fontWeight: 500,
+                  transition: "background 120ms ease",
                 }}
-                className="w-full text-left px-3 py-2 rounded-lg hover:bg-vira-neutral-50 dark:hover:bg-zinc-800 transition-colors"
-                style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--primary-500)" }}
               >
-                + New project
+                <span className="material-symbols-rounded" style={{ fontSize: 16, lineHeight: 1 }}>add</span>
+                New project
               </button>
             </div>
           </div>

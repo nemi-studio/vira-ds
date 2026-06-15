@@ -573,7 +573,7 @@ export default function Sidebar() {
       )}
 
       {/* ZONE 3 — Settings link (main only) + User row */}
-      <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "8px", flexShrink: 0 }}>
+      <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "var(--0-5)", flexShrink: 0 }}>
         {sidebarState === "main" && (
           <NavItem
             icon="settings"
