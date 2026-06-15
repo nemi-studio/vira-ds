@@ -649,7 +649,14 @@ function IntegrationsSection({
           ) : (
             <div className="space-y-2">
               {apiKeys.map((k) => (
-                <div key={k._id} className="flex items-center justify-between p-3 rounded-lg bg-vira-neutral-50 dark:bg-zinc-800 border border-vira-neutral-200 dark:border-white/10">
+                <div
+                  key={k._id}
+                  className="flex items-center justify-between p-3 rounded-lg"
+                  style={{
+                    background: "var(--ui-fill-2)",
+                    border: "1px solid var(--ui-border)",
+                  }}
+                >
                   <div className="flex-1 min-w-0">
                     <p style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>{k.name}</p>
                     <p style={{ fontSize: "var(--text-small)", fontFamily: "var(--font-jetbrains)", color: "var(--ui-text-2)" }}>{k.keyPreview}</p>
