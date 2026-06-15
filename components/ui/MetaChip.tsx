@@ -36,12 +36,24 @@ export const CONFIDENCE_CHIP: Record<Confidence, { color: string; bg: string; bo
   low:    { color: "var(--confidence-low)",    bg: "var(--confidence-low-subtle)",    border: "1px solid var(--confidence-low)" },
 };
 
+export type Category = "Colors" | "Typography" | "Size" | "Spacing" | "Radius" | "Other";
+
+export const CATEGORY_CHIP: Record<Category, { bg: string; color: string }> = {
+  Colors:     { bg: "var(--confidence-high-subtle)",   color: "var(--primary-500)" },
+  Typography: { bg: "var(--ui-fill-3)",                color: "var(--ui-text-2)" },
+  Size:       { bg: "var(--confidence-medium-subtle)", color: "var(--confidence-medium)" },
+  Spacing:    { bg: "var(--confidence-medium-subtle)", color: "var(--confidence-medium)" },
+  Radius:     { bg: "var(--ui-fill-3)",                color: "var(--ui-text-2)" },
+  Other:      { bg: "var(--ui-fill-3)",                color: "var(--ui-text-2)" },
+};
+
 type MetaChipProps =
   | { variant?: "default"; label: string; accent?: boolean }
   | { variant: "severity"; label: string; severity: Severity }
   | { variant: "tone";     label: string; tone: Tone }
   | { variant: "relationship"; relationship: Relationship; label?: string }
-  | { variant: "confidence"; confidence: Confidence; label?: string };
+  | { variant: "confidence"; confidence: Confidence; label?: string }
+  | { variant: "category"; category: Category; label?: string };
 
 export function MetaChip(props: MetaChipProps) {
   if (props.variant === "severity") {
@@ -117,6 +129,26 @@ export function MetaChip(props: MetaChipProps) {
         color,
         border,
         textTransform: "capitalize",
+        whiteSpace: "nowrap",
+        flexShrink: 0,
+      }}>
+        {label}
+      </span>
+    );
+  }
+
+  if (props.variant === "category") {
+    const { bg, color } = CATEGORY_CHIP[props.category] ?? CATEGORY_CHIP.Other;
+    const label = props.label ?? props.category;
+    return (
+      <span style={{
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-micro)",
+        fontWeight: 500,
+        padding: "2px 8px",
+        borderRadius: "var(--radius-pill)",
+        background: bg,
+        color,
         whiteSpace: "nowrap",
         flexShrink: 0,
       }}>

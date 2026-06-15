@@ -16,6 +16,7 @@ interface ButtonProps {
   children: React.ReactNode;
   className?: string;
   type?: "button" | "submit";
+  shape?: "default" | "pill";
 }
 
 const variantStyles: Record<ButtonVariant, React.CSSProperties> = {
@@ -83,6 +84,10 @@ const hoverStyles: Partial<Record<ButtonVariant, React.CSSProperties>> = {
   "text-danger": { background: "var(--color-destructive-subtle)" },
 };
 
+const PILL_HOVER: React.CSSProperties = {
+  background: "color-mix(in srgb, var(--ui-fill-1) 92%, var(--ui-text-1))",
+};
+
 export function Button({
   variant,
   size = "default",
@@ -94,11 +99,15 @@ export function Button({
   children,
   className,
   type = "button",
+  shape = "default",
 }: ButtonProps) {
   const [isHovered, setIsHovered] = useState(false);
   const isDisabled = disabled || loading;
+  const isPill = shape === "pill";
 
-  const hoverOverride = isHovered ? (hoverStyles[variant] ?? {}) : {};
+  const hoverOverride = isHovered
+    ? (isPill ? PILL_HOVER : (hoverStyles[variant] ?? {}))
+    : {};
 
   const baseStyle: React.CSSProperties = {
     display: "inline-flex",
@@ -116,6 +125,12 @@ export function Button({
     fontFamily: "var(--font-jakarta), system-ui, sans-serif",
     lineHeight: 1,
     ...variantStyles[variant],
+    ...(isPill && {
+      background: "var(--ui-fill-1)",
+      border: "1px solid var(--ui-border)",
+      padding: "var(--0-375) var(--0-75)",
+      borderRadius: "var(--radius-pill)",
+    }),
     ...hoverOverride,
   };
 

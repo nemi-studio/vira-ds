@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Button, Chip, IconButton, MetaChip, PageSection, Spinner, Table, type Column, type Relationship } from "@/components/ui";
+import { Button, Chip, CountBadge, IconButton, MetaChip, NotePill, PageSection, Spinner, Table, type Category, type Column, type Relationship } from "@/components/ui";
 import { ColorCard } from "@/components/ui/ColorTokenGrid";
 import { COMPOSITION_CATEGORIES } from "@/constants/categoryIcons";
 
@@ -517,28 +517,9 @@ function SuggestionReviewFlow({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-          <button
-            type="button"
-            onClick={onExit}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-              background: "var(--ui-fill-1)",
-              border: "1px solid var(--ui-border)",
-              borderRadius: "var(--radius-pill, 999px)",
-              padding: "6px 12px",
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-small)",
-              color: "var(--ui-text-2)",
-              cursor: "pointer",
-            }}
-          >
-            <span className="material-symbols-rounded" style={{ fontSize: 14 }}>
-              arrow_back
-            </span>
+          <Button variant="ghost" shape="pill" icon="arrow_back" onClick={onExit}>
             Overview
-          </button>
+          </Button>
         </div>
         <span
           style={{
@@ -646,44 +627,10 @@ function SuggestionReviewFlow({
               {(current!.accessibilityNote || current!.styleNote) && (
                 <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
                   {current!.accessibilityNote && (
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-secondary)",
-                        fontWeight: 500,
-                        padding: "var(--0-25) var(--0-5)",
-                        borderRadius: "999px",
-                        background: "var(--ui-fill-3)",
-                        color: "var(--ui-text-2)",
-                        whiteSpace: "normal",
-                      }}
-                    >
-                      <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1 }}>accessibility</span>
-                      {current!.accessibilityNote}
-                    </span>
+                    <NotePill icon="accessibility" text={current!.accessibilityNote} />
                   )}
                   {current!.styleNote && (
-                    <span
-                      style={{
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "4px",
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-secondary)",
-                        fontWeight: 500,
-                        padding: "var(--0-25) var(--0-5)",
-                        borderRadius: "999px",
-                        background: "var(--ui-fill-3)",
-                        color: "var(--ui-text-2)",
-                        whiteSpace: "normal",
-                      }}
-                    >
-                      <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1 }}>palette</span>
-                      {current!.styleNote}
-                    </span>
+                    <NotePill icon="palette" text={current!.styleNote} />
                   )}
                 </div>
               )}
@@ -1077,36 +1024,14 @@ function TokenRelationshipView({
     }
   }
 
-  // Category chip style
-  const catColors: Record<string, { bg: string; color: string }> = {
-    Colors:     { bg: "var(--confidence-high-subtle)",   color: "var(--primary-500)" },
-    Typography: { bg: "var(--ui-fill-3)",                color: "var(--ui-text-2)" },
-    Size:       { bg: "var(--confidence-medium-subtle)", color: "var(--confidence-medium)" },
-    Spacing:    { bg: "var(--confidence-medium-subtle)", color: "var(--confidence-medium)" },
-    Radius:     { bg: "var(--ui-fill-3)",                color: "var(--ui-text-2)" },
-    Other:      { bg: "var(--ui-fill-3)",                color: "var(--ui-text-2)" },
-  };
-  const catStyle = catColors[token.category] ?? catColors.Other;
-
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "var(--block-gap)", padding: "var(--1-5, 24px)" }}>
 
       {/* Back nav + Add button */}
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-        <button
-          type="button"
-          onClick={onBack}
-          style={{
-            display: "flex", alignItems: "center", gap: "var(--0-5)",
-            background: "var(--ui-fill-1)", border: "1px solid var(--ui-border)",
-            borderRadius: "var(--radius-pill)", padding: "6px 12px",
-            fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)",
-            color: "var(--ui-text-2)", cursor: "pointer",
-          }}
-        >
-          <span className="material-symbols-rounded" style={{ fontSize: 14 }}>arrow_back</span>
+        <Button variant="ghost" shape="pill" icon="arrow_back" onClick={onBack}>
           Overview
-        </button>
+        </Button>
         <Button variant="ghost" icon="add" iconPosition="left" onClick={() => setShowAddRel(true)}>
           Add relationship
         </Button>
@@ -1128,13 +1053,7 @@ function TokenRelationshipView({
         }}>
           {token.name}
         </span>
-        <span style={{
-          fontFamily: "var(--font-jakarta)", fontSize: "var(--text-micro)", fontWeight: 500,
-          padding: "2px 8px", borderRadius: "var(--radius-pill)",
-          background: catStyle.bg, color: catStyle.color, flexShrink: 0,
-        }}>
-          {token.category}
-        </span>
+        <MetaChip variant="category" category={token.category as Category} />
         {/* Thread origin node */}
         {groupedSections.length > 0 && (
           <span style={{
@@ -1330,17 +1249,7 @@ function TokenListRow({
       }}>
         {token.name}
       </span>
-      {relCount > 0 && (
-        <span style={{
-          fontFamily: "var(--font-jakarta)", fontSize: "var(--text-micro)", fontWeight: 600,
-          background: "var(--primary-500)", color: "var(--ui-fill-1)",
-          borderRadius: "var(--radius-pill)", padding: "1px 7px",
-          flexShrink: 0, lineHeight: "var(--line-height-ui)",
-          minWidth: "18px", textAlign: "center",
-        }}>
-          {relCount}
-        </span>
-      )}
+      <CountBadge value={relCount} />
     </div>
   );
 }
@@ -1393,16 +1302,10 @@ function SavedSuggestionExpanded({
       {(s.accessibilityNote || s.styleNote) && (
         <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
           {s.accessibilityNote && (
-            <span style={{ display: "inline-flex", alignItems: "flex-start", gap: "4px", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, padding: "var(--0-25) var(--0-5)", borderRadius: "var(--radius-pill)", background: "var(--ui-fill-3)", color: "var(--ui-text-2)", whiteSpace: "normal" }}>
-              <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>accessibility</span>
-              {s.accessibilityNote}
-            </span>
+            <NotePill icon="accessibility" text={s.accessibilityNote} />
           )}
           {s.styleNote && (
-            <span style={{ display: "inline-flex", alignItems: "flex-start", gap: "4px", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", fontWeight: 500, padding: "var(--0-25) var(--0-5)", borderRadius: "var(--radius-pill)", background: "var(--ui-fill-3)", color: "var(--ui-text-2)", whiteSpace: "normal" }}>
-              <span className="material-symbols-rounded" style={{ fontSize: 14, lineHeight: 1, flexShrink: 0, marginTop: 1 }}>palette</span>
-              {s.styleNote}
-            </span>
+            <NotePill icon="palette" text={s.styleNote} />
           )}
         </div>
       )}
