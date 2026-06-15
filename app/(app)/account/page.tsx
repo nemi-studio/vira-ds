@@ -33,6 +33,13 @@ const VALID_SECTIONS: ActiveSection[] = [
 type SetState<T> = Dispatch<SetStateAction<T>>;
 type RouterLike = { push: (href: string) => void };
 
+interface Project {
+  _id: string;
+  name: string;
+  description?: string;
+  isDefault: boolean;
+}
+
 
 // ── ProfileSection ────────────────────────────────────────────────────────────
 
@@ -218,7 +225,7 @@ function BillingSection({
   router,
 }: {
   subscription: any;
-  projects: any[];
+  projects: Project[];
   router: RouterLike;
 }) {
   const currentPlan = (subscription?.plan ?? "free") as "free" | "pro" | "enterprise";
@@ -275,10 +282,10 @@ function ProjectActionsMenu({
   onSetDefault,
   onDelete,
 }: {
-  project: any;
+  project: Project;
   activeMenu: string | null;
   setActiveMenu: SetState<string | null>;
-  onRename: (project: any) => void;
+  onRename: (project: Project) => void;
   onSetDefault: (id: string) => void;
   onDelete: (id: string, name: string) => void;
 }) {
@@ -398,7 +405,7 @@ function ProjectsSection({
   onUpgrade,
 }: {
   showSuccess: boolean;
-  projects: any[];
+  projects: Project[];
   loadingProjects: boolean;
   subscription: any;
   projectId: string | null | undefined;
@@ -424,7 +431,7 @@ function ProjectsSection({
   upgradeLoading: boolean;
   onUpgrade: () => void;
 }) {
-  const columns: Column<any>[] = [
+  const columns: Column<Project>[] = [
     {
       type: "custom",
       key: "name",
@@ -892,7 +899,7 @@ function AccountPageInner() {
   const [loadingGithub, setLoadingGithub] = useState(true);
 
   // Project state
-  const [projects, setProjects] = useState<any[]>([]);
+  const [projects, setProjects] = useState<Project[]>([]);
   const [loadingProjects, setLoadingProjects] = useState(true);
   const [subscription, setSubscription] = useState<any>(null);
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
