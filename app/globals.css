@@ -293,6 +293,7 @@
   --card-min-width: 280px;
   --icon-button-size: 32px;
   --block-gap: var(--2);              /* 32px */
+  --header-min-height: 56px;          /* PageHeader + Counsel header row height */
   --modal-padding: var(--1-5);        /* 24px */
   --modal-radius: 20px;
   --modal-max-height: 85vh;

@@ -26,6 +26,7 @@ export default function PageHeader({
       display: "flex",
       alignItems: "center",
       padding: "var(--0-75) var(--1-5)",
+      minHeight: "var(--header-min-height)",
       borderBottom: "1px solid var(--ui-border)",
       gap: "var(--0-5)",
       flexShrink: 0,

@@ -309,7 +309,7 @@ function SizeCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdit }
   const pct = max > min ? Math.max(4, ((px - min) / (max - min)) * 96 + 4) : 50;
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
-      <div style={{ padding: "var(--1)", flex: 1 }}>
+      <div style={{ padding: "var(--1)", flex: 1, minWidth: 0 }}>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
@@ -329,7 +329,7 @@ function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdi
   const pct = max > min ? Math.max(4, ((px - min) / (max - min)) * 96 + 4) : 50;
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
-      <div style={{ padding: "var(--1)", flex: 1 }}>
+      <div style={{ padding: "var(--1)", flex: 1, minWidth: 0 }}>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
@@ -354,7 +354,7 @@ function RadiusCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
   const px = Math.min(parsePx(rule.value), 32);
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
-      <div style={{ padding: "var(--1)", flex: 1 }}>
+      <div style={{ padding: "var(--1)", flex: 1, minWidth: 0 }}>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
@@ -388,7 +388,7 @@ function MotionCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
         ...({ "--m-dur": dur, "--m-ease": ease || "ease" } as React.CSSProperties),
       }}
     >
-      <div style={{ padding: "var(--1)", flex: 1 }}>
+      <div style={{ padding: "var(--1)", flex: 1, minWidth: 0 }}>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>
@@ -406,7 +406,7 @@ function MotionCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
 function OtherCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardProps) {
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
-      <div style={{ padding: "var(--1)", flex: 1 }}>
+      <div style={{ padding: "var(--1)", flex: 1, minWidth: 0 }}>
         <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
           {rule.name}
         </p>

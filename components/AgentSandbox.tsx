@@ -2012,63 +2012,30 @@ export function AgentSandbox() {
         {/* Header */}
         <div style={{
           width: "100%",
-          padding: "var(--1) var(--1-25)",
+          padding: "var(--0-75) var(--1-25)",
+          minHeight: "var(--header-min-height)",
           borderBottom: "1px solid var(--ui-border)",
           display: "flex",
           alignItems: "center",
           justifyContent: "space-between",
           flexShrink: 0,
-          borderTopLeftRadius: "var(--card-radius-metric)",
-          borderTopRightRadius: "var(--card-radius-metric)",
         }}>
           <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
             Counsel
           </h1>
           <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
-            <button
-              type="button"
+            <IconButton
+              variant="boxed"
+              icon="forum"
               onClick={() => setSessionsListOpen(true)}
-              aria-label="Chat history"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: "var(--ui-fill-2)",
-                border: "1px solid var(--ui-border)",
-                borderRadius: "var(--radius-md)",
-                width: "var(--icon-button-size)",
-                height: "var(--icon-button-size)",
-                cursor: "pointer",
-                color: "var(--ui-text-2)",
-                flexShrink: 0,
-              }}
-            >
-              <span
-                className="material-symbols-rounded"
-                style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
-              >
-                forum
-              </span>
-            </button>
-            <button
+              title="Chat history"
+            />
+            <IconButton
+              variant="boxed"
+              icon="chevron_right"
               onClick={togglePanel}
               title="Collapse panel (⌘\)"
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                justifyContent: "center",
-                background: "var(--ui-fill-2)",
-                border: "1px solid var(--ui-border)",
-                borderRadius: "var(--radius-md)",
-                width: "var(--icon-button-size)",
-                height: "var(--icon-button-size)",
-                cursor: "pointer",
-                color: "var(--ui-text-2)",
-                flexShrink: 0,
-              }}
-            >
-              <Icon name="chevron_right" size={16} />
-            </button>
+            />
           </div>
         </div>
 
