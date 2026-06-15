@@ -489,6 +489,37 @@ function ProjectsSection({
     },
   ];
 
+  const exportColumns: Column<Project>[] = [
+    {
+      type: "custom",
+      key: "name",
+      width: "minmax(0, 1fr)",
+      render: (project) => (
+        <div>
+          <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>
+            {project.name}
+          </span>
+          <p className="mt-0.5" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>
+            Audit history and compliance scores
+          </p>
+        </div>
+      ),
+    },
+    {
+      type: "custom",
+      key: "actions",
+      width: "auto",
+      align: "right",
+      render: (project) => (
+        <div style={{ display: "flex", gap: "var(--card-gap)", flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
+          <Button variant="ghost" size="sm" onClick={() => onExportPDF(project._id)}>Export as PDF</Button>
+          <Button variant="ghost" size="sm" onClick={() => onExportCSV(project._id)}>Export as CSV</Button>
+          <Button variant="ghost" size="sm" onClick={() => onCopyLink(project._id)}>Copy link</Button>
+        </div>
+      ),
+    },
+  ];
+
   return (
     <div style={{ maxWidth: "var(--settings-max-width)", margin: "0 auto", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       {showSuccess && (
@@ -536,21 +567,15 @@ function ProjectsSection({
 
       {/* Export */}
       {!loadingProjects && projects.length > 0 && (
-        <SettingsSection title="Export" description="Download or share your project data.">
-          {projects.map((project) => (
-            <SettingsRow
-              key={project._id}
-              label={`Pulse data${projects.length > 1 ? ` — ${project.name}` : ""}`}
-              description="Export audit history and compliance scores for this project."
-              action={
-                <div style={{ display: "flex", gap: "var(--card-gap)", flexShrink: 0, flexWrap: "wrap", justifyContent: "flex-end" }}>
-                  <Button variant="ghost" size="sm" onClick={() => onExportPDF(project._id)}>Export as PDF</Button>
-                  <Button variant="ghost" size="sm" onClick={() => onExportCSV(project._id)}>Export as CSV</Button>
-                  <Button variant="ghost" size="sm" onClick={() => onCopyLink(project._id)}>Copy link</Button>
-                </div>
-              }
-            />
-          ))}
+        <SettingsSection title="Export" description="Download or share your project data." flush>
+          <Table
+            variant="minimal"
+            density="comfortable"
+            columns={exportColumns}
+            rows={projects}
+            rowKey={(p) => p._id}
+            emptyState={{ headline: "No projects to export" }}
+          />
         </SettingsSection>
       )}
 

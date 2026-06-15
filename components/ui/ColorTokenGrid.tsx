@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Icon } from "@/components/Icon";
+import { IconButton } from "@/components/ui/IconButton";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -34,17 +34,6 @@ function getNamespacePrefix(name: string): string {
   if (second === -1) return name;
   return name.slice(0, second);
 }
-
-const ACTION_BTN: React.CSSProperties = {
-  background: "var(--ui-fill-3)",
-  border: "none",
-  borderRadius: "var(--radius-pill)",
-  padding: "var(--0-375)",
-  color: "var(--ui-text-2)",
-  cursor: "pointer",
-  display: "flex",
-  alignItems: "center",
-};
 
 // ── ColorCard ─────────────────────────────────────────────────────────────────
 
@@ -245,17 +234,21 @@ export function ColorCard({
           zIndex: 5,
         }}
       >
-        <button onClick={handleCopy} title={copied ? "Copied!" : "Copy"} style={ACTION_BTN}>
-          <Icon name={copied ? "check" : "content_copy"} size={14} />
-        </button>
+        <IconButton
+          shape="pill"
+          size="sm"
+          icon={copied ? "check" : "content_copy"}
+          onClick={handleCopy}
+          title={copied ? "Copied!" : "Copy"}
+        />
         {onEdit && (
-          <button
+          <IconButton
+            shape="pill"
+            size="sm"
+            icon="edit"
             onClick={(e) => { e.stopPropagation(); onEdit(); }}
             title="Edit token"
-            style={ACTION_BTN}
-          >
-            <Icon name="edit" size={14} />
-          </button>
+          />
         )}
       </div>
 

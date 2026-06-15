@@ -7,9 +7,10 @@ type IconButtonVariant = "default" | "boxed";
 
 interface IconButtonProps {
   icon: string;
-  onClick?: () => void;
+  onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
   size?: IconButtonSize;
   variant?: IconButtonVariant;
+  shape?: "default" | "pill";
   selected?: boolean;
   disabled?: boolean;
   className?: string;
@@ -50,6 +51,7 @@ export function IconButton({
   onClick,
   size = "default",
   variant = "default",
+  shape = "default",
   selected = false,
   disabled = false,
   className,
@@ -62,6 +64,7 @@ export function IconButton({
 
   const base = variantBaseStyle[variant];
   const active = selected || (hovered && !disabled);
+  const isPill = shape === "pill";
   const iconFilled = selected || (badge != null && badge > 0);
   const showBadge = variant === "boxed" && badge != null && badge > 0;
 
@@ -75,7 +78,11 @@ export function IconButton({
     transition: "background 200ms ease-in-out",
     lineHeight: 1,
     ...base,
-    background: active ? "var(--ui-fill-3)" : base.background,
+    ...(isPill && {
+      padding: "var(--0-375)",
+      borderRadius: "var(--radius-pill)",
+    }),
+    background: isPill ? "var(--ui-fill-3)" : (active ? "var(--ui-fill-3)" : base.background),
   };
 
   return (

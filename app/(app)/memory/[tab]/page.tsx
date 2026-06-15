@@ -161,39 +161,21 @@ function CardActions({ copied, onCopy, onEdit }: { copied: boolean; onCopy: () =
         zIndex: 5,
       }}
     >
-      <button
+      <IconButton
+        shape="pill"
+        size="sm"
+        icon={copied ? "check" : "content_copy"}
         onClick={(e) => { e.stopPropagation(); onCopy(); }}
         title={copied ? "Copied!" : "Copy"}
-        style={{
-          background: "var(--ui-fill-3)",
-          border: "none",
-          borderRadius: "var(--radius-pill)",
-          padding: "var(--0-375)",
-          color: "var(--ui-text-2)",
-          cursor: "pointer",
-          display: "flex",
-          alignItems: "center",
-        }}
-      >
-        <Icon name={copied ? "check" : "content_copy"} size={16} />
-      </button>
+      />
       {onEdit && (
-        <button
+        <IconButton
+          shape="pill"
+          size="sm"
+          icon="edit"
           onClick={(e) => { e.stopPropagation(); onEdit(); }}
           title="Edit token"
-          style={{
-            background: "var(--ui-fill-3)",
-            border: "none",
-            borderRadius: "var(--radius-pill)",
-            padding: "var(--0-375)",
-            color: "var(--ui-text-2)",
-            cursor: "pointer",
-            display: "flex",
-            alignItems: "center",
-          }}
-        >
-          <Icon name="edit" size={16} />
-        </button>
+        />
       )}
     </div>
   );
