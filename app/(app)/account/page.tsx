@@ -473,26 +473,14 @@ function ProjectsSection({
                 label={`Delete Pulse data${projects.length > 1 ? ` — ${project.name}` : ""}`}
                 description="Permanently removes all audit history, scan results, fixes, and relationship suggestions for this project. This cannot be undone."
                 action={
-                  /* Directive D: migrate to <Button variant="destructive"> in button hierarchy pass */
-                  <button
+                  <Button
+                    variant="danger-subtle"
+                    size="sm"
                     onClick={() => onDeletePulseClick({ id: project._id, name: project.name })}
-                    style={{
-                      flexShrink: 0,
-                      fontFamily: "var(--font-jakarta)",
-                      fontSize: "var(--text-secondary)",
-                      fontWeight: 500,
-                      color: "var(--relationship-negative)",
-                      background: "color-mix(in srgb, var(--relationship-negative) 8%, transparent)",
-                      border: "1px solid color-mix(in srgb, var(--relationship-negative) 30%, transparent)",
-                      borderRadius: "var(--radius-pill)",
-                      padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                      cursor: "pointer",
-                      lineHeight: "var(--line-height-ui)",
-                      whiteSpace: "nowrap",
-                    }}
+                    className="whitespace-nowrap shrink-0"
                   >
                     Delete Pulse data
-                  </button>
+                  </Button>
                 }
               />
             ))}
@@ -500,26 +488,14 @@ function ProjectsSection({
               label="Delete all data"
               description="Permanently deletes your account data including all projects, tokens, audit history, API keys, and settings. This cannot be undone."
               action={
-                /* Directive D: migrate to <Button variant="destructive"> in button hierarchy pass */
-                <button
+                <Button
+                  variant="danger-subtle"
+                  size="sm"
                   onClick={() => { setShowDeleteModal(true); setDeleteError(null); setDeleteSuccess(false); }}
-                  style={{
-                    flexShrink: 0,
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-secondary)",
-                    fontWeight: 500,
-                    color: "var(--relationship-negative)",
-                    background: "color-mix(in srgb, var(--relationship-negative) 8%, transparent)",
-                    border: "1px solid color-mix(in srgb, var(--relationship-negative) 30%, transparent)",
-                    borderRadius: "var(--radius-pill)",
-                    padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                    cursor: "pointer",
-                    lineHeight: "var(--line-height-ui)",
-                    whiteSpace: "nowrap",
-                  }}
+                  className="whitespace-nowrap shrink-0"
                 >
                   Delete all my data
-                </button>
+                </Button>
               }
             />
           </div>

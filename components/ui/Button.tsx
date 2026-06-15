@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 
-type ButtonVariant = "primary" | "ghost" | "destructive" | "danger-outline" | "text" | "text-danger";
+type ButtonVariant = "primary" | "ghost" | "destructive" | "danger-subtle" | "text" | "text-danger";
 type ButtonSize = "default" | "sm";
 
 interface ButtonProps {
@@ -37,10 +37,10 @@ const variantStyles: Record<ButtonVariant, React.CSSProperties> = {
     border: "none",
     fontWeight: 500,
   },
-  "danger-outline": {
-    background: "transparent",
+  "danger-subtle": {
+    background: "color-mix(in srgb, var(--color-destructive) 8%, transparent)",
     color: "var(--color-destructive)",
-    border: "1px solid var(--color-destructive)",
+    border: "1px solid color-mix(in srgb, var(--color-destructive) 30%, transparent)",
     fontWeight: 500,
   },
   text: {
@@ -74,7 +74,7 @@ function Spinner() {
   );
 }
 
-const HOVER_BG_VARIANTS = new Set<ButtonVariant>(["danger-outline", "text-danger"]);
+const HOVER_BG_VARIANTS = new Set<ButtonVariant>(["danger-subtle", "text-danger"]);
 
 export function Button({
   variant,

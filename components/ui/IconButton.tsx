@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 
 type IconButtonSize = "sm" | "default" | "lg";
-type IconButtonVariant = "default" | "ghost";
+type IconButtonVariant = "default" | "ghost" | "boxed";
 
 interface IconButtonProps {
   icon: string;
@@ -22,6 +22,32 @@ const iconFontSize: Record<IconButtonSize, number> = {
   lg: 22,
 };
 
+const variantBaseStyle: Record<IconButtonVariant, React.CSSProperties> = {
+  default: {
+    background: "transparent",
+    color: "var(--ui-text-2)",
+    border: "none",
+    borderRadius: "var(--radius-xs)",
+    padding: "var(--0-25)",
+  },
+  ghost: {
+    background: "transparent",
+    color: "var(--ui-text-2)",
+    border: "none",
+    borderRadius: "var(--radius-xs)",
+    padding: "var(--0-25)",
+  },
+  boxed: {
+    background: "var(--ui-fill-2)",
+    color: "var(--ui-text-1)",
+    border: "1px solid var(--ui-border)",
+    borderRadius: "var(--radius-md)",
+    width: 30,
+    height: 30,
+    padding: 0,
+  },
+};
+
 export function IconButton({
   icon,
   onClick,
@@ -34,20 +60,19 @@ export function IconButton({
 }: IconButtonProps) {
   const [hovered, setHovered] = useState(false);
 
+  const base = variantBaseStyle[variant];
+  const active = selected || (hovered && !disabled);
+
   const style: React.CSSProperties = {
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    background:
-      selected || (hovered && !disabled) ? "var(--ui-fill-3)" : "transparent",
-    color: "var(--ui-text-2)",
-    border: "none",
-    borderRadius: "var(--radius-xs)",
-    padding: "var(--0-25)",
     cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.4 : 1,
     transition: "background 200ms ease-in-out",
     lineHeight: 1,
+    ...base,
+    background: active ? "var(--ui-fill-3)" : base.background,
   };
 
   return (

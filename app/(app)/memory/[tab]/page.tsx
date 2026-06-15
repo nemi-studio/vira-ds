@@ -6,7 +6,7 @@ import { useParams, notFound } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
-import { Button, Chip, Input, MenuPopover, PageSection, Table } from "@/components/ui";
+import { Button, Chip, IconButton, Input, MenuPopover, PageSection, Table } from "@/components/ui";
 import type { Column } from "@/components/ui";
 import { ColorCard, ColorGroupedSection } from "@/components/ui/ColorTokenGrid";
 import GitHubImportModal from "@/components/GitHubImportModal";
@@ -1859,30 +1859,13 @@ function MemoryTabPage() {
             <MenuPopover
               align="right"
               trigger={({ open, toggle: toggleMenu }) => (
-                <button
-                  type="button"
+                <IconButton
+                  icon="widgets"
+                  variant="boxed"
+                  selected={open}
                   onClick={toggleMenu}
-                  aria-label="Manage tokens"
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    background: open ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
-                    border: "1px solid var(--ui-border)",
-                    borderRadius: "var(--radius-md)",
-                    width: 30,
-                    height: 30,
-                    cursor: "pointer",
-                    color: "var(--ui-text-1)",
-                  }}
-                >
-                  <span
-                    className="material-symbols-rounded"
-                    style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
-                  >
-                    widgets
-                  </span>
-                </button>
+                  title="Manage tokens"
+                />
               )}
             >
               {({ close }) => (
