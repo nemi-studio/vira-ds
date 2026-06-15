@@ -38,229 +38,70 @@ const SETTINGS_GROUPS = [
   },
 ];
 
-// ── NavLink ───────────────────────────────────────────────────────────────────
-
-function NavLink({
-  href,
-  icon,
-  label,
-  tooltip,
-}: {
-  href: string;
-  icon: string;
-  label: string;
-  tooltip?: string;
-}) {
-  const pathname = usePathname();
-  const active = pathname === href || pathname.startsWith(href + "/");
-  const [hovered, setHovered] = useState(false);
-  const [tooltipPos, setTooltipPos] = useState<{ top: number; left: number } | null>(null);
-
-  const bg = active ? "var(--ui-fill-4)" : hovered ? "var(--ui-fill-2)" : "transparent";
-
-  return (
-    <>
-      <Link
-        href={href}
-        onMouseEnter={(e) => {
-          setHovered(true);
-          if (tooltip) {
-            const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-            setTooltipPos({ top: rect.top + rect.height / 2, left: rect.right + 10 });
-          }
-        }}
-        onMouseLeave={() => { setHovered(false); setTooltipPos(null); }}
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "8px",
-          padding: "8px",
-          borderRadius: "8px",
-          height: "40px",
-          width: "100%",
-          textDecoration: "none",
-          cursor: "pointer",
-          color: "var(--ui-text-1)",
-          fontSize: "var(--text-secondary)",
-          fontFamily: "var(--font-jakarta)",
-          fontWeight: active ? 500 : 400,
-          background: bg,
-          transition: "background 150ms ease",
-          boxSizing: "border-box",
-        }}
-      >
-        <NavIcon iconName={icon} isActive={active} size={20} />
-        {label}
-      </Link>
-      {tooltipPos && tooltip && (
-        <div
-          role="tooltip"
-          style={{
-            position: "fixed",
-            top: tooltipPos.top,
-            left: tooltipPos.left,
-            transform: "translateY(-50%)",
-            background: "var(--ui-text-1)",
-            color: "var(--ui-fill-1)",
-            borderRadius: "6px",
-            padding: "6px 10px",
-            fontSize: "var(--text-small)",
-            fontFamily: "var(--font-jakarta)",
-            whiteSpace: "nowrap",
-            zIndex: 9999,
-            pointerEvents: "none",
-          }}
-        >
-          {tooltip}
-        </div>
-      )}
-    </>
-  );
-}
-
 // ── NavGroup ──────────────────────────────────────────────────────────────────
 
-type NavGroupChild = { href: string; label: string };
+type NavGroupChild = { href: string; label: string; icon: string };
 
 function NavGroup({
-  href,
-  icon,
   label,
   children,
 }: {
-  href: string;
-  icon: string;
   label: string;
   children: NavGroupChild[];
 }) {
   const pathname = usePathname();
-  const isParentActive = children.some(
-    (c) => pathname === c.href || pathname.startsWith(c.href + "/")
-  );
-
-  const storageKey = `vira-nav-${label.toLowerCase()}-expanded`;
-
-  const [expanded, setExpanded] = useState<boolean>(() => {
-    if (typeof window === "undefined") return true;
-    const stored = localStorage.getItem(storageKey);
-    if (stored !== null) return stored === "1";
-    return true;
-  });
-
-  useEffect(() => {
-    if (isParentActive && !expanded) {
-      setExpanded(true);
-      localStorage.setItem(storageKey, "1");
-    }
-  }, [isParentActive]);
-
-  function handleChevronClick() {
-    const next = !expanded;
-    setExpanded(next);
-    localStorage.setItem(storageKey, next ? "1" : "0");
-  }
 
   return (
     <div>
-      {/* Parent row — outer div holds border/radius, Link + chevron are siblings */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          paddingLeft: "6px",
-          borderLeft: isParentActive
-            ? "2px solid var(--primary-500)"
-            : "2px solid transparent",
-          borderRadius: "8px",
-          height: "40px",
-          width: "100%",
-          boxSizing: "border-box",
-        }}
-      >
-        <Link
-          href={href}
+      <div style={{ padding: "0 var(--0-5)", marginBottom: "var(--0-25)" }}>
+        <span
           style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "8px",
-            flex: 1,
-            height: "100%",
-            textDecoration: "none",
-            color: "var(--ui-text-1)",
-            fontSize: "var(--text-secondary)",
             fontFamily: "var(--font-jakarta)",
-            fontWeight: isParentActive ? 500 : 400,
-          }}
-        >
-          <NavIcon iconName={icon} isActive={isParentActive} size={20} />
-          <span>{label}</span>
-        </Link>
-        <button
-          onClick={handleChevronClick}
-          aria-expanded={expanded}
-          aria-label={expanded ? `Collapse ${label}` : `Expand ${label}`}
-          style={{
-            background: "none",
-            border: "none",
-            cursor: "pointer",
-            padding: "4px",
-            marginRight: "4px",
-            display: "flex",
-            alignItems: "center",
+            fontSize: "var(--text-micro)",
+            fontWeight: 600,
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
             color: "var(--ui-text-2)",
+            opacity: 0.6,
           }}
         >
-          <span
-            style={{
-              display: "inline-block",
-              transform: expanded ? "rotate(90deg)" : "rotate(0deg)",
-              transition: "transform 120ms ease",
-              fontSize: "var(--text-small)",
-            }}
-            aria-hidden
-          >
-            ›
-          </span>
-        </button>
+          {label}
+        </span>
       </div>
-
-      {/* Children — collapsible */}
-      {expanded && (
-        <div
-          role="group"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: "2px",
-            paddingLeft: "30px",
-            marginTop: "2px",
-          }}
-        >
-          {children.map((child) => {
-            const isChildActive = pathname === child.href;
-            return (
-              <Link
-                key={child.href}
-                href={child.href}
-                style={{
-                  display: "block",
-                  padding: "6px 10px",
-                  borderRadius: "6px",
-                  color: isChildActive ? "var(--ui-text-1)" : "var(--ui-text-2)",
-                  textDecoration: "none",
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  fontWeight: isChildActive ? 500 : 400,
-                  background: isChildActive ? "var(--ui-fill-4)" : "transparent",
-                }}
-              >
-                {child.label}
-              </Link>
-            );
-          })}
-        </div>
-      )}
+      {children.map((child) => {
+        const isActive =
+          pathname === child.href || pathname.startsWith(child.href + "/");
+        return (
+          <Link
+            key={child.href}
+            href={child.href}
+            aria-current={isActive ? "page" : undefined}
+            onMouseEnter={(e) => {
+              if (!isActive) (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-2)";
+            }}
+            onMouseLeave={(e) => {
+              if (!isActive) (e.currentTarget as HTMLElement).style.background = "transparent";
+            }}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: "var(--0-5)",
+              padding: "var(--0-375) var(--0-5)",
+              borderRadius: "var(--radius-sm)",
+              color: isActive ? "var(--ui-text-1)" : "var(--ui-text-2)",
+              textDecoration: "none",
+              fontFamily: "var(--font-jakarta)",
+              fontSize: "var(--text-small)",
+              fontWeight: isActive ? 500 : 400,
+              background: isActive ? "var(--ui-fill-4)" : "transparent",
+              transition: "background 120ms ease",
+            }}
+          >
+            <NavIcon iconName={child.icon} isActive={isActive} size={18} />
+            <span>{child.label}</span>
+          </Link>
+        );
+      })}
     </div>
   );
 }
@@ -641,26 +482,22 @@ export default function Sidebar() {
         /* ── Main nav ── */
         <div style={{ flex: "1 0 0", display: "flex", flexDirection: "column", padding: "8px 24px 0 24px", gap: "24px", overflow: "hidden" }}>
           <ProjectSelector />
-          <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--1)" }}>
             <NavGroup
-              href="/pulse/overview"
-              icon="electric_bolt"
               label="Pulse"
               children={[
-                { href: "/pulse/overview", label: "Overview" },
-                { href: "/pulse/watch",    label: "Watch" },
-                { href: "/pulse/scans",    label: "Scans" },
-                { href: "/pulse/fixes",    label: "Fixes" },
+                { href: "/pulse/overview", label: "Overview", icon: "dashboard" },
+                { href: "/pulse/watch",    label: "Watch",    icon: "visibility" },
+                { href: "/pulse/scans",    label: "Scans",    icon: "radar" },
+                { href: "/pulse/fixes",    label: "Fixes",    icon: "build" },
               ]}
             />
             <NavGroup
-              href="/memory/tokens"
-              icon="cognition"
               label="Memory"
               children={[
-                { href: "/memory/tokens",         label: "Tokens" },
-                { href: "/memory/composition",    label: "Composition" },
-                { href: "/memory/design-profile", label: "Design Profile" },
+                { href: "/memory/tokens",         label: "Tokens",         icon: "tag" },
+                { href: "/memory/composition",    label: "Composition",    icon: "view_module" },
+                { href: "/memory/design-profile", label: "Design Profile", icon: "fingerprint" },
               ]}
             />
           </div>
