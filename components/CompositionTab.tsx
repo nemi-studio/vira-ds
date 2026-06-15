@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Button, IconButton, MetaChip, PageSection, Table, type Column, type Relationship } from "@/components/ui";
+import { Button, Chip, IconButton, MetaChip, PageSection, Table, type Column, type Relationship } from "@/components/ui";
 import { ColorCard } from "@/components/ui/ColorTokenGrid";
 import { COMPOSITION_CATEGORIES } from "@/constants/categoryIcons";
 
@@ -1473,20 +1473,7 @@ function SavedSuggestionsTable({
       width: "80px",
       align: "left",
       render: () => (
-        <span style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-small)",
-          fontWeight: 500,
-          borderRadius: "var(--radius-pill)",
-          padding: "2px 8px",
-          color: "var(--ui-text-2)",
-          background: "var(--ui-fill-3)",
-          border: "1px solid var(--ui-border)",
-          whiteSpace: "nowrap",
-          display: "inline-block",
-        }}>
-          Saved
-        </span>
+        <Chip variant="badge">Saved</Chip>
       ),
     },
   ];

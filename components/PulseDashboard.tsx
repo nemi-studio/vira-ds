@@ -6,6 +6,7 @@ import { Button, Chip, IconButton, Table } from "@/components/ui";
 import type { Column } from "@/components/ui";
 import { LockedSection } from "@/components/LockedSection";
 import { useProject } from "@/lib/context/ProjectContext";
+import type { Project } from "@/types/project";
 
 // ── Interfaces (unchanged) ───────────────────────────────────────────────────
 
@@ -45,12 +46,6 @@ interface PulseData {
   lastAuditDelta: { current: number; previous: number | null; delta: number | null } | null;
   lastAuditAt: string | null;
   recentScans?: RecentScan[];
-}
-
-interface Project {
-  _id: string;
-  name: string;
-  isDefault: boolean;
 }
 
 // ── Helpers (unchanged) ──────────────────────────────────────────────────────

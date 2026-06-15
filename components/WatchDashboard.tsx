@@ -1,13 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip, IconButton, MetaChip, Table } from "@/components/ui";
+import { Button, Chip, MetaChip, Table, RowActionMenu } from "@/components/ui";
 import type { Column, Tone } from "@/components/ui";
 import { descriptionTextStyle } from "@/lib/styles";
 import { formatScore } from "@/lib/format";
+import type { Project } from "@/types/project";
 
 interface LatestScan {
   _id: string;
@@ -23,14 +23,6 @@ interface UrlTarget {
   lastScannedAt?: string | null;
   latestScan?: LatestScan | null;
   trend?: "up" | "down" | "flat" | null;
-}
-
-interface Project {
-  _id: string;
-  name: string;
-  scheduleEnabled: boolean;
-  scheduleFrequency: "daily" | "weekly";
-  lastAuditedAt?: string;
 }
 
 function nextScanLabel(lastAuditedAt: string | undefined, frequency: "daily" | "weekly"): string {
@@ -72,13 +64,8 @@ export function WatchDashboard() {
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
-  const [menuPosition, setMenuPosition] = useState<{ top: number; right: number } | null>(null);
-  const confirmTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const menuButtonElsRef = useRef<Map<string, HTMLDivElement>>(new Map());
-  const portalMenuRef = useRef<HTMLDivElement | null>(null);
 
   const fetchTargets = useCallback(async () => {
     if (!projectId) return;
@@ -103,54 +90,6 @@ export function WatchDashboard() {
     fetchProject();
   }, [fetchTargets, fetchProject]);
 
-  useEffect(() => {
-    return () => {
-      if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
-    };
-  }, []);
-
-  // Close menu on outside-click, Escape, scroll, or resize
-  useEffect(() => {
-    if (!openMenuId) return;
-    const activeMenuId = openMenuId;
-    function handleMouseDown(e: MouseEvent) {
-      const target = e.target as Node;
-      const triggerEl = menuButtonElsRef.current.get(activeMenuId) ?? null;
-      if (
-        (!triggerEl || !triggerEl.contains(target)) &&
-        (!portalMenuRef.current || !portalMenuRef.current.contains(target))
-      ) {
-        setOpenMenuId(null);
-        setMenuPosition(null);
-        setConfirmRemoveId(null);
-        if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
-      }
-    }
-    function handleKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setOpenMenuId(null);
-        setMenuPosition(null);
-        setConfirmRemoveId(null);
-        if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
-      }
-    }
-    function handleScrollOrResize() {
-      setOpenMenuId(null);
-      setMenuPosition(null);
-      setConfirmRemoveId(null);
-      if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
-    }
-    document.addEventListener("mousedown", handleMouseDown);
-    document.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("resize", handleScrollOrResize);
-    window.addEventListener("scroll", handleScrollOrResize, true);
-    return () => {
-      document.removeEventListener("mousedown", handleMouseDown);
-      document.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("resize", handleScrollOrResize);
-      window.removeEventListener("scroll", handleScrollOrResize, true);
-    };
-  }, [openMenuId]);
 
   async function patch(body: Partial<Pick<Project, "scheduleEnabled" | "scheduleFrequency">>) {
     if (!projectId) return;
@@ -201,17 +140,7 @@ export function WatchDashboard() {
     }
   }
 
-  function initiateRemove(targetId: string) {
-    if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
-    setConfirmRemoveId(targetId);
-    confirmTimeoutRef.current = setTimeout(() => setConfirmRemoveId(null), 3000);
-  }
-
   async function executeRemove(targetId: string) {
-    if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
-    setOpenMenuId(null);
-    setMenuPosition(null);
-    setConfirmRemoveId(null);
     setRemoving((prev) => ({ ...prev, [targetId]: true }));
     try {
       const res = await fetch(`/api/targets/${targetId}`, { method: "DELETE" });
@@ -279,7 +208,6 @@ export function WatchDashboard() {
     subtext: "Add a URL to start monitoring.",
   };
 
-  const menuTarget = sortedTargets.find((t) => t._id === openMenuId) ?? null;
 
   const watchColumns: Column<UrlTarget>[] = [
     {
@@ -346,42 +274,17 @@ export function WatchDashboard() {
       width: "40px",
       align: "right",
       render: (t) => (
-        <div
-          ref={(el) => {
-            if (el) menuButtonElsRef.current.set(t._id, el as HTMLDivElement);
-            else menuButtonElsRef.current.delete(t._id);
-          }}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-          }}
-          style={{ display: "flex", justifyContent: "flex-end" }}
-        >
-          <IconButton
-            variant="boxed"
-            icon="more_horiz"
-            selected={openMenuId === t._id}
-            title="More actions"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (openMenuId === t._id) {
-                setOpenMenuId(null);
-                setMenuPosition(null);
-                setConfirmRemoveId(null);
-              } else {
-                const el = menuButtonElsRef.current.get(t._id);
-                if (el) {
-                  const rect = el.getBoundingClientRect();
-                  setMenuPosition({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
-                }
-                setOpenMenuId(t._id);
-                setConfirmRemoveId(null);
-                if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
-              }
-            }}
-          />
-        </div>
+        <RowActionMenu
+          open={openMenuId === t._id}
+          onOpenChange={(o) => setOpenMenuId(o ? t._id : null)}
+          icon="more_horiz"
+          title="More actions"
+          minWidth={140}
+          items={[
+            { label: "Scan now", onClick: () => router.push(`/pulse/targets/${t._id}?scan=${encodeURIComponent(t.url)}`) },
+            { label: "Remove", confirmLabel: "Confirm remove", destructive: true, disabled: !!removing[t._id], onClick: () => executeRemove(t._id) },
+          ]}
+        />
       ),
     },
   ];
@@ -481,73 +384,6 @@ export function WatchDashboard() {
         showHeader
         emptyState={emptyState}
       />
-
-      {menuTarget && menuPosition && createPortal(
-        <div
-          ref={portalMenuRef}
-          style={{
-            position: "fixed",
-            top: menuPosition.top,
-            right: menuPosition.right,
-            background: "var(--ui-fill-1)",
-            border: "1px solid var(--ui-border)",
-            borderRadius: "var(--card-radius)",
-            padding: "var(--0-25) 0",
-            zIndex: 50,
-            minWidth: "140px",
-          }}
-        >
-          <button
-            onClick={() => {
-              setOpenMenuId(null);
-              setMenuPosition(null);
-              router.push(`/pulse/targets/${menuTarget._id}?scan=${encodeURIComponent(menuTarget.url)}`);
-            }}
-            style={{
-              display: "block",
-              width: "100%",
-              textAlign: "left",
-              padding: "var(--0-5) var(--0-75)",
-              background: "transparent",
-              border: "none",
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-secondary)",
-              color: "var(--ui-text-1)",
-              cursor: "pointer",
-              whiteSpace: "nowrap",
-            }}
-          >
-            Scan now
-          </button>
-          <button
-            onClick={() => {
-              if (confirmRemoveId === menuTarget._id) {
-                executeRemove(menuTarget._id);
-              } else {
-                initiateRemove(menuTarget._id);
-              }
-            }}
-            disabled={!!removing[menuTarget._id]}
-            style={{
-              display: "block",
-              width: "100%",
-              textAlign: "left",
-              padding: "var(--0-5) var(--0-75)",
-              background: "transparent",
-              border: "none",
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-secondary)",
-              color: confirmRemoveId === menuTarget._id ? "var(--relationship-negative)" : "var(--color-destructive)",
-              cursor: removing[menuTarget._id] ? "not-allowed" : "pointer",
-              opacity: removing[menuTarget._id] ? 0.4 : 1,
-              whiteSpace: "nowrap",
-            }}
-          >
-            {confirmRemoveId === menuTarget._id ? "Confirm remove" : "Remove"}
-          </button>
-        </div>,
-        document.body
-      )}
 
       {/* ADD */}
       <div style={{

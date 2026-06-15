@@ -3,13 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
-
-interface Project {
-  _id: string;
-  name: string;
-  description: string;
-  isDefault: boolean;
-}
+import type { Project } from "@/types/project";
 
 export default function ProjectSelector() {
   const [projects, setProjects] = useState<Project[]>([]);

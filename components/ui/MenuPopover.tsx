@@ -58,7 +58,7 @@ export function MenuPopover({
             display: "flex",
             flexDirection: "column",
             gap: "var(--0-25)",
-            boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
+            boxShadow: "var(--shadow-popover)",
           }}
         >
           {children({ close })}

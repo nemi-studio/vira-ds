@@ -6,14 +6,14 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip, IconButton, Table, type Column } from "@/components/ui";
-import { createPortal } from "react-dom";
+import { Button, Chip, Table, RowActionMenu, type Column } from "@/components/ui";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { BillingPlanCard } from "@/components/BillingPlanCard";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
 import { STRIPE_PLANS } from "@/lib/stripe-plans";
 import { BRAND } from "@/constants/brand";
+import type { Project } from "@/types/project";
 
 // ── Constants & Types ─────────────────────────────────────────────────────────
 
@@ -32,13 +32,6 @@ const VALID_SECTIONS: ActiveSection[] = [
 
 type SetState<T> = Dispatch<SetStateAction<T>>;
 type RouterLike = { push: (href: string) => void };
-
-interface Project {
-  _id: string;
-  name: string;
-  description?: string;
-  isDefault: boolean;
-}
 
 
 // ── ProfileSection ────────────────────────────────────────────────────────────
@@ -274,108 +267,6 @@ function BillingSection({
 
 // ── ProjectsSection ───────────────────────────────────────────────────────────
 
-function ProjectActionsMenu({
-  project,
-  activeMenu,
-  setActiveMenu,
-  onRename,
-  onSetDefault,
-  onDelete,
-}: {
-  project: Project;
-  activeMenu: string | null;
-  setActiveMenu: SetState<string | null>;
-  onRename: (project: Project) => void;
-  onSetDefault: (id: string) => void;
-  onDelete: (id: string, name: string) => void;
-}) {
-  const triggerRef = useRef<HTMLDivElement | null>(null);
-  const menuRef = useRef<HTMLDivElement | null>(null);
-  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
-  const open = activeMenu === project._id;
-
-  useEffect(() => {
-    if (!open) return;
-    function handleDown(e: MouseEvent) {
-      const t = e.target as Node;
-      if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) return;
-      setActiveMenu(null);
-    }
-    function handleKey(e: KeyboardEvent) { if (e.key === "Escape") setActiveMenu(null); }
-    function handleReposition() { setActiveMenu(null); }
-    document.addEventListener("mousedown", handleDown);
-    document.addEventListener("keydown", handleKey);
-    window.addEventListener("resize", handleReposition);
-    window.addEventListener("scroll", handleReposition, true);
-    return () => {
-      document.removeEventListener("mousedown", handleDown);
-      document.removeEventListener("keydown", handleKey);
-      window.removeEventListener("resize", handleReposition);
-      window.removeEventListener("scroll", handleReposition, true);
-    };
-  }, [open, setActiveMenu]);
-
-  function toggle() {
-    if (open) { setActiveMenu(null); return; }
-    const rect = triggerRef.current?.getBoundingClientRect();
-    if (rect) setPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
-    setActiveMenu(project._id);
-  }
-
-  const itemStyle: React.CSSProperties = {
-    width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)",
-    fontSize: "var(--body-3)", borderRadius: "var(--radius-xs)",
-    background: "transparent", border: "none", cursor: "pointer",
-    fontFamily: "var(--font-jakarta)",
-  };
-
-  return (
-    <div ref={triggerRef} style={{ display: "inline-flex" }}>
-      <IconButton icon="more_vert" onClick={toggle} title="Project actions" />
-      {open && pos && createPortal(
-        <div
-          ref={menuRef}
-          style={{
-            position: "fixed", top: pos.top, right: pos.right, width: "192px",
-            borderRadius: "var(--radius-xs)", zIndex: 50, backgroundColor: "var(--ui-fill-1)",
-            border: "1px solid var(--ui-border)", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", padding: "4px",
-          }}
-        >
-          <button
-            onClick={() => { onRename(project); setActiveMenu(null); }}
-            style={{ ...itemStyle, color: "var(--ui-text-1)" }}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-          >
-            Rename
-          </button>
-          {!project.isDefault && (
-            <>
-              <button
-                onClick={() => { onSetDefault(project._id); setActiveMenu(null); }}
-                style={{ ...itemStyle, color: "var(--ui-text-1)" }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
-                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-              >
-                Set as default
-              </button>
-              <button
-                onClick={() => { onDelete(project._id, project.name); setActiveMenu(null); }}
-                style={{ ...itemStyle, color: "var(--color-destructive)" }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
-                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-              >
-                Delete
-              </button>
-            </>
-          )}
-        </div>,
-        document.body
-      )}
-    </div>
-  );
-}
-
 function ProjectsSection({
   showSuccess,
   projects,
@@ -477,13 +368,18 @@ function ProjectsSection({
       width: "40px",
       align: "right",
       render: (project) => (
-        <ProjectActionsMenu
-          project={project}
-          activeMenu={activeMenu}
-          setActiveMenu={setActiveMenu}
-          onRename={(p) => { setEditingProject(p._id); setEditName(p.name); }}
-          onSetDefault={setDefaultProject}
-          onDelete={deleteProject}
+        <RowActionMenu
+          open={activeMenu === project._id}
+          onOpenChange={(o) => setActiveMenu(o ? project._id : null)}
+          title="Project actions"
+          minWidth={192}
+          items={[
+            { label: "Rename", onClick: () => { setEditingProject(project._id); setEditName(project.name); } },
+            ...(!project.isDefault ? [
+              { label: "Set as default", onClick: () => setDefaultProject(project._id) },
+              { label: "Delete", destructive: true, onClick: () => deleteProject(project._id, project.name) },
+            ] : []),
+          ]}
         />
       ),
     },
