@@ -6,6 +6,7 @@ import Link from "next/link";
 import { Input } from "@/components/ui";
 import PageHeader from "@/components/PageHeader";
 import FilterControl from "@/components/FilterControl";
+import { CATEGORY_ICONS } from "@/constants/categoryIcons";
 import { formatTimestamp } from "@/lib/format";
 
 interface Violation {
@@ -74,16 +75,6 @@ const SEVERITY_MAP: Record<string, { color: string; bg: string; label: string }>
   high:   { color: "var(--relationship-negative)", bg: "var(--relationship-negative-subtle)", label: "High"   },
   medium: { color: "var(--confidence-medium)",     bg: "var(--confidence-medium-subtle)",     label: "Medium" },
   low:    { color: "var(--relationship-neutral)",  bg: "var(--relationship-neutral-subtle)",  label: "Low"    },
-};
-
-const CATEGORY_ICONS: Record<string, string> = {
-  Colors:     "colors",
-  Typography: "title",
-  Size:       "height",
-  Spacing:    "align_justify_space_between",
-  Radius:     "line_curve",
-  Motion:     "animation",
-  Other:      "adjust",
 };
 
 const HEX_PATTERN = /^#[0-9a-f]{3,8}$/i;

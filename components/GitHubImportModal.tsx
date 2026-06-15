@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { Icon } from "@/components/Icon";
 import { Button, IconButton } from "@/components/ui";
 import { ImportModalShell } from "@/components/ImportModalShell";
+import { CATEGORY_ICONS } from "@/constants/categoryIcons";
 
 interface ParsedToken {
   name: string;
@@ -14,16 +15,6 @@ interface ParsedToken {
 
 interface OrgItem { login: string; avatarUrl: string; }
 interface RepoItem { name: string; defaultBranch: string; }
-
-const CATEGORY_ICONS: Record<string, string> = {
-  Colors: "colors",
-  Typography: "title",
-  Size: "height",
-  Spacing: "align_justify_space_between",
-  Radius: "line_curve",
-  Motion: "animation",
-  Other: "adjust",
-};
 
 const inputBase: React.CSSProperties = {
   width: "100%",
