@@ -2612,27 +2612,17 @@ export function AgentSandbox() {
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
               <Button variant="ghost" onClick={() => setConfirmDeleteSessionId(null)}>Cancel</Button>
-              <button
+              <Button
+                variant="destructive"
+                size="sm"
                 onClick={async () => {
                   const id = confirmDeleteSessionId;
                   setConfirmDeleteSessionId(null);
                   await handleDeleteSession(id);
                 }}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  color: "var(--ui-fill-1)",
-                  background: "var(--relationship-negative)",
-                  border: "none",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                  cursor: "pointer",
-                  lineHeight: "var(--line-height-ui)",
-                }}
               >
                 Delete chat
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -2656,23 +2646,9 @@ export function AgentSandbox() {
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
               <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
-              <button
-                onClick={() => { clearHistory(); setShowDeleteConfirm(false); }}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  color: "var(--ui-fill-1)",
-                  background: "var(--relationship-negative)",
-                  border: "none",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                  cursor: "pointer",
-                  lineHeight: "var(--line-height-ui)",
-                }}
-              >
+              <Button variant="destructive" size="sm" onClick={() => { clearHistory(); setShowDeleteConfirm(false); }}>
                 Delete chat
-              </button>
+              </Button>
             </div>
           </div>
         </div>

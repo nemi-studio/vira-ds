@@ -1490,25 +1490,14 @@ function AccountPageInner() {
             )}
             <div className="flex justify-end gap-2">
               <Button variant="text" disabled={deleteProjectPulseLoading} onClick={() => setPendingDeleteProjectPulse(null)}>Cancel</Button>
-              <button
+              <Button
+                variant="destructive"
+                size="sm"
                 disabled={deleteProjectPulseLoading}
                 onClick={deleteProjectPulseData}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  color: "var(--ui-fill-1)",
-                  background: "var(--relationship-negative)",
-                  border: "none",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                  cursor: deleteProjectPulseLoading ? "default" : "pointer",
-                  opacity: deleteProjectPulseLoading ? 0.7 : 1,
-                  lineHeight: "var(--line-height-ui)",
-                }}
               >
                 {deleteProjectPulseLoading ? "Deleting…" : "Delete Pulse data"}
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -1533,23 +1522,9 @@ function AccountPageInner() {
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="text" onClick={() => setPendingDeleteProject(null)}>Cancel</Button>
-              <button
-                onClick={executeDeleteProject}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  color: "var(--ui-fill-1)",
-                  background: "var(--relationship-negative)",
-                  border: "none",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                  cursor: "pointer",
-                  lineHeight: "var(--line-height-ui)",
-                }}
-              >
+              <Button variant="destructive" size="sm" onClick={executeDeleteProject}>
                 Delete project
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -1574,23 +1549,9 @@ function AccountPageInner() {
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="text" onClick={() => setPendingDisconnectGitHub(false)}>Cancel</Button>
-              <button
-                onClick={() => { setPendingDisconnectGitHub(false); disconnectGitHub(); }}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  color: "var(--ui-fill-1)",
-                  background: "var(--relationship-negative)",
-                  border: "none",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                  cursor: "pointer",
-                  lineHeight: "var(--line-height-ui)",
-                }}
-              >
+              <Button variant="destructive" size="sm" onClick={() => { setPendingDisconnectGitHub(false); disconnectGitHub(); }}>
                 Disconnect
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -1615,23 +1576,9 @@ function AccountPageInner() {
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="text" onClick={() => setPendingRemoveSlack(false)}>Cancel</Button>
-              <button
-                onClick={() => { setPendingRemoveSlack(false); removeSlack(); }}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  color: "var(--ui-fill-1)",
-                  background: "var(--relationship-negative)",
-                  border: "none",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                  cursor: "pointer",
-                  lineHeight: "var(--line-height-ui)",
-                }}
-              >
+              <Button variant="destructive" size="sm" onClick={() => { setPendingRemoveSlack(false); removeSlack(); }}>
                 Remove
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -1656,23 +1603,9 @@ function AccountPageInner() {
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="text" onClick={() => setPendingRevokeId(null)}>Cancel</Button>
-              <button
-                onClick={() => { revokeApiKey(pendingRevokeId); setPendingRevokeId(null); }}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  color: "var(--ui-fill-1)",
-                  background: "var(--relationship-negative)",
-                  border: "none",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                  cursor: "pointer",
-                  lineHeight: "var(--line-height-ui)",
-                }}
-              >
+              <Button variant="destructive" size="sm" onClick={() => { revokeApiKey(pendingRevokeId); setPendingRevokeId(null); }}>
                 Revoke key
-              </button>
+              </Button>
             </div>
           </div>
         </div>

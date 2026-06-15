@@ -2141,23 +2141,9 @@ function MemoryTabPage() {
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="text" onClick={() => setPendingDeleteAll(false)}>Cancel</Button>
-              <button
-                onClick={executeDeleteAll}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  color: "var(--ui-fill-1)",
-                  background: "var(--relationship-negative)",
-                  border: "none",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                  cursor: "pointer",
-                  lineHeight: "var(--line-height-ui)",
-                }}
-              >
+              <Button variant="destructive" size="sm" onClick={executeDeleteAll}>
                 Delete all tokens
-              </button>
+              </Button>
             </div>
           </div>
         </div>
@@ -2182,23 +2168,9 @@ function MemoryTabPage() {
             </p>
             <div className="flex justify-end gap-2">
               <Button variant="text" onClick={() => setPendingDeleteSelected(false)}>Cancel</Button>
-              <button
-                onClick={executeDeleteSelected}
-                style={{
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-secondary)",
-                  fontWeight: 500,
-                  color: "var(--ui-fill-1)",
-                  background: "var(--relationship-negative)",
-                  border: "none",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--btn-padding-y-sm) var(--btn-padding-x-sm)",
-                  cursor: "pointer",
-                  lineHeight: "var(--line-height-ui)",
-                }}
-              >
+              <Button variant="destructive" size="sm" onClick={executeDeleteSelected}>
                 Delete selected
-              </button>
+              </Button>
             </div>
           </div>
         </div>
