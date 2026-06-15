@@ -9,7 +9,7 @@ import { ProjectProvider } from "@/lib/context/ProjectContext";
 import { SearchProvider } from "@/lib/context/SearchContext";
 import { ViraPanelProvider, useViraPanel, type PanelState } from "@/lib/context/ViraPanelContext";
 import { AgentSandbox } from "@/components/AgentSandbox";
-import { Icon } from "@/components/Icon";
+import { IconButton } from "@/components/ui";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -77,29 +77,19 @@ function AppShell({ children }: { children: React.ReactNode }) {
               {children}
             </div>
             {panelState === "hidden" && !pathname.startsWith("/account") && (
-              <button
-                onClick={() => setPanelState("expanded")}
-                title="Expand Counsel panel (⌘\)"
-                style={{
-                  position: "absolute",
-                  top: "var(--1)",
-                  right: "calc(var(--content-padding) + var(--1))",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: "var(--0-5)",
-                  background: "var(--ui-fill-1)",
-                  border: "0.5px solid var(--ui-border)",
-                  borderRadius: "var(--radius-sm)",
-                  cursor: "pointer",
-                  color: "var(--ui-text-2)",
-                  zIndex: 10,
-                }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-3)"; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-1)"; }}
-              >
-                <Icon name="chevron_left" size={16} />
-              </button>
+              <div style={{
+                position: "absolute",
+                top: "var(--1)",
+                right: "calc(var(--content-padding) + var(--1))",
+                zIndex: 10,
+              }}>
+                <IconButton
+                  variant="boxed"
+                  icon="chevron_left"
+                  onClick={() => setPanelState("expanded")}
+                  title="Expand Counsel panel (⌘\)"
+                />
+              </div>
             )}
             <aside
               style={{
