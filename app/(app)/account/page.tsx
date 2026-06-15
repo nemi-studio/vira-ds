@@ -546,7 +546,7 @@ function IntegrationsSection({
   setCopiedGeneratedProjectId,
   copiedListProjectId,
   setCopiedListProjectId,
-  revokeApiKey,
+  onRequestRevoke,
   setShowNewKeyModal,
 }: {
   githubStatus: { connected: boolean; username?: string };
@@ -574,7 +574,7 @@ function IntegrationsSection({
   setCopiedGeneratedProjectId: SetState<boolean>;
   copiedListProjectId: string | null;
   setCopiedListProjectId: SetState<string | null>;
-  revokeApiKey: (id: string) => void;
+  onRequestRevoke: (id: string) => void;
   setShowNewKeyModal: SetState<boolean>;
 }) {
   const githubIcon = (
@@ -665,7 +665,7 @@ function IntegrationsSection({
                       <Button variant="text" size="sm" onClick={() => { navigator.clipboard.writeText(k.projectId); setCopiedListProjectId(k._id); setTimeout(() => setCopiedListProjectId(null), 2000); }}>{copiedListProjectId === k._id ? "Copied!" : "Copy ID"}</Button>
                     </div>
                   </div>
-                  <Button variant="text-danger" size="sm" onClick={() => revokeApiKey(k._id)}>Revoke</Button>
+                  <Button variant="text-danger" size="sm" onClick={() => onRequestRevoke(k._id)}>Revoke</Button>
                 </div>
               ))}
             </div>
@@ -1336,7 +1336,7 @@ function AccountPageInner() {
             setCopiedGeneratedProjectId={setCopiedGeneratedProjectId}
             copiedListProjectId={copiedListProjectId}
             setCopiedListProjectId={setCopiedListProjectId}
-            revokeApiKey={setPendingRevokeId}
+            onRequestRevoke={setPendingRevokeId}
             setShowNewKeyModal={setShowNewKeyModal}
           />
         )}
