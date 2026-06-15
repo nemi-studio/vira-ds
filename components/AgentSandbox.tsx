@@ -10,6 +10,7 @@ import { useViraPanel } from "@/lib/context/ViraPanelContext";
 import ViraThinking from "@/components/ViraThinking";
 import { Icon } from "@/components/Icon";
 import { Button, IconButton } from "@/components/ui";
+import PageHeader from "@/components/PageHeader";
 import { SessionListRow } from "@/components/SessionListRow";
 import type { SessionListItem } from "@/components/SessionListRow";
 
@@ -2010,34 +2011,25 @@ export function AgentSandbox() {
         )}
 
         {/* Header */}
-        <div style={{
-          width: "100%",
-          padding: "var(--0-75) var(--1-25)",
-          minHeight: "var(--header-min-height)",
-          borderBottom: "1px solid var(--ui-border)",
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          flexShrink: 0,
-        }}>
-          <h1 style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-page-title)", fontWeight: 500, color: "var(--ui-text-1)", margin: 0 }}>
-            Counsel
-          </h1>
-          <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
-            <IconButton
-              variant="boxed"
-              icon="forum"
-              onClick={() => setSessionsListOpen(true)}
-              title="Chat history"
-            />
-            <IconButton
-              variant="boxed"
-              icon="chevron_right"
-              onClick={togglePanel}
-              title="Collapse panel (⌘\)"
-            />
-          </div>
-        </div>
+        <PageHeader
+          title="Counsel"
+          actionSlot={
+            <>
+              <IconButton
+                variant="boxed"
+                icon="forum"
+                onClick={() => setSessionsListOpen(true)}
+                title="Chat history"
+              />
+              <IconButton
+                variant="boxed"
+                icon="chevron_right"
+                onClick={togglePanel}
+                title="Collapse panel (⌘\)"
+              />
+            </>
+          }
+        />
 
         {/* 650px column */}
         <div style={{ width: "100%", flex: "1 0 0", display: "flex", flexDirection: "column", minHeight: 0 }}>
