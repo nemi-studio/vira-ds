@@ -6,7 +6,8 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip, IconButton } from "@/components/ui";
+import { Button, Chip, IconButton, Table, type Column } from "@/components/ui";
+import { createPortal } from "react-dom";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { BillingPlanCard } from "@/components/BillingPlanCard";
@@ -266,6 +267,108 @@ function BillingSection({
 
 // ── ProjectsSection ───────────────────────────────────────────────────────────
 
+function ProjectActionsMenu({
+  project,
+  activeMenu,
+  setActiveMenu,
+  onRename,
+  onSetDefault,
+  onDelete,
+}: {
+  project: any;
+  activeMenu: string | null;
+  setActiveMenu: SetState<string | null>;
+  onRename: (project: any) => void;
+  onSetDefault: (id: string) => void;
+  onDelete: (id: string, name: string) => void;
+}) {
+  const triggerRef = useRef<HTMLDivElement | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+  const [pos, setPos] = useState<{ top: number; right: number } | null>(null);
+  const open = activeMenu === project._id;
+
+  useEffect(() => {
+    if (!open) return;
+    function handleDown(e: MouseEvent) {
+      const t = e.target as Node;
+      if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) return;
+      setActiveMenu(null);
+    }
+    function handleKey(e: KeyboardEvent) { if (e.key === "Escape") setActiveMenu(null); }
+    function handleReposition() { setActiveMenu(null); }
+    document.addEventListener("mousedown", handleDown);
+    document.addEventListener("keydown", handleKey);
+    window.addEventListener("resize", handleReposition);
+    window.addEventListener("scroll", handleReposition, true);
+    return () => {
+      document.removeEventListener("mousedown", handleDown);
+      document.removeEventListener("keydown", handleKey);
+      window.removeEventListener("resize", handleReposition);
+      window.removeEventListener("scroll", handleReposition, true);
+    };
+  }, [open, setActiveMenu]);
+
+  function toggle() {
+    if (open) { setActiveMenu(null); return; }
+    const rect = triggerRef.current?.getBoundingClientRect();
+    if (rect) setPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+    setActiveMenu(project._id);
+  }
+
+  const itemStyle: React.CSSProperties = {
+    width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)",
+    fontSize: "var(--body-3)", borderRadius: "var(--radius-xs)",
+    background: "transparent", border: "none", cursor: "pointer",
+    fontFamily: "var(--font-jakarta)",
+  };
+
+  return (
+    <div ref={triggerRef} style={{ display: "inline-flex" }}>
+      <IconButton icon="more_vert" onClick={toggle} title="Project actions" />
+      {open && pos && createPortal(
+        <div
+          ref={menuRef}
+          style={{
+            position: "fixed", top: pos.top, right: pos.right, width: "192px",
+            borderRadius: "var(--radius-xs)", zIndex: 50, backgroundColor: "var(--ui-fill-1)",
+            border: "1px solid var(--ui-border)", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", padding: "4px",
+          }}
+        >
+          <button
+            onClick={() => { onRename(project); setActiveMenu(null); }}
+            style={{ ...itemStyle, color: "var(--ui-text-1)" }}
+            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
+            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+          >
+            Rename
+          </button>
+          {!project.isDefault && (
+            <>
+              <button
+                onClick={() => { onSetDefault(project._id); setActiveMenu(null); }}
+                style={{ ...itemStyle, color: "var(--ui-text-1)" }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+              >
+                Set as default
+              </button>
+              <button
+                onClick={() => { onDelete(project._id, project.name); setActiveMenu(null); }}
+                style={{ ...itemStyle, color: "var(--color-destructive)" }}
+                onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
+                onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+              >
+                Delete
+              </button>
+            </>
+          )}
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+}
+
 function ProjectsSection({
   showSuccess,
   projects,
@@ -321,6 +424,56 @@ function ProjectsSection({
   upgradeLoading: boolean;
   onUpgrade: () => void;
 }) {
+  const columns: Column<any>[] = [
+    {
+      type: "custom",
+      key: "name",
+      width: "minmax(0, 1fr)",
+      render: (project) =>
+        editingProject === project._id ? (
+          <input
+            type="text"
+            value={editName}
+            onChange={(e) => setEditName(e.target.value)}
+            onBlur={() => renameProject(project._id)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") renameProject(project._id);
+              if (e.key === "Escape") setEditingProject(null);
+            }}
+            autoFocus
+            className="w-full px-2 py-1 border border-vira-primary-500 rounded bg-white dark:bg-zinc-800 text-black dark:text-white outline-none"
+            style={{ fontSize: "var(--text-secondary)" }}
+          />
+        ) : (
+          <div>
+            <div className="flex items-center gap-2">
+              <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>{project.name}</span>
+              {project.isDefault && <Chip variant="badge">Default</Chip>}
+            </div>
+            {project.description && (
+              <p className="mt-0.5" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>{project.description}</p>
+            )}
+          </div>
+        ),
+    },
+    {
+      type: "custom",
+      key: "actions",
+      width: "40px",
+      align: "right",
+      render: (project) => (
+        <ProjectActionsMenu
+          project={project}
+          activeMenu={activeMenu}
+          setActiveMenu={setActiveMenu}
+          onRename={(p) => { setEditingProject(p._id); setEditName(p.name); }}
+          onSetDefault={setDefaultProject}
+          onDelete={deleteProject}
+        />
+      ),
+    },
+  ];
+
   return (
     <div style={{ maxWidth: "var(--settings-max-width)", margin: "0 auto", display: "flex", flexDirection: "column", gap: "var(--section-gap)" }}>
       {showSuccess && (
@@ -355,91 +508,14 @@ function ProjectsSection({
         {loadingProjects ? (
           <div style={{ padding: "var(--section-gap)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>Loading...</div>
         ) : (
-          <>
-            {projects.map((project, i) => (
-              <div
-                key={project._id}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  padding: "var(--0-75) var(--section-gap)",
-                  borderBottom: i < projects.length - 1 ? "1px solid var(--ui-border)" : "none",
-                  transition: "background-color 120ms ease",
-                }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "var(--ui-fill-2)"; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = "transparent"; }}
-              >
-                <div className="flex-1">
-                  {editingProject === project._id ? (
-                    <input
-                      type="text"
-                      value={editName}
-                      onChange={(e) => setEditName(e.target.value)}
-                      onBlur={() => renameProject(project._id)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") renameProject(project._id);
-                        if (e.key === "Escape") setEditingProject(null);
-                      }}
-                      autoFocus
-                      className="w-full px-2 py-1 border border-vira-primary-500 rounded bg-white dark:bg-zinc-800 text-black dark:text-white outline-none"
-                      style={{ fontSize: "var(--text-secondary)" }}
-                    />
-                  ) : (
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--ui-text-1)" }}>{project.name}</span>
-                        {project.isDefault && <Chip variant="badge">Default</Chip>}
-                      </div>
-                      {project.description && (
-                        <p className="mt-0.5" style={{ fontSize: "var(--text-small)", color: "var(--ui-text-2)" }}>{project.description}</p>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                <div className="relative">
-                  <IconButton icon="more_vert" onClick={() => setActiveMenu(activeMenu === project._id ? null : project._id)} />
-
-                  {activeMenu === project._id && (
-                    <>
-                      <div className="fixed inset-0 z-10" onClick={() => setActiveMenu(null)} />
-                      <div style={{ position: "absolute", right: 0, marginTop: "4px", width: "192px", borderRadius: "var(--radius-xs)", zIndex: 20, backgroundColor: "var(--ui-fill-1)", border: "1px solid var(--ui-border)", boxShadow: "0 4px 12px rgba(0,0,0,0.08)", padding: "4px" }}>
-                        <button
-                          onClick={() => { setEditingProject(project._id); setEditName(project.name); setActiveMenu(null); }}
-                          style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--ui-text-1)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)" }}
-                          onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
-                          onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                        >
-                          Rename
-                        </button>
-                        {!project.isDefault && (
-                          <>
-                            <button
-                              onClick={() => setDefaultProject(project._id)}
-                              style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--ui-text-1)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)" }}
-                              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
-                              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                            >
-                              Set as default
-                            </button>
-                            <button
-                              onClick={() => deleteProject(project._id, project.name)}
-                              style={{ width: "100%", textAlign: "left", padding: "var(--0-5) var(--0-75)", fontSize: "var(--body-3)", color: "var(--color-destructive)", borderRadius: "var(--radius-xs)", background: "transparent", border: "none", cursor: "pointer", fontFamily: "var(--font-jakarta)" }}
-                              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--ui-fill-3)")}
-                              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-                            >
-                              Delete
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-          </>
+          <Table
+            variant="minimal"
+            density="comfortable"
+            columns={columns}
+            rows={projects}
+            rowKey={(p) => p._id}
+            emptyState={{ headline: "No projects yet" }}
+          />
         )}
       </SettingsSection>
 

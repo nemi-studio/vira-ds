@@ -28,6 +28,7 @@ export type TableProps<T> = {
   rowKey: (row: T) => string;
   showHeader?: boolean;
   density?: "comfortable" | "compact";
+  variant?: "default" | "minimal";
   groupBy?: {
     value: (row: T) => string;
     label?: (groupKey: string) => string;
@@ -183,6 +184,7 @@ function TableRow<T,>({
   columns,
   gridTemplate,
   density,
+  variant,
   showDivider,
   isExpanded,
   hasExpandColumn,
@@ -195,6 +197,7 @@ function TableRow<T,>({
   columns: Column<T>[];
   gridTemplate: string;
   density: "comfortable" | "compact";
+  variant: "default" | "minimal";
   showDivider: boolean;
   isExpanded: boolean;
   hasExpandColumn: boolean;
@@ -207,7 +210,9 @@ function TableRow<T,>({
   const isInteractive = !!(rowHref || onRowClick || onExpandToggle);
   const clickHandler = onRowClick ?? onExpandToggle;
   const textSize = density === "compact" ? "var(--text-small)" : "var(--text-secondary)";
-  const padding = density === "compact" ? "var(--0-625) var(--1)" : "var(--0-75) var(--1)";
+  const padX = variant === "minimal" ? "var(--section-gap)" : "var(--1)";
+  const padY = density === "compact" ? "var(--0-625)" : "var(--0-75)";
+  const padding = `${padY} ${padX}`;
 
   const rowStyle: React.CSSProperties = {
     display: "grid",
@@ -307,8 +312,9 @@ export function Table<T,>({
   columns,
   rows,
   rowKey,
-  showHeader = true,
+  showHeader,
   density = "compact",
+  variant = "default",
   groupBy,
   rowHref,
   onRowClick,
@@ -316,6 +322,8 @@ export function Table<T,>({
   emptyState,
 }: TableProps<T>) {
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
+  const isMinimal = variant === "minimal";
+  const headerShown = showHeader ?? (isMinimal ? false : true);
 
   const hasExpandColumn = !!expandable;
   const gridTemplate = [
@@ -338,12 +346,24 @@ export function Table<T,>({
 
   return (
     <div style={{
-      border: "1px solid var(--ui-border)",
-      borderRadius: "var(--card-radius-list)",
-      overflow: "hidden",
-      background: "var(--ui-fill-1)",
+      border: isMinimal ? "none" : "1px solid var(--ui-border)",
+      borderRadius: isMinimal ? 0 : "var(--card-radius-list)",
+      overflow: isMinimal ? "visible" : "hidden",
+      background: isMinimal ? "transparent" : "var(--ui-fill-1)",
     }}>
       {rows.length === 0 ? (
+        isMinimal ? (
+          <div style={{ padding: "var(--section-gap)" }}>
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: 0 }}>
+              {emptyState.headline}
+            </p>
+            {emptyState.subtext && (
+              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: "var(--0-25) 0 0" }}>
+                {emptyState.subtext}
+              </p>
+            )}
+          </div>
+        ) : (
         <div style={{
           display: "flex",
           flexDirection: "column",
@@ -374,15 +394,16 @@ export function Table<T,>({
             </p>
           )}
         </div>
+        )
       ) : (
         <>
-          {showHeader && (
+          {headerShown && (
             <div style={{
               display: "grid",
               gridTemplateColumns: gridTemplate,
               gap: "var(--0-75)",
-              padding: "var(--0-5) var(--1)",
-              background: "var(--ui-fill-3)",
+              padding: isMinimal ? "var(--0-5) var(--section-gap)" : "var(--0-5) var(--1)",
+              background: isMinimal ? "transparent" : "var(--ui-fill-3)",
               borderBottom: "1px solid var(--ui-border)",
               alignItems: "center",
             }}>
@@ -443,6 +464,7 @@ export function Table<T,>({
                       columns={columns}
                       gridTemplate={gridTemplate}
                       density={density}
+                      variant={variant}
                       showDivider={showDivider}
                       isExpanded={isExpanded}
                       hasExpandColumn={hasExpandColumn}
