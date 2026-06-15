@@ -17,10 +17,9 @@ import PageHeader from "@/components/PageHeader";
 import { BRAND } from "@/constants/brand";
 import { TOKEN_IMPORT_OPTIONS, type TokenImportOptionId } from "@/lib/tokenImportOptions";
 import { type Relationship, RELATIONSHIP_LABELS } from "@/components/ui";
-import { COMPOSITION_CATEGORIES } from "@/components/CompositionTab";
 import FilterControl from "@/components/FilterControl";
 import { SECTION_HEADER, DIVIDER, menuItemStyle, CLEAR_ITEM } from "@/lib/styles";
-import { CATEGORY_ICONS, RELATIONSHIP_ICONS, FILTER_CATEGORIES } from "@/constants/categoryIcons";
+import { CATEGORY_ICONS, RELATIONSHIP_ICONS, FILTER_CATEGORIES, COMPOSITION_CATEGORIES } from "@/constants/categoryIcons";
 
 type ActiveTab = "tokens" | "composition" | "design-profile";
 

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Button, IconButton, MetaChip, PageSection, Table, type Column, type Relationship } from "@/components/ui";
 import { ColorCard } from "@/components/ui/ColorTokenGrid";
+import { COMPOSITION_CATEGORIES } from "@/constants/categoryIcons";
 
 // ── Font detection constants ──────────────────────────────────────────────────
 
@@ -1227,10 +1228,6 @@ function TokenRelationshipView({
     </div>
   );
 }
-
-// ── Category grouping ─────────────────────────────────────────────────────────
-
-export const COMPOSITION_CATEGORIES = ["Typography", "Colors", "Size", "Spacing", "Radius", "Other"] as const;
 
 function parsePx(v: string): number {
   const n = parseFloat(v);

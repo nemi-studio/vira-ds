@@ -19,3 +19,6 @@ export const RELATIONSHIP_ICONS: Record<Relationship, string> = {
 export const FILTER_CATEGORIES = [
   "Typography", "Colors", "Size", "Spacing", "Radius", "Motion", "Other",
 ] as const;
+
+// Categories rendered as token-composition groups (excludes "Motion").
+export const COMPOSITION_CATEGORIES = ["Typography", "Colors", "Size", "Spacing", "Radius", "Other"] as const;
