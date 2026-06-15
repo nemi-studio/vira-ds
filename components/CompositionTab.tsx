@@ -358,15 +358,6 @@ function TokenCard({
   return <GenericTokenCard rule={rule} onSelect={onSelect} compact={compact} relTarget={relTarget} />;
 }
 
-// ── ConfidenceDot ─────────────────────────────────────────────────────────────
-
-
-const CONFIDENCE_TOKEN: Record<string, { color: string; bg: string; border: string }> = {
-  high:   { color: "var(--confidence-high)",   bg: "var(--confidence-high-subtle)",   border: "1px solid var(--confidence-high)" },
-  medium: { color: "var(--confidence-medium)", bg: "var(--confidence-medium-subtle)", border: "1px solid var(--confidence-medium)" },
-  low:    { color: "var(--confidence-low)",    bg: "var(--confidence-low-subtle)",    border: "1px solid var(--confidence-low)" },
-};
-
 // ── SaveLaterButton ───────────────────────────────────────────────────────────
 
 function SaveLaterButton({ acting, onClick }: { acting: boolean; onClick: () => void }) {
@@ -623,7 +614,6 @@ function SuggestionReviewFlow({
 
         {/* Rationale + notes */}
         {(() => {
-          const ct = CONFIDENCE_TOKEN[current!.confidence] ?? CONFIDENCE_TOKEN.low;
           return (
             <div
               style={{
@@ -698,23 +688,7 @@ function SuggestionReviewFlow({
                 </div>
               )}
               <div>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    background: ct.bg,
-                    border: ct.border,
-                    borderRadius: "var(--radius-pill)",
-                    padding: "var(--0-25) var(--0-5)",
-                    fontFamily: "var(--font-jakarta)",
-                    fontSize: "var(--text-small)",
-                    color: ct.color,
-                    textTransform: "capitalize",
-                  }}
-                >
-                  {current!.confidence} confidence
-                </span>
+                <MetaChip variant="confidence" confidence={current!.confidence} />
               </div>
             </div>
           );
@@ -1410,7 +1384,6 @@ function SavedSuggestionExpanded({
   actingId: string | null;
   onAct: (id: string, action: "accept" | "dismiss") => void;
 }) {
-  const ct = CONFIDENCE_TOKEN[s.confidence] ?? CONFIDENCE_TOKEN.low;
   const isActing = actingId === s._id;
   return (
     <div style={{ padding: "var(--card-padding)", display: "flex", flexDirection: "column", gap: "var(--card-gap)" }}>
@@ -1433,9 +1406,9 @@ function SavedSuggestionExpanded({
           )}
         </div>
       )}
-      <span style={{ display: "inline-flex", alignItems: "center", gap: "6px", background: ct.bg, border: ct.border, borderRadius: "var(--radius-pill)", padding: "var(--0-25) var(--0-5)", fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: ct.color, textTransform: "capitalize", alignSelf: "flex-start" }}>
-        {s.confidence} confidence
-      </span>
+      <div>
+        <MetaChip variant="confidence" confidence={s.confidence} />
+      </div>
       <div style={{ display: "flex", justifyContent: "flex-end", gap: "var(--0-75)", marginTop: "var(--card-gap)" }}>
         <Button variant="ghost" disabled={isActing} onClick={() => onAct(s._id, "dismiss")}>
           Dismiss

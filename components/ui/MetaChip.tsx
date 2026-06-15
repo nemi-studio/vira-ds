@@ -28,11 +28,20 @@ export const RELATIONSHIP_LABELS: Record<Relationship, string> = {
   derived_from:     "Derived from",
 };
 
+export type Confidence = "high" | "medium" | "low";
+
+export const CONFIDENCE_CHIP: Record<Confidence, { color: string; bg: string; border: string }> = {
+  high:   { color: "var(--confidence-high)",   bg: "var(--confidence-high-subtle)",   border: "1px solid var(--confidence-high)" },
+  medium: { color: "var(--confidence-medium)", bg: "var(--confidence-medium-subtle)", border: "1px solid var(--confidence-medium)" },
+  low:    { color: "var(--confidence-low)",    bg: "var(--confidence-low-subtle)",    border: "1px solid var(--confidence-low)" },
+};
+
 type MetaChipProps =
   | { variant?: "default"; label: string; accent?: boolean }
   | { variant: "severity"; label: string; severity: Severity }
   | { variant: "tone";     label: string; tone: Tone }
-  | { variant: "relationship"; relationship: Relationship; label?: string };
+  | { variant: "relationship"; relationship: Relationship; label?: string }
+  | { variant: "confidence"; confidence: Confidence; label?: string };
 
 export function MetaChip(props: MetaChipProps) {
   if (props.variant === "severity") {
@@ -86,6 +95,28 @@ export function MetaChip(props: MetaChipProps) {
         background: bg,
         color,
         border,
+        whiteSpace: "nowrap",
+        flexShrink: 0,
+      }}>
+        {label}
+      </span>
+    );
+  }
+
+  if (props.variant === "confidence") {
+    const { color, bg, border } = CONFIDENCE_CHIP[props.confidence];
+    const label = props.label ?? `${props.confidence} confidence`;
+    return (
+      <span style={{
+        fontFamily: "var(--font-jakarta)",
+        fontSize: "var(--text-small)",
+        fontWeight: 500,
+        padding: "2px 8px",
+        borderRadius: "var(--radius-pill)",
+        background: bg,
+        color,
+        border,
+        textTransform: "capitalize",
         whiteSpace: "nowrap",
         flexShrink: 0,
       }}>

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 
 type IconButtonSize = "sm" | "default" | "lg";
-type IconButtonVariant = "default" | "ghost" | "boxed";
+type IconButtonVariant = "default" | "boxed";
 
 interface IconButtonProps {
   icon: string;
@@ -14,6 +14,10 @@ interface IconButtonProps {
   disabled?: boolean;
   className?: string;
   title?: string;
+  /** Numeric badge — only rendered for variant="boxed"; ignored otherwise. */
+  badge?: number;
+  "aria-haspopup"?: React.AriaAttributes["aria-haspopup"];
+  "aria-expanded"?: boolean;
 }
 
 const iconFontSize: Record<IconButtonSize, number> = {
@@ -24,13 +28,6 @@ const iconFontSize: Record<IconButtonSize, number> = {
 
 const variantBaseStyle: Record<IconButtonVariant, React.CSSProperties> = {
   default: {
-    background: "transparent",
-    color: "var(--ui-text-2)",
-    border: "none",
-    borderRadius: "var(--radius-xs)",
-    padding: "var(--0-25)",
-  },
-  ghost: {
     background: "transparent",
     color: "var(--ui-text-2)",
     border: "none",
@@ -57,16 +54,22 @@ export function IconButton({
   disabled = false,
   className,
   title,
+  badge,
+  "aria-haspopup": ariaHasPopup,
+  "aria-expanded": ariaExpanded,
 }: IconButtonProps) {
   const [hovered, setHovered] = useState(false);
 
   const base = variantBaseStyle[variant];
   const active = selected || (hovered && !disabled);
+  const iconFilled = selected || (badge != null && badge > 0);
+  const showBadge = variant === "boxed" && badge != null && badge > 0;
 
   const style: React.CSSProperties = {
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
+    position: "relative",
     cursor: disabled ? "not-allowed" : "pointer",
     opacity: disabled ? 0.4 : 1,
     transition: "background 200ms ease-in-out",
@@ -83,6 +86,8 @@ export function IconButton({
       disabled={disabled}
       title={title}
       aria-label={title}
+      aria-haspopup={ariaHasPopup}
+      aria-expanded={ariaExpanded}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
       className={className}
@@ -91,11 +96,32 @@ export function IconButton({
         className="material-symbols-rounded"
         style={{
           fontSize: iconFontSize[size],
-          fontVariationSettings: selected ? "'FILL' 1" : "'FILL' 0",
+          fontVariationSettings: iconFilled ? "'FILL' 1" : "'FILL' 0",
         }}
       >
         {icon}
       </span>
+      {showBadge && (
+        <span style={{
+          position: "absolute",
+          top: "calc(-1 * var(--0-25))",
+          right: "calc(-1 * var(--0-25))",
+          width: "var(--1)",
+          height: "var(--1)",
+          borderRadius: "var(--radius-pill)",
+          background: "var(--primary-500)",
+          color: "var(--ui-fill-1)",
+          fontSize: "var(--text-micro)",
+          fontWeight: 500,
+          lineHeight: 1,
+          display: "inline-flex",
+          alignItems: "center",
+          justifyContent: "center",
+          zIndex: 1,
+        }}>
+          {badge > 9 ? "9+" : String(badge)}
+        </span>
+      )}
     </button>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useState, useRef, useEffect } from "react";
 import type { ReactNode } from "react";
+import { IconButton } from "@/components/ui";
 
 interface FilterControlProps {
   activeCount: number;
@@ -35,56 +36,16 @@ export default function FilterControl({
 
   return (
     <div ref={wrapperRef} style={{ position: "relative", flexShrink: 0 }}>
-      <button
-        type="button"
-        onClick={() => setOpen(prev => !prev)}
-        aria-haspopup="true"
+      <IconButton
+        variant="boxed"
+        icon="tune"
+        selected={open}
+        badge={activeCount}
+        onClick={() => setOpen((p) => !p)}
+        title="Filter"
+        aria-haspopup="menu"
         aria-expanded={open}
-        aria-label="Filter"
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          justifyContent: "center",
-          background: open ? "var(--ui-fill-3)" : "var(--ui-fill-2)",
-          border: "1px solid var(--ui-border)",
-          borderRadius: "var(--radius-md)",
-          width: 30,
-          height: 30,
-          cursor: "pointer",
-          color: "var(--ui-text-1)",
-          position: "relative",
-          transition: "background 150ms ease",
-        }}
-      >
-        <span
-          className="material-symbols-rounded"
-          style={{
-            fontVariationSettings: activeCount > 0 ? "'FILL' 1" : "'FILL' 0",
-            fontSize: "var(--text-body)",
-            transition: "font-variation-settings 150ms ease",
-          }}
-        >
-          tune
-        </span>
-        {activeCount > 0 && (
-          <span style={{
-            position: "absolute",
-            top: "calc(-1 * var(--0-25))",
-            right: "calc(-1 * var(--0-25))",
-            background: "var(--primary-500)",
-            color: "var(--ui-fill-1)",
-            borderRadius: "var(--radius-pill)",
-            padding: "0 var(--0-25)",
-            fontSize: "var(--text-small)",
-            fontWeight: 500,
-            minWidth: "var(--1)",
-            textAlign: "center",
-            lineHeight: 1,
-          }}>
-            {activeCount}
-          </span>
-        )}
-      </button>
+      />
 
       {open && (
         <div

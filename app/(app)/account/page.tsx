@@ -1584,7 +1584,7 @@ function AccountPageInner() {
               <Button
                 variant="destructive"
                 size="sm"
-                disabled={deleteProjectPulseLoading}
+                loading={deleteProjectPulseLoading}
                 onClick={deleteProjectPulseData}
               >
                 {deleteProjectPulseLoading ? "Deleting…" : "Delete Pulse data"}
