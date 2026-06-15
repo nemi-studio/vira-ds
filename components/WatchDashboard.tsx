@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip, MetaChip, Table } from "@/components/ui";
+import { Button, Chip, IconButton, MetaChip, Table } from "@/components/ui";
 import type { Column, Tone } from "@/components/ui";
 import { descriptionTextStyle } from "@/lib/styles";
 import { formatScore } from "@/lib/format";
@@ -357,9 +357,11 @@ export function WatchDashboard() {
           }}
           style={{ display: "flex", justifyContent: "flex-end" }}
         >
-          <button
-            type="button"
-            aria-label="More actions"
+          <IconButton
+            variant="boxed"
+            icon="more_horiz"
+            selected={openMenuId === t._id}
+            title="More actions"
             onClick={(e) => {
               e.preventDefault();
               e.stopPropagation();
@@ -378,25 +380,7 @@ export function WatchDashboard() {
                 if (confirmTimeoutRef.current) clearTimeout(confirmTimeoutRef.current);
               }
             }}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              width: 30,
-              height: 30,
-              background: openMenuId === t._id ? "var(--ui-fill-3)" : "transparent",
-              border: "1px solid var(--ui-border)",
-              borderRadius: "var(--radius-md)",
-              cursor: "pointer",
-              color: "var(--ui-text-1)",
-              transition: "background 150ms ease",
-              flexShrink: 0,
-            }}
-          >
-            <span className="material-symbols-rounded" style={{ fontSize: "var(--text-body)" }}>
-              more_horiz
-            </span>
-          </button>
+          />
         </div>
       ),
     },
