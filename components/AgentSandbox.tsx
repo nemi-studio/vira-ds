@@ -1909,8 +1909,8 @@ export function AgentSandbox() {
                 margin: 0,
                 flex: 1,
                 fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-section)",
-                fontWeight: 500,
+                fontSize: "var(--text-body)",
+                fontWeight: 600,
                 color: "var(--ui-text-1)",
               }}>
                 Chats

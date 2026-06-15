@@ -79,7 +79,7 @@ function AppShell({ children }: { children: React.ReactNode }) {
             {panelState === "hidden" && !pathname.startsWith("/account") && (
               <div style={{
                 position: "absolute",
-                top: "var(--1)",
+                top: "calc((var(--header-min-height) - 30px) / 2)",
                 right: "calc(var(--content-padding) + var(--1))",
                 zIndex: 10,
               }}>
