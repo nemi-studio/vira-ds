@@ -19,24 +19,94 @@ const SETTINGS_GROUPS = [
   {
     group: "ACCOUNT",
     items: [
-      { id: "profile",  label: "Profile" },
-      { id: "billing",  label: "Billing" },
+      { id: "profile",  label: "Profile", icon: "person" },
+      { id: "billing",  label: "Billing", icon: "credit_card" },
     ],
   },
   {
     group: "WORKSPACE",
     items: [
-      { id: "projects",     label: "Projects" },
-      { id: "integrations", label: "Integrations" },
+      { id: "projects",     label: "Projects",     icon: "folder" },
+      { id: "integrations", label: "Integrations", icon: "extension" },
     ],
   },
   {
     group: "SECURITY",
     items: [
-      { id: "activity", label: "Activity" },
+      { id: "activity", label: "Activity", icon: "history" },
     ],
   },
 ];
+
+// ── NavItem ───────────────────────────────────────────────────────────────────
+
+function NavItem({
+  icon,
+  label,
+  isActive,
+  href,
+  hashHref,
+  onClick,
+}: {
+  icon: string;
+  label: string;
+  isActive: boolean;
+  href?: string;       // route → next/link <Link> (SPA)
+  hashHref?: string;   // hash anchor → native <a> (drives /account section switch)
+  onClick?: () => void;
+}) {
+  const style: React.CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    gap: "var(--0-5)",
+    padding: "var(--0-375) var(--0-5)",
+    borderRadius: "var(--radius-sm)",
+    color: isActive ? "var(--ui-text-1)" : "var(--ui-text-2)",
+    textDecoration: "none",
+    fontFamily: "var(--font-jakarta)",
+    fontSize: "var(--text-small)",
+    fontWeight: isActive ? 500 : 400,
+    background: isActive ? "var(--ui-fill-4)" : "transparent",
+    transition: "background 120ms ease",
+    border: "none",
+    cursor: "pointer",
+    textAlign: "left",
+    width: "100%",
+    boxSizing: "border-box",
+  };
+  const hoverIn = (e: React.MouseEvent<HTMLElement>) => {
+    if (!isActive) (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-2)";
+  };
+  const hoverOut = (e: React.MouseEvent<HTMLElement>) => {
+    if (!isActive) (e.currentTarget as HTMLElement).style.background = "transparent";
+  };
+  const content = (
+    <>
+      <NavIcon iconName={icon} isActive={isActive} size={18} />
+      <span>{label}</span>
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link href={href} aria-current={isActive ? "page" : undefined} style={style} onMouseEnter={hoverIn} onMouseLeave={hoverOut}>
+        {content}
+      </Link>
+    );
+  }
+  if (hashHref) {
+    return (
+      <a href={hashHref} onClick={onClick} aria-current={isActive ? "page" : undefined} style={style} onMouseEnter={hoverIn} onMouseLeave={hoverOut}>
+        {content}
+      </a>
+    );
+  }
+  return (
+    <button type="button" onClick={onClick} aria-current={isActive ? "page" : undefined} style={style} onMouseEnter={hoverIn} onMouseLeave={hoverOut}>
+      {content}
+    </button>
+  );
+}
 
 // ── NavGroup ──────────────────────────────────────────────────────────────────
 
@@ -72,83 +142,16 @@ function NavGroup({
         const isActive =
           pathname === child.href || pathname.startsWith(child.href + "/");
         return (
-          <Link
+          <NavItem
             key={child.href}
+            icon={child.icon}
+            label={child.label}
             href={child.href}
-            aria-current={isActive ? "page" : undefined}
-            onMouseEnter={(e) => {
-              if (!isActive) (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-2)";
-            }}
-            onMouseLeave={(e) => {
-              if (!isActive) (e.currentTarget as HTMLElement).style.background = "transparent";
-            }}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "var(--0-5)",
-              padding: "var(--0-375) var(--0-5)",
-              borderRadius: "var(--radius-sm)",
-              color: isActive ? "var(--ui-text-1)" : "var(--ui-text-2)",
-              textDecoration: "none",
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-small)",
-              fontWeight: isActive ? 500 : 400,
-              background: isActive ? "var(--ui-fill-4)" : "transparent",
-              transition: "background 120ms ease",
-            }}
-          >
-            <NavIcon iconName={child.icon} isActive={isActive} size={18} />
-            <span>{child.label}</span>
-          </Link>
+            isActive={isActive}
+          />
         );
       })}
     </div>
-  );
-}
-
-// ── SettingsNavLink ───────────────────────────────────────────────────────────
-
-function SettingsNavLink({
-  sectionId,
-  label,
-  active,
-  onNavigate,
-}: {
-  sectionId: string;
-  label: string;
-  active: boolean;
-  onNavigate: (id: string) => void;
-}) {
-  const [hovered, setHovered] = useState(false);
-  const bg = active ? "var(--ui-fill-4)" : hovered ? "var(--ui-fill-2)" : "transparent";
-
-  return (
-    <a
-      href={`/account#${sectionId}`}
-      onClick={() => onNavigate(sectionId)}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "8px",
-        padding: "8px",
-        borderRadius: "8px",
-        height: "40px",
-        width: "100%",
-        textDecoration: "none",
-        cursor: "pointer",
-        color: "var(--ui-text-1)",
-        fontSize: "var(--text-secondary)",
-        fontFamily: "var(--font-jakarta)",
-        fontWeight: active ? 500 : 400,
-        background: bg,
-        transition: "background 150ms ease",
-        boxSizing: "border-box",
-      }}
-    >
-      {label}
-    </a>
   );
 }
 
@@ -394,7 +397,6 @@ export default function Sidebar() {
   const pathname = usePathname();
   const [sidebarState, setSidebarState] = useState<SidebarState>("main");
   const [activeSection, setActiveSection] = useState<string>("profile");
-  const [settingsBtnHovered, setSettingsBtnHovered] = useState(false);
   const [backBtnHovered, setBackBtnHovered] = useState(false);
 
   const [tier, setTier] = useState<Tier | null>(null);
@@ -460,7 +462,6 @@ export default function Sidebar() {
     router.push("/account");
   }
 
-  const settingsBg = settingsBtnHovered ? "var(--ui-fill-2)" : "transparent";
   const backBg = backBtnHovered ? "var(--ui-fill-2)" : "transparent";
 
   return (
@@ -516,9 +517,9 @@ export default function Sidebar() {
             style={{
               display: "flex",
               alignItems: "center",
-              gap: "8px",
-              padding: "8px",
-              borderRadius: "8px",
+              gap: "var(--0-5)",
+              padding: "var(--0-5)",
+              borderRadius: "var(--radius-sm)",
               height: "40px",
               width: "100%",
               background: backBg,
@@ -530,7 +531,7 @@ export default function Sidebar() {
               color: "var(--ui-text-1)",
               transition: "background 150ms ease",
               boxSizing: "border-box",
-              marginBottom: "4px",
+              marginBottom: "var(--0-25)",
             }}
           >
             <Icon name="arrow_back" size={20} />
@@ -538,32 +539,35 @@ export default function Sidebar() {
           </button>
 
           {/* Settings groups */}
-          {SETTINGS_GROUPS.map(({ group, items }) => (
-            <div key={group}>
-              <div style={{ marginTop: "20px", marginBottom: "4px", padding: "0 8px" }}>
-                <span style={{
-                  fontSize: "var(--text-micro)",
-                  fontWeight: 600,
-                  letterSpacing: "0.08em",
-                  textTransform: "uppercase",
-                  color: "var(--ui-text-2)",
-                  opacity: 0.6,
-                  fontFamily: "var(--font-jakarta)",
-                }}>
-                  {group}
-                </span>
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--1)" }}>
+            {SETTINGS_GROUPS.map(({ group, items }) => (
+              <div key={group}>
+                <div style={{ padding: "0 var(--0-5)", marginBottom: "var(--0-25)" }}>
+                  <span style={{
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-micro)",
+                    fontWeight: 600,
+                    letterSpacing: "0.08em",
+                    textTransform: "uppercase",
+                    color: "var(--ui-text-2)",
+                    opacity: 0.6,
+                  }}>
+                    {group}
+                  </span>
+                </div>
+                {items.map(({ id, label, icon }) => (
+                  <NavItem
+                    key={id}
+                    icon={icon}
+                    label={label}
+                    isActive={activeSection === id}
+                    hashHref={`/account#${id}`}
+                    onClick={() => setActiveSection(id)}
+                  />
+                ))}
               </div>
-              {items.map(({ id, label }) => (
-                <SettingsNavLink
-                  key={id}
-                  sectionId={id}
-                  label={label}
-                  active={activeSection === id}
-                  onNavigate={setActiveSection}
-                />
-              ))}
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
 
       )}
@@ -571,33 +575,12 @@ export default function Sidebar() {
       {/* ZONE 3 — Settings link (main only) + User row */}
       <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "8px", flexShrink: 0 }}>
         {sidebarState === "main" && (
-          <button
+          <NavItem
+            icon="settings"
+            label="Settings"
             onClick={enterSettings}
-            onMouseEnter={() => setSettingsBtnHovered(true)}
-            onMouseLeave={() => setSettingsBtnHovered(false)}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "8px",
-              padding: "8px",
-              borderRadius: "8px",
-              height: "40px",
-              width: "100%",
-              background: settingsBg,
-              border: "none",
-              cursor: "pointer",
-              color: "var(--ui-text-1)",
-              fontSize: "var(--text-secondary)",
-              fontFamily: "var(--font-jakarta)",
-              fontWeight: 400,
-              transition: "background 150ms ease",
-              boxSizing: "border-box",
-              textAlign: "left",
-            }}
-          >
-            <Icon name="settings" size={20} />
-            Settings
-          </button>
+            isActive={pathname === "/account"}
+          />
         )}
         <UserRow />
       </div>
