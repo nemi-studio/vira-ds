@@ -3,7 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import { getDetailedAuditHistory } from "@/app/actions/audit";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip, IconButton } from "@/components/ui";
+import { Button, Chip, IconButton, Spinner } from "@/components/ui";
 
 interface AuditRecord {
   _id: string;
@@ -135,7 +135,7 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <div className="w-8 h-8 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     );
   }

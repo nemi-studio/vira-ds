@@ -323,6 +323,7 @@
   --color-destructive:        #dc2626;
   --color-destructive-subtle: rgba(220, 38, 38, 0.08);
   --color-destructive-text:   #ffffff;
+  --color-destructive-emphasis: #C0392B;
 
   --color-bg:           #ffffff;
   --color-surface-1:    #fafaf9;
@@ -359,6 +360,7 @@
   --color-destructive:        #ef4444;
   --color-destructive-subtle: rgba(239, 68, 68, 0.12);
   --color-destructive-text:   #ffffff;
+  --color-destructive-emphasis: #E74C3C;
 
   /* Relationship/confidence subtle fills use light-palette tokens in :root;
      override here so dark backgrounds get translucent tints instead. */

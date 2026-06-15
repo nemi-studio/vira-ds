@@ -6,7 +6,7 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
 import { useClerk, useUser } from "@clerk/nextjs";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip, Table, RowActionMenu, type Column } from "@/components/ui";
+import { Button, Chip, Table, RowActionMenu, Spinner, type Column } from "@/components/ui";
 import { SettingsSection } from "@/components/SettingsSection";
 import { SettingsRow } from "@/components/SettingsRow";
 import { BillingPlanCard } from "@/components/BillingPlanCard";
@@ -686,7 +686,7 @@ function IntegrationsSection({
       >
         {loadingGithub ? (
           <div className="flex items-center gap-2" style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
-            <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+            <Spinner size="xs" />
             Checking connection...
           </div>
         ) : githubStatus.connected ? (
@@ -716,7 +716,7 @@ function IntegrationsSection({
       >
         {loadingSlack ? (
           <div className="flex items-center gap-2" style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)" }}>
-            <div className="w-4 h-4 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+            <Spinner size="xs" />
             Checking connection...
           </div>
         ) : slackStatus.connected ? (

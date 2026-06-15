@@ -139,7 +139,7 @@ export function RowActionMenu({
           {items.map((item, idx) => {
             const confirming = confirmingIdx === idx;
             const color = item.destructive
-              ? (confirming ? "var(--relationship-negative)" : "var(--color-destructive)")
+              ? (confirming ? "var(--color-destructive-emphasis)" : "var(--color-destructive)")
               : "var(--ui-text-1)";
             return (
               <button

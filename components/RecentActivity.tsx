@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { getRecentAuditLogs } from "@/app/actions/audit";
+import { Spinner } from "@/components/ui";
 
 interface AuditLog {
   id: string;
@@ -33,7 +34,7 @@ export function RecentActivity({ userId }: { userId: string }) {
   if (loading) {
     return (
       <div className="flex items-center justify-center py-8">
-        <div className="w-5 h-5 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+        <Spinner size="sm" />
       </div>
     );
   }

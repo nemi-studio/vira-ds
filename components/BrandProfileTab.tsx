@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { Button, Chip, IconButton } from "@/components/ui";
+import { Button, Chip, IconButton, Spinner } from "@/components/ui";
 import { Icon } from "@/components/Icon";
 
 interface Dimension {
@@ -876,7 +876,7 @@ export default function BrandProfileTab({
   if (loading) {
     return (
       <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "64px 24px" }}>
-        <div className="w-8 h-8 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     );
   }
@@ -1413,7 +1413,7 @@ export default function BrandProfileTab({
           {/* Uploaded fonts grouped by family */}
           {fontsLoading ? (
             <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "24px" }}>
-              <div className="w-6 h-6 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+              <Spinner size="md" />
             </div>
           ) : fonts.length > 0 ? (
             <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>

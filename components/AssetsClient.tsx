@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip } from "@/components/ui";
+import { Button, Chip, Spinner } from "@/components/ui";
 
 interface Asset {
   _id: string;
@@ -186,7 +186,7 @@ export default function AssetsClient() {
     return (
       <div className="flex items-center justify-center py-20">
         <div className="flex items-center gap-3 text-vira-neutral-400 dark:text-zinc-500">
-          <div className="w-5 h-5 border-2 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+          <Spinner size="sm" />
           <span className="text-sm">Loading assets...</span>
         </div>
       </div>

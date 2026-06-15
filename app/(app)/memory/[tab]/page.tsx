@@ -6,7 +6,7 @@ import { useParams, notFound } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
-import { Button, Chip, IconButton, Input, MenuPopover, PageSection, Table } from "@/components/ui";
+import { Button, Chip, IconButton, Input, MenuPopover, PageSection, Spinner, Table } from "@/components/ui";
 import type { Column } from "@/components/ui";
 import { ColorCard, ColorGroupedSection } from "@/components/ui/ColorTokenGrid";
 import GitHubImportModal from "@/components/GitHubImportModal";
@@ -1889,7 +1889,7 @@ function MemoryTabPage() {
       <div style={{ flex: "1 0 0", overflow: "auto" }}>
         {loading ? (
           <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "64px 24px" }}>
-            <div className="w-8 h-8 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+            <Spinner size="lg" />
           </div>
         ) : rules.length === 0 ? (
           <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", gap: "16px" }}>

@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { useSearchParams, useRouter } from "next/navigation";
-import { Button, Chip, IconButton, MetaChip, PageSection, Table, type Column, type Relationship } from "@/components/ui";
+import { Button, Chip, IconButton, MetaChip, PageSection, Spinner, Table, type Column, type Relationship } from "@/components/ui";
 import { ColorCard } from "@/components/ui/ColorTokenGrid";
 import { COMPOSITION_CATEGORIES } from "@/constants/categoryIcons";
 
@@ -1660,7 +1660,7 @@ export function CompositionTab({
           minHeight: "320px",
         }}
       >
-        <div className="w-8 h-8 border-4 border-vira-primary-500/30 border-t-vira-primary-500 rounded-full animate-spin" />
+        <Spinner size="lg" />
       </div>
     );
   }

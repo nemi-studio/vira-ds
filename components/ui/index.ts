@@ -11,6 +11,8 @@ export { IconButton } from "./IconButton";
 export { MenuPopover } from "./MenuPopover";
 export { RowActionMenu } from "./RowActionMenu";
 export type { RowActionItem, RowActionMenuProps } from "./RowActionMenu";
+export { Spinner } from "./Spinner";
+export type { SpinnerProps } from "./Spinner";
 export { Input } from "./Input";
 export { NavIcon } from "./NavIcon";
 export { NotificationBanner } from "./NotificationBanner";
