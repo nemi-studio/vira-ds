@@ -1678,8 +1678,7 @@ function MemoryTabPage() {
       `}</style>
 
       <PageHeader
-        primary="Memory"
-        secondary={
+        title={
           tab === "design-profile"
             ? "Design Profile"
             : (tab as string).charAt(0).toUpperCase() + (tab as string).slice(1)

@@ -5,8 +5,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 interface PageHeaderProps {
-  primary: string;
-  secondary?: string;
+  title: string;
   backTo?: string;
   actionSlot?: ReactNode;
   filterSlot?: ReactNode;
@@ -14,8 +13,7 @@ interface PageHeaderProps {
 }
 
 export default function PageHeader({
-  primary,
-  secondary,
+  title,
   backTo,
   actionSlot,
   filterSlot,
@@ -27,7 +25,7 @@ export default function PageHeader({
     <div style={{
       display: "flex",
       alignItems: "center",
-      padding: "var(--1) var(--1-5) var(--0-75)",
+      padding: "var(--0-75) var(--1-5)",
       borderBottom: "1px solid var(--ui-border)",
       gap: "var(--0-5)",
       flexShrink: 0,
@@ -58,41 +56,17 @@ export default function PageHeader({
 
         <h1 style={{
           fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-page-title)",
+          fontSize: "var(--text-body)",
           fontWeight: 600,
           color: "var(--ui-text-1)",
           margin: 0,
-          flexShrink: 0,
+          minWidth: 0,
+          overflow: "hidden",
+          textOverflow: "ellipsis",
+          whiteSpace: "nowrap",
         }}>
-          {primary}
+          {title}
         </h1>
-
-        {secondary && (
-          <>
-            <span style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-page-title)",
-              fontWeight: 600,
-              color: "var(--ui-text-2)",
-              flexShrink: 0,
-              userSelect: "none",
-            }}>
-              /
-            </span>
-            <span style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-page-title)",
-              fontWeight: 600,
-              color: "var(--ui-text-1)",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
-              minWidth: 0,
-            }}>
-              {secondary}
-            </span>
-          </>
-        )}
       </div>
 
       {/* Right: search + filter slots */}

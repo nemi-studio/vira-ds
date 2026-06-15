@@ -186,8 +186,7 @@ export default function ScansListView({ userId }: { userId: string }) {
   return (
     <>
       <PageHeader
-        primary="Pulse"
-        secondary="Scans"
+        title="Scans"
         filterSlot={filterControl}
       />
       <div style={{ padding: "var(--1) var(--1-5)" }}>

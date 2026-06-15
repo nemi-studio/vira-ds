@@ -8,7 +8,7 @@ export default async function WatchPage() {
   if (!userId) redirect("/sign-in");
   return (
     <>
-      <PageHeader primary="Pulse" secondary="Watch" />
+      <PageHeader title="Watch" />
       <WatchDashboard />
     </>
   );

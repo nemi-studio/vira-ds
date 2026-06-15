@@ -328,8 +328,7 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
   return (
     <>
       <PageHeader
-        primary="Pulse"
-        secondary="Scan"
+        title="Scan"
         backTo="/pulse/scans"
         searchSlot={violations.length > 0 ? (
           <div style={{ maxWidth: "var(--filter-input-max-width)" }}>

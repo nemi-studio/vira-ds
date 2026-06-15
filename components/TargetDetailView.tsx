@@ -174,7 +174,7 @@ export default function TargetDetailView({
 
   return (
     <>
-      <PageHeader primary="Pulse" secondary="Target" backTo="/pulse/watch" />
+      <PageHeader title="Target" backTo="/pulse/watch" />
       <div style={{
         padding: "var(--section-gap)",
         display: "flex",

@@ -1097,89 +1097,95 @@ export default function PulseFixesDashboard({ userId }: { userId: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
 
-      <PageHeader primary="Pulse" secondary="Fixes" filterSlot={filterControl} />
+      <PageHeader title="Fixes" filterSlot={filterControl} />
 
       {/* ── Content ──────────────────────────────────────────────────────── */}
-      <div style={{ flex: "1 0 0", overflowY: "auto", padding: "var(--section-gap)", display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
+      {/* Outer = plain-block scroller. Inner = flex-column for gap spacing. */}
+      {/* Do NOT merge these: a height-constrained flex-column scroller whose child has */}
+      {/* overflow:hidden (e.g. Table) flex-shrinks the child instead of overflowing, */}
+      {/* which silently clips rows and breaks scrolling. */}
+      <div style={{ flex: "1 0 0", overflowY: "auto", padding: "var(--section-gap)" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: "var(--block-gap)" }}>
 
-        {/* Loading */}
-        {loading && <><SkeletonCard /><SkeletonCard /><SkeletonCard /></>}
+          {/* Loading */}
+          {loading && <><SkeletonCard /><SkeletonCard /><SkeletonCard /></>}
 
-        {/* Empty state */}
-        {!loading && fixes.length === 0 && counselFixes.length === 0 && scanHistory.length === 0 && (
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", gap: "16px" }}>
-            <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
-              <rect x="4" y="2" width="26" height="34" rx="3" stroke="var(--ui-border)" strokeWidth="1.5" />
-              <path d="M10 22l5 5 11-11" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-              <line x1="10" y1="10" x2="24" y2="10" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
-              <line x1="10" y1="15" x2="20" y2="15" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            <div style={{ textAlign: "center" }}>
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
-                No fixes recorded yet
-              </p>
-              <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: "var(--line-height-prose)", margin: 0 }}>
-                Run a scan in Counsel — Vira's suggested fixes will appear here.
-              </p>
+          {/* Empty state */}
+          {!loading && fixes.length === 0 && counselFixes.length === 0 && scanHistory.length === 0 && (
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "80px 24px", gap: "16px" }}>
+              <svg width="40" height="40" viewBox="0 0 40 40" fill="none">
+                <rect x="4" y="2" width="26" height="34" rx="3" stroke="var(--ui-border)" strokeWidth="1.5" />
+                <path d="M10 22l5 5 11-11" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                <line x1="10" y1="10" x2="24" y2="10" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+                <line x1="10" y1="15" x2="20" y2="15" stroke="var(--ui-border)" strokeWidth="1.5" strokeLinecap="round" />
+              </svg>
+              <div style={{ textAlign: "center" }}>
+                <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0" }}>
+                  No fixes recorded yet
+                </p>
+                <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", maxWidth: "320px", lineHeight: "var(--line-height-prose)", margin: 0 }}>
+                  Run a scan in Counsel — Vira's suggested fixes will appear here.
+                </p>
+              </div>
             </div>
-          </div>
-        )}
+          )}
 
-        {/* Scan History */}
-        {!loading && scanHistory.length > 0 && (
-          <Table
-            columns={SCAN_HISTORY_COLUMNS}
-            rows={scanHistory}
-            rowKey={(s) => s._id}
-            density="compact"
-            showHeader
-            groupBy={{
-              value: (s) => formatDateBucket(s.createdAt),
-              order: dateBucketOrder,
-            }}
-            expandable={{
-              renderExpanded: (s) => {
-                const rowFixes = counselFixes.filter((f) => f.auditHistoryId === s._id);
-                const visibleFixes = filter === "all" ? rowFixes : rowFixes.filter((f) => f.status === filter);
-                const appliedFixesForScan = rowFixes.filter((f) => f.status === "applied");
-                return (
-                  <ScanFixList
-                    scan={s}
-                    expandedFixes={visibleFixes}
-                    appliedFixes={appliedFixesForScan}
-                    githubConnected={githubConnected}
-                    onFixUpdate={handleCounselFixUpdate}
-                  />
-                );
-              },
-            }}
-            emptyState={{ headline: "No scan history" }}
-          />
-        )}
+          {/* Scan History */}
+          {!loading && scanHistory.length > 0 && (
+            <Table
+              columns={SCAN_HISTORY_COLUMNS}
+              rows={scanHistory}
+              rowKey={(s) => s._id}
+              density="compact"
+              showHeader
+              groupBy={{
+                value: (s) => formatDateBucket(s.createdAt),
+                order: dateBucketOrder,
+              }}
+              expandable={{
+                renderExpanded: (s) => {
+                  const rowFixes = counselFixes.filter((f) => f.auditHistoryId === s._id);
+                  const visibleFixes = filter === "all" ? rowFixes : rowFixes.filter((f) => f.status === filter);
+                  const appliedFixesForScan = rowFixes.filter((f) => f.status === "applied");
+                  return (
+                    <ScanFixList
+                      scan={s}
+                      expandedFixes={visibleFixes}
+                      appliedFixes={appliedFixesForScan}
+                      githubConnected={githubConnected}
+                      onFixUpdate={handleCounselFixUpdate}
+                    />
+                  );
+                },
+              }}
+              emptyState={{ headline: "No scan history" }}
+            />
+          )}
 
-        {/* SuggestedFix cards */}
-        {!loading && filteredFixes.length > 0 && (
-          <div>
-            {filteredFixes.map((fix) => (
-              <FixCard
-                key={fix._id}
-                fix={fix}
-                githubConnected={githubConnected}
-                projectId={projectId ?? ""}
-                onUpdate={handleUpdate}
-                onDismiss={handleDismiss}
-              />
-            ))}
-          </div>
-        )}
+          {/* SuggestedFix cards */}
+          {!loading && filteredFixes.length > 0 && (
+            <div>
+              {filteredFixes.map((fix) => (
+                <FixCard
+                  key={fix._id}
+                  fix={fix}
+                  githubConnected={githubConnected}
+                  projectId={projectId ?? ""}
+                  onUpdate={handleUpdate}
+                  onDismiss={handleDismiss}
+                />
+              ))}
+            </div>
+          )}
 
-        {/* Filter empty state */}
-        {!loading && filter !== "all" && filteredFixes.length === 0 && (fixes.length > 0 || counselFixes.length > 0) && (
-          <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "32px 0", textAlign: "center", margin: 0 }}>
-            No {filter} fixes.
-          </p>
-        )}
+          {/* Filter empty state */}
+          {!loading && filter !== "all" && filteredFixes.length === 0 && (fixes.length > 0 || counselFixes.length > 0) && (
+            <p style={{ fontFamily: "var(--font-lora)", fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", padding: "32px 0", textAlign: "center", margin: 0 }}>
+              No {filter} fixes.
+            </p>
+          )}
 
+        </div>
       </div>
 
       {/* Undo dismiss toast */}
