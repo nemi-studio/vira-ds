@@ -1,5 +1,6 @@
 "use client";
 
+import type React from "react";
 import { useRef, useState, useEffect, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { IconButton } from "./IconButton";
@@ -75,7 +76,9 @@ export function RowActionMenu({
 
   useEffect(() => () => { if (confirmTimerRef.current) clearTimeout(confirmTimerRef.current); }, []);
 
-  function toggle() {
+  function toggle(e?: React.MouseEvent) {
+    e?.preventDefault();
+    e?.stopPropagation();
     if (open) { close(); return; }
     const rect = triggerRef.current?.getBoundingClientRect();
     if (rect) setPos({ top: rect.bottom + 4, left: rect.left, right: window.innerWidth - rect.right });
@@ -110,7 +113,11 @@ export function RowActionMenu({
   };
 
   return (
-    <div ref={triggerRef} style={{ display: "inline-flex" }}>
+    <div
+      ref={triggerRef}
+      style={{ display: "inline-flex" }}
+      onClick={(e) => e.stopPropagation()}
+    >
       <IconButton icon={icon} onClick={toggle} title={title} selected={open} />
       {open && pos && createPortal(
         <div
