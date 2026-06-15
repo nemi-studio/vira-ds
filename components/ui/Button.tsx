@@ -74,7 +74,14 @@ function Spinner() {
   );
 }
 
-const HOVER_BG_VARIANTS = new Set<ButtonVariant>(["danger-subtle", "text-danger"]);
+const hoverStyles: Partial<Record<ButtonVariant, React.CSSProperties>> = {
+  primary: { background: "color-mix(in srgb, var(--ui-text-1) 85%, var(--ui-fill-1))" },
+  ghost: { background: "var(--ui-fill-3)" },
+  destructive: { background: "color-mix(in srgb, var(--color-destructive) 88%, var(--ui-text-1))" },
+  "danger-subtle": { background: "var(--color-destructive-subtle)" },
+  text: { background: "var(--ui-fill-3)" },
+  "text-danger": { background: "var(--color-destructive-subtle)" },
+};
 
 export function Button({
   variant,
@@ -91,10 +98,7 @@ export function Button({
   const [isHovered, setIsHovered] = useState(false);
   const isDisabled = disabled || loading;
 
-  const hoverOverride: React.CSSProperties =
-    isHovered && !isDisabled && HOVER_BG_VARIANTS.has(variant)
-      ? { background: "var(--color-destructive-subtle)" }
-      : {};
+  const hoverOverride = isHovered ? (hoverStyles[variant] ?? {}) : {};
 
   const baseStyle: React.CSSProperties = {
     display: "inline-flex",

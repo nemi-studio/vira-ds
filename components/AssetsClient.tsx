@@ -406,7 +406,7 @@ export default function AssetsClient() {
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <Button variant="ghost" disabled={uploading} onClick={() => setShowUploadModal(false)}>Cancel</Button>
+                <Button variant="text" disabled={uploading} onClick={() => setShowUploadModal(false)}>Cancel</Button>
                 <Button variant="primary" loading={uploading} disabled={uploading || !uploadForm.file}>{uploading ? "Uploading..." : "Upload asset"}</Button>
               </div>
             </form>

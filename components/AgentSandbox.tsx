@@ -2611,7 +2611,7 @@ export function AgentSandbox() {
               This conversation will be permanently removed. This can&apos;t be undone.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-              <Button variant="ghost" onClick={() => setConfirmDeleteSessionId(null)}>Cancel</Button>
+              <Button variant="text" onClick={() => setConfirmDeleteSessionId(null)}>Cancel</Button>
               <Button
                 variant="destructive"
                 size="sm"
@@ -2645,7 +2645,7 @@ export function AgentSandbox() {
               This conversation will be permanently removed. This can&apos;t be undone.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-              <Button variant="ghost" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
+              <Button variant="text" onClick={() => setShowDeleteConfirm(false)}>Cancel</Button>
               <Button variant="destructive" size="sm" onClick={() => { clearHistory(); setShowDeleteConfirm(false); }}>
                 Delete chat
               </Button>
@@ -2702,7 +2702,7 @@ export function AgentSandbox() {
                   ))}
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
-                  <div style={{ flex: 1 }}><Button variant="ghost" disabled={prLoading} onClick={() => setShowPRModal(false)}>Cancel</Button></div>
+                  <div style={{ flex: 1 }}><Button variant="text" disabled={prLoading} onClick={() => setShowPRModal(false)}>Cancel</Button></div>
                   <div style={{ flex: 1 }}><Button variant="primary" loading={prLoading} disabled={prLoading || !prRepoUrl.trim() || !prFilePath.trim()} onClick={submitPR}>{prLoading ? "Opening PR..." : "Open PR"}</Button></div>
                 </div>
               </>

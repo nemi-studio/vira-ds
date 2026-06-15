@@ -346,7 +346,7 @@ export function AuditHistory({ userId, refreshTrigger }: { userId: string; refre
               This will permanently remove all audit records for this project. Your current brand health score will reset.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-              <Button variant="ghost" onClick={() => setShowClearConfirm(false)}>Cancel</Button>
+              <Button variant="text" onClick={() => setShowClearConfirm(false)}>Cancel</Button>
               <Button variant="destructive" loading={clearing} onClick={clearHistory}>
                 {clearing ? "Clearing…" : "Clear history"}
               </Button>

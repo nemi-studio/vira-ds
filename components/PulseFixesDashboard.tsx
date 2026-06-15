@@ -1206,7 +1206,7 @@ export default function PulseFixesDashboard({ userId }: { userId: string }) {
               This can&apos;t be undone.
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-              <Button variant="ghost" onClick={() => setShowClearConfirm(false)}>Cancel</Button>
+              <Button variant="text" onClick={() => setShowClearConfirm(false)}>Cancel</Button>
               <Button variant="destructive" loading={clearing} onClick={clearDismissed}>
                 {clearing ? "Clearing…" : "Remove dismissed"}
               </Button>
