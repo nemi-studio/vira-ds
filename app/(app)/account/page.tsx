@@ -441,8 +441,16 @@ function ProjectsSection({
               if (e.key === "Escape") setEditingProject(null);
             }}
             autoFocus
-            className="w-full px-2 py-1 border border-vira-primary-500 rounded bg-white dark:bg-zinc-800 text-black dark:text-white outline-none"
-            style={{ fontSize: "var(--text-secondary)" }}
+            style={{
+              width: "100%",
+              padding: "var(--0-25) var(--0-5)",
+              border: "1px solid var(--primary-500)",
+              borderRadius: "var(--radius-sm)",
+              backgroundColor: "var(--ui-fill-1)",
+              color: "var(--ui-text-1)",
+              outline: "none",
+              fontSize: "var(--text-secondary)",
+            }}
           />
         ) : (
           <div>
