@@ -8,6 +8,7 @@ export { RELATIONSHIP_CHIP, RELATIONSHIP_LABELS } from "./MetaChip";
 export { Button } from "./Button";
 export { Chip } from "./Chip";
 export { IconButton } from "./IconButton";
+export { MenuPopover } from "./MenuPopover";
 export { Input } from "./Input";
 export { NavIcon } from "./NavIcon";
 export { NotificationBanner } from "./NotificationBanner";

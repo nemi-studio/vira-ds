@@ -10,6 +10,7 @@ interface IconButtonProps {
   onClick?: () => void;
   size?: IconButtonSize;
   variant?: IconButtonVariant;
+  selected?: boolean;
   disabled?: boolean;
   className?: string;
   title?: string;
@@ -26,6 +27,7 @@ export function IconButton({
   onClick,
   size = "default",
   variant = "default",
+  selected = false,
   disabled = false,
   className,
   title,
@@ -36,7 +38,8 @@ export function IconButton({
     display: "inline-flex",
     alignItems: "center",
     justifyContent: "center",
-    background: hovered && !disabled ? "var(--ui-fill-3)" : "transparent",
+    background:
+      selected || (hovered && !disabled) ? "var(--ui-fill-3)" : "transparent",
     color: "var(--ui-text-2)",
     border: "none",
     borderRadius: "var(--radius-xs)",
@@ -61,7 +64,10 @@ export function IconButton({
     >
       <span
         className="material-symbols-rounded"
-        style={{ fontSize: iconFontSize[size] }}
+        style={{
+          fontSize: iconFontSize[size],
+          fontVariationSettings: selected ? "'FILL' 1" : "'FILL' 0",
+        }}
       >
         {icon}
       </span>

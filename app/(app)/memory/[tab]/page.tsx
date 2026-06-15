@@ -1,12 +1,12 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, notFound } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
-import { Button, Chip, IconButton, Input, PageSection, Table } from "@/components/ui";
+import { Button, Chip, IconButton, Input, MenuPopover, PageSection, Table } from "@/components/ui";
 import type { Column } from "@/components/ui";
 import { ColorCard, ColorGroupedSection } from "@/components/ui/ColorTokenGrid";
 import GitHubImportModal from "@/components/GitHubImportModal";
@@ -20,7 +20,7 @@ import { type Relationship, RELATIONSHIP_LABELS } from "@/components/ui";
 import { COMPOSITION_CATEGORIES } from "@/components/CompositionTab";
 import FilterControl from "@/components/FilterControl";
 import { SECTION_HEADER, DIVIDER, menuItemStyle, CLEAR_ITEM } from "@/lib/styles";
-import { CATEGORY_ICONS, RELATIONSHIP_ICONS } from "@/constants/categoryIcons";
+import { CATEGORY_ICONS, RELATIONSHIP_ICONS, FILTER_CATEGORIES } from "@/constants/categoryIcons";
 
 type ActiveTab = "tokens" | "composition" | "design-profile";
 
@@ -36,15 +36,6 @@ interface Rule {
   properties?: Property[];
   updatedAt?: string;
 }
-
-const TOKEN_CATEGORIES = [
-  { id: "Typography", label: "Typography", icon: "title" },
-  { id: "Colors",     label: "Colors",     icon: "colors" },
-  { id: "Size",       label: "Size",       icon: "height" },
-  { id: "Spacing",    label: "Spacing",    icon: "align_justify_space_between" },
-  { id: "Radius",     label: "Radius",     icon: "line_curve" },
-  { id: "Other",      label: "Other",      icon: "adjust" },
-] as const;
 
 const PROP_ICONS: Record<string, string> = {
   "font-family": "title",
@@ -1429,7 +1420,6 @@ function MemoryTabPage() {
   const [loading, setLoading] = useState(true);
   const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [showImportMenu, setShowImportMenu] = useState(false);
   const [showFigmaModal, setShowFigmaModal] = useState(false);
   const [showGitHubModal, setShowGitHubModal] = useState(false);
   const [showNewModal, setShowNewModal] = useState(false);
@@ -1439,14 +1429,15 @@ function MemoryTabPage() {
   const [toastMsg, setToastMsg] = useState<string | null>(null);
   const [pendingDeleteAll, setPendingDeleteAll] = useState(false);
   const [pendingDeleteSelected, setPendingDeleteSelected] = useState(false);
-  const importMenuRef = useRef<HTMLDivElement>(null);
-  const viewControlsRef = useRef<HTMLDivElement>(null);
 
   const [bulkText, setBulkText] = useState("");
   const [filterText, setFilterText] = useState("");
   const [activeCategories, setActiveCategories] = useState<Set<string>>(new Set());
-  const [viewControlsOpen, setViewControlsOpen] = useState(false);
-  const [tokensView, setTokensView] = useState<"grid" | "list">("grid");
+  const [tokensView, setTokensView] = useState<"grid" | "list">(() => {
+    if (typeof window === "undefined") return "grid";
+    const stored = window.localStorage.getItem("vira:tokensView");
+    return stored === "grid" || stored === "list" ? stored : "grid";
+  });
 
   useEffect(() => {
     if (projectId) fetchRules();
@@ -1470,44 +1461,9 @@ function MemoryTabPage() {
   }, [projectId]);
 
   useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (importMenuRef.current && !importMenuRef.current.contains(e.target as Node)) {
-        setShowImportMenu(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-
-  useEffect(() => {
-    if (!viewControlsOpen) return;
-    function handleClick(e: MouseEvent) {
-      if (!viewControlsRef.current?.contains(e.target as Node)) {
-        setViewControlsOpen(false);
-      }
-    }
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") setViewControlsOpen(false);
-    }
-    document.addEventListener("mousedown", handleClick);
-    document.addEventListener("keydown", handleKey);
-    return () => {
-      document.removeEventListener("mousedown", handleClick);
-      document.removeEventListener("keydown", handleKey);
-    };
-  }, [viewControlsOpen]);
-
-  function toggleCategory(id: string) {
-    setActiveCategories(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }
-
-  function clearCategories() {
-    setActiveCategories(new Set());
-  }
+    if (typeof window === "undefined") return;
+    window.localStorage.setItem("vira:tokensView", tokensView);
+  }, [tokensView]);
 
   async function fetchRules() {
     try {
@@ -1588,6 +1544,7 @@ function MemoryTabPage() {
       const ids = rules.map((r) => r._id).join(",");
       await fetch(`/api/rules?ids=${ids}&projectId=${projectId}`, { method: "DELETE", credentials: "include" });
       await fetchRules();
+      notifyTokensChanged();
       setSelectedRules(new Set());
     } catch (err) {
       console.error("Failed to delete all rules:", err);
@@ -1637,7 +1594,6 @@ function MemoryTabPage() {
       case "figma":   setShowFigmaModal(true);  break;
       case "github":  setShowGitHubModal(true); break;
     }
-    setShowImportMenu(false);
   }
 
   return (
@@ -1675,256 +1631,44 @@ function MemoryTabPage() {
         }
         filterSlot={
           tab === "tokens" ? (
-            <div ref={viewControlsRef} style={{ position: "relative", flexShrink: 0 }}>
-              <button
-                type="button"
-                onClick={() => setViewControlsOpen(prev => !prev)}
-                aria-haspopup="true"
-                aria-expanded={viewControlsOpen}
-                aria-label="View controls"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: "var(--ui-fill-2)",
-                  border: "1px solid var(--ui-border)",
-                  borderRadius: "var(--radius-md)",
-                  width: 30,
-                  height: 30,
-                  cursor: "pointer",
-                  color: "var(--ui-text-1)",
-                  position: "relative",
-                }}
-              >
-                <span
-                  className="material-symbols-rounded"
-                  style={{
-                    fontVariationSettings: "'FILL' 0",
-                    fontSize: "var(--text-body)",
-                  }}
-                >
-                  tune
-                </span>
-                {activeCategories.size > 0 && (
-                  <span style={{
-                    position: "absolute",
-                    top: "calc(-1 * var(--0-25))",
-                    right: "calc(-1 * var(--0-25))",
-                    background: "var(--primary-500)",
-                    color: "var(--ui-fill-1)",
-                    borderRadius: "var(--radius-pill)",
-                    padding: "0 var(--0-25)",
-                    fontSize: "var(--text-small)",
-                    fontWeight: 500,
-                    minWidth: "var(--1)",
-                    textAlign: "center",
-                    lineHeight: 1,
-                  }}>
-                    {activeCategories.size}
-                  </span>
-                )}
-              </button>
-
-              {viewControlsOpen && (() => {
-                const sectionHeaderStyle: React.CSSProperties = {
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  fontWeight: 500,
-                  color: "var(--ui-text-2)",
-                  textTransform: "uppercase",
-                  letterSpacing: "0.04em",
-                  padding: "var(--0-5) var(--0-75) var(--0-25) var(--0-75)",
-                  margin: 0,
-                };
+            <FilterControl activeCount={activeCategories.size}>
+              <p style={SECTION_HEADER}>Filter</p>
+              {FILTER_CATEGORIES.map((cat) => {
+                const checked = activeCategories.has(cat);
                 return (
-                  <div
-                    role="menu"
-                    style={{
-                      position: "absolute",
-                      top: "100%",
-                      right: 0,
-                      marginTop: "var(--0-5)",
-                      background: "var(--ui-fill-1)",
-                      border: "1px solid var(--ui-border)",
-                      borderRadius: "var(--radius-md)",
-                      padding: "var(--0-5)",
-                      minWidth: "240px",
-                      zIndex: 20,
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: "var(--0-25)",
-                      boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
-                    }}
+                  <button
+                    key={cat}
+                    type="button"
+                    role="menuitemcheckbox"
+                    aria-checked={checked}
+                    onClick={() => setActiveCategories((prev) => toggle(prev, cat))}
+                    style={menuItemStyle(checked)}
                   >
-                    {/* FILTER */}
-                    <p style={sectionHeaderStyle}>Filter</p>
-                    {TOKEN_CATEGORIES.map(({ id, label, icon }) => {
-                      const checked = activeCategories.has(id);
-                      return (
-                        <button
-                          key={id}
-                          type="button"
-                          role="menuitemcheckbox"
-                          aria-checked={checked}
-                          onClick={() => toggleCategory(id)}
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "var(--0-75)",
-                            padding: "var(--0-5) var(--0-75)",
-                            background: checked ? "var(--ui-fill-3)" : "transparent",
-                            border: "none",
-                            borderRadius: "var(--radius-sm)",
-                            cursor: "pointer",
-                            fontFamily: "var(--font-jakarta)",
-                            fontSize: "var(--text-secondary)",
-                            color: "var(--ui-text-1)",
-                            textAlign: "left",
-                          }}
-                        >
-                          <span
-                            className="material-symbols-rounded"
-                            style={{
-                              fontVariationSettings: checked ? "'FILL' 1" : "'FILL' 0",
-                              fontSize: "var(--text-body)",
-                              transition: "font-variation-settings 150ms ease",
-                            }}
-                          >
-                            {icon}
-                          </span>
-                          <span style={{ flex: 1 }}>{label}</span>
-                        </button>
-                      );
-                    })}
-                    {activeCategories.size > 0 && (
-                      <button
-                        type="button"
-                        onClick={clearCategories}
-                        style={{
-                          padding: "var(--0-5) var(--0-75)",
-                          background: "transparent",
-                          border: "none",
-                          borderRadius: "var(--radius-sm)",
-                          cursor: "pointer",
-                          fontFamily: "var(--font-jakarta)",
-                          fontSize: "var(--text-small)",
-                          color: "var(--ui-text-2)",
-                          textAlign: "left",
-                        }}
-                      >
-                        Clear filters
-                      </button>
-                    )}
-
-                    {/* DIVIDER */}
-                    <div style={{ height: "1px", background: "var(--ui-border)", margin: "var(--0-25) 0" }} />
-
-                    {/* VIEW */}
-                    <p style={sectionHeaderStyle}>View</p>
-                    <div style={{ display: "flex", gap: "var(--0-25)", padding: "var(--0-25) var(--0-75)" }}>
-                      {(["grid", "list"] as const).map((v) => (
-                        <button
-                          key={v}
-                          type="button"
-                          onClick={() => setTokensView(v)}
-                          aria-pressed={tokensView === v}
-                          style={{
-                            flex: 1,
-                            display: "inline-flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            gap: "var(--0-5)",
-                            padding: "var(--0-5)",
-                            background: tokensView === v ? "var(--ui-fill-3)" : "transparent",
-                            border: "1px solid var(--ui-border)",
-                            borderRadius: "var(--radius-sm)",
-                            cursor: "pointer",
-                            fontFamily: "var(--font-jakarta)",
-                            fontSize: "var(--text-small)",
-                            color: "var(--ui-text-1)",
-                          }}
-                        >
-                          <span
-                            className="material-symbols-rounded"
-                            style={{
-                              fontVariationSettings: tokensView === v ? "'FILL' 1" : "'FILL' 0",
-                              fontSize: "var(--text-body)",
-                              transition: "font-variation-settings 150ms ease",
-                            }}
-                          >
-                            {v === "grid" ? "grid_view" : "table_rows"}
-                          </span>
-                          {v === "grid" ? "Grid" : "List"}
-                        </button>
-                      ))}
-                    </div>
-
-                    {/* DIVIDER */}
-                    <div style={{ height: "1px", background: "var(--ui-border)", margin: "var(--0-25) 0" }} />
-
-                    {/* MANAGE */}
-                    <p style={sectionHeaderStyle}>Manage</p>
-                    {selectedRules.size > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setViewControlsOpen(false);
-                          deleteSelected();
-                        }}
-                        style={{
-                          display: "flex",
-                          alignItems: "center",
-                          gap: "var(--0-75)",
-                          padding: "var(--0-5) var(--0-75)",
-                          background: "transparent",
-                          border: "none",
-                          borderRadius: "var(--radius-sm)",
-                          cursor: "pointer",
-                          fontFamily: "var(--font-jakarta)",
-                          fontSize: "var(--text-secondary)",
-                          color: "var(--color-destructive)",
-                          textAlign: "left",
-                        }}
-                      >
-                        <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}>
-                          delete
-                        </span>
-                        Delete selected ({selectedRules.size})
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={deleteAll}
+                    <span
+                      className="material-symbols-rounded"
                       style={{
-                        display: "flex",
-                        alignItems: "center",
-                        gap: "var(--0-75)",
-                        padding: "var(--0-5) var(--0-75)",
-                        background: "transparent",
-                        border: "none",
-                        borderRadius: "var(--radius-sm)",
-                        cursor: "pointer",
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-secondary)",
-                        color: "var(--color-destructive)",
-                        textAlign: "left",
+                        fontVariationSettings: checked ? "'FILL' 1" : "'FILL' 0",
+                        fontSize: "var(--text-body)",
+                        transition: "font-variation-settings 150ms ease",
+                        flexShrink: 0,
                       }}
                     >
-                      <span
-                        className="material-symbols-rounded"
-                        style={{
-                          fontVariationSettings: "'FILL' 0",
-                          fontSize: "var(--text-body)",
-                        }}
-                      >
-                        delete
-                      </span>
-                      Delete all tokens
-                    </button>
-                  </div>
+                      {CATEGORY_ICONS[cat] ?? "adjust"}
+                    </span>
+                    <span style={{ flex: 1 }}>{cat}</span>
+                  </button>
                 );
-              })()}
-            </div>
+              })}
+              {activeCategories.size > 0 && (
+                <button
+                  type="button"
+                  style={CLEAR_ITEM}
+                  onClick={() => setActiveCategories(new Set())}
+                >
+                  Clear filters
+                </button>
+              )}
+            </FilterControl>
           ) : tab === "composition" ? (
             <FilterControl activeCount={compRelTypes.size + compCategories.size}>
               <p style={SECTION_HEADER}>Relationship</p>
@@ -1999,78 +1743,112 @@ function MemoryTabPage() {
         }
         actionSlot={
           tab === "tokens" ? (
-            <div style={{ position: "relative", flexShrink: 0 }} ref={importMenuRef}>
-              <button
-                type="button"
-                onClick={() => setShowImportMenu(!showImportMenu)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "var(--0-5)",
-                  background: "var(--ui-fill-2)",
-                  border: "1px solid var(--ui-border)",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--0-25) var(--0-75)",
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                  color: "var(--ui-text-1)",
-                  cursor: "pointer",
-                }}
-              >
-                <span
-                  className="material-symbols-rounded"
-                  style={{
-                    fontVariationSettings: "'FILL' 0",
-                    fontSize: "var(--text-body)",
-                  }}
-                >
-                  add
-                </span>
-                Add token
-              </button>
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
+              {/* VIEW toggle */}
+              <IconButton
+                icon="grid_view"
+                selected={tokensView === "grid"}
+                onClick={() => setTokensView("grid")}
+                title="Grid view"
+              />
+              <IconButton
+                icon="table_rows"
+                selected={tokensView === "list"}
+                onClick={() => setTokensView("list")}
+                title="List view"
+              />
 
-              {showImportMenu && (
-                <div style={{
-                  position: "absolute",
-                  top: "calc(100% + 4px)",
-                  right: 0,
-                  background: "var(--ui-fill-1)",
-                  border: "1px solid var(--ui-border)",
-                  borderRadius: "var(--radius-md)",
-                  padding: "var(--0-25)",
-                  minWidth: "160px",
-                  zIndex: 20,
-                  boxShadow: "0 4px 16px rgba(0,0,0,0.12)",
-                }}>
-                  {TOKEN_IMPORT_OPTIONS.map((option) => (
+              {/* MANAGE overflow */}
+              <MenuPopover
+                align="right"
+                trigger={({ toggle: toggleMenu }) => (
+                  <IconButton icon="more_horiz" onClick={toggleMenu} title="More actions" />
+                )}
+              >
+                {({ close }) => (
+                  <>
+                    {selectedRules.size > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => { close(); deleteSelected(); }}
+                        style={{ ...menuItemStyle(false), color: "var(--color-destructive)" }}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      >
+                        <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)", flexShrink: 0 }}>
+                          delete
+                        </span>
+                        <span style={{ flex: 1 }}>Delete selected ({selectedRules.size})</span>
+                      </button>
+                    )}
                     <button
-                      key={option.id}
-                      onClick={() => handleImportOption(option.id)}
+                      type="button"
+                      onClick={() => { close(); deleteAll(); }}
+                      style={{ ...menuItemStyle(false), color: "var(--color-destructive)" }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                    >
+                      <span className="material-symbols-rounded" style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)", flexShrink: 0 }}>
+                        delete
+                      </span>
+                      <span style={{ flex: 1 }}>Delete all tokens</span>
+                    </button>
+                  </>
+                )}
+              </MenuPopover>
+
+              {/* Add token */}
+              <MenuPopover
+                align="right"
+                minWidth={160}
+                trigger={({ toggle: toggleMenu }) => (
+                  <button
+                    type="button"
+                    onClick={toggleMenu}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "var(--0-5)",
+                      background: "var(--ui-fill-2)",
+                      border: "1px solid var(--ui-border)",
+                      borderRadius: "var(--radius-pill)",
+                      padding: "var(--0-25) var(--0-75)",
+                      fontFamily: "var(--font-jakarta)",
+                      fontSize: "var(--text-small)",
+                      color: "var(--ui-text-1)",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <span
+                      className="material-symbols-rounded"
                       style={{
-                        display: "block",
-                        width: "100%",
-                        textAlign: "left",
-                        padding: "var(--0-5) var(--0-75)",
-                        fontFamily: "var(--font-jakarta)",
-                        fontSize: "var(--text-secondary)",
-                        color: "var(--ui-text-1)",
-                        borderRadius: "var(--radius-sm)",
-                        border: "none",
-                        background: "transparent",
-                        cursor: "pointer",
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = "var(--ui-fill-3)";
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = "transparent";
+                        fontVariationSettings: "'FILL' 0",
+                        fontSize: "var(--text-body)",
                       }}
                     >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              )}
+                      add
+                    </span>
+                    Add token
+                  </button>
+                )}
+              >
+                {({ close }) => (
+                  <>
+                    {TOKEN_IMPORT_OPTIONS.map((option) => (
+                      <button
+                        key={option.id}
+                        type="button"
+                        onClick={() => { close(); handleImportOption(option.id); }}
+                        style={menuItemStyle(false)}
+                        onMouseEnter={(e) => { e.currentTarget.style.background = "var(--ui-fill-3)"; }}
+                        onMouseLeave={(e) => { e.currentTarget.style.background = "transparent"; }}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </>
+                )}
+              </MenuPopover>
             </div>
           ) : undefined
         }

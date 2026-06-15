@@ -15,3 +15,7 @@ export const RELATIONSHIP_ICONS: Record<Relationship, string> = {
   doesnt_work_with: "link_off",
   derived_from:     "call_split",
 };
+
+export const FILTER_CATEGORIES = [
+  "Typography", "Colors", "Size", "Spacing", "Radius", "Motion", "Other",
+] as const;
