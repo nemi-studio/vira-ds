@@ -1406,6 +1406,7 @@ export function CompositionTab({
   showToast,
   filterRelationshipTypes,
   filterCategories,
+  onSelectedTokenChange,
 }: {
   projectId: string;
   addTriggered: boolean;
@@ -1413,6 +1414,7 @@ export function CompositionTab({
   showToast: (msg: string) => void;
   filterRelationshipTypes?: Set<Relationship>;
   filterCategories?: Set<string>;
+  onSelectedTokenChange?: (selected: boolean) => void;
 }) {
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -1421,6 +1423,10 @@ export function CompositionTab({
   const [loadingTokens, setLoadingTokens] = useState(true);
   const [loadingRels, setLoadingRels] = useState(true);
   const [selectedToken, setSelectedToken] = useState<TokenRule | null>(null);
+
+  useEffect(() => {
+    onSelectedTokenChange?.(selectedToken !== null);
+  }, [selectedToken, onSelectedTokenChange]);
   const [suggestions, setSuggestions] = useState<RelationshipSuggestionRecord[]>([]);
   const [savedSuggestions, setSavedSuggestions] = useState<RelationshipSuggestionRecord[]>([]);
   const [reviewMode, setReviewMode] = useState(false);
@@ -1432,7 +1438,7 @@ export function CompositionTab({
       const params = new URLSearchParams(searchParams.toString());
       params.delete("review");
       const qs = params.toString();
-      router.replace(`/memory${qs ? "?" + qs : ""}`, { scroll: false });
+      router.replace(`/memory/composition${qs ? "?" + qs : ""}`, { scroll: false });
     }
   }, [searchParams]);
 

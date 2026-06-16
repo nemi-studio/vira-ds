@@ -450,6 +450,28 @@
   50%       { opacity: 1;   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .pulsing-dot {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .token-revealed {
+    animation: none;
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-500) 20%, transparent);
+  }
+}
+
+/* ── Search reveal-in-situ ────────────────────────────────────────── */
+@keyframes tokenRevealFlash {
+  0%   { box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-500) 35%, transparent); }
+  100% { box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-500) 20%, transparent); }
+}
+
+.token-revealed {
+  border-radius: var(--card-radius-list);
+  animation: tokenRevealFlash 600ms ease-out forwards;
+}
+
 @keyframes slideInLeft {
   from { opacity: 0; transform: translateX(-12px); }
   to   { opacity: 1; transform: translateX(0); }

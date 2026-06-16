@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { useParams, notFound } from "next/navigation";
+import { useParams, notFound, useRouter, useSearchParams, usePathname } from "next/navigation";
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
@@ -1457,6 +1457,59 @@ function ManagePopoverContent({
   );
 }
 
+function useTokenReveal() {
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [revealedId, setRevealedIdRaw] = useState<string | null>(null);
+  const [revealNonce, setRevealNonce] = useState(0);
+
+  const setReveal = useCallback((id: string | null) => {
+    setRevealedIdRaw(id);
+    if (id) setRevealNonce((n) => n + 1);
+  }, []);
+
+  // Consume-and-clear ?reveal= on mount/change
+  useEffect(() => {
+    const reveal = searchParams.get("reveal");
+    if (!reveal) return;
+    setReveal(reveal);
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("reveal");
+    const qs = params.toString();
+    router.replace(`${pathname}${qs ? "?" + qs : ""}`, { scroll: false });
+  }, [searchParams, router, pathname, setReveal]);
+
+  // Click outside the revealed card dismisses it
+  useEffect(() => {
+    if (!revealedId) return;
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (target.closest(`[data-token-id="${revealedId}"]`)) return;
+      setRevealedIdRaw(null);
+    };
+    const timer = setTimeout(() => document.addEventListener("click", handleClick), 150);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("click", handleClick);
+    };
+  }, [revealedId]);
+
+  // Scroll into view after group-expand commits (two rAFs)
+  useEffect(() => {
+    if (!revealedId) return;
+    const raf = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        const el = document.querySelector(`[data-token-id="${revealedId}"]`);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [revealedId, revealNonce]);
+
+  return { revealedId, revealNonce };
+}
+
 function MemoryTabPage() {
   const params = useParams<{ tab: string }>();
   const tab = params.tab;
@@ -1465,10 +1518,12 @@ function MemoryTabPage() {
   }
 
   const { projectId } = useProject();
+  const { revealedId, revealNonce } = useTokenReveal();
 
   const [compAddTriggered, setCompAddTriggered] = useState(false);
   const [compRelTypes, setCompRelTypes] = useState<Set<Relationship>>(new Set());
   const [compCategories, setCompCategories] = useState<Set<string>>(new Set());
+  const [compTokenSelected, setCompTokenSelected] = useState(false);
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedRules, setSelectedRules] = useState<Set<string>>(new Set());
@@ -1762,7 +1817,7 @@ function MemoryTabPage() {
                 ))}
               </div>
             </FilterControl>
-          ) : tab === "composition" ? (
+          ) : tab === "composition" && !compTokenSelected ? (
             <FilterControl activeCount={compRelTypes.size + compCategories.size}>
               <p style={SECTION_HEADER}>Relationship</p>
               {(["works_well_with", "doesnt_work_with", "derived_from"] as const).map((rel) => {
@@ -1872,6 +1927,7 @@ function MemoryTabPage() {
             showToast={showToast}
             filterRelationshipTypes={compRelTypes}
             filterCategories={compCategories}
+            onSelectedTokenChange={setCompTokenSelected}
           />
         </div>
       )}
@@ -1960,21 +2016,31 @@ function MemoryTabPage() {
                     selectedIds={selectedRules}
                     onSelect={(rule) => toggleRule(rule._id)}
                     onEdit={(rule) => setEditingRule(rule as Rule)}
+                    revealId={revealedId}
+                    revealNonce={revealNonce}
                   />
                 ) : (
                   <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(var(--card-min-width), 1fr))", gap: "12px" }}>
-                    {sectionRules.map((rule) => (
-                      <RuleCard
-                        key={rule._id}
-                        rule={rule}
-                        sectionRules={sectionRules}
-                        copied={copiedId === rule._id}
-                        onCopy={() => handleCopyRule(rule)}
-                        selected={selectedRules.has(rule._id)}
-                        onToggle={() => toggleRule(rule._id)}
-                        onEdit={() => setEditingRule(rule)}
-                      />
-                    ))}
+                    {sectionRules.map((rule) => {
+                      const isRevealed = rule._id === revealedId;
+                      return (
+                        <div
+                          key={isRevealed ? `${rule._id}-${revealNonce}` : rule._id}
+                          data-token-id={rule._id}
+                          className={isRevealed ? "token-revealed" : undefined}
+                        >
+                          <RuleCard
+                            rule={rule}
+                            sectionRules={sectionRules}
+                            copied={copiedId === rule._id}
+                            onCopy={() => handleCopyRule(rule)}
+                            selected={selectedRules.has(rule._id)}
+                            onToggle={() => toggleRule(rule._id)}
+                            onEdit={() => setEditingRule(rule)}
+                          />
+                        </div>
+                      );
+                    })}
                   </div>
                 )}
               </PageSection>

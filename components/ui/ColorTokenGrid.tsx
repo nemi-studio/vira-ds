@@ -319,11 +319,15 @@ export function ColorGroupedSection({
   selectedIds,
   onSelect,
   onEdit,
+  revealId,
+  revealNonce,
 }: {
   rules: ColorRule[];
   selectedIds?: Set<string>;
   onSelect?: (rule: ColorRule) => void;
   onEdit?: (rule: ColorRule) => void;
+  revealId?: string | null;
+  revealNonce?: number;
 }) {
   const groupMap = new Map<string, ColorRule[]>();
   for (const rule of rules) {
@@ -360,6 +364,27 @@ export function ColorGroupedSection({
       return next;
     });
   }
+
+  // Which group actually contains the revealed token (post Other-merge)
+  const revealGroup = revealId
+    ? sorted.find(([, members]) => members.some((m) => m._id === revealId))?.[0] ?? null
+    : null;
+
+  // Force-expand the revealed token's group, respecting toggled = deviation-from-default
+  useEffect(() => {
+    if (!revealGroup) return;
+    setToggled((prev) => {
+      const members = groupMap.get(revealGroup);
+      const size = members?.length ?? 0;
+      const currentlyCollapsed = prev.has(revealGroup)
+        ? !defaultCollapsed(size)
+        : defaultCollapsed(size);
+      if (!currentlyCollapsed) return prev; // already open — no-op
+      const next = new Set(prev);
+      next.has(revealGroup) ? next.delete(revealGroup) : next.add(revealGroup);
+      return next;
+    });
+  }, [revealGroup, revealNonce]);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
@@ -425,15 +450,23 @@ export function ColorGroupedSection({
                 paddingTop: "var(--0-5)",
                 paddingBottom: "var(--0-75)",
               }}>
-                {groupRules.map((rule) => (
-                  <ColorCard
-                    key={rule._id}
-                    rule={rule}
-                    selected={selectedIds?.has(rule._id)}
-                    onSelect={onSelect ? () => onSelect(rule) : undefined}
-                    onEdit={onEdit ? () => onEdit(rule) : undefined}
-                  />
-                ))}
+                {groupRules.map((rule) => {
+                  const isRevealed = rule._id === revealId;
+                  return (
+                    <div
+                      key={isRevealed ? `${rule._id}-${revealNonce}` : rule._id}
+                      data-token-id={rule._id}
+                      className={isRevealed ? "token-revealed" : undefined}
+                    >
+                      <ColorCard
+                        rule={rule}
+                        selected={selectedIds?.has(rule._id)}
+                        onSelect={onSelect ? () => onSelect(rule) : undefined}
+                        onEdit={onEdit ? () => onEdit(rule) : undefined}
+                      />
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>

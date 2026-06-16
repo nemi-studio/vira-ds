@@ -22,6 +22,8 @@ export type { SpinnerProps } from "./Spinner";
 export { Input } from "./Input";
 export { NavIcon } from "./NavIcon";
 export { NotificationBanner } from "./NotificationBanner";
+export { PulsingDots } from "./PulsingDots";
+export type { PulsingDotsProps } from "./PulsingDots";
 export { PageSection } from "./PageSection";
 export { Table } from "./Table";
 export type { Column, TableProps } from "./Table";

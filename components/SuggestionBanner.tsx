@@ -141,7 +141,6 @@ export function SuggestionBanner() {
         />
       ) : (
         <NotificationBanner
-          icon="auto_awesome"
           message="Vira is analysing your tokens…"
           loading
         />
