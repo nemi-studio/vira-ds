@@ -52,6 +52,7 @@
   --primary-800:   #2e4f3f;
   --primary-900:   #17281f;
   --primary-950:   #0c1410;
+  --amber-500:     #E67E22;   /* shared medium-rung amber — aliased by confidence/score/severity-medium */
 }
 
 /* ============================================
@@ -271,7 +272,7 @@
   /* Confidence levels */
   --confidence-high:              var(--primary-500);   /* reuses Vira green */
   --confidence-high-subtle:       var(--primary-100);
-  --confidence-medium:            #E67E22;              /* amber */
+  --confidence-medium:            var(--amber-500);
   --confidence-medium-subtle:     rgba(230, 126, 34, 0.08);
   --confidence-low:               var(--neutral-400);   /* grey */
   --confidence-low-subtle:        var(--neutral-100);
@@ -279,14 +280,16 @@
   /* Severity (used by MetaChip variant="severity" — decoupled from --relationship-*) */
   --severity-high:          #C0392B;
   --severity-high-subtle:   rgba(192, 57, 43, 0.08);
-  --severity-medium:        #E67E22;
+  --severity-medium:        var(--amber-500);
   --severity-medium-subtle: rgba(230, 126, 34, 0.08);
   --severity-low:           var(--neutral-800);
   --severity-low-subtle:    var(--neutral-100);
 
-  /* Score (text color only — high=good=green, low=bad=red, inverted from severity) */
+  /* Score (high=good=green, low=bad=red, inverted from severity; -subtle = chip bg) */
   --score-high:             var(--primary-500);
-  --score-medium:           #E67E22;
+  --score-high-subtle:      var(--primary-100);
+  --score-medium:           var(--amber-500);
+  --score-medium-subtle:    rgba(230, 126, 34, 0.08);
   --score-low:              #C0392B;
 
   /* Trend (text colors for up/down arrows — WatchDashboard) */
@@ -296,6 +299,12 @@
   /* Status — success (decoupled from --relationship-positive) */
   --status-success:         var(--primary-500);
   --status-success-subtle:  var(--primary-100);
+
+  /* Token category palette (decoupled from --confidence-*) */
+  --category-color:              var(--primary-500);
+  --category-color-subtle:       var(--primary-100);
+  --category-dimension:          var(--amber-500);
+  --category-dimension-subtle:   rgba(230, 126, 34, 0.08);
 }
 
 /* ============================================
@@ -403,10 +412,16 @@
   --severity-low-subtle:    color-mix(in srgb, var(--neutral-400) 15%, transparent);
 
   /* Score dark overrides */
+  --score-high-subtle:      color-mix(in srgb, var(--primary-500) 15%, transparent);
+  --score-medium-subtle:    rgba(230, 126, 34, 0.15);
   --score-low:              #E74C3C;
 
   /* Trend dark override (--trend-up aliases --primary-500 — no override needed) */
   --trend-down:             #E74C3C;
+
+  /* Category dark overrides (base tokens alias brand/amber — no override needed) */
+  --category-color-subtle:       color-mix(in srgb, var(--primary-500) 15%, transparent);
+  --category-dimension-subtle:   rgba(230, 126, 34, 0.15);
 
   /* Status-success dark override (--status-success aliases --primary-500 — no override) */
   --status-success-subtle:  color-mix(in srgb, var(--primary-500) 15%, transparent);

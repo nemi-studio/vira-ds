@@ -39,10 +39,10 @@ export const CONFIDENCE_CHIP: Record<Confidence, { color: string; bg: string; bo
 export type Category = "Colors" | "Typography" | "Size" | "Spacing" | "Radius" | "Other";
 
 export const CATEGORY_CHIP: Record<Category, { bg: string; color: string }> = {
-  Colors:     { bg: "var(--confidence-high-subtle)",   color: "var(--primary-500)" },
+  Colors:     { bg: "var(--category-color-subtle)",     color: "var(--category-color)" },
   Typography: { bg: "var(--ui-fill-3)",                color: "var(--ui-text-2)" },
-  Size:       { bg: "var(--confidence-medium-subtle)", color: "var(--confidence-medium)" },
-  Spacing:    { bg: "var(--confidence-medium-subtle)", color: "var(--confidence-medium)" },
+  Size:       { bg: "var(--category-dimension-subtle)", color: "var(--category-dimension)" },
+  Spacing:    { bg: "var(--category-dimension-subtle)", color: "var(--category-dimension)" },
   Radius:     { bg: "var(--ui-fill-3)",                color: "var(--ui-text-2)" },
   Other:      { bg: "var(--ui-fill-3)",                color: "var(--ui-text-2)" },
 };

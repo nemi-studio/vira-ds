@@ -9,7 +9,7 @@ export default async function OverviewPage() {
   return (
     <>
       <PageHeader title="Overview" />
-      <div style={{ padding: "24px" }}>
+      <div style={{ padding: "var(--section-gap)" }}>
         <PulseDashboard plan={tier} />
       </div>
     </>

@@ -2,7 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { useProject } from "@/lib/context/ProjectContext";
-import { Button, Chip, Spinner } from "@/components/ui";
+import { Button, Chip, Spinner, Table } from "@/components/ui";
+import type { Column } from "@/components/ui";
+import { Icon } from "@/components/Icon";
 
 interface Asset {
   _id: string;
@@ -149,26 +151,6 @@ export default function AssetsClient() {
     }
   }
 
-  function toggleAssetSelection(id: string) {
-    setSelectedAssets(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
-        next.add(id);
-      }
-      return next;
-    });
-  }
-
-  function toggleSelectAll() {
-    if (selectedAssets.size === filteredAssets.length && filteredAssets.length > 0) {
-      setSelectedAssets(new Set());
-    } else {
-      setSelectedAssets(new Set(filteredAssets.map(a => a._id)));
-    }
-  }
-
   function formatFileSize(bytes: number): string {
     if (bytes < 1024) return bytes + " B";
     if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
@@ -179,15 +161,65 @@ export default function AssetsClient() {
     ? assets
     : assets.filter(a => a.category === activeCategory);
 
-  const allSelected = filteredAssets.length > 0 && selectedAssets.size === filteredAssets.length;
-  const someSelected = selectedAssets.size > 0 && selectedAssets.size < filteredAssets.length;
+  const columns: Column<Asset>[] = [
+    {
+      type: "custom", key: "preview", header: "Preview", width: "80px",
+      render: (asset) => (
+        <div style={{
+          width: 48, height: 48, flexShrink: 0,
+          borderRadius: "var(--radius-sm)",
+          border: "1px solid var(--ui-border)",
+          background: "var(--ui-fill-2)",
+          overflow: "hidden",
+          display: "flex", alignItems: "center", justifyContent: "center",
+        }}>
+          <img src={asset.fileUrl} alt={asset.name}
+            style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+        </div>
+      ),
+    },
+    { type: "url",   key: "name",     header: "Name",     width: "1fr",   value: (a) => a.name },
+    { type: "label", key: "category", header: "Category", width: "120px", value: (a) => a.category },
+    {
+      type: "custom", key: "colors", header: "Colors", width: "auto",
+      render: (asset) =>
+        asset.dominantColors && asset.dominantColors.length > 0 ? (
+          <div style={{ display: "flex", gap: "var(--0-25)" }}>
+            {asset.dominantColors.map((color, i) => (
+              <div key={i} title={color} style={{
+                width: 24, height: 24,
+                borderRadius: "var(--radius-xs)",
+                border: "1px solid var(--ui-border)",
+                background: color,
+              }} />
+            ))}
+          </div>
+        ) : (
+          <span style={{ color: "var(--ui-text-2)", fontSize: "var(--text-small)" }}>—</span>
+        ),
+    },
+    {
+      type: "custom", key: "size", header: "Size", width: "80px",
+      render: (asset) => (
+        <span style={{ color: "var(--ui-text-2)", fontSize: "var(--text-small)" }}>
+          {formatFileSize(asset.fileSize)}
+        </span>
+      ),
+    },
+    {
+      type: "custom", key: "actions", header: "", width: "80px", align: "right",
+      render: (asset) => (
+        <Button variant="text-danger" size="sm" onClick={() => handleDelete(asset._id)}>Delete</Button>
+      ),
+    },
+  ];
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center py-20">
-        <div className="flex items-center gap-3 text-vira-neutral-400 dark:text-zinc-500">
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "center", padding: "var(--block-gap) 0" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "var(--0-75)", color: "var(--ui-text-2)" }}>
           <Spinner size="sm" />
-          <span className="text-sm">Loading assets...</span>
+          <span style={{ fontSize: "var(--text-secondary)" }}>Loading assets…</span>
         </div>
       </div>
     );
@@ -218,11 +250,17 @@ export default function AssetsClient() {
 
       {/* Bulk action bar */}
       {selectedAssets.size > 0 && (
-        <div className="flex items-center justify-between px-4 py-3 bg-vira-primary-50 dark:bg-vira-primary-500/10 border border-vira-primary-200 dark:border-vira-primary-500/20 rounded-xl">
-          <span className="text-sm font-semibold text-vira-primary-700 dark:text-vira-primary-400">
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "var(--0-75) var(--1)",
+          background: "color-mix(in srgb, var(--primary-500) 8%, transparent)",
+          border: "1px solid color-mix(in srgb, var(--primary-500) 30%, transparent)",
+          borderRadius: "var(--card-radius-list)",
+        }}>
+          <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--primary-500)" }}>
             {selectedAssets.size} selected
           </span>
-          <div className="flex items-center gap-2">
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--0-5)" }}>
             <Button variant="text" size="sm" onClick={() => setSelectedAssets(new Set())}>Clear selection</Button>
             <Button variant="destructive" size="sm" onClick={handleBulkDelete}>Delete {selectedAssets.size} asset{selectedAssets.size > 1 ? 's' : ''}</Button>
           </div>
@@ -230,98 +268,39 @@ export default function AssetsClient() {
       )}
 
       {/* Assets table */}
-      {filteredAssets.length === 0 ? (
-        <div className="text-center py-20 bg-vira-neutral-50 dark:bg-zinc-900 rounded-2xl border border-vira-neutral-100 dark:border-white/5">
-          <p className="text-5xl mb-4 opacity-10">🖼️</p>
-          <h3 className="text-lg font-semibold text-black dark:text-white mb-2">
+      {filteredAssets.length === 0 && activeCategory === "All" ? (
+        <div style={{
+          textAlign: "center",
+          padding: "var(--block-gap) var(--section-gap)",
+          background: "var(--ui-fill-1)",
+          border: "1px solid var(--ui-border)",
+          borderRadius: "var(--card-radius-list)",
+        }}>
+          <p style={{ fontSize: 48, margin: "0 0 var(--0-75)", opacity: 0.1 }}>🖼️</p>
+          <h3 style={{
+            fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)",
+            fontWeight: 600, color: "var(--ui-text-1)", margin: "0 0 var(--0-5)",
+          }}>
             No assets yet
           </h3>
-          <p className="text-sm text-vira-neutral-500 dark:text-zinc-500 mb-6">
-            {activeCategory === "All"
-              ? "Upload your first visual asset to get started"
-              : `No assets in ${activeCategory} category`}
+          <p style={{ fontSize: "var(--text-secondary)", color: "var(--ui-text-2)", margin: "0 0 var(--1-5)" }}>
+            Upload your first visual asset to get started
           </p>
           <Button variant="primary" onClick={() => setShowUploadModal(true)}>Upload your first asset</Button>
         </div>
       ) : (
-        <div className="bg-white dark:bg-zinc-900 rounded-xl border border-vira-neutral-200 dark:border-white/5 overflow-hidden">
-          <table className="w-full">
-            <thead className="bg-vira-neutral-50 dark:bg-zinc-800 border-b border-vira-neutral-200 dark:border-white/5">
-              <tr>
-                <th className="px-4 py-3 text-left w-12">
-                  <input
-                    type="checkbox"
-                    checked={allSelected}
-                    ref={(el) => {
-                      if (el) el.indeterminate = someSelected;
-                    }}
-                    onChange={toggleSelectAll}
-                    className="w-4 h-4 rounded border-vira-neutral-300 dark:border-zinc-600 text-vira-primary-500 focus:ring-2 focus:ring-vira-primary-500/20"
-                  />
-                </th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300 w-20">Preview</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300">Name</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300">Category</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300">Colors</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300">Size</th>
-                <th className="px-4 py-3 text-left text-xs font-semibold text-vira-neutral-700 dark:text-zinc-300 w-20">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-vira-neutral-100 dark:divide-white/5">
-              {filteredAssets.map((asset) => (
-                <tr key={asset._id} className="hover:bg-vira-neutral-50 dark:hover:bg-zinc-800/50 transition-colors">
-                  <td className="px-4 py-3">
-                    <input
-                      type="checkbox"
-                      checked={selectedAssets.has(asset._id)}
-                      onChange={() => toggleAssetSelection(asset._id)}
-                      className="w-4 h-4 rounded border-vira-neutral-300 dark:border-zinc-600 text-vira-primary-500 focus:ring-2 focus:ring-vira-primary-500/20"
-                    />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="w-12 h-12 rounded-lg border border-vira-neutral-200 dark:border-white/10 overflow-hidden bg-vira-neutral-50 dark:bg-zinc-800 flex items-center justify-center">
-                      <img
-                        src={asset.fileUrl}
-                        alt={asset.name}
-                        className="max-w-full max-h-full object-contain"
-                      />
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-sm font-semibold text-black dark:text-white">
-                    {asset.name}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="px-2 py-0.5 rounded text-xs font-semibold bg-vira-neutral-100 dark:bg-zinc-800 text-vira-neutral-600 dark:text-zinc-400">
-                      {asset.category}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-1">
-                      {asset.dominantColors && asset.dominantColors.length > 0 ? (
-                        asset.dominantColors.map((color, i) => (
-                          <div
-                            key={i}
-                            className="w-6 h-6 rounded border border-vira-neutral-300 dark:border-white/20"
-                            style={{ backgroundColor: color }}
-                            title={color}
-                          />
-                        ))
-                      ) : (
-                        <span className="text-xs text-vira-neutral-400 dark:text-zinc-600">—</span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-vira-neutral-600 dark:text-zinc-400">
-                    {formatFileSize(asset.fileSize)}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Button variant="text-danger" size="sm" onClick={() => handleDelete(asset._id)}>Delete</Button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <Table
+          columns={columns}
+          rows={filteredAssets}
+          rowKey={(a) => a._id}
+          showHeader
+          selection={{ selectedKeys: selectedAssets, onChange: setSelectedAssets }}
+          emptyState={{
+            icon: <Icon name="image" size={24} style={{ color: "var(--ui-text-2)" }} />,
+            headline: `No assets in ${activeCategory}`,
+            subtext: "Try a different category or upload a new asset.",
+          }}
+        />
       )}
 
       {/* Upload modal */}

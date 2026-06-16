@@ -1381,7 +1381,7 @@ function MemoryTabPage() {
                     revealNonce={revealNonce}
                   />
                 ) : (
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(var(--card-min-width), 1fr))", gap: "12px" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(var(--card-min-width), 1fr))", gap: "var(--card-gap)" }}>
                     {sectionRules.map((rule) => {
                       const isRevealed = rule._id === revealedId;
                       return (

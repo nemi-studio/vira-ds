@@ -63,8 +63,8 @@ const DEFAULT_TOLERANCES: Record<ToleranceCategory, number> = {
 
 function getStandardsChip(val: number): { label: string; color: string; bg: string; border: string } {
   if (val <= 20) return { label: "Strict",   color: "var(--ui-text-2)",          bg: "var(--ui-fill-3)",                  border: "1px solid var(--ui-border)" };
-  if (val <= 60) return { label: "Flexible", color: "var(--confidence-medium)",   bg: "var(--confidence-medium-subtle)",   border: "1px solid var(--confidence-medium)" };
-  return           { label: "Open",     color: "var(--primary-500)",          bg: "var(--confidence-high-subtle)",     border: "1px solid color-mix(in srgb, var(--primary-500) 40%, transparent)" };
+  if (val <= 60) return { label: "Flexible", color: "var(--score-medium)",        bg: "var(--score-medium-subtle)",        border: "1px solid var(--score-medium)" };
+  return           { label: "Open",     color: "var(--score-high)",           bg: "var(--score-high-subtle)",          border: "1px solid color-mix(in srgb, var(--score-high) 40%, transparent)" };
 }
 
 interface BrandContextRecord {
@@ -518,7 +518,7 @@ function AddChannelModal({
       onClick={onClose}
     >
       <div
-        style={{ background: "var(--ui-fill-1)", borderRadius: "20px", border: "1px solid var(--ui-border)", padding: "24px", width: "380px", maxWidth: "100%", display: "flex", flexDirection: "column", gap: "16px" }}
+        style={{ background: "var(--ui-fill-1)", borderRadius: "20px", border: "1px solid var(--ui-border)", padding: "var(--modal-padding)", width: "380px", maxWidth: "100%", display: "flex", flexDirection: "column", gap: "16px" }}
         onClick={(e) => e.stopPropagation()}
       >
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
@@ -953,7 +953,7 @@ export default function BrandProfileTab({
         }
       `}</style>
 
-      <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "var(--block-gap)", maxWidth: "680px", margin: "0 auto", width: "100%" }}>
+      <div style={{ padding: "var(--section-gap)", display: "flex", flexDirection: "column", gap: "var(--block-gap)", maxWidth: "680px", margin: "0 auto", width: "100%" }}>
 
         {/* Auto-save indicator */}
         {showSaved && (

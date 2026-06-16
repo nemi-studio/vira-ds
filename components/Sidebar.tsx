@@ -466,7 +466,7 @@ export default function Sidebar() {
     <nav style={{ display: "flex", flexDirection: "column", height: "100vh", background: "var(--ui-fill-3)" }}>
 
       {/* ZONE 1 — Logo + Search (always visible) */}
-      <div style={{ padding: "24px", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
+      <div style={{ padding: "var(--section-gap)", display: "flex", alignItems: "center", justifyContent: "space-between", flexShrink: 0 }}>
         <div style={{ display: "flex", alignItems: "center", gap: "var(--0-75)" }}>
           <Image src="/vira-logo-dark.svg" alt="Vira" width={80} height={32} className="dark:hidden" />
           <Image src="/vira-logo-light.svg" alt="Vira" width={80} height={32} className="hidden dark:block" />
@@ -479,7 +479,7 @@ export default function Sidebar() {
       {sidebarState === "main" ? (
 
         /* ── Main nav ── */
-        <div style={{ flex: "1 0 0", display: "flex", flexDirection: "column", padding: "8px 24px 0 24px", gap: "24px", overflow: "hidden" }}>
+        <div style={{ flex: "1 0 0", display: "flex", flexDirection: "column", padding: "8px var(--section-gap) 0 var(--section-gap)", gap: "var(--section-gap)", overflow: "hidden" }}>
           <ProjectSelector />
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--1)" }}>
             <NavGroup
@@ -505,7 +505,7 @@ export default function Sidebar() {
       ) : (
 
         /* ── Settings nav ── */
-        <div style={{ flex: "1 0 0", display: "flex", flexDirection: "column", padding: "8px 24px 0 24px", overflowY: "auto" }}>
+        <div style={{ flex: "1 0 0", display: "flex", flexDirection: "column", padding: "8px var(--section-gap) 0 var(--section-gap)", overflowY: "auto" }}>
 
           {/* Back arrow row */}
           <button
@@ -571,7 +571,7 @@ export default function Sidebar() {
       )}
 
       {/* ZONE 3 — Settings link (main only) + User row */}
-      <div style={{ padding: "24px", display: "flex", flexDirection: "column", gap: "var(--0-5)", flexShrink: 0 }}>
+      <div style={{ padding: "var(--section-gap)", display: "flex", flexDirection: "column", gap: "var(--0-5)", flexShrink: 0 }}>
         {sidebarState === "main" && (
           <NavItem
             icon="settings"

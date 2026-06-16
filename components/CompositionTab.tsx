@@ -181,7 +181,7 @@ function TypographyCard({
       style={{
         border: `1px solid ${hovered && onSelect ? "var(--primary-500)" : "var(--ui-border)"}`,
         borderRadius: "var(--radius-md, 12px)",
-        padding: "16px",
+        padding: "var(--card-padding)",
         background: "var(--ui-fill-2)",
         display: "flex",
         flexDirection: "column",

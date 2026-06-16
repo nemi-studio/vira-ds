@@ -464,19 +464,6 @@ export async function auditUrl(url: string, projectId: string, source?: "watch" 
   return result;
 }
 
-export async function getRecentAuditLogs(userId: string) {
-  await connectToDB();
-  const logs = await AuditLog.find({ userId }).sort({ timestamp: -1 }).limit(15);
-  return logs.reverse().map((log) => ({
-    id: log._id.toString(),
-    score: log.score,
-    target: log.target || "System",
-    passed: log.passed,
-    failed: log.failed,
-    date: new Date(log.timestamp).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
-  }));
-}
-
 export async function getDetailedAuditHistory(
   userId: string,
   projectId?: string,
