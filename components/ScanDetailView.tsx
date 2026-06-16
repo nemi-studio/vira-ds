@@ -7,7 +7,7 @@ import { Input, MetaChip } from "@/components/ui";
 import PageHeader from "@/components/PageHeader";
 import FilterControl from "@/components/FilterControl";
 import { CATEGORY_ICONS } from "@/constants/categoryIcons";
-import { formatTimestamp } from "@/lib/format";
+import { formatTimestamp, scoreColor } from "@/lib/format";
 
 interface Violation {
   _id?: string;
@@ -433,15 +433,6 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
         {/* Title row: baseline-aligned title group */}
         <div style={{ display: "flex", alignItems: "baseline", gap: "var(--0-25)" }}>
-            <h1 style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-section)",
-              fontWeight: 600,
-              color: "var(--ui-text-1)",
-              margin: 0,
-            }}>
-              {deriveTitle(scan.targetIdentifier ?? "")}
-            </h1>
             <span style={{
               fontFamily: "var(--font-jakarta)",
               fontSize: "var(--text-secondary)",
@@ -449,7 +440,7 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
               color: "var(--ui-text-2)",
               flexShrink: 0,
             }}>
-              · {formatTimestamp(scan.createdAt)}
+              {formatTimestamp(scan.createdAt)}
             </span>
             <span style={{
               fontFamily: "var(--font-jakarta)",
@@ -458,7 +449,7 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
               color: "var(--ui-text-2)",
               flexShrink: 0,
             }}>
-              · {scan.complianceScore}% compliance
+              · <span style={{ color: scoreColor(scan.complianceScore) }}>{scan.complianceScore}%</span> compliance
             </span>
             <span style={{
               fontFamily: "var(--font-jakarta)",

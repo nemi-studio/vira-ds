@@ -288,6 +288,14 @@
   --score-high:             var(--primary-500);
   --score-medium:           #E67E22;
   --score-low:              #C0392B;
+
+  /* Trend (text colors for up/down arrows — WatchDashboard) */
+  --trend-up:               var(--primary-500);
+  --trend-down:             #C0392B;
+
+  /* Status — success (decoupled from --relationship-positive) */
+  --status-success:         var(--primary-500);
+  --status-success-subtle:  var(--primary-100);
 }
 
 /* ============================================
@@ -396,6 +404,12 @@
 
   /* Score dark overrides */
   --score-low:              #E74C3C;
+
+  /* Trend dark override (--trend-up aliases --primary-500 — no override needed) */
+  --trend-down:             #E74C3C;
+
+  /* Status-success dark override (--status-success aliases --primary-500 — no override) */
+  --status-success-subtle:  color-mix(in srgb, var(--primary-500) 15%, transparent);
 
   --color-overlay:      rgba(9, 9, 11, 0.97);
   --color-bg:           #09090b;

@@ -229,7 +229,7 @@ function ScanFixList({
                 fontFamily: "var(--font-jakarta)",
                 fontSize: "var(--text-small)",
                 fontWeight: 500,
-                color: exportCopied ? "var(--relationship-positive)" : "var(--ui-text-2)",
+                color: exportCopied ? "var(--status-success)" : "var(--ui-text-2)",
                 background: "var(--ui-fill-1)",
                 border: "1px solid var(--ui-border)",
                 borderRadius: "var(--radius-pill)",
@@ -774,7 +774,7 @@ function FixCard({
 
 const STATUS_STYLE: Record<string, React.CSSProperties> = {
   pending:   { color: "var(--ui-text-2)",            background: "var(--ui-fill-3)",                              border: "1px solid var(--ui-border)" },
-  applied:   { color: "var(--relationship-positive)", background: "var(--relationship-positive-subtle)",          border: "1px solid var(--relationship-positive)" },
+  applied:   { color: "var(--status-success)", background: "var(--status-success-subtle)",          border: "1px solid var(--status-success)" },
   dismissed: { color: "var(--ui-text-2)",            background: "var(--ui-fill-3)",                              border: "1px solid var(--ui-border)" },
 };
 
@@ -877,9 +877,9 @@ function CounselFixRow({
                 fontFamily: "var(--font-jakarta)",
                 fontSize: "var(--text-small)",
                 fontWeight: 500,
-                color: "var(--relationship-positive)",
-                background: "color-mix(in srgb, var(--relationship-positive) 10%, transparent)",
-                border: "1px solid color-mix(in srgb, var(--relationship-positive) 30%, transparent)",
+                color: "var(--status-success)",
+                background: "color-mix(in srgb, var(--status-success) 10%, transparent)",
+                border: "1px solid color-mix(in srgb, var(--status-success) 30%, transparent)",
                 borderRadius: "var(--radius-pill)",
                 padding: "2px 10px",
                 cursor: "pointer",

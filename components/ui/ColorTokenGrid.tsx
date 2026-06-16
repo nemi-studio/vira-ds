@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { IconButton } from "@/components/ui/IconButton";
+import { TokenName } from "@/components/ui/TokenName";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -191,18 +192,7 @@ export function ColorCard({
         minWidth: 0,
         overflow: "hidden",
       }}>
-        <p style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-secondary)",
-          fontWeight: 500,
-          color: "var(--ui-text-1)",
-          margin: 0,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-        }}>
-          {rule.name}
-        </p>
+        <TokenName name={rule.name} />
         {isMultiMode && !shouldCollapse ? (
           <span style={{
             fontFamily: "var(--font-jakarta)",

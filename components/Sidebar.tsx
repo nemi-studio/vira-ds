@@ -9,7 +9,7 @@ import { useTheme } from "next-themes";
 import { useSearch } from "@/lib/context/SearchContext";
 import ProjectSelector from "@/components/ProjectSelector";
 import { Icon } from "@/components/Icon";
-import { IconButton, NavIcon } from "@/components/ui";
+import { IconButton, NavIcon, MenuPopover } from "@/components/ui";
 import { TierPill } from "@/components/TierPill";
 import type { Tier } from "@/lib/getTier";
 
@@ -155,164 +155,34 @@ function NavGroup({
   );
 }
 
-// ── ProfileMenu ───────────────────────────────────────────────────────────────
+// ── ProfileMenu item style (shared by menu items) ──────────────────────────────
 
-function ProfileMenu({ onClose }: { onClose: () => void }) {
-  const clerk = useClerk();
-  const { theme, setTheme } = useTheme();
-  const ref = useRef<HTMLDivElement>(null);
-  const [themeTooltip, setThemeTooltip] = useState<{ label: string; top: number; left: number } | null>(null);
-
-  useEffect(() => {
-    function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") onClose();
-    }
-    function handleClick(e: MouseEvent) {
-      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
-    }
-    document.addEventListener("keydown", handleKey);
-    document.addEventListener("mousedown", handleClick);
-    return () => {
-      document.removeEventListener("keydown", handleKey);
-      document.removeEventListener("mousedown", handleClick);
-    };
-  }, [onClose]);
-
-  const itemStyle: React.CSSProperties = {
-    display: "flex",
-    alignItems: "center",
-    gap: "var(--0-5)",
-    width: "100%",
-    padding: "var(--0-375) var(--0-5)",
-    background: "none",
-    border: "none",
-    cursor: "pointer",
-    fontFamily: "var(--font-jakarta)",
-    fontSize: "var(--text-small)",
-    color: "var(--ui-text-2)",
-    borderRadius: "var(--radius-sm)",
-    textDecoration: "none",
-    transition: "background 120ms ease",
-    textAlign: "left",
-    boxSizing: "border-box",
-  };
-
-  return (
-    <div
-      ref={ref}
-      className="vira-dropdown-enter"
-      style={{
-        position: "absolute",
-        bottom: "calc(100% + var(--0-5))",
-        left: 0,
-        right: 0,
-        background: "var(--ui-fill-1)",
-        border: "1px solid var(--ui-border)",
-        borderRadius: "var(--radius-md)",
-        padding: "var(--0-5)",
-        zIndex: 200,
-        boxShadow: "var(--shadow-popover)",
-      }}
-    >
-      <Link
-        href="/account#profile"
-        onClick={onClose}
-        style={itemStyle}
-        onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "var(--ui-fill-2)")}
-        onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "none")}
-      >
-        <NavIcon iconName="person" isActive={false} size={18} />
-        Profile
-      </Link>
-
-      <div style={{ padding: "var(--0-25) 0 var(--0-125)" }}>
-        <div style={{ padding: "var(--0-25) var(--0-5) var(--0-375)", fontSize: "var(--text-small)", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)", fontWeight: 500, letterSpacing: "0.08em" }}>
-          Theme
-        </div>
-        <div style={{ display: "flex", gap: "var(--0-25)", padding: "0 var(--0-25)" }}>
-          {([
-            { t: "light", icon: "light_mode", label: "Light" },
-            { t: "dark", icon: "dark_mode", label: "Dark" },
-            { t: "system", icon: "contrast", label: "System" },
-          ] as const).map(({ t, icon, label }) => {
-            const active = theme === t;
-            return (
-              <button
-                key={t}
-                onClick={() => setTheme(t)}
-                onMouseEnter={(e) => {
-                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                  setThemeTooltip({ label, top: rect.top - 8, left: rect.left + rect.width / 2 });
-                }}
-                onMouseLeave={() => setThemeTooltip(null)}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  padding: "var(--0-375)",
-                  borderRadius: "var(--chip-radius)",
-                  border: active ? "none" : "var(--chip-border-width) solid var(--ui-border)",
-                  background: active ? "var(--ui-text-1)" : "var(--ui-fill-3)",
-                  color: active ? "var(--ui-fill-1)" : "var(--ui-text-2)",
-                  cursor: "pointer",
-                  lineHeight: 1,
-                }}
-              >
-                <span className="material-symbols-rounded" style={{ fontSize: "16px" }}>{icon}</span>
-              </button>
-            );
-          })}
-        </div>
-        {themeTooltip && (
-          <div
-            role="tooltip"
-            style={{
-              position: "fixed",
-              top: themeTooltip.top,
-              left: themeTooltip.left,
-              transform: "translate(-50%, -100%)",
-              background: "var(--ui-text-1)",
-              color: "var(--ui-fill-1)",
-              borderRadius: "var(--radius-sm)",
-              padding: "var(--0-25) var(--0-5)",
-              fontSize: "var(--text-small)",
-              fontFamily: "var(--font-jakarta)",
-              whiteSpace: "nowrap",
-              zIndex: 9999,
-              pointerEvents: "none",
-            }}
-          >
-            {themeTooltip.label}
-          </div>
-        )}
-      </div>
-
-      <div style={{ borderTop: "1px solid var(--ui-border)", margin: "var(--0-375) 0" }} />
-
-      <button
-        style={itemStyle}
-        onClick={() => { clerk.signOut({ redirectUrl: "/sign-in" }); onClose(); }}
-        onMouseEnter={(e) => {
-          (e.currentTarget as HTMLElement).style.background = "var(--color-destructive-subtle)";
-          (e.currentTarget as HTMLElement).style.color = "var(--color-destructive)";
-        }}
-        onMouseLeave={(e) => {
-          (e.currentTarget as HTMLElement).style.background = "none";
-          (e.currentTarget as HTMLElement).style.color = "var(--ui-text-2)";
-        }}
-      >
-        <Icon name="logout" size={18} />
-        Sign out
-      </button>
-    </div>
-  );
-}
+const profileItemStyle: React.CSSProperties = {
+  display: "flex",
+  alignItems: "center",
+  gap: "var(--0-5)",
+  width: "100%",
+  padding: "var(--0-375) var(--0-5)",
+  background: "none",
+  border: "none",
+  cursor: "pointer",
+  fontFamily: "var(--font-jakarta)",
+  fontSize: "var(--text-small)",
+  color: "var(--ui-text-2)",
+  borderRadius: "var(--radius-sm)",
+  textDecoration: "none",
+  transition: "background 120ms ease",
+  textAlign: "left",
+  boxSizing: "border-box",
+};
 
 // ── UserRow ───────────────────────────────────────────────────────────────────
 
 function UserRow() {
   const { user } = useUser();
-  const [menuOpen, setMenuOpen] = useState(false);
+  const clerk = useClerk();
+  const { theme, setTheme } = useTheme();
+  const [themeTooltip, setThemeTooltip] = useState<{ label: string; top: number; left: number } | null>(null);
   if (!user) return null;
 
   const email = user.emailAddresses?.[0]?.emailAddress ?? "";
@@ -325,14 +195,17 @@ function UserRow() {
   const avatarUrl = user.imageUrl;
 
   return (
-    <div style={{ position: "relative" }}>
-      {menuOpen && <ProfileMenu onClose={() => setMenuOpen(false)} />}
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: "var(--0-5)",
-        width: "100%",
-      }}>
+    <MenuPopover
+      placement="up"
+      align="left"
+      minWidth="100%"
+      trigger={({ open, toggle }) => (
+        <div style={{
+          display: "flex",
+          alignItems: "center",
+          gap: "var(--0-5)",
+          width: "100%",
+        }}>
       <Link
         href="/account#profile"
         aria-label="Open account settings"
@@ -388,7 +261,7 @@ function UserRow() {
         {firstName}
       </span>
       <button
-        onClick={() => setMenuOpen((o) => !o)}
+        onClick={toggle}
         aria-label="User menu"
         style={{
           flexShrink: 0,
@@ -398,14 +271,14 @@ function UserRow() {
           width: "28px",
           height: "28px",
           borderRadius: "6px",
-          background: menuOpen ? "var(--ui-fill-4)" : "transparent",
+          background: open ? "var(--ui-fill-4)" : "transparent",
           border: "none",
           cursor: "pointer",
           color: "var(--ui-text-2)",
           transition: "background 150ms ease",
         }}
-        onMouseEnter={(e) => { if (!menuOpen) (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-2)"; }}
-        onMouseLeave={(e) => { if (!menuOpen) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
+        onMouseEnter={(e) => { if (!open) (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-2)"; }}
+        onMouseLeave={(e) => { if (!open) (e.currentTarget as HTMLElement).style.background = "transparent"; }}
       >
         <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
           <circle cx="3" cy="8" r="1.5" />
@@ -413,8 +286,104 @@ function UserRow() {
           <circle cx="13" cy="8" r="1.5" />
         </svg>
       </button>
-      </div>
-    </div>
+        </div>
+      )}
+    >
+      {({ close }) => (
+        <>
+          <Link
+            href="/account#profile"
+            onClick={close}
+            style={profileItemStyle}
+            onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "var(--ui-fill-2)")}
+            onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "none")}
+          >
+            <NavIcon iconName="person" isActive={false} size={18} />
+            Profile
+          </Link>
+
+          <div style={{ padding: "var(--0-25) 0 var(--0-125)" }}>
+            <div style={{ padding: "var(--0-25) var(--0-5) var(--0-375)", fontSize: "var(--text-small)", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)", fontWeight: 500, letterSpacing: "0.08em" }}>
+              Theme
+            </div>
+            <div style={{ display: "flex", gap: "var(--0-25)", padding: "0 var(--0-25)" }}>
+              {([
+                { t: "light", icon: "light_mode", label: "Light" },
+                { t: "dark", icon: "dark_mode", label: "Dark" },
+                { t: "system", icon: "contrast", label: "System" },
+              ] as const).map(({ t, icon, label }) => {
+                const active = theme === t;
+                return (
+                  <button
+                    key={t}
+                    onClick={() => setTheme(t)}
+                    onMouseEnter={(e) => {
+                      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                      setThemeTooltip({ label, top: rect.top - 8, left: rect.left + rect.width / 2 });
+                    }}
+                    onMouseLeave={() => setThemeTooltip(null)}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      padding: "var(--0-375)",
+                      borderRadius: "var(--chip-radius)",
+                      border: active ? "none" : "var(--chip-border-width) solid var(--ui-border)",
+                      background: active ? "var(--ui-text-1)" : "var(--ui-fill-3)",
+                      color: active ? "var(--ui-fill-1)" : "var(--ui-text-2)",
+                      cursor: "pointer",
+                      lineHeight: 1,
+                    }}
+                  >
+                    <span className="material-symbols-rounded" style={{ fontSize: "16px" }}>{icon}</span>
+                  </button>
+                );
+              })}
+            </div>
+            {themeTooltip && (
+              <div
+                role="tooltip"
+                style={{
+                  position: "fixed",
+                  top: themeTooltip.top,
+                  left: themeTooltip.left,
+                  transform: "translate(-50%, -100%)",
+                  background: "var(--ui-text-1)",
+                  color: "var(--ui-fill-1)",
+                  borderRadius: "var(--radius-sm)",
+                  padding: "var(--0-25) var(--0-5)",
+                  fontSize: "var(--text-small)",
+                  fontFamily: "var(--font-jakarta)",
+                  whiteSpace: "nowrap",
+                  zIndex: 9999,
+                  pointerEvents: "none",
+                }}
+              >
+                {themeTooltip.label}
+              </div>
+            )}
+          </div>
+
+          <div style={{ borderTop: "1px solid var(--ui-border)", margin: "var(--0-375) 0" }} />
+
+          <button
+            style={profileItemStyle}
+            onClick={() => { clerk.signOut({ redirectUrl: "/sign-in" }); close(); }}
+            onMouseEnter={(e) => {
+              (e.currentTarget as HTMLElement).style.background = "var(--color-destructive-subtle)";
+              (e.currentTarget as HTMLElement).style.color = "var(--color-destructive)";
+            }}
+            onMouseLeave={(e) => {
+              (e.currentTarget as HTMLElement).style.background = "none";
+              (e.currentTarget as HTMLElement).style.color = "var(--ui-text-2)";
+            }}
+          >
+            <Icon name="logout" size={18} />
+            Sign out
+          </button>
+        </>
+      )}
+    </MenuPopover>
   );
 }
 

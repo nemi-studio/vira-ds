@@ -257,8 +257,8 @@ export function WatchDashboard() {
       align: "right",
       render: (t) => {
         if (!t.trend) return null;
-        const color = t.trend === "up"   ? "var(--relationship-positive)"
-                    : t.trend === "down" ? "var(--relationship-negative)"
+        const color = t.trend === "up"   ? "var(--trend-up)"
+                    : t.trend === "down" ? "var(--trend-down)"
                     : "var(--ui-text-2)";
         const glyph = t.trend === "up" ? "↗" : t.trend === "down" ? "↘" : "─";
         return (
@@ -431,7 +431,7 @@ export function WatchDashboard() {
               </Button>
             </div>
             {addError && (
-              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--relationship-negative)", margin: 0 }}>
+              <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-small)", color: "var(--color-destructive)", margin: 0 }}>
                 {addError}
               </p>
             )}

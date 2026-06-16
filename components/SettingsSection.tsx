@@ -67,14 +67,14 @@ export function SettingsSection({
       <div
         style={{
           ...cardBase,
-          border: "1px solid color-mix(in srgb, var(--relationship-negative) 40%, transparent)",
+          border: "1px solid color-mix(in srgb, var(--color-destructive) 40%, transparent)",
         }}
       >
         <div
           style={{
             padding: "var(--0-75) var(--section-gap)",
             borderBottom:
-              "1px solid color-mix(in srgb, var(--relationship-negative) 20%, transparent)",
+              "1px solid color-mix(in srgb, var(--color-destructive) 20%, transparent)",
           }}
         >
           <span style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-section)", fontWeight: 600, color: "var(--ui-text-1)" }}>

@@ -27,3 +27,5 @@ export type { PulsingDotsProps } from "./PulsingDots";
 export { PageSection } from "./PageSection";
 export { Table } from "./Table";
 export type { Column, TableProps } from "./Table";
+export { TokenName } from "./TokenName";
+export { TokenMeta } from "./TokenMeta";

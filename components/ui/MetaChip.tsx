@@ -9,8 +9,8 @@ export const SEVERITY_CHIP: Record<Severity, { bg: string; color: string }> = {
 export type Tone = "positive" | "negative" | "neutral";
 
 export const TONE_CHIP: Record<Tone, { bg: string; color: string }> = {
-  positive: { bg: "var(--relationship-positive-subtle)", color: "var(--relationship-positive)" },
-  negative: { bg: "var(--relationship-negative-subtle)", color: "var(--relationship-negative)" },
+  positive: { bg: "var(--status-success-subtle)", color: "var(--status-success)" },
+  negative: { bg: "var(--color-destructive-subtle)", color: "var(--color-destructive)" },
   neutral:  { bg: "var(--ui-fill-3)",                    color: "var(--ui-text-2)"             },
 };
 

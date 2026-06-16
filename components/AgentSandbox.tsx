@@ -573,8 +573,8 @@ function AuditReportCard({
               <span style={{
                 background: hasFailed
                   ? "var(--ui-fill-4)"
-                  : "color-mix(in srgb, var(--relationship-positive) 15%, transparent)",
-                color: hasFailed ? "var(--ui-text-1)" : "var(--relationship-positive)",
+                  : "color-mix(in srgb, var(--status-success) 15%, transparent)",
+                color: hasFailed ? "var(--ui-text-1)" : "var(--status-success)",
                 borderRadius: 6,
                 padding: "2px 8px",
                 fontFamily: "var(--font-jakarta)",
@@ -627,12 +627,12 @@ function AuditReportCard({
                       fontFamily: "var(--font-jakarta)",
                       fontSize: "var(--text-small)",
                       background: r.status === "pass"
-                        ? "color-mix(in srgb, var(--relationship-positive) 12%, transparent)"
+                        ? "color-mix(in srgb, var(--status-success) 12%, transparent)"
                         : r.status === "within-latitude"
                         ? "color-mix(in srgb, var(--ui-text-2) 12%, transparent)"
                         : "color-mix(in srgb, var(--ui-text-1) 8%, transparent)",
                       color: r.status === "pass"
-                        ? "var(--relationship-positive)"
+                        ? "var(--status-success)"
                         : r.status === "within-latitude"
                         ? "var(--ui-text-2)"
                         : "var(--ui-text-1)",
@@ -1869,83 +1869,42 @@ export function AgentSandbox() {
             }}
           >
             {/* Drawer header */}
-            <div style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "var(--0-5)",
-              padding: "var(--1) var(--1-25)",
-              borderBottom: "1px solid var(--ui-border)",
-              flexShrink: 0,
-              borderTopLeftRadius: "var(--card-radius-metric)",
-              borderTopRightRadius: "var(--card-radius-metric)",
-            }}>
-              <button
-                type="button"
-                onClick={() => setSessionsListOpen(false)}
-                aria-label="Close history"
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  color: "var(--ui-text-2)",
-                  padding: "var(--0-5)",
-                  borderRadius: "var(--radius-sm)",
-                  flexShrink: 0,
-                }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.background = "var(--ui-fill-3)"; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.background = "transparent"; }}
-              >
-                <span
-                  className="material-symbols-rounded"
-                  style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
+            <PageHeader
+              title="Chats"
+              onBack={() => setSessionsListOpen(false)}
+              actionSlot={
+                <button
+                  type="button"
+                  onClick={() => handleCreateNewSession()}
+                  disabled={sessionLimitReached}
+                  aria-label="New chat"
+                  title={sessionLimitReached ? "Session limit reached for this project" : "New chat"}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "var(--0-25)",
+                    background: sessionLimitReached ? "var(--ui-fill-2)" : "var(--ui-fill-3)",
+                    border: "1px solid var(--ui-border)",
+                    borderRadius: "var(--radius-pill)",
+                    padding: "var(--0-25) var(--0-75)",
+                    cursor: sessionLimitReached ? "not-allowed" : "pointer",
+                    opacity: sessionLimitReached ? 0.5 : 1,
+                    color: "var(--ui-text-1)",
+                    fontFamily: "var(--font-jakarta)",
+                    fontSize: "var(--text-small)",
+                  }}
                 >
-                  arrow_back
-                </span>
-              </button>
-              <h2 style={{
-                margin: 0,
-                flex: 1,
-                fontFamily: "var(--font-jakarta)",
-                fontSize: "var(--text-body)",
-                fontWeight: 600,
-                color: "var(--ui-text-1)",
-              }}>
-                Chats
-              </h2>
-              <button
-                type="button"
-                onClick={() => handleCreateNewSession()}
-                disabled={sessionLimitReached}
-                aria-label="New chat"
-                title={sessionLimitReached ? "Session limit reached for this project" : "New chat"}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "var(--0-25)",
-                  background: sessionLimitReached ? "var(--ui-fill-2)" : "var(--ui-fill-3)",
-                  border: "1px solid var(--ui-border)",
-                  borderRadius: "var(--radius-pill)",
-                  padding: "var(--0-25) var(--0-75)",
-                  cursor: sessionLimitReached ? "not-allowed" : "pointer",
-                  opacity: sessionLimitReached ? 0.5 : 1,
-                  color: "var(--ui-text-1)",
-                  fontFamily: "var(--font-jakarta)",
-                  fontSize: "var(--text-small)",
-                }}
-              >
-                <span
-                  className="material-symbols-rounded"
-                  style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
-                >
-                  add
-                </span>
-                New chat
-              </button>
-            </div>
+                  <span
+                    className="material-symbols-rounded"
+                    style={{ fontVariationSettings: "'FILL' 0", fontSize: "var(--text-body)" }}
+                  >
+                    add
+                  </span>
+                  New chat
+                </button>
+              }
+            />
 
             {/* Session count + limit */}
             {sessionLimit !== null && (

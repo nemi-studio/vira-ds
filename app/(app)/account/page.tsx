@@ -426,7 +426,7 @@ function ProjectsSection({
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
               </svg>
             </div>
-            <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--relationship-positive)" }}>
+            <span style={{ fontSize: "var(--text-secondary)", fontWeight: 600, color: "var(--status-success)" }}>
               Successfully connected to GitHub!
             </span>
           </div>
@@ -1657,7 +1657,7 @@ function AccountPageInner() {
           bottom: "24px",
           left: "50%",
           transform: "translateX(-50%)",
-          background: "var(--relationship-negative)",
+          background: "var(--color-destructive)",
           color: "var(--ui-fill-1)",
           borderRadius: "40px",
           padding: "var(--0-625) var(--1-25)",

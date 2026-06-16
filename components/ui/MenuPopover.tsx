@@ -6,6 +6,7 @@ interface MenuPopoverProps {
   trigger: (props: { open: boolean; toggle: () => void; close: () => void }) => ReactNode;
   children: (props: { close: () => void }) => ReactNode;
   align?: "left" | "right";
+  placement?: "down" | "up";
   minWidth?: number | string;
 }
 
@@ -13,6 +14,7 @@ export function MenuPopover({
   trigger,
   children,
   align = "right",
+  placement = "down",
   minWidth = 240,
 }: MenuPopoverProps) {
   const [open, setOpen] = useState(false);
@@ -47,7 +49,7 @@ export function MenuPopover({
           role="menu"
           style={{
             position: "absolute",
-            top: "calc(100% + var(--0-5))",
+            [placement === "up" ? "bottom" : "top"]: "calc(100% + var(--0-5))",
             [align === "right" ? "right" : "left"]: 0,
             background: "var(--ui-fill-1)",
             border: "1px solid var(--ui-border)",

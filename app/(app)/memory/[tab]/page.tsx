@@ -6,7 +6,7 @@ import { useParams, notFound, useRouter, useSearchParams, usePathname } from "ne
 import { useProject } from "@/lib/context/ProjectContext";
 import { inferCategory } from "@/lib/inferCategory";
 import { Icon } from "@/components/Icon";
-import { Button, Chip, IconButton, Input, MenuPopover, PageSection, Spinner, Table } from "@/components/ui";
+import { Button, Chip, IconButton, Input, MenuPopover, PageSection, Spinner, Table, TokenName, TokenMeta } from "@/components/ui";
 import type { Column } from "@/components/ui";
 import { ColorCard, ColorGroupedSection } from "@/components/ui/ColorTokenGrid";
 import GitHubImportModal from "@/components/GitHubImportModal";
@@ -250,19 +250,7 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: Ca
         minWidth: 0,
         overflow: "hidden",
       }}>
-        <p style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-small)",
-          fontWeight: 500,
-          color: "var(--ui-text-1)",
-          margin: 0,
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          whiteSpace: "nowrap",
-          paddingRight: "40px",
-        }}>
-          {rule.name}
-        </p>
+        <TokenName name={rule.name} reserveAction size="small" />
 
         <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
           {compound ? (
@@ -306,13 +294,11 @@ function SizeCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdit }
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
       <div style={{ padding: "var(--1)", flex: 1, minWidth: 0 }}>
-        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
-          {rule.name}
-        </p>
+        <TokenName name={rule.name} reserveAction style={{ marginBottom: "12px" }} />
         <div style={{ height: "6px", borderRadius: "3px", background: "var(--ui-fill-3)", marginBottom: "8px" }}>
           <div style={{ height: "6px", borderRadius: "3px", width: `${pct}%`, backgroundColor: "var(--primary-500)", opacity: 0.65 }} />
         </div>
-        <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
+        <TokenMeta>{rule.value}</TokenMeta>
       </div>
       <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
       {selected && <SelectedDot />}
@@ -326,9 +312,7 @@ function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdi
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
       <div style={{ padding: "var(--1)", flex: 1, minWidth: 0 }}>
-        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
-          {rule.name}
-        </p>
+        <TokenName name={rule.name} reserveAction style={{ marginBottom: "12px" }} />
         <div style={{ display: "flex", alignItems: "center", gap: "4px", marginBottom: "8px" }}>
           <div style={{
             height: "12px",
@@ -338,7 +322,7 @@ function SpacingCard({ rule, min, max, copied, onCopy, selected, onToggle, onEdi
             border: "1px solid color-mix(in srgb, var(--primary-500) 60%, transparent)",
           }} />
         </div>
-        <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>{rule.value}</p>
+        <TokenMeta>{rule.value}</TokenMeta>
       </div>
       <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
       {selected && <SelectedDot />}
@@ -351,9 +335,7 @@ function RadiusCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
       <div style={{ padding: "var(--1)", flex: 1, minWidth: 0 }}>
-        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
-          {rule.name}
-        </p>
+        <TokenName name={rule.name} reserveAction style={{ marginBottom: "12px" }} />
         <div style={{ display: "flex", alignItems: "flex-end", gap: "12px" }}>
           <div style={{
             width: "36px", height: "36px", flexShrink: 0,
@@ -362,7 +344,7 @@ function RadiusCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
             opacity: 0.6,
             backgroundColor: "color-mix(in srgb, var(--primary-500) 10%, transparent)",
           }} />
-          <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: "0 0 2px 0" }}>{rule.value}</p>
+          <TokenMeta style={{ marginBottom: "2px" }}>{rule.value}</TokenMeta>
         </div>
       </div>
       <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
@@ -385,13 +367,11 @@ function MotionCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPr
       }}
     >
       <div style={{ padding: "var(--1)", flex: 1, minWidth: 0 }}>
-        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 12px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
-          {rule.name}
-        </p>
+        <TokenName name={rule.name} reserveAction style={{ marginBottom: "12px" }} />
         <div style={{ position: "relative", height: "16px", borderRadius: "8px", overflow: "hidden", background: "var(--ui-fill-3)", marginBottom: "8px" }}>
           <div className="motion-dot" style={{ position: "absolute", top: "50%", width: "12px", height: "12px", borderRadius: "50%", backgroundColor: "var(--primary-500)", left: "4px" }} />
         </div>
-        <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0 }}>{dur}{ease ? ` · ${ease}` : ""}</p>
+        <TokenMeta>{dur}{ease ? ` · ${ease}` : ""}</TokenMeta>
       </div>
       <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
       {selected && <SelectedDot />}
@@ -403,10 +383,8 @@ function OtherCard({ rule, copied, onCopy, selected, onToggle, onEdit }: CardPro
   return (
     <div onClick={onToggle} className="group memory-card" style={{ ...baseCard, ...selectedBorder(selected) }}>
       <div style={{ padding: "var(--1)", flex: 1, minWidth: 0 }}>
-        <p style={{ fontFamily: "var(--font-jakarta)", fontSize: "var(--text-secondary)", fontWeight: 500, color: "var(--ui-text-1)", margin: "0 0 8px 0", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", paddingRight: "40px" }}>
-          {rule.name}
-        </p>
-        <p style={{ fontFamily: "var(--font-jetbrains)", fontSize: "var(--text-small)", color: "var(--ui-text-2)", margin: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rule.value || "—"}</p>
+        <TokenName name={rule.name} reserveAction style={{ marginBottom: "8px" }} />
+        <TokenMeta style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{rule.value || "—"}</TokenMeta>
       </div>
       <CardActions copied={copied} onCopy={onCopy} onEdit={onEdit} />
       {selected && <SelectedDot />}

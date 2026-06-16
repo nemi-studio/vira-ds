@@ -178,17 +178,6 @@ export default function TargetDetailView({
 
       {/* HEADER */}
       <div style={{ display: "flex", flexDirection: "column", gap: "var(--0-5)" }}>
-        <h1 style={{
-          fontFamily: "var(--font-jakarta)",
-          fontSize: "var(--text-page-title)",
-          fontWeight: 600,
-          color: "var(--ui-text-1)",
-          margin: 0,
-          wordBreak: "break-all",
-        }}>
-          {target.url}
-        </h1>
-
         <p style={descriptionTextStyle}>
           Tracking since {formatTimestamp(target.addedAt)}
         </p>
