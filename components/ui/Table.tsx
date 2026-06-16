@@ -36,6 +36,10 @@ export type TableProps<T> = {
   };
   rowHref?: (row: T) => string;
   onRowClick?: (row: T) => void;
+  selection?: {
+    selectedKeys: Set<string>;
+    onChange: (newSelectedKeys: Set<string>) => void;
+  };
   expandable?: {
     renderExpanded: (row: T) => ReactNode;
     canExpand?: (row: T) => boolean;
@@ -52,6 +56,14 @@ export type TableProps<T> = {
 function capitalize(s: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
+
+const SELECT_CHECKBOX_STYLE = {
+  width: 16,
+  height: 16,
+  margin: 0,
+  cursor: "pointer",
+  accentColor: "var(--primary-500)",
+} as const;
 
 function cellAlign<T,>(col: Column<T>): "left" | "right" | "center" {
   if (col.type === "custom") return col.align ?? "left";
@@ -188,6 +200,9 @@ function TableRow<T,>({
   showDivider,
   isExpanded,
   hasExpandColumn,
+  hasSelection,
+  selected,
+  onToggleSelect,
   rowHref,
   onRowClick,
   onExpandToggle,
@@ -201,6 +216,9 @@ function TableRow<T,>({
   showDivider: boolean;
   isExpanded: boolean;
   hasExpandColumn: boolean;
+  hasSelection: boolean;
+  selected: boolean;
+  onToggleSelect?: () => void;
   rowHref?: string;
   onRowClick?: () => void;
   onExpandToggle?: () => void;
@@ -236,6 +254,21 @@ function TableRow<T,>({
 
   const cells = (
     <>
+      {hasSelection && (
+        <div
+          style={{ display: "flex", alignItems: "center", justifyContent: "center" }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <input
+            type="checkbox"
+            checked={selected}
+            onChange={onToggleSelect}
+            onClick={(e) => e.stopPropagation()}
+            aria-label="Select row"
+            style={SELECT_CHECKBOX_STYLE}
+          />
+        </div>
+      )}
       {columns.map((col) => (
         <div
           key={col.key}
@@ -318,6 +351,7 @@ export function Table<T,>({
   groupBy,
   rowHref,
   onRowClick,
+  selection,
   expandable,
   emptyState,
 }: TableProps<T>) {
@@ -325,8 +359,26 @@ export function Table<T,>({
   const isMinimal = variant === "minimal";
   const headerShown = showHeader ?? (isMinimal ? false : true);
 
+  const hasSelection = !!selection;
+  const selectedCount = selection?.selectedKeys.size ?? 0;
+  const allSelected = hasSelection && rows.length > 0 && selectedCount === rows.length;
+  const isPartial = hasSelection && selectedCount > 0 && selectedCount < rows.length;
+
+  const handleToggleAll = () => {
+    if (!selection) return;
+    selection.onChange(allSelected ? new Set() : new Set(rows.map((r) => rowKey(r))));
+  };
+  const handleToggleRow = (key: string) => {
+    if (!selection) return;
+    const next = new Set(selection.selectedKeys);
+    if (next.has(key)) next.delete(key);
+    else next.add(key);
+    selection.onChange(next);
+  };
+
   const hasExpandColumn = !!expandable;
   const gridTemplate = [
+    ...(hasSelection ? ["40px"] : []),
     ...columns.map((c) => c.width ?? "auto"),
     ...(hasExpandColumn ? ["24px"] : []),
   ].join(" ");
@@ -407,6 +459,18 @@ export function Table<T,>({
               borderBottom: "1px solid var(--ui-border)",
               alignItems: "center",
             }}>
+              {hasSelection && (
+                <span style={{ display: "flex", alignItems: "center" }}>
+                  <input
+                    type="checkbox"
+                    checked={allSelected}
+                    ref={(el) => { if (el) el.indeterminate = isPartial; }}
+                    onChange={handleToggleAll}
+                    aria-label="Select all rows"
+                    style={SELECT_CHECKBOX_STYLE}
+                  />
+                </span>
+              )}
               {columns.map((col) => (
                 <span
                   key={col.key}
@@ -468,6 +532,9 @@ export function Table<T,>({
                       showDivider={showDivider}
                       isExpanded={isExpanded}
                       hasExpandColumn={hasExpandColumn}
+                      hasSelection={hasSelection}
+                      selected={selection ? selection.selectedKeys.has(key) : false}
+                      onToggleSelect={selection ? () => handleToggleRow(key) : undefined}
                       rowHref={rowHref?.(row)}
                       onRowClick={onRowClick ? () => onRowClick(row) : undefined}
                       onExpandToggle={canExpand ? () => {

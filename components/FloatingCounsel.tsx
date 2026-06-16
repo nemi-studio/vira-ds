@@ -36,7 +36,6 @@ function pageLabel(pathname: string): string {
   if (pathname.startsWith("/memory")) return "Viewing Memory";
   if (pathname.startsWith("/assets")) return "Viewing Assets";
   if (pathname.startsWith("/account")) return "In Account";
-  if (pathname.startsWith("/source")) return "Viewing Source";
   return "";
 }
 
