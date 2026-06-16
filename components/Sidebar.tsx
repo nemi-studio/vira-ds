@@ -158,7 +158,6 @@ function NavGroup({
 // ── ProfileMenu ───────────────────────────────────────────────────────────────
 
 function ProfileMenu({ onClose }: { onClose: () => void }) {
-  const router = useRouter();
   const clerk = useClerk();
   const { theme, setTheme } = useTheme();
   const ref = useRef<HTMLDivElement>(null);
@@ -182,16 +181,18 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
   const itemStyle: React.CSSProperties = {
     display: "flex",
     alignItems: "center",
-    gap: "10px",
+    gap: "var(--0-5)",
     width: "100%",
-    padding: "8px 12px",
+    padding: "var(--0-375) var(--0-5)",
     background: "none",
     border: "none",
     cursor: "pointer",
     fontFamily: "var(--font-jakarta)",
-    fontSize: "var(--text-secondary)",
-    color: "var(--ui-text-1)",
-    borderRadius: "8px",
+    fontSize: "var(--text-small)",
+    color: "var(--ui-text-2)",
+    borderRadius: "var(--radius-sm)",
+    textDecoration: "none",
+    transition: "background 120ms ease",
     textAlign: "left",
     boxSizing: "border-box",
   };
@@ -202,32 +203,33 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
       className="vira-dropdown-enter"
       style={{
         position: "absolute",
-        bottom: "calc(100% + 8px)",
+        bottom: "calc(100% + var(--0-5))",
         left: 0,
         right: 0,
         background: "var(--ui-fill-1)",
         border: "1px solid var(--ui-border)",
-        borderRadius: "12px",
-        padding: "6px",
+        borderRadius: "var(--radius-md)",
+        padding: "var(--0-5)",
         zIndex: 200,
-        boxShadow: "0 8px 24px rgba(0,0,0,0.12)",
+        boxShadow: "var(--shadow-popover)",
       }}
     >
-      <button
+      <Link
+        href="/account#profile"
+        onClick={onClose}
         style={itemStyle}
-        onClick={() => { router.push("/account#profile"); onClose(); }}
-        onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "var(--ui-fill-3)")}
+        onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "var(--ui-fill-2)")}
         onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "none")}
       >
-        <Icon name="person" size={16} />
+        <NavIcon iconName="person" isActive={false} size={18} />
         Profile
-      </button>
+      </Link>
 
-      <div style={{ padding: "4px 0 2px" }}>
-        <div style={{ padding: "var(--0-25) var(--0-75) var(--0-375)", fontSize: "var(--text-small)", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)", fontWeight: 500, letterSpacing: "0.08em" }}>
+      <div style={{ padding: "var(--0-25) 0 var(--0-125)" }}>
+        <div style={{ padding: "var(--0-25) var(--0-5) var(--0-375)", fontSize: "var(--text-small)", fontFamily: "var(--font-jakarta)", color: "var(--ui-text-2)", fontWeight: 500, letterSpacing: "0.08em" }}>
           Theme
         </div>
-        <div style={{ display: "flex", gap: "4px", padding: "0 4px" }}>
+        <div style={{ display: "flex", gap: "var(--0-25)", padding: "0 var(--0-25)" }}>
           {([
             { t: "light", icon: "light_mode", label: "Light" },
             { t: "dark", icon: "dark_mode", label: "Dark" },
@@ -247,7 +249,7 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
                   display: "inline-flex",
                   alignItems: "center",
                   justifyContent: "center",
-                  padding: "6px",
+                  padding: "var(--0-375)",
                   borderRadius: "var(--chip-radius)",
                   border: active ? "none" : "var(--chip-border-width) solid var(--ui-border)",
                   background: active ? "var(--ui-text-1)" : "var(--ui-fill-3)",
@@ -271,8 +273,8 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
               transform: "translate(-50%, -100%)",
               background: "var(--ui-text-1)",
               color: "var(--ui-fill-1)",
-              borderRadius: "6px",
-              padding: "4px 8px",
+              borderRadius: "var(--radius-sm)",
+              padding: "var(--0-25) var(--0-5)",
               fontSize: "var(--text-small)",
               fontFamily: "var(--font-jakarta)",
               whiteSpace: "nowrap",
@@ -285,15 +287,21 @@ function ProfileMenu({ onClose }: { onClose: () => void }) {
         )}
       </div>
 
-      <div style={{ borderTop: "1px solid var(--ui-border)", margin: "6px 0" }} />
+      <div style={{ borderTop: "1px solid var(--ui-border)", margin: "var(--0-375) 0" }} />
 
       <button
-        style={{ ...itemStyle, color: "var(--ui-text-2)" }}
+        style={itemStyle}
         onClick={() => { clerk.signOut({ redirectUrl: "/sign-in" }); onClose(); }}
-        onMouseEnter={(e) => ((e.currentTarget as HTMLElement).style.background = "var(--ui-fill-3)")}
-        onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.background = "none")}
+        onMouseEnter={(e) => {
+          (e.currentTarget as HTMLElement).style.background = "var(--color-destructive-subtle)";
+          (e.currentTarget as HTMLElement).style.color = "var(--color-destructive)";
+        }}
+        onMouseLeave={(e) => {
+          (e.currentTarget as HTMLElement).style.background = "none";
+          (e.currentTarget as HTMLElement).style.color = "var(--ui-text-2)";
+        }}
       >
-        <Icon name="logout" size={16} />
+        <Icon name="logout" size={18} />
         Sign out
       </button>
     </div>

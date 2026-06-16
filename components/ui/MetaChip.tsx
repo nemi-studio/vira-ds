@@ -1,9 +1,9 @@
 export type Severity = "high" | "medium" | "low";
 
 export const SEVERITY_CHIP: Record<Severity, { bg: string; color: string }> = {
-  high:   { bg: "var(--relationship-negative-subtle)", color: "var(--relationship-negative)" },
-  medium: { bg: "var(--confidence-medium-subtle)",     color: "var(--confidence-medium)"     },
-  low:    { bg: "var(--relationship-neutral-subtle)",  color: "var(--relationship-neutral)"  },
+  high:   { bg: "var(--severity-high-subtle)",   color: "var(--severity-high)"   },
+  medium: { bg: "var(--severity-medium-subtle)", color: "var(--severity-medium)" },
+  low:    { bg: "var(--severity-low-subtle)",    color: "var(--severity-low)"    },
 };
 
 export type Tone = "positive" | "negative" | "neutral";

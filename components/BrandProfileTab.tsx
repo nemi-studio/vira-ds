@@ -292,7 +292,7 @@ function DimensionSlider({
             className={`material-symbols-rounded${suggestingAxis ? " animate-spin" : ""}`}
             style={{ fontSize: 16 }}
           >
-            {suggestingAxis ? "refresh" : "auto_awesome"}
+            {suggestingAxis ? "refresh" : "insights"}
           </span>
         </button>
         <input
@@ -1184,7 +1184,7 @@ export default function BrandProfileTab({
                 className={`material-symbols-rounded${suggestingAxes ? " animate-spin" : ""}`}
                 style={{ fontSize: 16 }}
               >
-                {suggestingAxes ? "refresh" : "auto_awesome"}
+                {suggestingAxes ? "refresh" : "insights"}
               </span>
               {suggestingAxes ? "Suggesting…" : "Suggest axes for my brand"}
             </button>

@@ -275,6 +275,19 @@
   --confidence-medium-subtle:     rgba(230, 126, 34, 0.08);
   --confidence-low:               var(--neutral-400);   /* grey */
   --confidence-low-subtle:        var(--neutral-100);
+
+  /* Severity (used by MetaChip variant="severity" — decoupled from --relationship-*) */
+  --severity-high:          #C0392B;
+  --severity-high-subtle:   rgba(192, 57, 43, 0.08);
+  --severity-medium:        #E67E22;
+  --severity-medium-subtle: rgba(230, 126, 34, 0.08);
+  --severity-low:           var(--neutral-800);
+  --severity-low-subtle:    var(--neutral-100);
+
+  /* Score (text color only — high=good=green, low=bad=red, inverted from severity) */
+  --score-high:             var(--primary-500);
+  --score-medium:           #E67E22;
+  --score-low:              #C0392B;
 }
 
 /* ============================================
@@ -291,7 +304,6 @@
   --section-gap: var(--1-5);          /* 24px */
   --card-gap: var(--0-75);            /* 12px */
   --card-min-width: 280px;
-  --icon-button-size: 32px;
   --block-gap: var(--2);              /* 32px */
   --header-min-height: 56px;          /* PageHeader + Counsel header row height */
   --modal-padding: var(--1-5);        /* 24px */
@@ -367,12 +379,23 @@
      override here so dark backgrounds get translucent tints instead. */
   --relationship-negative:        #E74C3C;
   --relationship-negative-subtle: rgba(231, 76, 60, 0.15);
+  /* color-mix() uses 'in srgb' as the canonical colorspace — match in new usages */
   --relationship-positive-subtle: color-mix(in srgb, var(--primary-500) 15%, transparent);
   --relationship-neutral-subtle:  color-mix(in srgb, var(--neutral-400) 15%, transparent);
   --relationship-neutral:         var(--neutral-300);
   --confidence-high-subtle:       color-mix(in srgb, var(--primary-500) 15%, transparent);
   --confidence-medium-subtle:     rgba(230, 126, 34, 0.15);
   --confidence-low-subtle:        color-mix(in srgb, var(--neutral-400) 15%, transparent);
+
+  /* Severity dark overrides */
+  --severity-high:          #E74C3C;
+  --severity-high-subtle:   rgba(231, 76, 60, 0.15);
+  --severity-medium-subtle: rgba(230, 126, 34, 0.15);
+  --severity-low:           var(--neutral-300);
+  --severity-low-subtle:    color-mix(in srgb, var(--neutral-400) 15%, transparent);
+
+  /* Score dark overrides */
+  --score-low:              #E74C3C;
 
   --color-overlay:      rgba(9, 9, 11, 0.97);
   --color-bg:           #09090b;

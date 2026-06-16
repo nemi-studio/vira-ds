@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import Link from "next/link";
-import { Input } from "@/components/ui";
+import { Input, MetaChip } from "@/components/ui";
 import PageHeader from "@/components/PageHeader";
 import FilterControl from "@/components/FilterControl";
 import { CATEGORY_ICONS } from "@/constants/categoryIcons";
@@ -39,12 +39,6 @@ interface Scan {
 
 
 
-function scoreColor(score: number): string {
-  if (score >= 80) return "var(--primary-500)";
-  if (score >= 60) return "var(--confidence-medium)";
-  return "var(--relationship-negative)";
-}
-
 function deriveTitle(identifier: string): string {
   if (!identifier) return "Untitled scan";
   try {
@@ -71,12 +65,6 @@ function toggleSet<T>(set: Set<T>, value: T): Set<T> {
   return next;
 }
 
-const SEVERITY_MAP: Record<string, { color: string; bg: string; label: string }> = {
-  high:   { color: "var(--relationship-negative)", bg: "var(--relationship-negative-subtle)", label: "High"   },
-  medium: { color: "var(--confidence-medium)",     bg: "var(--confidence-medium-subtle)",     label: "Medium" },
-  low:    { color: "var(--relationship-neutral)",  bg: "var(--relationship-neutral-subtle)",  label: "Low"    },
-};
-
 const HEX_PATTERN = /^#[0-9a-f]{3,8}$/i;
 
 const SEVERITY_ITEMS = [
@@ -96,7 +84,7 @@ function ViolationCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
-  const sev = SEVERITY_MAP[v.severity ?? "low"] ?? SEVERITY_MAP.low;
+  const sevKey = v.severity ?? "low";
 
   const tolerance = v.category && tolerances ? tolerances[v.category] : undefined;
   const showDeviationPill = v.deviation != null && tolerance != null;
@@ -201,18 +189,11 @@ function ViolationCard({
               +{overage.toFixed(1)}% over tolerance
             </span>
           ) : (
-            <span style={{
-              fontFamily: "var(--font-jakarta)",
-              fontSize: "var(--text-small)",
-              fontWeight: 600,
-              color: sev.color,
-              backgroundColor: sev.bg,
-              padding: "var(--chip-padding-y-sm) var(--chip-padding-x-sm)",
-              borderRadius: "var(--radius-s)",
-              lineHeight: 1,
-            }}>
-              {sev.label}
-            </span>
+            <MetaChip
+              variant="severity"
+              severity={sevKey}
+              label={sevKey.charAt(0).toUpperCase() + sevKey.slice(1)}
+            />
           )}
           <span
             className="material-symbols-rounded"
@@ -328,7 +309,7 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
   return (
     <>
       <PageHeader
-        title="Scan"
+        title={scan.targetIdentifier ? deriveTitle(scan.targetIdentifier) : "Scan"}
         backTo="/pulse/scans"
         searchSlot={violations.length > 0 ? (
           <div style={{ maxWidth: "var(--filter-input-max-width)" }}>

@@ -9,7 +9,7 @@ import {
 } from "recharts";
 import { BRAND } from "@/constants/brand";
 import PageHeader from "@/components/PageHeader";
-import { formatTimestamp } from "@/lib/format";
+import { formatTimestamp, scoreColor } from "@/lib/format";
 import { descriptionTextStyle } from "@/lib/styles";
 
 interface ScanSummary {
@@ -31,12 +31,6 @@ interface Target {
 
 function formatShortDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
-}
-
-function scoreColor(score: number): string {
-  if (score >= 80) return "var(--primary-500)";
-  if (score >= 60) return "var(--confidence-medium)";
-  return "var(--relationship-negative)";
 }
 
 const METRIC_LABEL_STYLE = {
@@ -174,7 +168,7 @@ export default function TargetDetailView({
 
   return (
     <>
-      <PageHeader title="Target" backTo="/pulse/watch" />
+      <PageHeader title={target.url} backTo="/pulse/watch" />
       <div style={{
         padding: "var(--section-gap)",
         display: "flex",

@@ -26,7 +26,7 @@ export function Spinner({ size = "md", color = "var(--primary-500)", className, 
         height: px,
         borderWidth: border,
         borderStyle: "solid",
-        borderColor: `color-mix(in oklab, ${color} 30%, transparent)`,
+        borderColor: `color-mix(in srgb, ${color} 30%, transparent)`,
         borderTopColor: color,
         ...style,
       }}

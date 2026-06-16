@@ -259,6 +259,7 @@ function TypographyCard({ rule, copied, onCopy, selected, onToggle, onEdit }: Ca
           overflow: "hidden",
           textOverflow: "ellipsis",
           whiteSpace: "nowrap",
+          paddingRight: "40px",
         }}>
           {rule.name}
         </p>

@@ -19,9 +19,9 @@ export function formatRelativeTime(date: Date | string | number): string {
 }
 
 export function scoreColor(score: number): string {
-  if (score >= 80) return "var(--primary-500)";
-  if (score >= 60) return "var(--confidence-medium)";
-  return "var(--relationship-negative)";
+  if (score >= 80) return "var(--score-high)";
+  if (score >= 60) return "var(--score-medium)";
+  return "var(--score-low)";
 }
 
 export function formatScore(score: number): { display: string; color: string } {

@@ -55,7 +55,7 @@ export default function PageHeader({
           </Link>
         )}
 
-        <h1 style={{
+        <h1 title={title} style={{
           fontFamily: "var(--font-jakarta)",
           fontSize: "var(--text-body)",
           fontWeight: 600,

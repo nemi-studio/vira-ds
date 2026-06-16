@@ -428,7 +428,7 @@ export default function FixesDashboard() {
         ) : displayed.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 gap-3">
             <span className="material-icons text-[40px]" style={{ color: "var(--ui-text-muted)" }}>
-              auto_fix_high
+              build
             </span>
             <p className="text-sm text-center" style={{ color: "var(--ui-text-muted)", fontFamily: "var(--font-jakarta)" }}>
               {tab === "all"

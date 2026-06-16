@@ -133,7 +133,7 @@ export function SuggestionBanner() {
     <div style={{ flexShrink: 0, marginBottom: "var(--card-gap)" }}>
       {banner ? (
         <NotificationBanner
-          icon="auto_awesome"
+          icon="hub"
           message={`Vira found ${banner.count} suggested relationship${banner.count === 1 ? "" : "s"} to review`}
           ctaLabel="Review in Composition →"
           ctaHref="/memory/composition?review=start"
