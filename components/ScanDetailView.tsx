@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Input, MetaChip } from "@/components/ui";
 import PageHeader from "@/components/PageHeader";
@@ -268,7 +268,6 @@ function ViolationCard({
 
 export default function ScanDetailView({ scan }: { scan: Scan }) {
   const router = useRouter();
-  const pathname = usePathname();
   const violations = scan.violations ?? [];
   const categoryMap = scan.violationsByCategory ?? {};
 
@@ -291,7 +290,10 @@ export default function ScanDetailView({ scan }: { scan: Scan }) {
 
   function onFixWithCounsel(v: Violation) {
     const promptText = `Help me fix this violation: ${v.rule ?? "Unknown rule"} — ${v.message ?? ""}. Suggested: ${v.suggestion ?? "no suggestion"}. From scan: /pulse/scans/${scan._id}`;
-    router.replace(`${pathname}?prompt=${encodeURIComponent(promptText)}`);
+    // Navigate to the Counsel surface, which reads the `prompt` query param
+    // (AgentSandbox) and pre-fills the chat. Previously this wrote `?prompt=`
+    // onto the scan-detail route, where nothing consumed it — the handoff was dropped.
+    router.push(`/counsel?prompt=${encodeURIComponent(promptText)}`);
   }
 
   const allCategories =

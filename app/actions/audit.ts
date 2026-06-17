@@ -6,6 +6,7 @@ import AuditLog from "@/models/AuditLog";
 import AuditHistory from "@/models/AuditHistory";
 import UrlTarget from "@/models/UrlTarget";
 import { connectToDB } from "@/lib/mongoose";
+import { reconcileScanViolations } from "@/lib/vira/violationEngine";
 import { tailwindSpacingMap } from "@/lib/tailwindMap";
 import { getActiveTolerance } from "@/lib/getActiveTolerance";
 import type { TokenCategory } from "@/lib/inferCategory";
@@ -540,6 +541,25 @@ export async function saveAuditToHistory(
       ...auditData,
       ...(source ? { source } : {}),
     });
+
+    // Pass 1: reconcile into the durable Violation collection. Violations are not
+    // classified yet (no confidence/fixType) — that arrives in Pass 2. Resolution
+    // sweep only for stable URL surfaces. Never break the scan save on failure.
+    try {
+      await reconcileScanViolations({
+        userId,
+        projectId,
+        urlId,
+        targetType: auditData.targetType,
+        targetIdentifier: auditData.targetIdentifier,
+        scanId: doc._id.toString(),
+        scanViolations: auditData.violations,
+        runResolutionSweep: Boolean(urlId),
+      });
+    } catch (e) {
+      console.error("Violation reconcile (pass 1) failed:", e);
+    }
+
     return { success: true, id: doc._id.toString() };
   } catch (error: any) {
     console.error("Failed to save audit history:", error);
@@ -570,6 +590,24 @@ export async function patchAuditViolationClassifications(
     }
 
     await doc.save();
+
+    // Pass 2: sync the now-classified descriptors (confidence/fixType/severity)
+    // into the Violation collection. Same scanId → idempotent (no double-count,
+    // no resolution sweep). This is what unlocks auto-suggest eligibility.
+    try {
+      await reconcileScanViolations({
+        userId: doc.userId,
+        projectId: doc.projectId?.toString(),
+        urlId: doc.urlId?.toString(),
+        targetType: doc.targetType,
+        targetIdentifier: doc.targetIdentifier,
+        scanId: doc._id.toString(),
+        scanViolations: doc.violations,
+        runResolutionSweep: false,
+      });
+    } catch (e) {
+      console.error("Violation classify-sync (pass 2) failed:", e);
+    }
   } catch (e) {
     console.error("Failed to patch audit violation classifications:", e);
   }

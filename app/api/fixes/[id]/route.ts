@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import SuggestedFix from "@/models/SuggestedFix";
-
-const VALID_STATUSES = ["pending", "applied", "dismissed"] as const;
-type FixStatus = typeof VALID_STATUSES[number];
+import { FIX_STATES } from "@/lib/vira/lifecycle";
 
 export async function PATCH(
   req: NextRequest,
@@ -17,8 +15,8 @@ export async function PATCH(
   const body = await req.json();
   const { status } = body as { status?: string };
 
-  if (!status || !VALID_STATUSES.includes(status as FixStatus)) {
-    return NextResponse.json({ error: "status must be one of: pending, applied, dismissed" }, { status: 400 });
+  if (!status || !(FIX_STATES as readonly string[]).includes(status)) {
+    return NextResponse.json({ error: `status must be one of: ${FIX_STATES.join(", ")}` }, { status: 400 });
   }
 
   await connectToDB();

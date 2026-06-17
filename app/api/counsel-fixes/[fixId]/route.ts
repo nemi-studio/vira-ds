@@ -4,6 +4,7 @@ import { connectToDB } from "@/lib/mongoose";
 import CounselFix from "@/models/CounselFix";
 import Project from "@/models/Project";
 import { logAccess, extractIp } from "@/lib/accessLog";
+import { FIX_STATES } from "@/lib/vira/lifecycle";
 
 type Params = { params: Promise<{ fixId: string }> };
 
@@ -21,8 +22,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   }
 
   const { status } = body;
-  const VALID = ["pending", "applied", "dismissed"];
-  if (!status || !VALID.includes(status)) {
+  if (!status || !(FIX_STATES as readonly string[]).includes(status)) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 

@@ -39,6 +39,25 @@ function buildPRBody(
   ].join("\n");
 }
 
+/**
+ * Resolve a repo's default branch from its metadata, rather than assuming "main".
+ * Repos that default to "master" (or anything else) previously broke PR creation.
+ */
+export async function getDefaultBranch(
+  repoOwner: string,
+  repoName: string,
+  accessToken: string
+): Promise<string> {
+  const res = await fetch(`${GH_API}/repos/${repoOwner}/${repoName}`, {
+    headers: ghHeaders(accessToken),
+  });
+  if (!res.ok) {
+    throw new Error(`Cannot read repo metadata (${res.status}) — check repo access and name`);
+  }
+  const data = await res.json();
+  return data.default_branch || "main";
+}
+
 export interface CreateFixPRParams {
   repoOwner: string;
   repoName: string;
@@ -61,18 +80,21 @@ export async function createFixPR(params: CreateFixPRParams): Promise<CreateFixP
   const base = `${GH_API}/repos/${repoOwner}/${repoName}`;
   const branchName = `vira/fix-${Date.now()}`;
 
-  // 1. Get SHA of main branch HEAD
-  const mainRef = await fetch(`${base}/git/refs/heads/main`, { headers });
-  if (!mainRef.ok) {
-    throw new Error(`Cannot read main branch (${mainRef.status}) — check repo access and name`);
-  }
-  const { object: { sha: mainSha } } = await mainRef.json();
+  // 0. Resolve the repo's default branch (no longer hardcoded to "main")
+  const baseBranch = await getDefaultBranch(repoOwner, repoName, accessToken);
 
-  // 2. Create new branch from main
+  // 1. Get SHA of the default branch HEAD
+  const baseRef = await fetch(`${base}/git/refs/heads/${baseBranch}`, { headers });
+  if (!baseRef.ok) {
+    throw new Error(`Cannot read ${baseBranch} branch (${baseRef.status}) — check repo access and name`);
+  }
+  const { object: { sha: baseSha } } = await baseRef.json();
+
+  // 2. Create new branch from the default branch
   const createBranch = await fetch(`${base}/git/refs`, {
     method: "POST",
     headers,
-    body: JSON.stringify({ ref: `refs/heads/${branchName}`, sha: mainSha }),
+    body: JSON.stringify({ ref: `refs/heads/${branchName}`, sha: baseSha }),
   });
   if (!createBranch.ok) {
     const msg = await createBranch.text();
@@ -113,7 +135,7 @@ export async function createFixPR(params: CreateFixPRParams): Promise<CreateFixP
       title: `Vira: ${fixes.length} design token fix${fixes.length !== 1 ? "es" : ""}`,
       body: buildPRBody(fixes, projectName),
       head: branchName,
-      base: "main",
+      base: baseBranch,
     }),
   });
   if (!prRes.ok) {

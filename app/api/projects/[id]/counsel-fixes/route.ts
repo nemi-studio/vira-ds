@@ -4,6 +4,7 @@ import { connectToDB } from "@/lib/mongoose";
 import { validateProjectAccess } from "@/lib/validateProject";
 import CounselFix from "@/models/CounselFix";
 import { logAccess, extractIp } from "@/lib/accessLog";
+import { FIX_STATES } from "@/lib/vira/lifecycle";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -51,7 +52,7 @@ export async function POST(req: NextRequest, { params }: Params) {
     suggestedReplacement: f.suggestedReplacement ?? "",
     reason:               f.reason ?? "",
     category:             f.category ?? "Other",
-    status:               "pending",
+    status:               "suggested",
   }));
 
   await CounselFix.insertMany(docs);
@@ -71,7 +72,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   if (!batchId || !status) {
     return NextResponse.json({ error: "Missing batchId or status" }, { status: 400 });
   }
-  if (!["pending", "applied", "dismissed"].includes(status)) {
+  if (!(FIX_STATES as readonly string[]).includes(status)) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 
@@ -90,7 +91,7 @@ export async function DELETE(req: NextRequest, { params }: Params) {
   if (deny) return deny;
 
   const status = req.nextUrl.searchParams.get("status");
-  if (status && !["pending", "applied", "dismissed"].includes(status)) {
+  if (status && !(FIX_STATES as readonly string[]).includes(status)) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 

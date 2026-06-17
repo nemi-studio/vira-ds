@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { FIX_STATES, APPLIED_VIA } from "@/lib/vira/lifecycle";
 
 const CounselFixSchema = new mongoose.Schema(
   {
@@ -11,13 +12,18 @@ const CounselFixSchema = new mongoose.Schema(
     category:             { type: String, default: "Other" },
     status: {
       type: String,
-      enum: ["pending", "applied", "dismissed"],
-      default: "pending",
+      enum: [...FIX_STATES],
+      default: "suggested",
     },
     staleness: {
       type: String,
       enum: ["token_removed"],
     },
+    // Apply provenance
+    appliedVia:  { type: String, enum: [...APPLIED_VIA] },
+    appliedBy:   { type: String },
+    appliedAt:   { type: Date },
+    externalRef: { type: String },
   },
   { timestamps: true }
 );

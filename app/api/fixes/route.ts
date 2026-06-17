@@ -3,6 +3,7 @@ import { auth } from "@clerk/nextjs/server";
 import { connectToDB } from "@/lib/mongoose";
 import SuggestedFix from "@/models/SuggestedFix";
 import Project from "@/models/Project";
+import { FIX_STATES } from "@/lib/vira/lifecycle";
 
 export async function GET(req: NextRequest) {
   const { userId } = await auth();
@@ -22,7 +23,7 @@ export async function GET(req: NextRequest) {
 
   const query: Record<string, unknown> = { userId };
   if (projectId) query.projectId = projectId;
-  if (status && ["pending", "applied", "dismissed"].includes(status)) query.status = status;
+  if (status && (FIX_STATES as readonly string[]).includes(status)) query.status = status;
 
   const fixes = await SuggestedFix.find(query)
     .sort({ createdAt: -1 })
@@ -41,7 +42,7 @@ export async function DELETE(req: NextRequest) {
   const status = searchParams.get("status");
 
   if (!projectId) return NextResponse.json({ error: "projectId is required" }, { status: 400 });
-  if (status && !["pending", "applied", "dismissed"].includes(status)) {
+  if (status && !(FIX_STATES as readonly string[]).includes(status)) {
     return NextResponse.json({ error: "Invalid status" }, { status: 400 });
   }
 
