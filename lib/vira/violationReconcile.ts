@@ -35,6 +35,10 @@ export interface ExistingViolation {
   violationKey: string;
   status: string;
   lastSeenScanId?: unknown;
+  // Optional surface metadata — populated on records the SimulatedViolationStore
+  // inserts during a dry-run replay, so it can scope its own resolution sweep.
+  projectId?: string;
+  urlId?: string;
 }
 
 export interface ReconcileCounts {

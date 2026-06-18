@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/auth/requireAdmin";
 import { connectToDB } from "@/lib/mongoose";
 import AuditHistory from "@/models/AuditHistory";
-import { reconcileScanViolations } from "@/lib/vira/violationEngine";
+import { reconcileScanViolations, createMongoViolationStore } from "@/lib/vira/violationEngine";
+import { SimulatedViolationStore } from "@/lib/vira/simulatedViolationStore";
 
 // One-time backfill: replay every AuditHistory's inline violations[] into the
 // durable Violation collection, reconstructing cross-scan resolution state.
@@ -26,6 +27,14 @@ export async function POST(req: NextRequest) {
   const projectFilter = body.projectId ? { projectId: body.projectId } : {};
 
   await connectToDB();
+
+  // Dry-run uses the SimulatedViolationStore: it reads real state but applies all
+  // writes to an in-memory overlay, so the chronological replay accumulates exactly
+  // as a real run would — yielding ACCURATE cross-scan would-be counts with zero
+  // Mongo writes. (Engine-level dryRun can't do this — it accumulates no state
+  // between scans, inflating `created` and zeroing `updated`/`resolved`.)
+  const baseStore = createMongoViolationStore();
+  const store = dryRun ? new SimulatedViolationStore(baseStore) : baseStore;
 
   const report = {
     dryRun,
@@ -51,20 +60,23 @@ export async function POST(req: NextRequest) {
     const violations = scan.violations ?? [];
     report.violationsSeen += violations.length;
 
-    if (dryRun) continue;
-
     try {
-      const counts = await reconcileScanViolations({
-        userId: scan.userId,
-        projectId: scan.projectId?.toString(),
-        urlId: scan.urlId?.toString(),
-        targetType: scan.targetType,
-        targetIdentifier: scan.targetIdentifier,
-        scanId: scan._id.toString(),
-        scanViolations: violations,
-        runResolutionSweep: Boolean(scan.urlId),
-        now: scan.createdAt ? new Date(scan.createdAt) : undefined,
-      });
+      // No engine-level dryRun: the dry-ness comes from `store` (simulated vs real).
+      // A real run writes to Mongo; a dry-run writes only to the in-memory overlay.
+      const counts = await reconcileScanViolations(
+        {
+          userId: scan.userId,
+          projectId: scan.projectId?.toString(),
+          urlId: scan.urlId?.toString(),
+          targetType: scan.targetType,
+          targetIdentifier: scan.targetIdentifier,
+          scanId: scan._id.toString(),
+          scanViolations: violations,
+          runResolutionSweep: Boolean(scan.urlId),
+          now: scan.createdAt ? new Date(scan.createdAt) : undefined,
+        },
+        store
+      );
       report.created += counts.created;
       report.updated += counts.updated;
       report.refreshed += counts.refreshed;
